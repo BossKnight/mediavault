@@ -2,7 +2,6 @@ import type { Prisma } from "@prisma/client";
 import { storedPlatforms } from "@/lib/platforms";
 import type {
   CatalogEntry,
-  CatalogStats,
   WatchStatus,
   MediaType,
   OwnershipStatus,
@@ -48,48 +47,6 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       creator: row.mediaItem.creator,
       isbn: row.mediaItem.isbn,
     },
-  };
-}
-
-// The only fields computeStats reads, so fetchCatalogStats
-// (lib/catalog-query.ts) can select just these. A full CatalogEntry also
-// satisfies this shape.
-type StatsSourceEntry = Pick<CatalogEntry, "status" | "rating"> & {
-  mediaItem: Pick<CatalogEntry["mediaItem"], "mediaType">;
-};
-
-export function computeStats(entries: StatsSourceEntry[]): CatalogStats {
-  const byStatus: Record<WatchStatus, number> = {
-    PLAN_TO_WATCH: 0,
-    IN_PROGRESS: 0,
-    COMPLETED: 0,
-    ON_HOLD: 0,
-    DROPPED: 0,
-  };
-  const byMediaType: Record<MediaType, number> = {
-    MOVIE: 0,
-    TV: 0,
-    GAME: 0,
-    BOOK: 0,
-  };
-
-  let ratingSum = 0;
-  let ratingCount = 0;
-
-  for (const entry of entries) {
-    byStatus[entry.status] += 1;
-    byMediaType[entry.mediaItem.mediaType] += 1;
-    if (entry.rating != null) {
-      ratingSum += entry.rating;
-      ratingCount += 1;
-    }
-  }
-
-  return {
-    total: entries.length,
-    byStatus,
-    byMediaType,
-    averageRating: ratingCount > 0 ? ratingSum / ratingCount : null,
   };
 }
 
