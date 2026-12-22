@@ -125,6 +125,12 @@ export interface CatalogEntry {
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  // Per-user corrections for a missing or wrong title/cover — null means
+  // "use mediaItem's value as-is." Use getDisplayTitle/getDisplayCoverUrl
+  // below rather than reading mediaItem.title/coverUrl directly, so every
+  // display site respects an override the same way.
+  titleOverride: string | null;
+  coverUrlOverride: string | null;
   mediaItem: {
     id: string;
     source: MetadataSource;
@@ -140,6 +146,24 @@ export interface CatalogEntry {
   };
 }
 
+type DisplayTitleSource = Pick<CatalogEntry, "titleOverride"> & {
+  mediaItem: Pick<CatalogEntry["mediaItem"], "title">;
+};
+
+/** The title to show: the user's override if they set one, else the shared title. */
+export function getDisplayTitle(entry: DisplayTitleSource): string {
+  return entry.titleOverride?.trim() || entry.mediaItem.title;
+}
+
+type DisplayCoverSource = Pick<CatalogEntry, "coverUrlOverride"> & {
+  mediaItem: Pick<CatalogEntry["mediaItem"], "coverUrl">;
+};
+
+/** The cover URL to show: the user's override if they set one, else the shared cover. */
+export function getDisplayCoverUrl(entry: DisplayCoverSource): string | null {
+  return entry.coverUrlOverride?.trim() || entry.mediaItem.coverUrl;
+}
+
 export interface CatalogStats {
   total: number;
   byStatus: Record<WatchStatus, number>;
@@ -147,10 +171,10 @@ export interface CatalogStats {
   averageRating: number | null;
 }
 
-/** How the catalog grid orders entries. Defaults to "recent". */
 /** How the vault is laid out: cover thumbnails or a text list. */
 export type CatalogLayout = "grid" | "list";
 
+/** How the vault orders entries. Defaults to "recent". */
 export type CatalogSort = "recent" | "title" | "rating";
 
 export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
