@@ -17,6 +17,8 @@ function makeEntry(overrides: Partial<CatalogEntry> = {}): CatalogEntry {
     completedAt: null,
     createdAt: "2024-01-01T00:00:00.000Z",
     updatedAt: "2024-01-01T00:00:00.000Z",
+    titleOverride: null,
+    coverUrlOverride: null,
     mediaItem: {
       id: "media-1",
       source: "TMDB",

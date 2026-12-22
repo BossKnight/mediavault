@@ -1,6 +1,14 @@
-import { WATCH_STATUS_LABELS, type CatalogEntry, type CatalogStats, type WatchStatus } from "@/types/media";
+import {
+  WATCH_STATUS_LABELS,
+  getDisplayCoverUrl,
+  getDisplayTitle,
+  type CatalogEntry,
+  type CatalogStats,
+  type WatchStatus,
+} from "@/types/media";
 import { recommendNext } from "@/lib/catalog-transforms";
 import { CoverArt } from "@/features/catalog/cover-art";
+import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { Sparkles } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
@@ -77,23 +85,31 @@ export function StatsPanel({
             Try next, based on your ratings
           </div>
           <ul className="flex gap-2">
-            {recommended.map((entry) => (
-              <li key={entry.id}>
-                <button
-                  type="button"
-                  onClick={() => onSelectRecommendation(entry)}
-                  title={entry.mediaItem.title}
-                  className="focus-ring block h-14 w-10 overflow-hidden rounded transition-transform hover:scale-105"
-                >
-                  <CoverArt
-                    id={entry.mediaItem.id}
-                    title={entry.mediaItem.title}
-                    mediaType={entry.mediaItem.mediaType}
-                    className="h-full w-full"
-                  />
-                </button>
-              </li>
-            ))}
+            {recommended.map((entry) => {
+              const title = getDisplayTitle(entry);
+              const coverUrl = getDisplayCoverUrl(entry);
+              return (
+                <li key={entry.id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectRecommendation(entry)}
+                    title={title}
+                    className="focus-ring relative block h-14 w-10 overflow-hidden rounded transition-transform hover:scale-105"
+                  >
+                    {coverUrl ? (
+                      <EntryCoverImage entry={entry} sizes="40px" className="object-cover" />
+                    ) : (
+                      <CoverArt
+                        id={entry.mediaItem.id}
+                        title={title}
+                        mediaType={entry.mediaItem.mediaType}
+                        className="h-full w-full"
+                      />
+                    )}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

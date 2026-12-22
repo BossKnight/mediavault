@@ -109,6 +109,12 @@ export interface CatalogEntry {
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  // Per-user corrections for a missing or wrong title/cover — null means
+  // "use mediaItem's value as-is." Use getDisplayTitle/getDisplayCoverUrl
+  // below rather than reading mediaItem.title/coverUrl directly, so every
+  // display site respects an override the same way.
+  titleOverride: string | null;
+  coverUrlOverride: string | null;
   mediaItem: {
     id: string;
     source: MetadataSource;
@@ -122,6 +128,24 @@ export interface CatalogEntry {
     creator: string | null;
     isbn: string | null;
   };
+}
+
+type DisplayTitleSource = Pick<CatalogEntry, "titleOverride"> & {
+  mediaItem: Pick<CatalogEntry["mediaItem"], "title">;
+};
+
+/** The title to show: the user's override if they set one, else the shared title. */
+export function getDisplayTitle(entry: DisplayTitleSource): string {
+  return entry.titleOverride?.trim() || entry.mediaItem.title;
+}
+
+type DisplayCoverSource = Pick<CatalogEntry, "coverUrlOverride"> & {
+  mediaItem: Pick<CatalogEntry["mediaItem"], "coverUrl">;
+};
+
+/** The cover URL to show: the user's override if they set one, else the shared cover. */
+export function getDisplayCoverUrl(entry: DisplayCoverSource): string | null {
+  return entry.coverUrlOverride?.trim() || entry.mediaItem.coverUrl;
 }
 
 export interface CatalogStats {

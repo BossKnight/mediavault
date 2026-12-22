@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Image from "next/image";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { StarRating } from "@/components/ui/star-rating";
+import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { formatSeasonList, parseSeasonInput } from "@/lib/seasons";
 import {
   Select,
@@ -21,6 +21,8 @@ import {
   BOOK_FORMATS,
   OWNERSHIP_STATUS_LABELS,
   PHYSICAL_FORMATS,
+  getDisplayCoverUrl,
+  getDisplayTitle,
   getStatusLabel,
   getStatusOptions,
   type CatalogEntry,
@@ -70,6 +72,8 @@ interface ItemDetailFormProps {
 function ItemDetailForm({ entry, onClose, onUpdated, onDeleted }: ItemDetailFormProps) {
   const { mediaItem } = entry;
   const entryId = entry.id;
+  const displayTitle = getDisplayTitle(entry);
+  const displayCoverUrl = getDisplayCoverUrl(entry);
 
   const [status, setStatus] = useState<WatchStatus>(entry.status);
   const [rating, setRating] = useState<number | null>(entry.rating);
@@ -77,6 +81,15 @@ function ItemDetailForm({ entry, onClose, onUpdated, onDeleted }: ItemDetailForm
   const [completeSeries, setCompleteSeries] = useState(entry.completeSeries);
   const [ownedSeasonsText, setOwnedSeasonsText] = useState(formatSeasonList(entry.ownedSeasons));
   const [platform, setPlatform] = useState(entry.platform ?? "");
+  const [titleOverride, setTitleOverride] = useState(entry.titleOverride ?? "");
+  const [coverUrlOverride, setCoverUrlOverride] = useState(entry.coverUrlOverride ?? "");
+  // Expanded by default when there's already an override to manage, or
+  // when the shared cover is missing outright — otherwise collapsed, so
+  // most items (where the metadata is already right) don't show two more
+  // fields for nothing.
+  const [editingMetadata, setEditingMetadata] = useState(
+    () => Boolean(entry.titleOverride || entry.coverUrlOverride || !mediaItem.coverUrl),
+  );
   const [ownership, setOwnership] = useState<OwnershipStatus>(entry.ownership);
   const [ownershipSaving, setOwnershipSaving] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -126,6 +139,8 @@ function ItemDetailForm({ entry, onClose, onUpdated, onDeleted }: ItemDetailForm
       status,
       rating,
       reviewNotes: reviewNotes.trim() || null,
+      titleOverride: titleOverride.trim() || null,
+      coverUrlOverride: coverUrlOverride.trim() || null,
     };
     if (mediaItem.mediaType === "TV") {
       body.completeSeries = completeSeries;
@@ -179,13 +194,11 @@ function ItemDetailForm({ entry, onClose, onUpdated, onDeleted }: ItemDetailForm
 
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
-      <DialogContent title={mediaItem.title} className="max-w-xl">
+      <DialogContent title={displayTitle} className="max-w-xl">
         <div className="flex flex-col gap-5">
           <div className="flex gap-4">
             <div className="relative h-36 w-24 shrink-0 overflow-hidden rounded-lg bg-surface-raised">
-              {mediaItem.coverUrl && (
-                <Image src={mediaItem.coverUrl} alt="" fill sizes="96px" className="object-cover" />
-              )}
+              {displayCoverUrl && <EntryCoverImage entry={entry} sizes="96px" className="object-cover" />}
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm text-muted-foreground">
@@ -225,6 +238,55 @@ function ItemDetailForm({ entry, onClose, onUpdated, onDeleted }: ItemDetailForm
 
           {ownership === "OWNED" && (
             <>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingMetadata((current) => !current)}
+                  className="focus-ring self-start text-xs font-medium text-accent hover:text-accent-hover"
+                >
+                  {editingMetadata ? "Hide title/cover editing" : "Title or cover not right? Fix it"}
+                </button>
+
+                {editingMetadata && (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <label className="flex flex-col gap-1.5 text-sm">
+                      <span className="font-medium text-surface-foreground">Title</span>
+                      <Input
+                        value={titleOverride}
+                        onChange={(event) => setTitleOverride(event.target.value)}
+                        placeholder={mediaItem.title}
+                      />
+                      {entry.titleOverride && (
+                        <button
+                          type="button"
+                          onClick={() => setTitleOverride("")}
+                          className="self-start text-xs text-muted-foreground hover:text-foreground"
+                        >
+                          Reset to &ldquo;{mediaItem.title}&rdquo;
+                        </button>
+                      )}
+                    </label>
+                    <label className="flex flex-col gap-1.5 text-sm">
+                      <span className="font-medium text-surface-foreground">Cover image URL</span>
+                      <Input
+                        value={coverUrlOverride}
+                        onChange={(event) => setCoverUrlOverride(event.target.value)}
+                        placeholder={mediaItem.coverUrl ?? "https://..."}
+                      />
+                      {entry.coverUrlOverride && (
+                        <button
+                          type="button"
+                          onClick={() => setCoverUrlOverride("")}
+                          className="self-start text-xs text-muted-foreground hover:text-foreground"
+                        >
+                          Reset to original cover
+                        </button>
+                      )}
+                    </label>
+                  </div>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="flex flex-col gap-1.5 text-sm">
                   <span className="font-medium text-surface-foreground">Status</span>

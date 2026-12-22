@@ -4,6 +4,8 @@ const nextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "image.tmdb.org" },
       { protocol: "https", hostname: "media.rawg.io" },
+      { protocol: "https", hostname: "covers.openlibrary.org" },
+      { protocol: "https", hostname: "books.google.com" },
     ],
     // Cover art (TMDB/RAWG) is the dominant asset on every page. AVIF isn't
     // served by default; it's typically 20-30% smaller than WebP at

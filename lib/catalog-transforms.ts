@@ -32,6 +32,8 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     completedAt: row.completedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+    titleOverride: row.titleOverride,
+    coverUrlOverride: row.coverUrlOverride,
     mediaItem: {
       id: row.mediaItem.id,
       source: row.mediaItem.source,

@@ -15,6 +15,12 @@ const updateCatalogSchema = z.object({
   completeSeries: z.boolean().optional(),
   platform: z.string().max(60).nullable().optional(),
   hoursPlayed: z.number().min(0).nullable().optional(),
+  // null clears the override and falls back to the shared MediaItem value;
+  // the client is responsible for sending null rather than "" (see
+  // item-detail-modal.tsx), so a URL can be validated here without also
+  // having to special-case an empty string.
+  titleOverride: z.string().max(200).nullable().optional(),
+  coverUrlOverride: z.string().url().nullable().optional(),
 });
 
 async function loadOwnedEntry(id: string, userId: string) {
