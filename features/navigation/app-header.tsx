@@ -30,6 +30,12 @@ export function AppHeader() {
               <Link
                 key={link.href}
                 href={link.href}
+                // Next prefetches a visible Link's RSC payload by default;
+                // skip that for the link to the page already on screen; its
+                // data is already loaded, so prefetching it again is a
+                // wasted request (and a repeat of the page's DB queries)
+                // that fires on every Vault/Wishlist visit.
+                prefetch={active ? false : undefined}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "focus-ring rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
