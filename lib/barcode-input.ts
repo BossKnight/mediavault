@@ -11,7 +11,7 @@ export function cleanBarcodeInput(raw: string): string {
 // The lengths a real, complete barcode actually comes in: ISBN-10, EAN-8,
 // UPC-A, and ISBN-13/EAN-13. A manually-typed or pasted code at one of
 // these lengths is ready to look up without waiting for an explicit
-// submit — this is what makes manual entry fast enough to be the primary
+// submit: this is what makes manual entry fast enough to be the primary
 // path rather than a fallback.
 const COMPLETE_LENGTHS = new Set([8, 10, 12, 13]);
 

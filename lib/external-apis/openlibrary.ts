@@ -52,7 +52,7 @@ export async function searchOpenLibrary(query: string): Promise<UnifiedSearchRes
 }
 
 /**
- * Resolves a single ISBN to a book — the barcode-scan lookup path. Open
+ * Resolves a single ISBN to a book: the barcode-scan lookup path. Open
  * Library is the primary source; when its result is missing a cover or
  * description (or it has no edition on file at all), Google Books is
  * queried to fill just those fields in, since its catalog tends to be more

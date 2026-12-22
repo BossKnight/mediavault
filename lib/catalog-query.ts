@@ -1,5 +1,5 @@
 // Server-only catalog/wishlist list queries: pagination, filtering, and
-// sorting all happen here in Prisma, not in the client — the alternative
+// sorting all happen here in Prisma, not in the client. The alternative
 // (fetch everything, filter/sort in the browser) doesn't hold up once a
 // collection reaches the hundreds or thousands of items this product's own
 // "collectors" audience is expected to reach. Shared between the API route
@@ -61,7 +61,7 @@ function buildOrderBy(sort: CatalogSort = "recent"): Prisma.UserMediaProgressOrd
       return [{ rating: { sort: "desc", nulls: "last" } }, { id: "desc" }];
     case "recent":
     default:
-      // createdAt, not updatedAt — "recent" means "recently added," and
+      // createdAt, not updatedAt: "recent" means "recently added," and
       // shouldn't reorder just because an existing item's rating or
       // status was edited.
       return [{ createdAt: "desc" }, { id: "desc" }];
@@ -101,7 +101,7 @@ export async function fetchCatalogPage(
 
 /**
  * Aggregate stats for the whole owned/wishlist collection, independent of
- * pagination, filters, or sort — so the stat panel's counts are always the
+ * pagination, filters, or sort, so the stat panel's counts are always the
  * true totals, not just whatever page happens to be loaded. Selects only
  * the three fields computeStats actually reads, which keeps this cheap
  * even at a few thousand rows (no cover art, overview, or genre text).

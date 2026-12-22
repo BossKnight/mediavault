@@ -83,7 +83,7 @@ function ItemDetailForm({ entry, onClose, onUpdated, onDeleted }: ItemDetailForm
   const [titleOverride, setTitleOverride] = useState(entry.titleOverride ?? "");
   const [coverUrlOverride, setCoverUrlOverride] = useState(entry.coverUrlOverride ?? "");
   // Expanded by default when there's already an override to manage, or
-  // when the shared cover is missing outright — otherwise collapsed, so
+  // when the shared cover is missing outright; otherwise collapsed, so
   // most items (where the metadata is already right) don't show two more
   // fields for nothing.
   const [editingMetadata, setEditingMetadata] = useState(

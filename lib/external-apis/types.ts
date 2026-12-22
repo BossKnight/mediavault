@@ -49,7 +49,7 @@ export interface RawgGameDetails extends RawgGame {
 }
 
 // Open Library's /search.json endpoint (searchOpenLibrary). Each "doc" is a
-// work, not a specific edition — there's no ISBN here, only the ISBN
+// work, not a specific edition; there's no ISBN here, only the ISBN
 // endpoint below returns one.
 export interface OpenLibrarySearchDoc {
   key: string; // e.g. "/works/OL45804W"
@@ -64,7 +64,7 @@ export interface OpenLibrarySearchResponse {
   docs: OpenLibrarySearchDoc[];
 }
 
-// Open Library's /api/books?jscmd=data endpoint (lookupIsbn) — a single
+// Open Library's /api/books?jscmd=data endpoint (lookupIsbn): a single
 // edition, keyed by "ISBN:{isbn}" in the response.
 export interface OpenLibraryBookData {
   key?: string; // e.g. "/books/OL2724993M"
@@ -93,7 +93,7 @@ export interface OpenLibraryAuthor {
   name?: string;
 }
 
-// Google Books' /volumes endpoint — used only to backfill a cover or
+// Google Books' /volumes endpoint, used only to backfill a cover or
 // description Open Library is missing for a given ISBN.
 export interface GoogleBooksVolumeInfo {
   title?: string;

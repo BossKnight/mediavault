@@ -21,7 +21,7 @@ export const WATCH_STATUS_LABELS: Record<WatchStatus, string> = {
   DROPPED: "Dropped",
 };
 
-/** Whether the user owns a title or just wants to — a separate axis from WatchStatus. */
+/** Whether the user owns a title or just wants to: a separate axis from WatchStatus. */
 export type OwnershipStatus = "OWNED" | "WISHLIST";
 
 export const OWNERSHIP_STATUS_LABELS: Record<OwnershipStatus, string> = {
@@ -47,7 +47,7 @@ export const MEDIA_TYPE_NOUNS: Record<MediaType, { one: string; many: string }> 
 
 /**
  * Games don't offer "On hold" at all. The underlying WatchStatus values
- * are shared across media types (no schema difference) — only the label
+ * are shared across media types (no schema difference); only the label
  * and the set of choices offered in the UI vary.
  */
 export function getStatusOptions(mediaType: MediaType): WatchStatus[] {
@@ -58,7 +58,7 @@ export function getStatusOptions(mediaType: MediaType): WatchStatus[] {
 }
 
 // Books use their own reading-specific words ("To read" reads more
-// naturally than "In backlog" for a book) — every other media type shares
+// naturally than "In backlog" for a book); every other media type shares
 // the default WATCH_STATUS_LABELS wording, including "In backlog".
 export function getStatusLabel(status: WatchStatus, mediaType: MediaType): string {
   if (mediaType === "BOOK") {
@@ -95,7 +95,7 @@ export interface UnifiedSearchResult {
   overview: string | null;
   genres: string[];
   creator: string | null;
-  // Book only — carried through so a barcode-scanned title round-trips
+  // Book only: carried through so a barcode-scanned title round-trips
   // straight to the catalog with its ISBN attached.
   isbn?: string | null;
   // Game only: the platforms it was released on, offered as choices when
@@ -125,7 +125,7 @@ export interface CatalogEntry {
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;
-  // Per-user corrections for a missing or wrong title/cover — null means
+  // Per-user corrections for a missing or wrong title/cover: null means
   // "use mediaItem's value as-is." Use getDisplayTitle/getDisplayCoverUrl
   // below rather than reading mediaItem.title/coverUrl directly, so every
   // display site respects an override the same way.

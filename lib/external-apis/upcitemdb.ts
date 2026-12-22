@@ -12,7 +12,7 @@ class UpcLookupError extends Error {
 
 /**
  * Looks up a UPC/EAN barcode against UPCitemdb's free trial endpoint and
- * returns the matched product's name — a movie, TV boxset, or game's UPC
+ * returns the matched product's name. A movie, TV boxset, or game's UPC
  * doesn't encode a title directly, so this name is what gets fed into the
  * existing title search to find the actual catalog match. Returns null
  * when nothing matches.

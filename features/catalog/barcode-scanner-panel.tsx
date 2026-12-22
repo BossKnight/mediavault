@@ -44,7 +44,7 @@ interface BarcodeScannerPanelProps {
  *
  * AddItemModal mounts this fresh each time the step is entered and
  * unmounts it on leaving, so "start the camera on mount, stop it on
- * unmount" is this component's whole camera lifecycle — no open/close
+ * unmount" is this component's whole camera lifecycle, no open/close
  * prop needed.
  */
 export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeScannerPanelProps) {
@@ -156,7 +156,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
         localStorage.setItem(RECENT_CODES_KEY, JSON.stringify(next));
       } catch {
         // Recent codes are a convenience, not required for the lookup
-        // itself — a full or unavailable localStorage just means the
+        // itself: a full or unavailable localStorage just means the
         // list doesn't persist this time.
       }
       return next;
