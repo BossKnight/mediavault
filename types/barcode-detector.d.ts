@@ -1,5 +1,5 @@
 // The Barcode Detection API isn't in TypeScript's bundled DOM lib yet
-// (Chromium/Edge/Android Chrome support it; Safari and Firefox don't — the
+// (Chromium/Edge/Android Chrome support it; Safari and Firefox don't, so the
 // scanner modal feature-detects at runtime and always offers manual entry
 // as a fallback). Minimal ambient types for just what the scanner uses.
 

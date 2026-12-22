@@ -18,11 +18,11 @@ const TYPE_PARAM_MAP: Record<string, MediaType> = {
 /**
  * Resolves a scanned or manually-entered barcode to catalog search results,
  * in the same `{ results: UnifiedSearchResult[] }` shape /api/search
- * returns — the client feeds the result straight into the existing
+ * returns, so the client feeds the result straight into the existing
  * confirm/save flow, no separate save path needed.
  *
  * An ISBN-13/10 code (`code`) is a book barcode and resolves directly,
- * no `type` needed — the ISBN itself says it's a book. Any other code is
+ * no `type` needed, since the ISBN itself says it's a book. Any other code is
  * a general UPC/EAN, which doesn't encode a media type on its own, so
  * `type` (movie/tv/game) is required to know what to search for once the
  * barcode resolves to a product name.

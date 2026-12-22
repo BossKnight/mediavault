@@ -11,7 +11,7 @@ const MEDIA_ICONS: Record<MediaType, typeof Film> = {
 };
 
 // Skipped when picking initials so e.g. "Game of Thrones" reads as "GT",
-// not "GO" — a short function word rarely carries a title's identity.
+// not "GO", since a short function word rarely carries a title's identity.
 const INITIALS_STOPWORDS = new Set(["a", "an", "and", "of", "the"]);
 
 interface CoverArtProps {

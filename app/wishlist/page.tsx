@@ -30,7 +30,7 @@ export default async function WishlistPage({ searchParams }: WishlistPageProps) 
 
   // Wishlist has no visible stats panel, but still needs the true total
   // (independent of pagination) to tell "empty collection" apart from
-  // "no results under the current filter" — see WishlistView.
+  // "no results under the current filter"; see WishlistView.
   const [page, stats] = await Promise.all([
     fetchCatalogPage(userId, params),
     fetchCatalogStats(userId, "WISHLIST"),

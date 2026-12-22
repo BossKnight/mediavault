@@ -119,7 +119,7 @@ export function CatalogView({
       const data = (await response.json()) as { stats: CatalogStats };
       setStats(data.stats);
     } catch {
-      // Stats are a secondary display — a failed refresh just leaves the
+      // Stats are a secondary display: a failed refresh just leaves the
       // counts one action stale rather than surfacing an error of its own.
     }
   }
@@ -183,7 +183,7 @@ export function CatalogView({
   }
 
   // "Add Item" can also save straight to the wishlist (a secondary action
-  // in the same modal) — this page only shows owned entries, so a wishlist
+  // in the same modal); this page only shows owned entries, so a wishlist
   // save doesn't touch this list or these stats. A matching owned save
   // refreshes both rather than guessing whether it belongs under the
   // active filters.
@@ -211,7 +211,7 @@ export function CatalogView({
   }
 
   // True totals (from the stats query, not this page's `entries`) decide
-  // whether the collection is genuinely empty — so a first-time visit
+  // whether the collection is genuinely empty, so a first-time visit
   // shows just the empty-state message and "+ Add Item," not a full row
   // of zeroed stat tiles and filters for content that doesn't exist yet.
   const hasAnyItems = stats.total > 0;

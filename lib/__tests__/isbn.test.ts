@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isIsbn, isValidIsbn10, isValidIsbn13 } from "@/lib/isbn";
 
-// Synthetic but checksum-correct ISBNs, not real published books — what
+// Synthetic but checksum-correct ISBNs, not real published books: what
 // matters here is that the check digit actually validates.
 describe("isValidIsbn10", () => {
   it("accepts a code with a correct check digit", () => {
@@ -50,7 +50,7 @@ describe("isIsbn", () => {
   });
 
   it("rejects a checksum-valid EAN-13 that isn't a Bookland code", () => {
-    // A real product UPC padded to EAN-13 with a correct check digit —
+    // A real product UPC padded to EAN-13 with a correct check digit,
     // still not a book, since it doesn't start with 978/979.
     expect(isIsbn("0012345678905")).toBe(false);
   });

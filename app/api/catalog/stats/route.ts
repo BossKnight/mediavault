@@ -4,7 +4,7 @@ import { fetchCatalogStats } from "@/lib/catalog-query";
 
 /**
  * Aggregate counts for the current user's owned catalog or wishlist,
- * independent of pagination — see fetchCatalogStats for why this is a
+ * independent of pagination; see fetchCatalogStats for why this is a
  * separate query rather than something derived from a page of results.
  */
 export async function GET(request: Request) {

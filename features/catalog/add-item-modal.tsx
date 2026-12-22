@@ -92,9 +92,9 @@ interface AddItemModalProps {
  * The full "Add Item" discovery flow, as steps of one dialog: search (with a
  * "Scan barcode" entry point), scan, confirm, and a confirmation that offers
  * "Add another", so adding several items doesn't mean reopening the dialog. Keeping the scan
- * step inside the same Dialog instance — rather than opening a second,
- * nested one — avoids stacking two Radix dialog overlays on top of each
- * other. New items default to "In backlog" (or "To read" for books) — the
+ * step inside the same Dialog instance, rather than opening a second,
+ * nested one, avoids stacking two Radix dialog overlays on top of each
+ * other. New items default to "In backlog" (or "To read" for books); the
  * initial status isn't asked here.
  */
 export function AddItemModal({
@@ -356,7 +356,7 @@ export function AddItemModal({
           ...selected,
           ownership,
           // A wishlist item has no physical copy yet, so there's no format
-          // or platform to record — whatever's in the field is ignored.
+          // or platform to record, so whatever's in the field is ignored.
           platforms: ownership === "OWNED" ? platforms : [],
           ...(selected.mediaType === "TV" && ownership === "OWNED"
             ? { ownedSeasons: seasonSelection.seasons, completeSeries: seasonSelection.completeSeries }
