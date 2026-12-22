@@ -81,8 +81,8 @@ export function RegisterForm() {
       return;
     }
 
+    // push alone is enough: see the matching comment in login-form.tsx.
     router.push("/vault");
-    router.refresh();
   }
 
   return (

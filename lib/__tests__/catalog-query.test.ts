@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const findMany = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/prisma", () => ({ prisma: { userMediaProgress: { findMany } } }));
+const count = vi.hoisted(() => vi.fn());
+const groupBy = vi.hoisted(() => vi.fn());
+const aggregate = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/prisma", () => ({
+  prisma: { userMediaProgress: { findMany, count, groupBy, aggregate } },
+}));
 
 import { CATALOG_PAGE_SIZE, fetchCatalogPage, fetchCatalogStats } from "@/lib/catalog-query";
 
@@ -50,6 +55,12 @@ function lastQuery() {
 beforeEach(() => {
   findMany.mockReset();
   findMany.mockResolvedValue([]);
+  count.mockReset();
+  count.mockResolvedValue(0);
+  groupBy.mockReset();
+  groupBy.mockResolvedValue([]);
+  aggregate.mockReset();
+  aggregate.mockResolvedValue({ _avg: { rating: null } });
 });
 
 describe("fetchCatalogPage filtering", () => {
@@ -135,19 +146,52 @@ describe("fetchCatalogPage pagination", () => {
 });
 
 describe("fetchCatalogStats", () => {
-  it("ignores filters and computes totals across the whole collection", async () => {
-    findMany.mockResolvedValue([
-      { status: "COMPLETED", rating: 4, mediaItem: { mediaType: "MOVIE" } },
-      { status: "COMPLETED", rating: 2, mediaItem: { mediaType: "BOOK" } },
-      { status: "PLAN_TO_WATCH", rating: null, mediaItem: { mediaType: "BOOK" } },
+  it("scopes every aggregate query to the user and ownership, and assembles the totals", async () => {
+    const baseWhere = { userId: "user-1", ownership: "OWNED" };
+    count.mockImplementation(({ where }: { where: Record<string, unknown> }) => {
+      if (!where.mediaItem) return Promise.resolve(3); // the plain total count
+      const { mediaType } = where.mediaItem as { mediaType: string };
+      return Promise.resolve({ MOVIE: 1, BOOK: 2 }[mediaType] ?? 0);
+    });
+    groupBy.mockResolvedValue([
+      { status: "COMPLETED", _count: { _all: 2 } },
+      { status: "PLAN_TO_WATCH", _count: { _all: 1 } },
     ]);
+    aggregate.mockResolvedValue({ _avg: { rating: 3 } });
 
     const stats = await fetchCatalogStats("user-1", "OWNED");
 
-    expect(lastQuery().where).toEqual({ userId: "user-1", ownership: "OWNED" });
+    // Total, status breakdown, and media-type breakdown are each scoped to
+    // the same user/ownership, not the whole table.
+    expect(count).toHaveBeenCalledWith({ where: baseWhere });
+    expect(groupBy).toHaveBeenCalledWith({
+      by: ["status"],
+      where: baseWhere,
+      _count: { _all: true },
+    });
+    expect(aggregate).toHaveBeenCalledWith({
+      where: { ...baseWhere, rating: { not: null } },
+      _avg: { rating: true },
+    });
+    for (const mediaType of ["MOVIE", "TV", "GAME", "BOOK"]) {
+      expect(count).toHaveBeenCalledWith({ where: { ...baseWhere, mediaItem: { mediaType } } });
+    }
+
     expect(stats.total).toBe(3);
-    expect(stats.byStatus.COMPLETED).toBe(2);
-    expect(stats.byMediaType.BOOK).toBe(2);
+    expect(stats.byStatus).toEqual({
+      PLAN_TO_WATCH: 1,
+      IN_PROGRESS: 0,
+      COMPLETED: 2,
+      ON_HOLD: 0,
+      DROPPED: 0,
+    });
+    expect(stats.byMediaType).toEqual({ MOVIE: 1, TV: 0, GAME: 0, BOOK: 2 });
     expect(stats.averageRating).toBe(3);
+  });
+
+  it("reports no average rating when nothing is rated yet", async () => {
+    const stats = await fetchCatalogStats("user-1", "WISHLIST");
+
+    expect(stats.averageRating).toBeNull();
   });
 });
