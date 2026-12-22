@@ -2,43 +2,59 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import dynamic from "next/dynamic";
 import { FilterBar } from "@/features/catalog/filter-bar";
 import { CatalogItemCard } from "@/features/catalog/catalog-item-card";
+import { CatalogList } from "@/features/catalog/catalog-list";
+import { ViewToggle } from "@/features/catalog/view-toggle";
+import {
+  AddItemButton,
+  ItemDetailModal,
+  preloadItemDetailModal,
+} from "@/features/catalog/lazy-modals";
+import { ListNoticeBar } from "@/features/catalog/list-notice";
+import {
+  highlightedEntryIds,
+  listNoticeMessage,
+  withAddedEntry,
+  type ListNotice,
+} from "@/lib/added-notice";
 import { StatsPanel } from "@/features/catalog/stats-panel";
 import { Button } from "@/components/ui/button";
 import { Loader } from "@/components/ui/icons";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
-import { readMediaTypeParam, readSortParam, readStatusParam } from "@/lib/catalog-search-params";
+import {
+  readMediaTypeParam,
+  readSortParam,
+  readStatusParam,
+} from "@/lib/catalog-params";
+import { useLayoutPreference } from "@/lib/layout-preference";
 import { cn } from "@/lib/utils";
-import type { CatalogEntry, CatalogSort, CatalogStats, MediaType, WatchStatus } from "@/types/media";
+import type {
+  CatalogEntry,
+  CatalogSort,
+  CatalogStats,
+  CatalogLayout,
+  MediaType,
+  WatchStatus,
+} from "@/types/media";
 
-// Code-split the two modals out of the catalog page's main bundle: neither
-// is needed for the initial render (Add Item's dialog content and Item
-// Detail's entire tree are both closed by default), but each pulls in
-// Radix Dialog/Select. Add Item keeps SSR on since its trigger button is
-// visible immediately; Item Detail always renders null until a card is
-// clicked, so it never needs to be part of the server-rendered HTML at all.
-const AddItemModal = dynamic(() =>
-  import("@/features/catalog/add-item-modal").then((mod) => mod.AddItemModal),
-);
-const ItemDetailModal = dynamic(
-  () => import("@/features/catalog/item-detail-modal").then((mod) => mod.ItemDetailModal),
-  { ssr: false },
-);
-
-// The first visible row of cover art at the widest grid breakpoint (6
-// columns) gets `priority`, an eager-fetch hint for whichever of them is
-// this page's LCP element.
+// One row at the widest grid breakpoint (6 columns); see CatalogItemCard's
+// `priority` prop.
 const PRIORITY_ROW_SIZE = 6;
 
 interface CatalogViewProps {
   initialEntries: CatalogEntry[];
   initialNextCursor: string | null;
   initialStats: CatalogStats;
+  initialLayout: CatalogLayout;
 }
 
-export function CatalogView({ initialEntries, initialNextCursor, initialStats }: CatalogViewProps) {
+export function CatalogView({
+  initialEntries,
+  initialNextCursor,
+  initialStats,
+  initialLayout,
+}: CatalogViewProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -54,13 +70,19 @@ export function CatalogView({ initialEntries, initialNextCursor, initialStats }:
     () => readStatusParam(searchParams.get("status")) ?? "ALL",
   );
   const [sort, setSort] = useState<CatalogSort>(() => readSortParam(searchParams.get("sort")));
+  const [layout, setLayout] = useLayoutPreference(initialLayout);
   const [selectedEntry, setSelectedEntry] = useState<CatalogEntry | null>(null);
   const [loadingPage, setLoadingPage] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  // Confirms adds (to either list) and moves between lists; the page's own
+  // new entries are highlighted while it shows.
+  const [notice, setNotice] = useState<ListNotice | null>(null);
+  const highlighted = highlightedEntryIds(notice, "OWNED");
 
-  // Debounce only the URL write, not the filtering itself, so the URL
-  // stays shareable without churning on every keystroke.
+  // Debounced so neither the URL nor the server fetch churns on every
+  // keystroke.
   const debouncedSearch = useDebouncedValue(search, 300);
   const isFirstRun = useRef(true);
 
@@ -86,7 +108,7 @@ export function CatalogView({ initialEntries, initialNextCursor, initialStats }:
 
   async function fetchPage(cursor: string | undefined, signal?: AbortSignal) {
     const response = await fetch(`/api/catalog?${buildFetchParams(cursor)}`, { signal });
-    if (!response.ok) throw new Error("Failed to load catalog");
+    if (!response.ok) throw new Error("Failed to load vault");
     return (await response.json()) as { entries: CatalogEntry[]; nextCursor: string | null };
   }
 
@@ -110,19 +132,16 @@ export function CatalogView({ initialEntries, initialNextCursor, initialStats }:
       setEntries(fetched);
       setNextCursor(cursor);
     } catch {
-      setLoadError("Couldn't refresh your catalog. Try again.");
+      setLoadError("Couldn't refresh your vault. Try again.");
     } finally {
       setLoadingPage(false);
     }
   }
 
-  // Server-side filtering/sorting keeps results correct no matter how
-  // large the collection is — client-side filtering only ever sees
-  // whichever page happens to be loaded, which stops being "the whole
-  // catalog" once there's more than one page. Every change here re-fetches
-  // page one from the server. The very first run is skipped: the server
-  // component already fetched the matching first page for whatever the
-  // URL asked for.
+  // Filtering and sorting run on the server (see lib/catalog-query.ts), so
+  // every change here re-fetches page one. The very first run is skipped:
+  // the server component already fetched the matching first page for
+  // whatever the URL asked for.
   useEffect(() => {
     if (isFirstRun.current) {
       isFirstRun.current = false;
@@ -140,7 +159,7 @@ export function CatalogView({ initialEntries, initialNextCursor, initialStats }:
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
-        setLoadError("Couldn't load your catalog. Try again.");
+        setLoadError("Couldn't load your vault. Try again.");
       })
       .finally(() => setLoadingPage(false));
 
@@ -151,13 +170,13 @@ export function CatalogView({ initialEntries, initialNextCursor, initialStats }:
   async function handleLoadMore() {
     if (!nextCursor || loadingMore) return;
     setLoadingMore(true);
-    setLoadError(null);
+    setLoadMoreError(null);
     try {
       const { entries: fetched, nextCursor: cursor } = await fetchPage(nextCursor);
       setEntries((current) => [...current, ...fetched]);
       setNextCursor(cursor);
     } catch {
-      setLoadError("Couldn't load more items. Try again.");
+      setLoadMoreError("Couldn't load more items.");
     } finally {
       setLoadingMore(false);
     }
@@ -169,6 +188,7 @@ export function CatalogView({ initialEntries, initialNextCursor, initialStats }:
   // refreshes both rather than guessing whether it belongs under the
   // active filters.
   function handleAdded(entry: CatalogEntry) {
+    setNotice((current) => withAddedEntry(current, entry));
     if (entry.ownership !== "OWNED") return;
     void refetchCurrentPage();
     void refetchStats();
@@ -197,7 +217,11 @@ export function CatalogView({ initialEntries, initialNextCursor, initialStats }:
   const hasAnyItems = stats.total > 0;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div
+      className="flex flex-col gap-8"
+      onPointerEnter={preloadItemDetailModal}
+      onFocus={preloadItemDetailModal}
+    >
       {hasAnyItems ? (
         <>
           <StatsPanel
@@ -219,8 +243,27 @@ export function CatalogView({ initialEntries, initialNextCursor, initialStats }:
               sort={sort}
               onSortChange={setSort}
             />
-            <AddItemModal onAdded={handleAdded} />
+            <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:has-[[data-add-draft]]:flex-wrap lg:has-[[data-add-draft]]:flex-nowrap">
+              <ViewToggle value={layout} onChange={setLayout} />
+              <AddItemButton onAdded={handleAdded} onOpenExisting={setSelectedEntry} />
+            </div>
           </div>
+
+          {/* Always mounted so screen readers announce changes; sr-only keeps
+              it out of the layout. */}
+          <p role="status" className="sr-only">
+            {loadingPage ? "Updating results..." : (notice ? listNoticeMessage(notice) : "")}
+          </p>
+
+          {notice && (
+            <ListNoticeBar
+              notice={notice}
+              list="OWNED"
+              filters={{ q: debouncedSearch, mediaType: mediaTypeFilter, status: statusFilter }}
+              onDismiss={() => setNotice(null)}
+              onClearFilters={handleClearFilters}
+            />
+          )}
 
           {loadingPage && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -230,7 +273,10 @@ export function CatalogView({ initialEntries, initialNextCursor, initialStats }:
           )}
 
           {loadError && (
-            <div className="flex items-center justify-between gap-3 rounded-card border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-3 rounded-card border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
+            >
               <span>{loadError}</span>
               <Button variant="secondary" size="sm" onClick={refetchCurrentPage}>
                 Retry
@@ -239,35 +285,60 @@ export function CatalogView({ initialEntries, initialNextCursor, initialStats }:
           )}
 
           {entries.length === 0 && !loadingPage ? (
-            <EmptyState hasAnyEntries onClearFilters={handleClearFilters} onAdded={handleAdded} />
+            <EmptyState
+              hasAnyEntries
+              onClearFilters={handleClearFilters}
+              onAdded={handleAdded}
+              onOpenExisting={setSelectedEntry}
+            />
           ) : (
             <div
+              // inert also blocks keyboard focus on items that are about to be
+              // replaced, which pointer-events-none alone doesn't.
+              inert={loadingPage || undefined}
+              aria-busy={loadingPage}
               className={cn(
-                "grid grid-cols-2 gap-4 transition-opacity sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6",
-                loadingPage && "pointer-events-none opacity-50",
+                "transition-opacity",
+                layout === "grid" && "grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6",
+                (loadingPage || loadError) && "opacity-50",
               )}
             >
-              {entries.map((entry, index) => (
-                <CatalogItemCard
-                  key={entry.id}
-                  entry={entry}
-                  onSelect={setSelectedEntry}
-                  priority={index < PRIORITY_ROW_SIZE}
-                />
-              ))}
+              {layout === "list" ? (
+                <CatalogList entries={entries} onSelect={setSelectedEntry} highlightedIds={highlighted} />
+              ) : (
+                entries.map((entry, index) => (
+                  <CatalogItemCard
+                    key={entry.id}
+                    entry={entry}
+                    onSelect={setSelectedEntry}
+                    priority={index < PRIORITY_ROW_SIZE}
+                    highlighted={highlighted.has(entry.id)}
+                  />
+                ))
+              )}
             </div>
           )}
 
           {nextCursor && (
-            <div className="flex justify-center">
+            <div className="flex flex-col items-center gap-2">
+              {loadMoreError && (
+                <p role="alert" className="text-sm text-danger">
+                  {loadMoreError}
+                </p>
+              )}
               <Button variant="secondary" onClick={handleLoadMore} disabled={loadingMore}>
-                {loadingMore ? "Loading..." : "Load more"}
+                {loadingMore ? "Loading..." : loadMoreError ? "Try again" : "Load more"}
               </Button>
             </div>
           )}
         </>
       ) : (
-        <EmptyState hasAnyEntries={false} onClearFilters={handleClearFilters} onAdded={handleAdded} />
+        <EmptyState
+          hasAnyEntries={false}
+          onClearFilters={handleClearFilters}
+          onAdded={handleAdded}
+          onOpenExisting={setSelectedEntry}
+        />
       )}
 
       <ItemDetailModal
@@ -275,7 +346,18 @@ export function CatalogView({ initialEntries, initialNextCursor, initialStats }:
         onClose={() => setSelectedEntry(null)}
         onUpdated={(entry) => {
           handleUpdated();
-          setSelectedEntry(entry.ownership === "OWNED" ? entry : null);
+          // Compare with where the entry was: "Open it" (adding a title
+          // that's already saved) can open an entry from the other list.
+          const wasHere = selectedEntry?.ownership === "OWNED";
+          const isHere = entry.ownership === "OWNED";
+          if (wasHere !== isHere) {
+            setNotice({
+              kind: "moved",
+              message: `Moved “${entry.mediaItem.title}” to your ${isHere ? "vault" : "wishlist"}.`,
+              elsewhere: !isHere,
+            });
+          }
+          setSelectedEntry(wasHere && !isHere ? null : entry);
         }}
         onDeleted={handleDeleted}
       />
@@ -287,19 +369,20 @@ interface EmptyStateProps {
   hasAnyEntries: boolean;
   onClearFilters: () => void;
   onAdded: (entry: CatalogEntry) => void;
+  onOpenExisting: (entry: CatalogEntry) => void;
 }
 
-function EmptyState({ hasAnyEntries, onClearFilters, onAdded }: EmptyStateProps) {
+function EmptyState({ hasAnyEntries, onClearFilters, onAdded, onOpenExisting }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-card border border-dashed border-border py-16 text-center">
       <div className="flex flex-col items-center gap-1">
         <p className="text-sm font-medium text-foreground">
-          {hasAnyEntries ? "No items match your filters" : "Your catalog is empty"}
+          {hasAnyEntries ? "No items match your filters" : "Your vault is empty"}
         </p>
         <p className="text-sm text-muted-foreground">
           {hasAnyEntries
             ? "Try clearing a filter or searching for something else."
-            : "Use “Add Item” to search for a movie, show, game, or book to catalog."}
+            : "Use “Add item” to search for a movie, show, game, or book to add to your vault."}
         </p>
       </div>
       {hasAnyEntries ? (
@@ -307,7 +390,7 @@ function EmptyState({ hasAnyEntries, onClearFilters, onAdded }: EmptyStateProps)
           Clear filters
         </Button>
       ) : (
-        <AddItemModal onAdded={onAdded} />
+        <AddItemButton onAdded={onAdded} onOpenExisting={onOpenExisting} />
       )}
     </div>
   );

@@ -6,13 +6,13 @@ function themeColor(variable: string) {
 }
 
 const config: Config = {
-  darkMode: ["class"],
-  // .dark / .light are only ever applied at runtime via
-  // document.documentElement.classList (see app/globals.css) — they never
-  // appear as a literal `className` string in any scanned file, so
-  // Tailwind's content scanner can't see them as "used" and will purge the
-  // CSS rules that key off them unless they're safelisted here.
-  safelist: ["dark", "light"],
+  // `hover:` only applies on devices that can hover, so a tap on a phone
+  // doesn't leave a button stuck in its hover color.
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
+  // Colors switch themes through the CSS custom properties in
+  // app/globals.css, so components never need `dark:` variants.
   content: [
     "./app/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
@@ -43,14 +43,20 @@ const config: Config = {
         success: {
           DEFAULT: themeColor("--success"),
           foreground: themeColor("--success-foreground"),
+          muted: themeColor("--success-muted"),
+          "muted-foreground": themeColor("--success-muted-foreground"),
         },
         warning: {
           DEFAULT: themeColor("--warning"),
           foreground: themeColor("--warning-foreground"),
+          muted: themeColor("--warning-muted"),
+          "muted-foreground": themeColor("--warning-muted-foreground"),
         },
         danger: {
           DEFAULT: themeColor("--danger"),
           foreground: themeColor("--danger-foreground"),
+          muted: themeColor("--danger-muted"),
+          "muted-foreground": themeColor("--danger-muted-foreground"),
         },
       },
       fontFamily: {
@@ -61,6 +67,10 @@ const config: Config = {
           "-apple-system",
           "sans-serif",
         ],
+      },
+      animation: {
+        // An error message settling into place (keyframes in globals.css).
+        rise: "rise 160ms cubic-bezier(0.2, 0, 0, 1)",
       },
       borderRadius: {
         card: "var(--radius-card)",

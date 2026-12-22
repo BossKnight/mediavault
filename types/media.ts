@@ -1,6 +1,6 @@
 // Shared types for the unified media model. These are the shapes that cross
-// the boundary between external metadata providers (TMDB, RAWG), the
-// database, and the UI.
+// the boundary between external metadata providers (TMDB, RAWG, Open
+// Library), the database, and the UI.
 
 export type MediaType = "MOVIE" | "TV" | "GAME" | "BOOK";
 
@@ -14,10 +14,10 @@ export type WatchStatus =
   | "DROPPED";
 
 export const WATCH_STATUS_LABELS: Record<WatchStatus, string> = {
-  PLAN_TO_WATCH: "In Backlog",
-  IN_PROGRESS: "In Progress",
+  PLAN_TO_WATCH: "In backlog",
+  IN_PROGRESS: "In progress",
   COMPLETED: "Completed",
-  ON_HOLD: "On Hold",
+  ON_HOLD: "On hold",
   DROPPED: "Dropped",
 };
 
@@ -31,13 +31,22 @@ export const OWNERSHIP_STATUS_LABELS: Record<OwnershipStatus, string> = {
 
 export const MEDIA_TYPE_LABELS: Record<MediaType, string> = {
   MOVIE: "Movie",
-  TV: "TV Show",
+  TV: "TV show",
   GAME: "Game",
   BOOK: "Book",
 };
 
+// For use mid-sentence ("Search for a TV show", "No TV shows match"), where
+// lowercasing MEDIA_TYPE_LABELS would give "tv show".
+export const MEDIA_TYPE_NOUNS: Record<MediaType, { one: string; many: string }> = {
+  MOVIE: { one: "movie", many: "movies" },
+  TV: { one: "TV show", many: "TV shows" },
+  GAME: { one: "game", many: "games" },
+  BOOK: { one: "book", many: "books" },
+};
+
 /**
- * Games don't offer "On Hold" at all. The underlying WatchStatus values
+ * Games don't offer "On hold" at all. The underlying WatchStatus values
  * are shared across media types (no schema difference) — only the label
  * and the set of choices offered in the UI vary.
  */
@@ -48,12 +57,12 @@ export function getStatusOptions(mediaType: MediaType): WatchStatus[] {
   return ["PLAN_TO_WATCH", "IN_PROGRESS", "COMPLETED", "ON_HOLD", "DROPPED"];
 }
 
-// Books use their own reading-specific words ("To Read" reads more
-// naturally than "In Backlog" for a book) — every other media type shares
-// the default WATCH_STATUS_LABELS wording, including "In Backlog".
+// Books use their own reading-specific words ("To read" reads more
+// naturally than "In backlog" for a book) — every other media type shares
+// the default WATCH_STATUS_LABELS wording, including "In backlog".
 export function getStatusLabel(status: WatchStatus, mediaType: MediaType): string {
   if (mediaType === "BOOK") {
-    if (status === "PLAN_TO_WATCH") return "To Read";
+    if (status === "PLAN_TO_WATCH") return "To read";
     if (status === "IN_PROGRESS") return "Reading";
     if (status === "COMPLETED") return "Read";
   }
@@ -61,13 +70,13 @@ export function getStatusLabel(status: WatchStatus, mediaType: MediaType): strin
 }
 
 /**
- * Physical media format for movies and TV shows, stored in the same
- * `platform` column games use for their platform (PS5, PC, Switch, ...).
+ * Physical media formats for movies and TV shows, stored in the same
+ * `platforms` list games use for their platforms (PS5, PC, Switch, ...).
  */
 export const PHYSICAL_FORMATS = ["VHS", "DVD", "Blu-Ray", "4K UHD"] as const;
 export type PhysicalFormat = (typeof PHYSICAL_FORMATS)[number];
 
-/** Physical book format, stored in the same `platform` column as above. */
+/** Physical book formats, stored in the same `platforms` list as above. */
 export const BOOK_FORMATS = ["Hardcover", "Paperback", "Mass Market Paperback", "Audiobook"] as const;
 export type BookFormat = (typeof BOOK_FORMATS)[number];
 
@@ -89,6 +98,12 @@ export interface UnifiedSearchResult {
   // Book only — carried through so a barcode-scanned title round-trips
   // straight to the catalog with its ISBN attached.
   isbn?: string | null;
+  // Game only: the platforms it was released on, offered as choices when
+  // adding it. Not stored (the catalog API ignores it).
+  availablePlatforms?: string[];
+  // TV only, from the details lookup (search results don't have it): how
+  // many seasons to offer when adding the show. Not stored either.
+  seasonCount?: number;
 }
 
 /**
@@ -103,7 +118,8 @@ export interface CatalogEntry {
   reviewNotes: string | null;
   ownedSeasons: number[];
   completeSeries: boolean;
-  platform: string | null;
+  // Every format or platform owned, e.g. ["DVD", "4K UHD"] or ["PS2", "Xbox"].
+  platforms: string[];
   hoursPlayed: number | null;
   startedAt: string | null;
   completedAt: string | null;
@@ -155,7 +171,10 @@ export interface CatalogStats {
   averageRating: number | null;
 }
 
-/** How the catalog grid orders entries. Defaults to "recent". */
+/** How the vault is laid out: cover thumbnails or a text list. */
+export type CatalogLayout = "grid" | "list";
+
+/** How the vault orders entries. Defaults to "recent". */
 export type CatalogSort = "recent" | "title" | "rating";
 
 export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {

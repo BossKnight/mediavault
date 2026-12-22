@@ -1,8 +1,15 @@
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUserId } from "@/lib/session";
-import { fetchCatalogPage, fetchCatalogStats, type CatalogQueryParams } from "@/lib/catalog-db";
-import { readMediaTypeParam, readSortParam, readStatusParam } from "@/lib/catalog-search-params";
+import { fetchCatalogPage, fetchCatalogStats, type CatalogQueryParams } from "@/lib/catalog-query";
+import {
+  LAYOUT_COOKIE,
+  readLayout,
+  readMediaTypeParam,
+  readSortParam,
+  readStatusParam,
+} from "@/lib/catalog-params";
 import { CatalogView } from "@/features/catalog/catalog-view";
 import { AppHeader } from "@/features/navigation/app-header";
 
@@ -19,6 +26,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   if (!userId) redirect("/login");
 
   const sp = await searchParams;
+  const layout = readLayout((await cookies()).get(LAYOUT_COOKIE)?.value);
   const params: CatalogQueryParams = {
     ownership: "OWNED",
     status: readStatusParam(firstValue(sp.status)),
@@ -39,9 +47,9 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 
       <div className="mb-8 flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold text-foreground">Your catalog</h1>
+          <h1 className="text-2xl font-semibold text-foreground">Your vault</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Movies, TV shows, games, and books you own or plan to get to.
+            Movies, TV shows, games, and books you own.
           </p>
         </div>
       </div>
@@ -51,6 +59,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           initialEntries={page.entries}
           initialNextCursor={page.nextCursor}
           initialStats={stats}
+          initialLayout={layout}
         />
       </Suspense>
     </main>

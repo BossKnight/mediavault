@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeStats, recommendNext } from "@/lib/catalog-transforms";
+import { computeStats, recommendNext } from "@/lib/catalog";
 import type { CatalogEntry } from "@/types/media";
 
 function makeEntry(overrides: Partial<CatalogEntry> = {}): CatalogEntry {
@@ -11,7 +11,7 @@ function makeEntry(overrides: Partial<CatalogEntry> = {}): CatalogEntry {
     reviewNotes: null,
     ownedSeasons: [],
     completeSeries: false,
-    platform: null,
+    platforms: [],
     hoursPlayed: null,
     startedAt: null,
     completedAt: null,

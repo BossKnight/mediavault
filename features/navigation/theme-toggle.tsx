@@ -1,42 +1,55 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "@/components/ui/icons";
+import { THEMES, THEME_COOKIE, type Theme, themeClass } from "@/lib/theme";
 
-const STORAGE_KEY = "mediavault-theme";
-type Theme = "light" | "dark";
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
-function getSystemTheme(): Theme {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+// Notifies mounted toggles after a theme change in this tab.
+const themeListeners = new Set<() => void>();
+
+function subscribeToTheme(onChange: () => void) {
+  const media = window.matchMedia(DARK_QUERY);
+  themeListeners.add(onChange);
+  media.addEventListener("change", onChange);
+  return () => {
+    themeListeners.delete(onChange);
+    media.removeEventListener("change", onChange);
+  };
+}
+
+// The class app/layout.tsx rendered from the cookie, or the OS preference.
+function getThemeSnapshot(): Theme {
+  const root = document.documentElement;
+  const chosen = THEMES.find((theme) => root.classList.contains(themeClass(theme)));
+  if (chosen) return chosen;
+  return window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
+}
+
+// The server can't see the OS preference, so it renders a placeholder and
+// the client fills in the real theme after hydration.
+function getServerThemeSnapshot(): Theme | null {
+  return null;
 }
 
 /**
- * A manual override for the light/dark theme app/globals.css otherwise
- * picks purely from `prefers-color-scheme`. The class this toggles
- * (`.light` / `.dark` on `<html>`) is the same mechanism the CSS already
- * documents as its intended extension point — this just adds the button
- * and the persistence, nothing new at the CSS level. The matching
- * before-paint script lives in app/layout.tsx, so a stored choice never
- * flashes the other theme on load.
+ * A manual light/dark override for the theme app/globals.css otherwise
+ * picks from `prefers-color-scheme`. It swaps the `.theme-*` class on
+ * <html> and saves the choice in a cookie, which app/layout.tsx reads to
+ * render the same class on the next load, with no script before paint.
  */
 export function ThemeToggle() {
-  // Null until mounted: the real starting value depends on localStorage,
-  // which isn't available during server rendering, so nothing renders
-  // until the client can read it — avoids a first-paint icon guess that
-  // might not match what app/layout.tsx's inline script already applied.
-  const [theme, setTheme] = useState<Theme | null>(null);
-
-  useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    setTheme(stored === "light" || stored === "dark" ? stored : getSystemTheme());
-  }, []);
+  const theme = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, getServerThemeSnapshot);
 
   function toggle() {
-    const next: Theme = (theme ?? getSystemTheme()) === "dark" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.classList.remove("light", "dark");
-    document.documentElement.classList.add(next);
-    localStorage.setItem(STORAGE_KEY, next);
+    const next: Theme = getThemeSnapshot() === "dark" ? "light" : "dark";
+    const root = document.documentElement;
+    root.classList.remove(...THEMES.map(themeClass));
+    root.classList.add(themeClass(next));
+    document.cookie = `${THEME_COOKIE}=${next}; path=/; max-age=${ONE_YEAR_SECONDS}; samesite=lax`;
+    themeListeners.forEach((listener) => listener());
   }
 
   if (theme === null) {

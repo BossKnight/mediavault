@@ -2,25 +2,29 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import dynamic from "next/dynamic";
 import { FilterBar } from "@/features/catalog/filter-bar";
 import { CatalogItemCard } from "@/features/catalog/catalog-item-card";
+import { CatalogList } from "@/features/catalog/catalog-list";
+import { ViewToggle } from "@/features/catalog/view-toggle";
+import {
+  AddItemButton,
+  ItemDetailModal,
+  preloadItemDetailModal,
+} from "@/features/catalog/lazy-modals";
+import { ListNoticeBar } from "@/features/catalog/list-notice";
+import {
+  highlightedEntryIds,
+  listNoticeMessage,
+  withAddedEntry,
+  type ListNotice,
+} from "@/lib/added-notice";
+import { useLayoutPreference } from "@/lib/layout-preference";
 import { Button } from "@/components/ui/button";
 import { Loader } from "@/components/ui/icons";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
-import { readMediaTypeParam, readSortParam } from "@/lib/catalog-search-params";
+import { readMediaTypeParam, readSortParam } from "@/lib/catalog-params";
 import { cn } from "@/lib/utils";
-import type { CatalogEntry, CatalogSort, MediaType } from "@/types/media";
-
-// Same code-splitting rationale as the catalog page: neither modal is
-// needed for the initial render.
-const AddItemModal = dynamic(() =>
-  import("@/features/catalog/add-item-modal").then((mod) => mod.AddItemModal),
-);
-const ItemDetailModal = dynamic(
-  () => import("@/features/catalog/item-detail-modal").then((mod) => mod.ItemDetailModal),
-  { ssr: false },
-);
+import type { CatalogEntry, CatalogLayout, CatalogSort, MediaType } from "@/types/media";
 
 // No "rating" sort here — nothing on the wishlist has been rated yet.
 const SORTS: CatalogSort[] = ["recent", "title"];
@@ -30,6 +34,7 @@ interface WishlistViewProps {
   initialEntries: CatalogEntry[];
   initialNextCursor: string | null;
   initialTotal: number;
+  initialLayout: CatalogLayout;
 }
 
 /**
@@ -40,7 +45,12 @@ interface WishlistViewProps {
  * true unfiltered count to tell "wishlist is empty" apart from "no results
  * under the current filter."
  */
-export function WishlistView({ initialEntries, initialNextCursor, initialTotal }: WishlistViewProps) {
+export function WishlistView({
+  initialEntries,
+  initialNextCursor,
+  initialTotal,
+  initialLayout,
+}: WishlistViewProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -53,10 +63,16 @@ export function WishlistView({ initialEntries, initialNextCursor, initialTotal }
     () => readMediaTypeParam(searchParams.get("type")) ?? "ALL",
   );
   const [sort, setSort] = useState<CatalogSort>(() => readSortParam(searchParams.get("sort")));
+  const [layout, setLayout] = useLayoutPreference(initialLayout);
   const [selectedEntry, setSelectedEntry] = useState<CatalogEntry | null>(null);
   const [loadingPage, setLoadingPage] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  // Confirms adds (to either list) and moves between lists; the page's own
+  // new entries are highlighted while it shows.
+  const [notice, setNotice] = useState<ListNotice | null>(null);
+  const highlighted = highlightedEntryIds(notice, "WISHLIST");
 
   const debouncedSearch = useDebouncedValue(search, 300);
   const isFirstRun = useRef(true);
@@ -139,22 +155,23 @@ export function WishlistView({ initialEntries, initialNextCursor, initialTotal }
   async function handleLoadMore() {
     if (!nextCursor || loadingMore) return;
     setLoadingMore(true);
-    setLoadError(null);
+    setLoadMoreError(null);
     try {
       const { entries: fetched, nextCursor: cursor } = await fetchPage(nextCursor);
       setEntries((current) => [...current, ...fetched]);
       setNextCursor(cursor);
     } catch {
-      setLoadError("Couldn't load more items. Try again.");
+      setLoadMoreError("Couldn't load more items.");
     } finally {
       setLoadingMore(false);
     }
   }
 
-  // "Add Item" can also save straight to the owned catalog — this page
+  // "Add item" can also save straight to the vault, and this page
   // only shows wishlist entries, so an owned save doesn't touch this list
   // or count.
   function handleAdded(entry: CatalogEntry) {
+    setNotice((current) => withAddedEntry(current, entry));
     if (entry.ownership !== "WISHLIST") return;
     void refetchCurrentPage();
     void refetchTotal();
@@ -178,7 +195,11 @@ export function WishlistView({ initialEntries, initialNextCursor, initialTotal }
   const hasAnyItems = total > 0;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div
+      className="flex flex-col gap-8"
+      onPointerEnter={preloadItemDetailModal}
+      onFocus={preloadItemDetailModal}
+    >
       {hasAnyItems && (
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <FilterBar
@@ -190,8 +211,35 @@ export function WishlistView({ initialEntries, initialNextCursor, initialTotal }
             onSortChange={setSort}
             sortOptions={SORTS}
           />
-          <AddItemModal onAdded={handleAdded} />
+          <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:has-[[data-add-draft]]:flex-wrap lg:has-[[data-add-draft]]:flex-nowrap">
+            <ViewToggle value={layout} onChange={setLayout} />
+            <AddItemButton
+              onAdded={handleAdded}
+              onOpenExisting={setSelectedEntry}
+              primaryOwnership="WISHLIST"
+            />
+          </div>
         </div>
+      )}
+
+      {/* Always mounted so screen readers announce changes; sr-only keeps
+          it out of the layout. */}
+      <p role="status" className="sr-only">
+        {hasAnyItems && loadingPage
+          ? "Updating results..."
+          : notice
+            ? listNoticeMessage(notice)
+            : ""}
+      </p>
+
+      {notice && (
+        <ListNoticeBar
+          notice={notice}
+          list="WISHLIST"
+          filters={{ q: debouncedSearch, mediaType: mediaTypeFilter }}
+          onDismiss={() => setNotice(null)}
+          onClearFilters={handleClearFilters}
+        />
       )}
 
       {hasAnyItems && loadingPage && (
@@ -202,7 +250,10 @@ export function WishlistView({ initialEntries, initialNextCursor, initialTotal }
       )}
 
       {hasAnyItems && loadError && (
-        <div className="flex items-center justify-between gap-3 rounded-card border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-card border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
+        >
           <span>{loadError}</span>
           <Button variant="secondary" size="sm" onClick={refetchCurrentPage}>
             Retry
@@ -211,31 +262,61 @@ export function WishlistView({ initialEntries, initialNextCursor, initialTotal }
       )}
 
       {!hasAnyItems ? (
-        <EmptyState hasAnyEntries={false} onClearFilters={handleClearFilters} onAdded={handleAdded} />
+        <EmptyState
+          hasAnyEntries={false}
+          onClearFilters={handleClearFilters}
+          onAdded={handleAdded}
+          onOpenExisting={setSelectedEntry}
+        />
       ) : entries.length === 0 && !loadingPage ? (
-        <EmptyState hasAnyEntries onClearFilters={handleClearFilters} onAdded={handleAdded} />
+        <EmptyState
+          hasAnyEntries
+          onClearFilters={handleClearFilters}
+          onAdded={handleAdded}
+          onOpenExisting={setSelectedEntry}
+        />
       ) : (
         <div
+          // inert also blocks keyboard focus on items that are about to be
+          // replaced, which pointer-events-none alone doesn't.
+          inert={loadingPage || undefined}
+          aria-busy={loadingPage}
           className={cn(
-            "grid grid-cols-2 gap-4 transition-opacity sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6",
-            loadingPage && "pointer-events-none opacity-50",
+            "transition-opacity",
+            layout === "grid" && "grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6",
+            (loadingPage || loadError) && "opacity-50",
           )}
         >
-          {entries.map((entry, index) => (
-            <CatalogItemCard
-              key={entry.id}
-              entry={entry}
+          {layout === "list" ? (
+            <CatalogList
+              entries={entries}
               onSelect={setSelectedEntry}
-              priority={index < PRIORITY_ROW_SIZE}
+              highlightedIds={highlighted}
+              variant="wishlist"
             />
-          ))}
+          ) : (
+            entries.map((entry, index) => (
+              <CatalogItemCard
+                key={entry.id}
+                entry={entry}
+                onSelect={setSelectedEntry}
+                priority={index < PRIORITY_ROW_SIZE}
+                highlighted={highlighted.has(entry.id)}
+              />
+            ))
+          )}
         </div>
       )}
 
       {hasAnyItems && nextCursor && (
-        <div className="flex justify-center">
+        <div className="flex flex-col items-center gap-2">
+          {loadMoreError && (
+            <p role="alert" className="text-sm text-danger">
+              {loadMoreError}
+            </p>
+          )}
           <Button variant="secondary" onClick={handleLoadMore} disabled={loadingMore}>
-            {loadingMore ? "Loading..." : "Load more"}
+            {loadingMore ? "Loading..." : loadMoreError ? "Try again" : "Load more"}
           </Button>
         </div>
       )}
@@ -245,7 +326,18 @@ export function WishlistView({ initialEntries, initialNextCursor, initialTotal }
         onClose={() => setSelectedEntry(null)}
         onUpdated={(entry) => {
           handleUpdated();
-          setSelectedEntry(entry.ownership === "WISHLIST" ? entry : null);
+          // Compare with where the entry was: "Open it" (adding a title
+          // that's already saved) can open an entry from the other list.
+          const wasHere = selectedEntry?.ownership === "WISHLIST";
+          const isHere = entry.ownership === "WISHLIST";
+          if (wasHere !== isHere) {
+            setNotice({
+              kind: "moved",
+              message: `Moved “${entry.mediaItem.title}” to your ${isHere ? "wishlist" : "vault"}.`,
+              elsewhere: !isHere,
+            });
+          }
+          setSelectedEntry(wasHere && !isHere ? null : entry);
         }}
         onDeleted={handleDeleted}
       />
@@ -257,9 +349,10 @@ interface EmptyStateProps {
   hasAnyEntries: boolean;
   onClearFilters: () => void;
   onAdded: (entry: CatalogEntry) => void;
+  onOpenExisting: (entry: CatalogEntry) => void;
 }
 
-function EmptyState({ hasAnyEntries, onClearFilters, onAdded }: EmptyStateProps) {
+function EmptyState({ hasAnyEntries, onClearFilters, onAdded, onOpenExisting }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-card border border-dashed border-border py-16 text-center">
       <div className="flex flex-col items-center gap-1">
@@ -269,7 +362,7 @@ function EmptyState({ hasAnyEntries, onClearFilters, onAdded }: EmptyStateProps)
         <p className="text-sm text-muted-foreground">
           {hasAnyEntries
             ? "Try clearing a filter or searching for something else."
-            : "Use “Add Item” to save a movie, show, game, or book you want to own."}
+            : "Use “Add item” to save a movie, show, game, or book you want to own."}
         </p>
       </div>
       {hasAnyEntries ? (
@@ -277,7 +370,11 @@ function EmptyState({ hasAnyEntries, onClearFilters, onAdded }: EmptyStateProps)
           Clear filters
         </Button>
       ) : (
-        <AddItemModal onAdded={onAdded} />
+        <AddItemButton
+          onAdded={onAdded}
+          onOpenExisting={onOpenExisting}
+          primaryOwnership="WISHLIST"
+        />
       )}
     </div>
   );
