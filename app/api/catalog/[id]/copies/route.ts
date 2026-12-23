@@ -3,7 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserId } from "@/lib/session";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
-import { cleanCopies, copiesInputSchema, replaceCopiesData } from "@/lib/copies";
+import { cleanCopies, replaceCopiesData } from "@/lib/copies";
+import { copiesInputSchema } from "@/lib/copies-schema";
 import { MAX_COPIES } from "@/types/media";
 
 const addCopiesSchema = z.object({ copies: copiesInputSchema.min(1, "Add at least one copy") });
