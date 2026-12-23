@@ -1,15 +1,17 @@
-# Testing Conventions
+---
+paths:
+  - "**/*.test.{ts,tsx}"
+  - "**/*.spec.{ts,tsx}"
+  - "tests/**/*"
+---
+# Testing Conventions (Vitest & Playwright)
 
-## Structure & Naming
-- Place unit tests next to the source file (`[name].test.ts`) and integration/E2E tests in `tests/`.
-- Follow the Arrange-Act-Assert (AAA) pattern with clear visual separation between setup, execution, and verification.
-- Name tests after observable behavior, not implementation details (e.g., `returns 404 when order does not exist`, not `test getOrder`).
+## Test Placement & Naming
+- Place unit and component tests adjacent to source files (`component.test.tsx`, `action.test.ts`).
+- Place multi-page user flows in `tests/e2e/*.spec.ts` (Playwright).
+- Name tests after observable user or API behavior (`returns 401 when session is missing`), not internal function names.
 
-## Scope & Mocking
-- Test behavior and edge cases: happy path, invalid inputs, empty states, and boundary failures.
-- Mock external network calls, clocks, and third-party APIs; do not mock internal functions or modules you own. The only exceptions are `lib/prisma` and `lib/session`, which tests may mock.
-- Keep tests deterministic and isolated—never rely on shared mutable state or execution order between tests.
-
-## Definition of Done
-- Every new feature or bug fix requires a corresponding unit or integration test.
-- Run the targeted test file, typechecker, and linter before declaring a task complete, and include the passing output.
+## Mocking & Database Isolation
+- Do not mock Prisma with brittle manual objects; test database logic against a dedicated test Postgres database (resetting tables between suites) or use `vitest-mock-extended` only for isolated unit tests.
+- Mock third-party external APIs (Stripe, Resend, OAuth providers) at the network or SDK boundary.
+- Query UI elements by accessible roles and labels (`getByRole`, `getByLabelText`) rather than Tailwind classes or `data-testid`.
