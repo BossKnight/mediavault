@@ -63,7 +63,7 @@ Testing rules:
 ## File Placement Rules
 - Add reusable primitives to 'components/ui'
 - Put shared helpers in 'lib'
-- Do not create a new abstraction for one-off usage
+- Do not create a new abstraction for one-off usage, except to meet the size limits in `.claude/rules/general-style.md`
 - Prefer editing existing components over creating near-duplicates
 
 ## Safety Rules
