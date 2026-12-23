@@ -66,7 +66,7 @@ describe("normalizeTmdbResult", () => {
   });
 
   it("normalizes an anime TV result the same as any other TV show", () => {
-    // TMDB catalogs anime as ordinary movies/TV — no separate media type or
+    // TMDB catalogs anime as ordinary movies/TV: no separate media type or
     // special-cased provider needed, just its regular Animation genre id.
     // Attack on Titan's real TMDB entry (id 1429), genre_ids trimmed to
     // what this app maps names for.
@@ -240,7 +240,7 @@ describe("normalizeOpenLibrarySearchDoc", () => {
   });
 
   it("surfaces book-specific categories like comics and manga as ordinary genres", () => {
-    // These aren't a separate taxonomy in this app — they're just whatever
+    // These aren't a separate taxonomy in this app: they're just whatever
     // subject tags Open Library returns, the same way any other genre is.
     const result = normalizeOpenLibrarySearchDoc({
       key: "/works/OL2W",

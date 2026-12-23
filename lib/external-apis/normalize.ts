@@ -124,7 +124,7 @@ function extractYear(dateText: string | undefined): string | null {
 }
 
 // Open Library's search results are per work, not per edition, so there's
-// no ISBN to carry through here — only lookupIsbn (a specific edition)
+// no ISBN to carry through here; only lookupIsbn (a specific edition)
 // returns one. Subjects double as genres: this is also how "Comics",
 // "Graphic novels", "Manga", and other book categories surface, as
 // free-form tags rather than a fixed taxonomy, the same way every other
@@ -183,7 +183,7 @@ export function normalizeOpenLibraryBookData(isbn: string, data: OpenLibraryBook
 
 // Only ever used to fill in what Open Library is missing for a given ISBN
 // (see lookupIsbn), so it produces a full UnifiedSearchResult in its own
-// right and is filed under the same "OPENLIBRARY" source bucket — Books
+// right and is filed under the same "OPENLIBRARY" source bucket: Books
 // only has the one provider family from the UI's point of view.
 export function normalizeGoogleBooksVolume(isbn: string, info: GoogleBooksVolumeInfo): UnifiedSearchResult {
   return {

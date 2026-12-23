@@ -1,5 +1,5 @@
 // Shared, framework-agnostic query-param parsing for the catalog/wishlist
-// list endpoints — used by both the server page components (reading Next's
+// list endpoints, used by both the server page components (reading Next's
 // `searchParams`) and the client views (reading `useSearchParams()`), so
 // the two can never silently drift on what counts as a valid value. Each
 // function returns `undefined` for a missing or invalid value rather than

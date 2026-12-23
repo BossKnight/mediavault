@@ -35,7 +35,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
     sort: readSortParam(firstValue(sp.sort)),
   };
 
-  // Fetched together, not chained — neither depends on the other's result.
+  // Fetched together, not chained: neither depends on the other's result.
   const [page, stats] = await Promise.all([
     fetchCatalogPage(userId, params),
     fetchCatalogStats(userId, "OWNED"),

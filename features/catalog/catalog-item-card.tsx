@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import { StarRating } from "@/components/ui/star-rating";
 import { StatusBadge } from "@/features/catalog/status-badge";
 import { CoverArt } from "@/features/catalog/cover-art";
+import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { CatalogEntry } from "@/types/media";
+import { getDisplayCoverUrl, getDisplayTitle, type CatalogEntry } from "@/types/media";
 
 // Cards are narrow, so a long platform list is cut to this many chips plus a
 // "+N" chip carrying the rest.
@@ -25,6 +25,8 @@ interface CatalogItemCardProps {
 
 export function CatalogItemCard({ entry, onSelect, priority, highlighted }: CatalogItemCardProps) {
   const { mediaItem } = entry;
+  const title = getDisplayTitle(entry);
+  const coverUrl = getDisplayCoverUrl(entry);
   // Wishlist entries can keep platforms from when they were owned, but they
   // aren't copies on the shelf, so only owned entries show them.
   const platforms = entry.ownership === "OWNED" ? entry.platforms : [];
@@ -41,11 +43,9 @@ export function CatalogItemCard({ entry, onSelect, priority, highlighted }: Cata
       )}
     >
       <div className="relative aspect-[2/3] w-full bg-surface-raised">
-        {mediaItem.coverUrl ? (
-          <Image
-            src={mediaItem.coverUrl}
-            alt=""
-            fill
+        {coverUrl ? (
+          <EntryCoverImage
+            entry={entry}
             sizes="(min-width: 1024px) 200px, (min-width: 640px) 33vw, 45vw"
             className="object-cover transition-transform group-hover:scale-[1.02]"
             priority={priority}
@@ -53,7 +53,7 @@ export function CatalogItemCard({ entry, onSelect, priority, highlighted }: Cata
         ) : (
           <CoverArt
             id={mediaItem.id}
-            title={mediaItem.title}
+            title={title}
             mediaType={mediaItem.mediaType}
             className="h-full w-full"
           />
@@ -67,7 +67,7 @@ export function CatalogItemCard({ entry, onSelect, priority, highlighted }: Cata
         </div>
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
-        <p className="line-clamp-2 text-sm font-medium text-surface-foreground">{mediaItem.title}</p>
+        <p className="line-clamp-2 text-sm font-medium text-surface-foreground">{title}</p>
         <p className="text-xs text-muted-foreground">
           {mediaItem.releaseDate?.slice(0, 4) ?? "Unknown year"}
         </p>

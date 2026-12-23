@@ -74,8 +74,12 @@ export function LoginForm({ redirectTo = "/vault" }: LoginFormProps) {
       return;
     }
 
+    // push alone is enough: this is a brand-new pathname, so the App
+    // Router always fetches it fresh (with the session cookie signIn just
+    // set), not from a stale cache. A trailing router.refresh() here used
+    // to fire a second, redundant RSC request for the same destination,
+    // doubling the server round trip (and its DB queries) on every login.
     router.push(redirectTo);
-    router.refresh();
   }
 
   return (

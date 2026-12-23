@@ -7,7 +7,7 @@ const GOOGLE_BOOKS_BASE_URL = "https://www.googleapis.com/books/v1/volumes";
 /**
  * Looks up a single ISBN against Google Books. Only called from
  * lookupIsbn (openlibrary.ts) to backfill a cover or description Open
- * Library is missing — Open Library stays the primary source since it
+ * Library is missing. Open Library stays the primary source since it
  * needs no API key. Runs unauthenticated by default; set
  * GOOGLE_BOOKS_API_KEY to raise the quota if the unauthenticated rate
  * limit ever becomes a problem. Returns null on any failure rather than
