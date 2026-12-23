@@ -76,6 +76,7 @@ Library to add titles — or scan a barcode — then track status, rating, and p
 | `npm run lint` | Lint with ESLint |
 | `npm test` | Run the tests that need no database |
 | `npm run test:db` | Run the database tests (see [Database tests](#database-tests)) |
+| `npm run check:size` | Check how much JavaScript the vault downloads (see [Page size check](#page-size-check)) |
 | `npm run prisma:migrate` | Apply migrations in development (and create new ones) |
 | `npm run prisma:deploy` | Apply migrations in production |
 | `npm run prisma:studio` | Browse the database |
@@ -92,6 +93,19 @@ npm run test:db
 The run creates the database if it doesn't exist, applies the migrations, and empties every table
 before each test. It refuses any other database name, so it can't wipe your development data.
 
+## Page size check
+
+CI fails when a first visit to the vault downloads more JavaScript than the limit in
+`scripts/vault-size-report.ts`. To run it yourself, seed the demo account, start the production
+build with `npm run build && npm start`, then run this in a second terminal:
+
+```bash
+npm run check:size
+```
+
+It needs Chrome. Set `CHROME_PATH` if `google-chrome` isn't on your path. To accept a larger page
+on purpose, raise the limit in the same pull request and say why.
+
 ## Project structure
 
 - `app/` — routes, layouts, and API route handlers
@@ -100,6 +114,7 @@ before each test. It refuses any other database name, so it can't wipe your deve
 - `components/ui/` — shared, reusable UI primitives
 - `lib/` — utilities, Prisma client, auth config, and the external API service layer
 - `types/` — shared TypeScript types
+- `scripts/` — the page size check that CI runs
 - `prisma/` — database schema, migrations and seed script
 
 ## Copies
