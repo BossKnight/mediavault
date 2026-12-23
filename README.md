@@ -83,8 +83,9 @@ Library to add titles — or scan a barcode — then track status, rating, and p
 
 ## Database tests
 
-Tests named `*.db.test.ts` run real queries against Postgres. Set `TEST_DATABASE_URL` in `.env`
-to a database whose name ends in `_test`, then run them:
+Tests named `*.db.test.ts` run real queries against Postgres. CI uses version 18, the same as
+the hosted database. Set `TEST_DATABASE_URL` in `.env` to a database whose name ends in `_test`,
+then run them:
 
 ```bash
 npm run test:db
@@ -166,7 +167,7 @@ DELETE FROM "_prisma_migrations" WHERE migration_name NOT IN (
 ## Hosting
 
 `vercel.json` sets the app up for [Vercel](https://vercel.com) with a
-[Neon](https://neon.com) Postgres database in AWS US West 2 (Oregon), next to the app's region
+[Neon](https://neon.com) Postgres 18 database in AWS US West 2 (Oregon), next to the app's region
 (`pdx1`). Only production deploys build. Each one builds the app, then applies new migrations, so
 a failed build never touches the database.
 
