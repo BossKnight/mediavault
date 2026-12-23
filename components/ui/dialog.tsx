@@ -6,7 +6,6 @@ import { X } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 export const Dialog = RadixDialog.Root;
-export const DialogTrigger = RadixDialog.Trigger;
 
 interface DialogContentProps extends ComponentPropsWithoutRef<typeof RadixDialog.Content> {
   title: string;

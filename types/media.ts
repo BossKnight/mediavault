@@ -70,15 +70,13 @@ export function getStatusLabel(status: WatchStatus, mediaType: MediaType): strin
 }
 
 /**
- * Physical media formats for movies and TV shows, stored in the same
- * `platforms` list games use for their platforms (PS5, PC, Switch, ...).
+ * Physical media formats for movies and TV shows, stored in a
+ * copy's `format`, the same field games use for their platform (PS5, PC, ...).
  */
 export const PHYSICAL_FORMATS = ["VHS", "DVD", "Blu-Ray", "4K UHD"] as const;
-export type PhysicalFormat = (typeof PHYSICAL_FORMATS)[number];
 
-/** Physical book formats, stored in the same `platforms` list as above. */
+/** Physical book formats, stored in a copy's `format` like those above. */
 export const BOOK_FORMATS = ["Hardcover", "Paperback", "Mass Market Paperback", "Audiobook"] as const;
-export type BookFormat = (typeof BOOK_FORMATS)[number];
 
 /**
  * A single search result, normalized from whichever external provider
@@ -106,10 +104,6 @@ export interface UnifiedSearchResult {
   seasonCount?: number;
 }
 
-/**
- * A catalog entry as the frontend consumes it: the global media metadata
- * joined with the current user's personal progress on it.
- */
 /** One physical copy of an entry's title. */
 export interface CatalogCopy {
   // null for a copy read from an entry saved before copies existed; it
@@ -121,6 +115,10 @@ export interface CatalogCopy {
   completeSeries: boolean;
 }
 
+/**
+ * A catalog entry as the frontend consumes it: the global media metadata
+ * joined with the current user's personal progress on it.
+ */
 export interface CatalogEntry {
   id: string; // UserMediaProgress id
   status: WatchStatus;
