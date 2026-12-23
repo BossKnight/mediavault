@@ -7,7 +7,7 @@
 
 ## Scope & Mocking
 - Test behavior and edge cases: happy path, invalid inputs, empty states, and boundary failures.
-- Mock external network calls, clocks, and third-party APIs; do not mock internal functions or modules you own.
+- Mock external network calls, clocks, and third-party APIs; do not mock internal functions or modules you own. The only exceptions are `lib/prisma` and `lib/session`, which tests may mock.
 - Keep tests deterministic and isolated—never rely on shared mutable state or execution order between tests.
 
 ## Definition of Done
