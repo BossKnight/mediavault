@@ -5,8 +5,8 @@ vi.mock("@/lib/prisma", () => ({ prisma: { $queryRaw: queryRaw, $executeRaw: exe
 
 import { clientIpFromHeaders, consumeRateLimit } from "@/lib/rate-limit";
 
-// The SQL itself (atomic upsert, window reset, concurrency) was verified
-// against a real Postgres; these cover the decisions made around it.
+// The SQL itself (atomic upsert, window reset, concurrency) is covered by
+// lib/rate-limit.db.test.ts; these cover the decisions made around it.
 const rule = { limit: 3, windowSeconds: 60 };
 
 beforeEach(() => {

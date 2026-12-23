@@ -51,11 +51,13 @@ While working, run the tests relevant to the modified logic. Before pushing:
 - run `npm run typecheck`
 - run `npm run lint`
 - run `npm test`
+- run `npm run test:db` (needs `TEST_DATABASE_URL`, see README) when queries, the schema or migrations change
 - run `npm run build`
 - check UI changes in a browser at desktop and mobile widths
 
 Testing rules:
 - add unit tests for reusable logic
+- name tests that query Postgres `*.db.test.ts`
 - do not add heavy test scaffolding for simple presentation sections
 - ensure responsive behavior for UI changes
 - verify empty, loading, and error states where relevant
