@@ -65,3 +65,16 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Check the vault's page size
+        run: |
+          npm run prisma:seed
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/vault-size-title.sql
+          npm start > /tmp/server.log 2>&1 &
+          curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused \
+            "$NEXTAUTH_URL/login" || { cat /tmp/server.log; exit 1; }
+          npm run check:size
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/app
+          NEXTAUTH_SECRET: ci-only
+          NEXTAUTH_URL: http://localhost:3000
