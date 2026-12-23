@@ -74,10 +74,23 @@ Library to add titles — or scan a barcode — then track status, rating, and p
 | `npm run build` | Production build |
 | `npm run typecheck` | Type-check with `tsc` |
 | `npm run lint` | Lint with ESLint |
-| `npm test` | Run the test suite |
+| `npm test` | Run the tests that need no database |
+| `npm run test:db` | Run the database tests (see [Database tests](#database-tests)) |
 | `npm run prisma:migrate` | Apply migrations in development (and create new ones) |
 | `npm run prisma:deploy` | Apply migrations in production |
 | `npm run prisma:studio` | Browse the database |
+
+## Database tests
+
+Tests named `*.db.test.ts` run real queries against Postgres. Set `TEST_DATABASE_URL` in `.env`
+to a database whose name ends in `_test`, then run them:
+
+```bash
+npm run test:db
+```
+
+The run creates the database if it doesn't exist, applies the migrations, and empties every table
+before each test. It refuses any other database name, so it can't wipe your development data.
 
 ## Project structure
 

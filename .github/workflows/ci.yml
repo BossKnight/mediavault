@@ -58,5 +58,10 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Database tests
+        run: npm run test:db
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mediavault_test
+
       - name: Build
         run: npm run build
