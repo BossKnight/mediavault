@@ -1,6 +1,5 @@
-import { z } from "zod";
-import { MAX_PLATFORM_LENGTH, canonicalPlatform, normalizePlatforms, storedPlatforms } from "@/lib/platforms";
-import { MAX_COPIES, MAX_EDITION_LENGTH, type MediaType } from "@/types/media";
+import { normalizePlatforms, storedPlatforms } from "@/lib/platforms";
+import type { MediaType } from "@/types/media";
 
 /** A copy's own fields, as stored (lib/catalog.ts adds the id). */
 export interface CopyFields {
@@ -10,36 +9,7 @@ export interface CopyFields {
   completeSeries: boolean;
 }
 
-const sortedUnique = (values: number[]) => [...new Set(values)].sort((a, b) => a - b);
-
-/** One copy as the API accepts it. Blank strings mean "not set". */
-export const copyInputSchema = z.object({
-  format: z
-    .string()
-    .max(MAX_PLATFORM_LENGTH, `Keep each format or platform under ${MAX_PLATFORM_LENGTH} characters`)
-    .nullable()
-    .optional()
-    .transform((value) => (value?.trim() ? canonicalPlatform(value) : null)),
-  edition: z
-    .string()
-    .max(MAX_EDITION_LENGTH, `Keep each edition under ${MAX_EDITION_LENGTH} characters`)
-    .nullable()
-    .optional()
-    .transform((value) => value?.trim() || null),
-  seasons: z
-    .array(z.number().int().min(1).max(500))
-    .max(500)
-    .optional()
-    .transform((value) => sortedUnique(value ?? [])),
-  completeSeries: z
-    .boolean()
-    .optional()
-    .transform((value) => value ?? false),
-});
-
-export const copiesInputSchema = z
-  .array(copyInputSchema)
-  .max(MAX_COPIES, `List at most ${MAX_COPIES} copies`);
+export const sortedUnique = (values: number[]) => [...new Set(values)].sort((a, b) => a - b);
 
 /**
  * Tidies copies for a title: seasons only apply to TV ("complete series"

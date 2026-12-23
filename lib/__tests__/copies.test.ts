@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanCopies,
-  copiesInputSchema,
   copiesSummary,
   legacyCopies,
   replaceCopiesData,
   type CopyFields,
 } from "@/lib/copies";
-import { MAX_COPIES } from "@/types/media";
 
 const copy = (fields: Partial<CopyFields>): CopyFields => ({
   format: null,
@@ -22,25 +20,6 @@ const legacy = (fields: Partial<Parameters<typeof legacyCopies>[0]>) => ({
   ownedSeasons: [],
   completeSeries: false,
   ...fields,
-});
-
-describe("copiesInputSchema", () => {
-  it("tidies what's sent: short platform names, trimmed editions, sorted seasons, blanks as null", () => {
-    expect(
-      copiesInputSchema.parse([
-        { format: " PlayStation 2 ", edition: "  Greatest Hits ", seasons: [5, 4, 4] },
-        { format: "", edition: "   " },
-      ]),
-    ).toEqual([
-      { format: "PS2", edition: "Greatest Hits", seasons: [4, 5], completeSeries: false },
-      { format: null, edition: null, seasons: [], completeSeries: false },
-    ]);
-  });
-
-  it("limits copies and edition length", () => {
-    expect(copiesInputSchema.safeParse(Array(MAX_COPIES + 1).fill({ format: "DVD" })).success).toBe(false);
-    expect(copiesInputSchema.safeParse([{ edition: "x".repeat(81) }]).success).toBe(false);
-  });
 });
 
 describe("cleanCopies", () => {
