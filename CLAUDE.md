@@ -1,5 +1,5 @@
 ## Project Overview
-This project is a web and mobile app for cataloging physical media collections of Movies, Video Games, and Books to reduce unwanted purchases and to get recommendations for what to watch, play, or read next.
+This project is a responsive web app for cataloging physical media collections of Movies, TV Shows, Video Games, and Books to reduce unwanted purchases and to get recommendations for what to watch, play, or read next.
 
 Primary users are collectors who want easy cataloging and high-quality output.
 
@@ -10,9 +10,12 @@ The product optimizes for:
 
 Avoid over-engineering. Prefer clarity over cleverness.
 
+## Setup
+In a fresh checkout, run `npm ci && npx prisma generate` before anything else.
+
 ## Architecture
-- 'features/' contains feature-specific business logic
-- 'lib/' contains utilities, API helpers, and shared config
+- 'features/' contains feature-specific components
+- 'lib/' contains business logic, utilities, Prisma, auth, and external API clients
 - 'app/' contains routes and server components
 - 'types/' contains shared Typescript types
 
@@ -44,10 +47,12 @@ Rules:
 - Avoid jargon
 
 ## Testing and Quality
-Before considering a task complete:
-- run typecheck
-- run lint
-- run relevant tests for modified logic
+While working, run the tests relevant to the modified logic. Before pushing:
+- run `npm run typecheck`
+- run `npm run lint`
+- run `npm test`
+- run `npm run build`
+- check UI changes in a browser at desktop and mobile widths
 
 Testing rules:
 - add unit tests for reusable logic
@@ -58,12 +63,14 @@ Testing rules:
 ## File Placement Rules
 - Add reusable primitives to 'components/ui'
 - Put shared helpers in 'lib'
-- Do not create a new abstraction for one-off usage
+- Do not create a new abstraction for one-off usage, except to meet the size limits in `.claude/rules/code-style.md`
 - Prefer editing existing components over creating near-duplicates
 
 ## Safety Rules
 - Do not rename public API routes unless explicitly requested
-- Do not change database schema without calling it out clearly
+- Get approval before changing `prisma/schema.prisma`, and commit the migration with it
+- Keep API keys in `.env`, server-side only. Never commit them: this repository is public
+- Never merge a pull request unless asked
 - Do not modify auth flows unless the task requires it
 - Preserve backward compatibility for shared components
 - Flag major architectural changes before implementing them
