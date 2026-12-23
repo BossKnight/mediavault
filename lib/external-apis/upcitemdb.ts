@@ -10,6 +10,14 @@ class UpcLookupError extends Error {
   }
 }
 
+/** UPCitemdb refused the lookup because the server used up its allowance. */
+export class UpcLimitError extends Error {
+  constructor(public period: "minute" | "day") {
+    super(`UPCitemdb's limit per ${period} is used up`);
+    this.name = "UpcLimitError";
+  }
+}
+
 /**
  * Looks up a UPC/EAN barcode against UPCitemdb's free trial endpoint and
  * returns the matched product's name. A movie, TV boxset, or game's UPC
@@ -17,8 +25,8 @@ class UpcLookupError extends Error {
  * existing title search to find the actual catalog match. Returns null
  * when nothing matches.
  *
- * The trial tier needs no API key (it's rate-limited by IP to 100 lookups
- * a day). Swap in a paid key and /prod/v1/lookup if that limit becomes a
+ * The trial tier needs no API key (it's rate-limited by IP to 6 lookups a
+ * minute and 100 a day). Swap in a paid key and /prod/v1/lookup if that limit becomes a
  * real problem.
  */
 export async function lookupUpc(code: string): Promise<string | null> {
@@ -31,6 +39,8 @@ export async function lookupUpc(code: string): Promise<string | null> {
   });
 
   if (!response.ok) {
+    if (response.headers.get("X-RateLimit-Remaining") === "0") throw new UpcLimitError("day");
+    if (response.status === 429) throw new UpcLimitError("minute");
     throw new UpcLookupError(`UPC lookup failed with status ${response.status}`, response.status);
   }
 
