@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { FilterBar } from "@/features/catalog/filter-bar";
 import { CatalogItemCard } from "@/features/catalog/catalog-item-card";
 import { CatalogList } from "@/features/catalog/catalog-list";
@@ -12,31 +11,14 @@ import {
   preloadItemDetailModal,
 } from "@/features/catalog/lazy-modals";
 import { ListNoticeBar } from "@/features/catalog/list-notice";
-import {
-  highlightedEntryIds,
-  listNoticeMessage,
-  withAddedEntry,
-  type ListNotice,
-} from "@/lib/added-notice";
+import { useCatalogList } from "@/features/catalog/use-catalog-list";
+import { listNoticeMessage } from "@/lib/added-notice";
 import { StatsPanel } from "@/features/catalog/stats-panel";
 import { Button } from "@/components/ui/button";
 import { Loader } from "@/components/ui/icons";
-import { useDebouncedValue } from "@/lib/use-debounced-value";
-import {
-  readMediaTypeParam,
-  readSortParam,
-  readStatusParam,
-} from "@/lib/catalog-params";
 import { useLayoutPreference } from "@/lib/layout-preference";
 import { cn } from "@/lib/utils";
-import type {
-  CatalogEntry,
-  CatalogSort,
-  CatalogStats,
-  CatalogLayout,
-  MediaType,
-  WatchStatus,
-} from "@/types/media";
+import type { CatalogEntry, CatalogLayout, CatalogStats } from "@/types/media";
 
 // One row at the widest grid breakpoint (6 columns); see CatalogItemCard's
 // `priority` prop.
@@ -55,160 +37,17 @@ export function CatalogView({
   initialStats,
   initialLayout,
 }: CatalogViewProps) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-
-  const [entries, setEntries] = useState(initialEntries);
-  const [nextCursor, setNextCursor] = useState(initialNextCursor);
   const [stats, setStats] = useState(initialStats);
-  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
-  const [mediaTypeFilter, setMediaTypeFilter] = useState<"ALL" | MediaType>(
-    () => readMediaTypeParam(searchParams.get("type")) ?? "ALL",
-  );
-  const [statusFilter, setStatusFilter] = useState<"ALL" | WatchStatus>(
-    () => readStatusParam(searchParams.get("status")) ?? "ALL",
-  );
-  const [sort, setSort] = useState<CatalogSort>(() => readSortParam(searchParams.get("sort")));
   const [layout, setLayout] = useLayoutPreference(initialLayout);
-  const [selectedEntry, setSelectedEntry] = useState<CatalogEntry | null>(null);
-  const [loadingPage, setLoadingPage] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
-  // Confirms adds (to either list) and moves between lists; the page's own
-  // new entries are highlighted while it shows.
-  const [notice, setNotice] = useState<ListNotice | null>(null);
-  const highlighted = highlightedEntryIds(notice, "OWNED");
-
-  // Debounced so neither the URL nor the server fetch churns on every
-  // keystroke.
-  const debouncedSearch = useDebouncedValue(search, 300);
-  const isFirstRun = useRef(true);
-
-  useEffect(() => {
-    const params = new URLSearchParams();
-    if (debouncedSearch.trim()) params.set("q", debouncedSearch.trim());
-    if (mediaTypeFilter !== "ALL") params.set("type", mediaTypeFilter);
-    if (statusFilter !== "ALL") params.set("status", statusFilter);
-    if (sort !== "recent") params.set("sort", sort);
-
-    const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-  }, [debouncedSearch, mediaTypeFilter, statusFilter, sort, pathname, router]);
-
-  function buildFetchParams(cursor?: string) {
-    const params = new URLSearchParams({ ownership: "OWNED", sort });
-    if (debouncedSearch.trim()) params.set("q", debouncedSearch.trim());
-    if (mediaTypeFilter !== "ALL") params.set("mediaType", mediaTypeFilter);
-    if (statusFilter !== "ALL") params.set("status", statusFilter);
-    if (cursor) params.set("cursor", cursor);
-    return params;
-  }
-
-  async function fetchPage(cursor: string | undefined, signal?: AbortSignal) {
-    const response = await fetch(`/api/catalog?${buildFetchParams(cursor)}`, { signal });
-    if (!response.ok) throw new Error("Failed to load vault");
-    return (await response.json()) as { entries: CatalogEntry[]; nextCursor: string | null };
-  }
-
-  async function refetchStats() {
-    try {
-      const response = await fetch("/api/catalog/stats?ownership=OWNED");
-      if (!response.ok) return;
-      const data = (await response.json()) as { stats: CatalogStats };
-      setStats(data.stats);
-    } catch {
-      // Stats are a secondary display: a failed refresh just leaves the
-      // counts one action stale rather than surfacing an error of its own.
-    }
-  }
-
-  async function refetchCurrentPage() {
-    setLoadingPage(true);
-    setLoadError(null);
-    try {
-      const { entries: fetched, nextCursor: cursor } = await fetchPage(undefined);
-      setEntries(fetched);
-      setNextCursor(cursor);
-    } catch {
-      setLoadError("Couldn't refresh your vault. Try again.");
-    } finally {
-      setLoadingPage(false);
-    }
-  }
-
-  // Filtering and sorting run on the server (see lib/catalog-query.ts), so
-  // every change here re-fetches page one. The very first run is skipped:
-  // the server component already fetched the matching first page for
-  // whatever the URL asked for.
-  useEffect(() => {
-    if (isFirstRun.current) {
-      isFirstRun.current = false;
-      return;
-    }
-
-    const controller = new AbortController();
-    setLoadingPage(true);
-    setLoadError(null);
-
-    fetchPage(undefined, controller.signal)
-      .then(({ entries: fetched, nextCursor: cursor }) => {
-        setEntries(fetched);
-        setNextCursor(cursor);
-      })
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setLoadError("Couldn't load your vault. Try again.");
-      })
-      .finally(() => setLoadingPage(false));
-
-    return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch, mediaTypeFilter, statusFilter, sort]);
-
-  async function handleLoadMore() {
-    if (!nextCursor || loadingMore) return;
-    setLoadingMore(true);
-    setLoadMoreError(null);
-    try {
-      const { entries: fetched, nextCursor: cursor } = await fetchPage(nextCursor);
-      setEntries((current) => [...current, ...fetched]);
-      setNextCursor(cursor);
-    } catch {
-      setLoadMoreError("Couldn't load more items.");
-    } finally {
-      setLoadingMore(false);
-    }
-  }
-
-  // "Add Item" can also save straight to the wishlist (a secondary action
-  // in the same modal); this page only shows owned entries, so a wishlist
-  // save doesn't touch this list or these stats. A matching owned save
-  // refreshes both rather than guessing whether it belongs under the
-  // active filters.
-  function handleAdded(entry: CatalogEntry) {
-    setNotice((current) => withAddedEntry(current, entry));
-    if (entry.ownership !== "OWNED") return;
-    void refetchCurrentPage();
-    void refetchStats();
-  }
-
-  function handleUpdated() {
-    void refetchCurrentPage();
-    void refetchStats();
-  }
-
-  function handleDeleted() {
-    void refetchCurrentPage();
-    void refetchStats();
-  }
-
-  function handleClearFilters() {
-    setSearch("");
-    setMediaTypeFilter("ALL");
-    setStatusFilter("ALL");
-  }
+  const list = useCatalogList({
+    ownership: "OWNED",
+    initialEntries,
+    initialNextCursor,
+    onStatsChange: setStats,
+  });
+  const { filters, pages, notice } = list;
+  const { applied } = filters;
+  const { entries, nextCursor, loadingPage, loadingMore, loadError, loadMoreError } = pages;
 
   // True totals (from the stats query, not this page's `entries`) decide
   // whether the collection is genuinely empty, so a first-time visit
@@ -226,26 +65,26 @@ export function CatalogView({
         <>
           <StatsPanel
             stats={stats}
-            statusFilter={statusFilter}
-            onStatusFilterChange={setStatusFilter}
+            statusFilter={applied.status}
+            onStatusFilterChange={filters.setStatus}
             entries={entries}
-            onSelectRecommendation={setSelectedEntry}
+            onSelectRecommendation={list.setSelectedEntry}
           />
 
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <FilterBar
-              search={search}
-              onSearchChange={setSearch}
-              mediaType={mediaTypeFilter}
-              onMediaTypeChange={setMediaTypeFilter}
-              status={statusFilter}
-              onStatusChange={setStatusFilter}
-              sort={sort}
-              onSortChange={setSort}
+              search={filters.search}
+              onSearchChange={filters.setSearch}
+              mediaType={applied.mediaType}
+              onMediaTypeChange={filters.setMediaType}
+              status={applied.status}
+              onStatusChange={filters.setStatus}
+              sort={applied.sort}
+              onSortChange={filters.setSort}
             />
             <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:has-[[data-add-draft]]:flex-wrap lg:has-[[data-add-draft]]:flex-nowrap">
               <ViewToggle value={layout} onChange={setLayout} />
-              <AddItemButton onAdded={handleAdded} onOpenExisting={setSelectedEntry} />
+              <AddItemButton onAdded={list.handleAdded} onOpenExisting={list.setSelectedEntry} />
             </div>
           </div>
 
@@ -259,9 +98,9 @@ export function CatalogView({
             <ListNoticeBar
               notice={notice}
               list="OWNED"
-              filters={{ q: debouncedSearch, mediaType: mediaTypeFilter, status: statusFilter }}
-              onDismiss={() => setNotice(null)}
-              onClearFilters={handleClearFilters}
+              filters={applied}
+              onDismiss={list.dismissNotice}
+              onClearFilters={filters.clearFilters}
             />
           )}
 
@@ -278,7 +117,7 @@ export function CatalogView({
               className="flex items-center justify-between gap-3 rounded-card border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
             >
               <span>{loadError}</span>
-              <Button variant="secondary" size="sm" onClick={refetchCurrentPage}>
+              <Button variant="secondary" size="sm" onClick={pages.reload}>
                 Retry
               </Button>
             </div>
@@ -287,9 +126,9 @@ export function CatalogView({
           {entries.length === 0 && !loadingPage ? (
             <EmptyState
               hasAnyEntries
-              onClearFilters={handleClearFilters}
-              onAdded={handleAdded}
-              onOpenExisting={setSelectedEntry}
+              onClearFilters={filters.clearFilters}
+              onAdded={list.handleAdded}
+              onOpenExisting={list.setSelectedEntry}
             />
           ) : (
             <div
@@ -304,15 +143,15 @@ export function CatalogView({
               )}
             >
               {layout === "list" ? (
-                <CatalogList entries={entries} onSelect={setSelectedEntry} highlightedIds={highlighted} />
+                <CatalogList entries={entries} onSelect={list.setSelectedEntry} highlightedIds={list.highlighted} />
               ) : (
                 entries.map((entry, index) => (
                   <CatalogItemCard
                     key={entry.id}
                     entry={entry}
-                    onSelect={setSelectedEntry}
+                    onSelect={list.setSelectedEntry}
                     priority={index < PRIORITY_ROW_SIZE}
-                    highlighted={highlighted.has(entry.id)}
+                    highlighted={list.highlighted.has(entry.id)}
                   />
                 ))
               )}
@@ -326,7 +165,7 @@ export function CatalogView({
                   {loadMoreError}
                 </p>
               )}
-              <Button variant="secondary" onClick={handleLoadMore} disabled={loadingMore}>
+              <Button variant="secondary" onClick={pages.loadMore} disabled={!pages.canLoadMore}>
                 {loadingMore ? "Loading..." : loadMoreError ? "Try again" : "Load more"}
               </Button>
             </div>
@@ -335,31 +174,17 @@ export function CatalogView({
       ) : (
         <EmptyState
           hasAnyEntries={false}
-          onClearFilters={handleClearFilters}
-          onAdded={handleAdded}
-          onOpenExisting={setSelectedEntry}
+          onClearFilters={filters.clearFilters}
+          onAdded={list.handleAdded}
+          onOpenExisting={list.setSelectedEntry}
         />
       )}
 
       <ItemDetailModal
-        entry={selectedEntry}
-        onClose={() => setSelectedEntry(null)}
-        onUpdated={(entry) => {
-          handleUpdated();
-          // Compare with where the entry was: "Open it" (adding a title
-          // that's already saved) can open an entry from the other list.
-          const wasHere = selectedEntry?.ownership === "OWNED";
-          const isHere = entry.ownership === "OWNED";
-          if (wasHere !== isHere) {
-            setNotice({
-              kind: "moved",
-              message: `Moved “${entry.mediaItem.title}” to your ${isHere ? "vault" : "wishlist"}.`,
-              elsewhere: !isHere,
-            });
-          }
-          setSelectedEntry(wasHere && !isHere ? null : entry);
-        }}
-        onDeleted={handleDeleted}
+        entry={list.selectedEntry}
+        onClose={() => list.setSelectedEntry(null)}
+        onUpdated={list.handleUpdated}
+        onDeleted={list.handleDeleted}
       />
     </div>
   );

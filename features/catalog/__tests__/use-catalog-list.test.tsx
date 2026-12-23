@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useCatalogList } from "@/features/catalog/use-catalog-list";
+import type { CatalogEntry, OwnershipStatus } from "@/types/media";
+
+const navigation = vi.hoisted(() => ({ query: "", replace: vi.fn() }));
+const router = vi.hoisted(() => ({ replace: navigation.replace }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  usePathname: () => "/list",
+  useSearchParams: () => new URLSearchParams(navigation.query),
+}));
+
+interface PendingRequest {
+  url: URL;
+  respond: (body: unknown, status?: number) => void;
+}
+let requests: PendingRequest[];
+
+function entry(id: string, ownership: OwnershipStatus = "WISHLIST"): CatalogEntry {
+  return { id, ownership, mediaItem: { title: id } } as unknown as CatalogEntry;
+}
+
+// Ignores the abort signal, as a response already on its way would.
+function fetchStub(url: string): Promise<Response> {
+  return new Promise((resolve) => {
+    requests.push({
+      url: new URL(url, "http://test"),
+      respond: (body, status = 200) => resolve(new Response(JSON.stringify(body), { status })),
+    });
+  });
+}
+
+function renderList(ownership: OwnershipStatus = "WISHLIST") {
+  const onStatsChange = vi.fn();
+  const { result } = renderHook(() =>
+    useCatalogList({
+      ownership,
+      initialEntries: [entry("first", ownership)],
+      initialNextCursor: "first",
+      onStatsChange,
+    }),
+  );
+  return { result, onStatsChange };
+}
+
+const settle = () => act(() => vi.advanceTimersByTimeAsync(0));
+const ids = (entries: CatalogEntry[]) => entries.map(({ id }) => id);
+
+beforeEach(() => {
+  requests = [];
+  navigation.query = "";
+  navigation.replace.mockClear();
+  vi.useFakeTimers();
+  vi.stubGlobal("fetch", fetchStub);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("useCatalogList loading", () => {
+  it("does not refetch the page the server already rendered", async () => {
+    renderList();
+
+    await act(() => vi.advanceTimersByTimeAsync(500));
+
+    expect(requests).toHaveLength(0);
+  });
+
+  it("appends the next page", async () => {
+    const { result } = renderList();
+
+    act(() => void result.current.pages.loadMore());
+    requests[0]!.respond({ entries: [entry("second")], nextCursor: null });
+    await settle();
+
+    expect(requests[0]!.url.searchParams.get("cursor")).toBe("first");
+    expect(ids(result.current.pages.entries)).toEqual(["first", "second"]);
+    expect(result.current.pages.nextCursor).toBeNull();
+  });
+
+  it("drops a slow next page once the search has changed", async () => {
+    const { result } = renderList();
+    act(() => void result.current.pages.loadMore());
+    act(() => result.current.filters.setSearch("match"));
+    await act(() => vi.advanceTimersByTimeAsync(300));
+
+    requests[1]!.respond({ entries: [entry("match")], nextCursor: null });
+    await settle();
+    requests[0]!.respond({ entries: [entry("stale")], nextCursor: "stale" });
+    await settle();
+
+    expect(ids(result.current.pages.entries)).toEqual(["match"]);
+    expect(result.current.pages.nextCursor).toBeNull();
+    expect(result.current.pages.loadingMore).toBe(false);
+  });
+
+  it("stays loading while a newer filter's results are still on the way", async () => {
+    const { result } = renderList();
+    act(() => result.current.filters.setMediaType("GAME"));
+    act(() => result.current.filters.setMediaType("BOOK"));
+
+    requests[0]!.respond({ entries: [entry("game")], nextCursor: null });
+    await settle();
+
+    expect(result.current.pages.loadingPage).toBe(true);
+    expect(ids(result.current.pages.entries)).toEqual(["first"]);
+  });
+
+  it("reports a failed reload and recovers on retry", async () => {
+    const { result } = renderList();
+    act(() => result.current.filters.setMediaType("GAME"));
+    requests[0]!.respond({}, 500);
+    await settle();
+
+    expect(result.current.pages.loadError).toBe("Couldn't load your wishlist. Try again.");
+    expect(result.current.pages.canLoadMore).toBe(false);
+
+    act(() => void result.current.pages.reload());
+    requests[1]!.respond({ entries: [], nextCursor: null });
+    await settle();
+
+    expect(result.current.pages.loadError).toBeNull();
+    expect(result.current.pages.entries).toEqual([]);
+  });
+});
+
+describe("useCatalogList filters", () => {
+  it("applies the status in the URL to the vault but not the wishlist", () => {
+    navigation.query = "status=COMPLETED&q=dune";
+
+    const vault = renderList("OWNED").result.current.filters.applied;
+    const wishlist = renderList("WISHLIST").result.current.filters.applied;
+
+    expect(vault).toMatchObject({ status: "COMPLETED", q: "dune" });
+    expect(wishlist).toMatchObject({ status: "ALL", q: "dune" });
+  });
+
+  it("writes changed filters to the URL", () => {
+    const { result } = renderList();
+
+    act(() => result.current.filters.setMediaType("GAME"));
+
+    expect(navigation.replace).toHaveBeenLastCalledWith("/list?type=GAME", { scroll: false });
+  });
+});
+
+describe("useCatalogList changes", () => {
+  it("refreshes the list and totals only for an item added to this list", async () => {
+    const { result, onStatsChange } = renderList("WISHLIST");
+
+    act(() => result.current.handleAdded(entry("owned", "OWNED")));
+    expect(requests).toHaveLength(0);
+
+    act(() => result.current.handleAdded(entry("wanted", "WISHLIST")));
+    expect(requests.map(({ url }) => url.pathname)).toEqual(["/api/catalog", "/api/catalog/stats"]);
+    requests[1]!.respond({ stats: { total: 2 } });
+    await settle();
+    expect(onStatsChange).toHaveBeenCalledWith({ total: 2 });
+  });
+
+  it("closes an item moved to the other list and says where it went", () => {
+    const { result } = renderList("WISHLIST");
+    act(() => result.current.setSelectedEntry(entry("Alien", "WISHLIST")));
+
+    act(() => result.current.handleUpdated(entry("Alien", "OWNED")));
+
+    expect(result.current.selectedEntry).toBeNull();
+    expect(result.current.notice).toEqual({
+      kind: "moved",
+      message: "Moved “Alien” to your vault.",
+      elsewhere: true,
+    });
+  });
+});

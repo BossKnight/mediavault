@@ -33,16 +33,13 @@ function buildWhere(userId: string, params: CatalogQueryParams): Prisma.UserMedi
   if (params.status) {
     where.status = params.status;
   }
-
-  const mediaItemWhere: Prisma.MediaItemWhereInput = {};
   if (params.mediaType) {
-    mediaItemWhere.mediaType = params.mediaType;
+    where.mediaItem = { mediaType: params.mediaType };
   }
   if (params.q) {
-    mediaItemWhere.title = { contains: params.q, mode: "insensitive" };
-  }
-  if (Object.keys(mediaItemWhere).length > 0) {
-    where.mediaItem = mediaItemWhere;
+    // The provider's title still matches after a rename, so either name works.
+    const matchesSearch = { contains: params.q, mode: "insensitive" } as const;
+    where.OR = [{ titleOverride: matchesSearch }, { mediaItem: { title: matchesSearch } }];
   }
 
   return where;

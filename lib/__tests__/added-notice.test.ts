@@ -35,6 +35,14 @@ describe("entryMatchesFilters", () => {
     expect(entryMatchesFilters(entry("Alien"), { q: "halo" })).toBe(false);
   });
 
+  it("matches a renamed title by its new and original names", () => {
+    const renamed = { ...entry("Alien"), titleOverride: "Alien: Director's Cut" };
+
+    expect(entryMatchesFilters(renamed, { q: "director" })).toBe(true);
+    expect(entryMatchesFilters(renamed, { q: "alien" })).toBe(true);
+    expect(entryMatchesFilters(renamed, { q: "halo" })).toBe(false);
+  });
+
   it("applies the type and status filters", () => {
     expect(entryMatchesFilters(entry("Halo", "GAME"), { mediaType: "GAME" })).toBe(true);
     expect(entryMatchesFilters(entry("Halo", "GAME"), { mediaType: "BOOK" })).toBe(false);
