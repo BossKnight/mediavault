@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
+import type { CopyFields } from "@/lib/copies";
 import type { MediaType, UnifiedSearchResult } from "@/types/media";
 
 /**
@@ -10,29 +11,38 @@ import type { MediaType, UnifiedSearchResult } from "@/types/media";
  */
 export interface AddDraft {
   result: UnifiedSearchResult;
-  platforms: string[];
-  // TV only. Optional so drafts saved before seasons existed still load.
-  seasons?: number[];
-  completeSeries?: boolean;
+  copies: CopyFields[];
 }
 
 const KEY = "mediavault:add-draft";
 
 const MEDIA_TYPES: readonly MediaType[] = ["MOVIE", "TV", "GAME", "BOOK"];
 
+const isTextOrNull = (value: unknown) => value === null || typeof value === "string";
+
+function isCopy(value: unknown): value is CopyFields {
+  if (typeof value !== "object" || value === null) return false;
+  const { format, edition, seasons, completeSeries } = value as Partial<CopyFields>;
+  return (
+    isTextOrNull(format) &&
+    isTextOrNull(edition) &&
+    Array.isArray(seasons) &&
+    seasons.every(Number.isInteger) &&
+    typeof completeSeries === "boolean"
+  );
+}
+
 function isDraft(value: unknown): value is AddDraft {
   if (typeof value !== "object" || value === null) return false;
-  const { result, platforms, seasons, completeSeries } = value as Partial<AddDraft>;
+  const { result, copies } = value as Partial<AddDraft>;
   return (
-    (seasons === undefined || (Array.isArray(seasons) && seasons.every(Number.isInteger))) &&
-    (completeSeries === undefined || typeof completeSeries === "boolean") &&
     typeof result === "object" &&
     result !== null &&
     typeof result.title === "string" &&
     typeof result.externalId === "string" &&
     MEDIA_TYPES.includes(result.mediaType) &&
-    Array.isArray(platforms) &&
-    platforms.every((platform) => typeof platform === "string")
+    Array.isArray(copies) &&
+    copies.every(isCopy)
   );
 }
 

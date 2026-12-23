@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AddItemModal } from "@/features/catalog/add-item-modal";
 import { parseAddDraft } from "@/lib/add-draft";
@@ -94,6 +94,7 @@ describe("AddItemModal search with no results in the chosen type", () => {
   });
 });
 
+const copyOf = (format: string | null, fields = {}) => ({ format, edition: null, seasons: [], completeSeries: false, ...fields });
 const readAddDraft = () => parseAddDraft(sessionStorage.getItem("mediavault:add-draft"));
 
 describe("AddItemModal drafts", () => {
@@ -106,20 +107,20 @@ describe("AddItemModal drafts", () => {
         onOpenChange={() => {}}
         returnFocusTo={{ current: null }}
         onAdded={() => {}}
-        draft={{ result: celeste, platforms: ["PC"] }}
+        draft={{ result: celeste, copies: [copyOf("PC")] }}
       />,
     );
   }
 
   beforeEach(() => sessionStorage.clear());
 
-  it("opens a draft on the confirm step, with its platforms, and keeps it while unsaved", () => {
+  it("opens a draft on the confirm step, with its copies, and keeps it while unsaved", () => {
     renderWithDraft();
 
     expect(screen.getByText("Celeste")).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "PC" })).toBeChecked();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Switch" }));
-    expect(readAddDraft()?.platforms).toEqual(["PC", "Switch"]);
+    expect(screen.getByRole("button", { name: "PC", pressed: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Switch" }));
+    expect(readAddDraft()?.copies).toEqual([copyOf("Switch")]);
   });
 
   it("drops the draft on Back", () => {
@@ -175,7 +176,7 @@ describe("AddItemModal save button", () => {
         onOpenChange={() => {}}
         returnFocusTo={{ current: null }}
         onAdded={() => {}}
-        draft={{ result: celeste, platforms: [] }}
+        draft={{ result: celeste, copies: [] }}
       />,
     );
     return screen.getByRole("button", { name: "Add to vault" });
@@ -233,7 +234,7 @@ describe("AddItemModal repeat adds", () => {
         if (init?.method === "POST") {
           const body = JSON.parse(String(init.body));
           return new Response(
-            JSON.stringify({ entry: { id: body.externalId, status: "PLAN_TO_WATCH", ownership: body.ownership, platforms: body.platforms, mediaItem: body } }),
+            JSON.stringify({ entry: { id: body.externalId, status: "PLAN_TO_WATCH", ownership: body.ownership, platforms: [], mediaItem: body } }),
             { status: 201 },
           );
         }
@@ -263,7 +264,7 @@ describe("AddItemModal repeat adds", () => {
     renderGames();
     await act(() => vi.advanceTimersByTimeAsync(350));
     fireEvent.click(await screen.findByRole("button", { name: /2004 · GameCube/ }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "GameCube" }));
+    fireEvent.click(screen.getByRole("button", { name: "GameCube" }));
     fireEvent.click(screen.getByRole("button", { name: "Add to vault" }));
     await act(() => vi.advanceTimersByTimeAsync(400));
 
@@ -290,14 +291,14 @@ describe("AddItemModal seasons", () => {
       vi.fn(async (url: string, init?: RequestInit) => {
         if (init?.method === "POST") {
           posted = JSON.parse(String(init.body));
-          const entry = { id: "e1", status: "PLAN_TO_WATCH", ownership: "OWNED", platforms: posted!.platforms, ownedSeasons: posted!.ownedSeasons, completeSeries: posted!.completeSeries, mediaItem: show };
+          const entry = { id: "e1", status: "PLAN_TO_WATCH", ownership: "OWNED", platforms: ["Blu-Ray"], ownedSeasons: [4, 5], completeSeries: false, mediaItem: show };
           return new Response(JSON.stringify({ entry }), { status: 201 });
         }
         return details();
       }),
     );
     render(
-      <AddItemModal open onOpenChange={() => {}} returnFocusTo={{ current: null }} onAdded={() => {}} draft={{ result: show, platforms: [] }} />,
+      <AddItemModal open onOpenChange={() => {}} returnFocusTo={{ current: null }} onAdded={() => {}} draft={{ result: show, copies: [] }} />,
     );
   }
 
@@ -310,13 +311,12 @@ describe("AddItemModal seasons", () => {
     fireEvent.click(screen.getByRole("button", { name: "Season 5" }));
     expect(screen.getAllByRole("button", { name: /^Season \d$/ })).toHaveLength(6);
     expect(screen.getByRole("button", { name: "Season 5" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("checkbox", { name: "Blu-Ray" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "DVD" }));
+    fireEvent.click(screen.getByRole("button", { name: "Blu-Ray" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Add to vault" }));
     await act(() => vi.advanceTimersByTimeAsync(400));
-    expect(posted).toMatchObject({ ownedSeasons: [4, 5], completeSeries: false });
-    expect(screen.getByText("In backlog · Seasons 4–5 · Blu-Ray, DVD")).toBeInTheDocument();
+    expect(posted).toMatchObject({ copies: [copyOf("Blu-Ray", { seasons: [4, 5] })] });
+    expect(screen.getByText("In backlog · Seasons 4–5 · Blu-Ray")).toBeInTheDocument();
   });
 
   it("takes typed season numbers when the count can't be looked up", async () => {
@@ -326,14 +326,80 @@ describe("AddItemModal seasons", () => {
     fireEvent.change(input, { target: { value: "4, 5" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to vault" }));
     await act(() => vi.advanceTimersByTimeAsync(400));
-    expect(posted).toMatchObject({ ownedSeasons: [4, 5] });
+    expect(posted).toMatchObject({ copies: [copyOf(null, { seasons: [4, 5] })] });
   });
 
-  it("sends no seasons to the wishlist", async () => {
+  it("sends no copies to the wishlist", async () => {
     renderShow(() => new Response(JSON.stringify({ result: { ...show, seasonCount: 6 } })));
     fireEvent.click(await screen.findByRole("button", { name: "Season 4" }));
     fireEvent.click(screen.getByRole("button", { name: "Add to wishlist" }));
     await act(() => vi.advanceTimersByTimeAsync(400));
-    expect(posted).not.toHaveProperty("ownedSeasons");
+    expect(posted).toMatchObject({ ownership: "WISHLIST", copies: [] });
+  });
+});
+
+describe("AddItemModal copies", () => {
+  const alien = result("Alien", "MOVIE");
+  const entry = { id: "e1", status: "PLAN_TO_WATCH", ownership: "OWNED", platforms: ["DVD"], mediaItem: alien };
+  let posts: { url: string; body: Record<string, unknown> }[];
+
+  function renderAlien(respond: (url: string) => Response) {
+    posts = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        posts.push({ url, body: JSON.parse(String(init.body)) });
+        return respond(url);
+      }),
+    );
+    const onAdded = vi.fn();
+    render(
+      <AddItemModal open onOpenChange={() => {}} returnFocusTo={{ current: null }} onAdded={onAdded} onOpenExisting={() => {}} draft={{ result: alien, copies: [] }} />,
+    );
+    return onAdded;
+  }
+
+  beforeEach(() => sessionStorage.clear());
+
+  it("saves several copies with their own editions", async () => {
+    renderAlien(() => Response.json({ entry }, { status: 201 }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Blu-Ray" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add another copy" }));
+    const second = within(screen.getByRole("group", { name: "Copy 2" }));
+    fireEvent.click(second.getByRole("button", { name: "4K UHD" }));
+    fireEvent.change(second.getByLabelText(/Edition/), { target: { value: "Steelbook" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to vault" }));
+    await act(() => vi.advanceTimersByTimeAsync(400));
+
+    expect(posts[0]!.body.copies).toEqual([copyOf("Blu-Ray"), copyOf("4K UHD", { edition: "Steelbook" })]);
+  });
+
+  it("adds another copy of a title that's already in the vault", async () => {
+    const onAdded = renderAlien((url) =>
+      url.endsWith("/copies")
+        ? Response.json({ entry }, { status: 201 })
+        : Response.json({ error: "This title is already in your vault.", entry }, { status: 409 }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Blu-Ray" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to vault" }));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Add as another copy" }));
+    await act(() => vi.advanceTimersByTimeAsync(400));
+
+    expect(posts[1]).toEqual({ url: "/api/catalog/e1/copies", body: { copies: [copyOf("Blu-Ray")] } });
+    expect(onAdded).toHaveBeenCalledWith(entry);
+    expect(screen.getByRole("button", { name: "Add another" })).toBeInTheDocument();
+  });
+
+  it("only offers to open a title that's on the wishlist", async () => {
+    renderAlien(() =>
+      Response.json({ error: "Already on your wishlist.", entry: { ...entry, ownership: "WISHLIST" } }, { status: 409 }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Add to vault" }));
+
+    expect(await screen.findByRole("button", { name: "Open it" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add as another copy" })).not.toBeInTheDocument();
   });
 });

@@ -1,0 +1,50 @@
+"use client";
+
+import { useId, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { CopiesEditor } from "@/features/catalog/copies-editor";
+import type { CopyFields } from "@/lib/copies";
+import type { MediaType } from "@/types/media";
+
+interface OwnedCopiesProps {
+  mediaType: MediaType;
+  copies: CopyFields[];
+  // An older entry whose seasons were put on its first copy as a guess.
+  seasonsNeedReview: boolean;
+  onChange: (copies: CopyFields[]) => void;
+}
+
+/** The copies section of Item Detail. */
+export function OwnedCopies({ mediaType, copies, seasonsNeedReview, onChange }: OwnedCopiesProps) {
+  const headingId = useId();
+  const [seasonsConfirmed, setSeasonsConfirmed] = useState(false);
+
+  function confirmSeasons() {
+    setSeasonsConfirmed(true);
+    // Reports the copies unchanged, so saving stores them.
+    onChange(copies);
+  }
+
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-3">
+      <h3 id={headingId} className="text-sm font-medium text-surface-foreground">
+        Copies you own
+      </h3>
+      {seasonsNeedReview && (
+        <div className="flex flex-col items-start gap-3 rounded-lg border border-warning/40 bg-warning-muted p-4 text-sm text-warning-muted-foreground">
+          <p role="status">
+            {seasonsConfirmed
+              ? "Save changes to keep these seasons."
+              : "We don’t know which copy holds which seasons, so they’re all on the first one. Check them before you save any change to these copies."}
+          </p>
+          {!seasonsConfirmed && (
+            <Button type="button" variant="secondary" size="sm" onClick={confirmSeasons}>
+              They’re right
+            </Button>
+          )}
+        </div>
+      )}
+      <CopiesEditor mediaType={mediaType} initialCopies={copies} seasonCount={null} onChange={onChange} />
+    </section>
+  );
+}

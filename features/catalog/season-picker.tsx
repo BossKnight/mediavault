@@ -3,8 +3,8 @@
 import { useId, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { ToggleChip } from "@/components/ui/toggle-chip";
 import { formatSeasonList, parseSeasonInput } from "@/lib/seasons";
-import { cn } from "@/lib/utils";
 
 // Past this many seasons (long-running soaps, The Simpsons) a wall of
 // chips is harder to use than typing the numbers.
@@ -25,7 +25,7 @@ interface SeasonPickerProps extends SeasonSelection {
   onChange: (selection: SeasonSelection) => void;
 }
 
-/** Which seasons of a show the user owns, picked when adding it. */
+/** Which seasons of a show one copy holds. */
 export function SeasonPicker({ seasonCount, seasons, completeSeries, onChange }: SeasonPickerProps) {
   const hintId = useId();
   const inputId = useId();
@@ -44,7 +44,7 @@ export function SeasonPicker({ seasonCount, seasons, completeSeries, onChange }:
 
   return (
     <fieldset className="flex flex-col gap-2 text-sm">
-      <legend className="mb-1.5 font-medium text-surface-foreground">Seasons you own</legend>
+      <legend className="mb-1.5 font-medium text-surface-foreground">Seasons in this copy</legend>
       <label className="flex cursor-pointer items-center gap-2">
         <Checkbox
           checked={completeSeries}
@@ -60,21 +60,14 @@ export function SeasonPicker({ seasonCount, seasons, completeSeries, onChange }:
       {!completeSeries && useChips && (
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Seasons">
           {Array.from({ length: chipCount }, (_, index) => index + 1).map((season) => (
-            <button
+            <ToggleChip
               key={season}
-              type="button"
-              aria-pressed={seasons.includes(season)}
+              pressed={seasons.includes(season)}
               aria-label={`Season ${season}`}
               onClick={() => toggle(season)}
-              className={cn(
-                "focus-ring inline-flex h-10 min-w-10 items-center justify-center rounded-full border px-3 text-sm font-medium tabular-nums transition-colors sm:h-8 sm:min-w-8",
-                seasons.includes(season)
-                  ? "border-accent bg-accent-muted text-accent-muted-foreground"
-                  : "border-border text-muted-foreground hover:text-foreground",
-              )}
             >
               {season}
-            </button>
+            </ToggleChip>
           ))}
         </div>
       )}

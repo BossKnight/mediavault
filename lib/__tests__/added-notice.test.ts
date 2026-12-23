@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addedNoticeMessage, distinctTitles, entryMatchesFilters } from "@/lib/added-notice";
+import { addedNoticeMessage, distinctTitles, entryMatchesFilters, listNoticeMessage, withAddedEntry } from "@/lib/added-notice";
 import type { CatalogEntry } from "@/types/media";
 
 function entry(title: string, mediaType: CatalogEntry["mediaItem"]["mediaType"] = "MOVIE"): CatalogEntry {
@@ -22,6 +22,14 @@ describe("addedNoticeMessage", () => {
 
   it("counts three or more", () => {
     expect(addedNoticeMessage(["A", "B", "C"], "OWNED")).toBe("Added 3 items to your vault.");
+  });
+});
+
+describe("withAddedEntry", () => {
+  it("names a title once when another copy of it is added", () => {
+    const notice = withAddedEntry(withAddedEntry(null, entry("Alien")), entry("Alien"));
+
+    expect(listNoticeMessage(notice)).toBe("Added “Alien” to your vault.");
   });
 });
 

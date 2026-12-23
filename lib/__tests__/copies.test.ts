@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  applyLegacyEdit,
   cleanCopies,
   copiesInputSchema,
   copiesSummary,
   legacyCopies,
-  MAX_COPIES,
   replaceCopiesData,
   type CopyFields,
 } from "@/lib/copies";
+import { MAX_COPIES } from "@/types/media";
 
 const copy = (fields: Partial<CopyFields>): CopyFields => ({
   format: null,
@@ -95,34 +94,6 @@ describe("copiesSummary", () => {
       ownedSeasons: [],
       completeSeries: true,
     });
-  });
-});
-
-describe("applyLegacyEdit", () => {
-  const dogma = [
-    copy({ format: "Blu-Ray", edition: "Collector's Edition" }),
-    copy({ format: "4K UHD", edition: "Anniversary Edition" }),
-  ];
-
-  it("keeps the editions of formats still listed, drops the rest, and adds new ones", () => {
-    expect(applyLegacyEdit(dogma, { platforms: ["4K UHD", "DVD"] }, "MOVIE")).toEqual([
-      copy({ format: "4K UHD", edition: "Anniversary Edition" }),
-      copy({ format: "DVD" }),
-    ]);
-  });
-
-  it("leaves which copy holds which seasons alone when the seasons didn't change", () => {
-    const show = [copy({ format: "Blu-Ray", seasons: [4] }), copy({ format: "DVD", seasons: [5] })];
-    expect(applyLegacyEdit(show, { ownedSeasons: [5, 4], completeSeries: false }, "TV")).toEqual(show);
-  });
-
-  it("puts changed seasons on the first copy", () => {
-    const show = [copy({ format: "Blu-Ray", seasons: [4] }), copy({ format: "DVD", seasons: [5] })];
-    expect(applyLegacyEdit(show, { ownedSeasons: [1, 2] }, "TV")).toEqual([
-      copy({ format: "Blu-Ray", seasons: [1, 2] }),
-      copy({ format: "DVD" }),
-    ]);
-    expect(applyLegacyEdit([], { ownedSeasons: [3] }, "TV")).toEqual([copy({ seasons: [3] })]);
   });
 });
 
