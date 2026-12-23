@@ -51,7 +51,9 @@ export type ListNotice =
 
 export function withAddedEntry(notice: ListNotice | null, entry: CatalogEntry): ListNotice {
   if (notice?.kind === "added" && notice.ownership === entry.ownership) {
-    return { ...notice, entries: [...notice.entries, entry] };
+    // Adding another copy reports the same entry again.
+    const others = notice.entries.filter(({ id }) => id !== entry.id);
+    return { ...notice, entries: [...others, entry] };
   }
   return { kind: "added", ownership: entry.ownership, entries: [entry] };
 }

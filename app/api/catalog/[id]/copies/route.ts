@@ -3,7 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserId } from "@/lib/session";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
-import { MAX_COPIES, cleanCopies, copiesInputSchema, replaceCopiesData } from "@/lib/copies";
+import { cleanCopies, copiesInputSchema, replaceCopiesData } from "@/lib/copies";
+import { MAX_COPIES } from "@/types/media";
 
 const addCopiesSchema = z.object({ copies: copiesInputSchema.min(1, "Add at least one copy") });
 
@@ -36,7 +37,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const added = cleanCopies(parsed.data.copies, entry.mediaItem.mediaType);
   if (added.length === 0) {
-    return NextResponse.json({ error: "Add at least one copy" }, { status: 400 });
+    return NextResponse.json({ error: "Choose a format, edition or season for this copy first" }, { status: 400 });
   }
   const current = toCatalogEntry(entry).copies;
   if (current.length + added.length > MAX_COPIES) {

@@ -75,6 +75,11 @@ export function getStatusLabel(status: WatchStatus, mediaType: MediaType): strin
  */
 export const PHYSICAL_FORMATS = ["VHS", "DVD", "Blu-Ray", "4K UHD"] as const;
 
+/** Most copies one entry can hold. */
+export const MAX_COPIES = 20;
+/** Longest edition name. */
+export const MAX_EDITION_LENGTH = 80;
+
 /** Physical book formats, stored in a copy's `format` like those above. */
 export const BOOK_FORMATS = ["Hardcover", "Paperback", "Mass Market Paperback", "Audiobook"] as const;
 

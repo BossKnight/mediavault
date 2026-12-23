@@ -96,7 +96,7 @@ const validBody = {
   mediaType: "GAME",
   title: "Renamed by the client",
   coverUrl: "https://evil.example/x.png",
-  platforms: ["PS2", " ps2 ", "Xbox"],
+  copies: [{ format: "PS2" }],
 };
 
 beforeEach(() => {
@@ -187,7 +187,7 @@ describe("POST /api/catalog", () => {
     completeSeries: false,
     ...fields,
   });
-  const show = { ...validBody, source: "TMDB", externalId: "60573", mediaType: "TV", platforms: [] };
+  const show = { ...validBody, source: "TMDB", externalId: "60573", mediaType: "TV", copies: [] };
 
   it("saves the copies sent, with their editions and seasons", async () => {
     lookupMediaDetails.mockResolvedValue({ ...providerResult, ...show, title: "Silicon Valley" });
@@ -209,15 +209,6 @@ describe("POST /api/catalog", () => {
     const { entry } = await response.json();
     expect(entry).toMatchObject({ platforms: ["Blu-Ray", "DVD"], ownedSeasons: [4, 5] });
     expect(entry.copies).toHaveLength(2);
-  });
-
-  it("turns the older platforms and seasons fields into copies", async () => {
-    await POST(addRequest(validBody));
-    expect(create.mock.calls[0]![0].data.copies.create).toEqual([copy({ format: "PS2" }), copy({ format: "Xbox" })]);
-
-    lookupMediaDetails.mockResolvedValue({ ...providerResult, ...show });
-    await POST(addRequest({ ...show, platforms: ["DVD"], ownedSeasons: [5, 4, 4] }));
-    expect(create.mock.calls[1]![0].data.copies.create).toEqual([copy({ format: "DVD", seasons: [4, 5] })]);
   });
 
   it("saves no copies to the wishlist, and no seasons for other media types", async () => {

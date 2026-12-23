@@ -1,18 +1,16 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage, SignInAgainLink } from "@/components/ui/error-message";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
-import { PlatformField } from "@/features/catalog/platform-field";
+import { OwnedCopies } from "@/features/catalog/owned-copies";
 import { StarRating } from "@/components/ui/star-rating";
 import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { Loader, Refresh } from "@/components/ui/icons";
-import { formatSeasonList, parseSeasonInput } from "@/lib/seasons";
+import type { CopyFields } from "@/lib/copies";
 import { SESSION_EXPIRED_MESSAGE, apiErrorMessage } from "@/lib/session-expired";
 import {
   Select,
@@ -77,9 +75,9 @@ function ItemDetailForm({ entry, onClose, onUpdated, onDeleted }: ItemDetailForm
   const [status, setStatus] = useState<WatchStatus>(entry.status);
   const [rating, setRating] = useState<number | null>(entry.rating);
   const [reviewNotes, setReviewNotes] = useState(entry.reviewNotes ?? "");
-  const [completeSeries, setCompleteSeries] = useState(entry.completeSeries);
-  const [ownedSeasonsText, setOwnedSeasonsText] = useState(formatSeasonList(entry.ownedSeasons));
-  const [platforms, setPlatforms] = useState(entry.platforms);
+  // null until the copies are edited. Only then are they sent: saving them
+  // stores an older entry's guessed seasons as fact.
+  const [editedCopies, setEditedCopies] = useState<CopyFields[] | null>(null);
   const [titleOverride, setTitleOverride] = useState(entry.titleOverride ?? "");
   const [coverUrlOverride, setCoverUrlOverride] = useState(entry.coverUrlOverride ?? "");
   // Expanded by default when there's already an override to manage, or
@@ -97,16 +95,11 @@ function ItemDetailForm({ entry, onClose, onUpdated, onDeleted }: ItemDetailForm
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMessage, setRefreshMessage] = useState<string | null>(null);
 
-  const parsedSeasons = useMemo(() => parseSeasonInput(ownedSeasonsText), [ownedSeasonsText]);
-  const hasInvalidSeasons = parsedSeasons.invalidTokens.length > 0;
   const ownershipChanged = ownership !== entry.ownership;
   let saveLabel = "Save changes";
   if (ownershipChanged) saveLabel = ownership === "OWNED" ? "Move to vault" : "Move to wishlist";
 
   const ownershipLabelId = useId();
-  const seasonsInputId = useId();
-  const seasonsHintId = useId();
-  const seasonsErrorId = useId();
 
   // Re-fetches the title's details (cover, overview...) from its provider.
   // The rest of the form keeps any unsaved edits.
@@ -144,14 +137,7 @@ function ItemDetailForm({ entry, onClose, onUpdated, onDeleted }: ItemDetailForm
       titleOverride: titleOverride.trim() || null,
       coverUrlOverride: coverUrlOverride.trim() || null,
     };
-    if (mediaItem.mediaType === "TV") {
-      body.completeSeries = completeSeries;
-      body.ownedSeasons = completeSeries ? [] : parsedSeasons.seasons;
-    }
-    // Movies and TV store their physical formats (VHS/DVD/Blu-Ray/4K UHD),
-    // books their formats (Hardcover, Paperback...), and games their
-    // platforms (PS5, PC, Switch...) in the same `platforms` list.
-    body.platforms = platforms;
+    if (editedCopies) body.copies = editedCopies;
 
     try {
       const response = await fetch(`/api/catalog/${entryId}`, {
@@ -273,7 +259,7 @@ function ItemDetailForm({ entry, onClose, onUpdated, onDeleted }: ItemDetailForm
             {ownershipChanged && (
               <p className="text-xs text-muted-foreground">
                 {ownership === "OWNED"
-                  ? "Saving moves this to your vault. Set its status and format below first if you like."
+                  ? "Saving moves this to your vault. Set its status and copies below first if you like."
                   : "Saving moves this to your wishlist."}
               </p>
             )}
@@ -353,58 +339,11 @@ function ItemDetailForm({ entry, onClose, onUpdated, onDeleted }: ItemDetailForm
                 </div>
               </div>
 
-              {mediaItem.mediaType === "TV" && (
-                <div className="flex flex-col gap-3">
-                  <label className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={completeSeries}
-                      onChange={(event) => setCompleteSeries(event.target.checked)}
-                    />
-                    <span className="font-medium text-surface-foreground">Complete series (own every season)</span>
-                  </label>
-
-                  {!completeSeries && (
-                    <div className="flex flex-col gap-1.5 text-sm">
-                      <label htmlFor={seasonsInputId} className="font-medium text-surface-foreground">
-                        Seasons owned
-                      </label>
-                      <Input
-                        id={seasonsInputId}
-                        value={ownedSeasonsText}
-                        onChange={(event) => setOwnedSeasonsText(event.target.value)}
-                        placeholder="e.g. 1, 2, 6"
-                        aria-describedby={
-                          hasInvalidSeasons ? `${seasonsHintId} ${seasonsErrorId}` : seasonsHintId
-                        }
-                        aria-invalid={hasInvalidSeasons ? true : undefined}
-                      />
-                      <span id={seasonsHintId} className="text-xs text-muted-foreground">
-                        List the season numbers you own, separated by commas.
-                      </span>
-                      {parsedSeasons.seasons.length > 0 && (
-                        <div className="flex flex-wrap gap-1">
-                          {parsedSeasons.seasons.map((season) => (
-                            <Badge key={season} tone="accent">
-                              Season {season}
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-                      {hasInvalidSeasons && (
-                        <p id={seasonsErrorId} role="alert" className="text-xs text-danger">
-                          Not recognized as season numbers, so they won&rsquo;t be saved:{" "}
-                          {parsedSeasons.invalidTokens.join(", ")}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <PlatformField
+              <OwnedCopies
                 mediaType={mediaItem.mediaType}
-                value={platforms}
-                onChange={setPlatforms}
+                copies={editedCopies ?? entry.copies}
+                seasonsNeedReview={entry.seasonsNeedReview}
+                onChange={setEditedCopies}
               />
 
               <label className="flex flex-col gap-1.5 text-sm">

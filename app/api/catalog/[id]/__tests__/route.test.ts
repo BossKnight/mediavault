@@ -43,24 +43,26 @@ describe("PUT /api/catalog/[id]", () => {
     expect(entry.platforms).toEqual(["DVD"]);
   });
 
-  it("applies an older-shape format list to the copies, keeping editions", async () => {
-    await put({ platforms: ["4K UHD", "VHS"], rating: 5 });
-    const data = update.mock.calls[0]![0].data;
+  it("converts an older entry when its copies are saved", async () => {
+    findUnique.mockResolvedValue(entryRow({ mediaType: "TV", platforms: ["DVD"], ownedSeasons: [1] }));
 
-    expect(data.rating).toBe(5);
-    expect(data.copies.create).toEqual([
-      { format: "4K UHD", edition: "Anniversary Edition", seasons: [], completeSeries: false },
-      { format: "VHS", edition: null, seasons: [], completeSeries: false },
-    ]);
+    await put({ copies: [{ format: "DVD", seasons: [2, 1] }] });
+
+    expect(update.mock.calls[0]![0].data).toMatchObject({
+      copies: { create: [{ format: "DVD", edition: null, seasons: [1, 2], completeSeries: false }] },
+      platforms: [],
+      ownedSeasons: [],
+    });
   });
 
-  it("converts an older entry on its first edit", async () => {
-    findUnique.mockResolvedValue(entryRow({ mediaType: "TV", platforms: ["DVD"], ownedSeasons: [1] }));
-    await put({ ownedSeasons: [1, 2], completeSeries: false });
+  it("keeps an older entry's guessed seasons marked for review when other fields change", async () => {
+    findUnique.mockResolvedValue(
+      entryRow({ mediaType: "TV", platforms: ["DVD", "Blu-Ray"], ownedSeasons: [4, 5] }),
+    );
 
-    expect(update.mock.calls[0]![0].data.copies.create).toEqual([
-      { format: "DVD", edition: null, seasons: [1, 2], completeSeries: false },
-    ]);
+    const { entry } = await (await put({ rating: 5 })).json();
+
+    expect(entry).toMatchObject({ rating: 5, seasonsNeedReview: true });
   });
 
   it("leaves copies alone when the edit doesn't touch them", async () => {
@@ -71,12 +73,12 @@ describe("PUT /api/catalog/[id]", () => {
     expect(data.completedAt).toBeInstanceOf(Date);
   });
 
-  it("saves a title override alongside a format edit, as Item Detail sends them", async () => {
-    const response = await put({ platforms: ["Blu-Ray"], titleOverride: "Dogma (Remastered)" });
+  it("saves a title override without touching the copies", async () => {
+    const response = await put({ titleOverride: "Dogma (Remastered)" });
     const { entry } = await response.json();
 
     expect(entry.titleOverride).toBe("Dogma (Remastered)");
-    expect(entry.copies).toMatchObject([{ format: "Blu-Ray", edition: "Collector's Edition" }]);
+    expect(entry.copies).toHaveLength(2);
   });
 
   it("finds only the user's own entries", async () => {

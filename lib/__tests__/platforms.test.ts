@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canonicalPlatform, normalizePlatforms, parsePlatformList, storedPlatforms, summarizePlatforms } from "@/lib/platforms";
+import { canonicalPlatform, normalizePlatforms, storedPlatforms, summarizePlatforms } from "@/lib/platforms";
 import { BOOK_FORMATS, PHYSICAL_FORMATS } from "@/types/media";
 
 describe("normalizePlatforms", () => {
@@ -9,17 +9,6 @@ describe("normalizePlatforms", () => {
 
   it("keeps the order things were added in", () => {
     expect(normalizePlatforms(["Blu-Ray", "DVD"])).toEqual(["Blu-Ray", "DVD"]);
-  });
-});
-
-describe("parsePlatformList", () => {
-  it("splits comma-separated text", () => {
-    expect(parsePlatformList("PS2, Xbox")).toEqual(["PS2", "Xbox"]);
-  });
-
-  it("ignores stray and trailing commas", () => {
-    expect(parsePlatformList(",PS2,, Xbox,")).toEqual(["PS2", "Xbox"]);
-    expect(parsePlatformList("")).toEqual([]);
   });
 });
 

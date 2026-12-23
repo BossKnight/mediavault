@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { MAX_PLATFORMS, MAX_PLATFORM_LENGTH, normalizePlatforms } from "@/lib/platforms";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserId } from "@/lib/session";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
-import { cleanCopies, copiesInputSchema, legacyCopies } from "@/lib/copies";
+import { cleanCopies, copiesInputSchema } from "@/lib/copies";
 import { fetchCatalogPage, type CatalogQueryParams } from "@/lib/catalog-query";
 import { readMediaTypeParam, readSortParam, readStatusParam } from "@/lib/catalog-params";
 import { lookupMediaDetails } from "@/lib/external-apis";
@@ -32,23 +31,8 @@ const createCatalogSchema = z.object({
     .enum(["PLAN_TO_WATCH", "IN_PROGRESS", "COMPLETED", "ON_HOLD", "DROPPED"])
     .optional(),
   ownership: z.enum(["OWNED", "WISHLIST"]).optional(),
-  platforms: z
-    .array(
-      z
-        .string()
-        .trim()
-        .min(1)
-        .max(MAX_PLATFORM_LENGTH, `Keep each platform or format under ${MAX_PLATFORM_LENGTH} characters`),
-    )
-    .max(MAX_PLATFORMS, `List at most ${MAX_PLATFORMS} platforms or formats`)
-    .transform(normalizePlatforms)
-    .optional(),
-  // The copies owned (vault only). Requests from before copies existed
-  // send platforms, ownedSeasons and completeSeries instead, which are
-  // turned into copies the same way stored entries are.
+  // The copies owned (vault only).
   copies: copiesInputSchema.optional(),
-  ownedSeasons: z.array(z.number().int().min(1).max(500)).max(500).optional(),
-  completeSeries: z.boolean().optional(),
 });
 
 const VALID_OWNERSHIP = ["OWNED", "WISHLIST"];
@@ -153,20 +137,7 @@ export async function POST(request: Request) {
 
   // A wishlist item has no copies yet: whatever was sent is ignored.
   const ownership = data.ownership ?? "OWNED";
-  const copies =
-    ownership !== "OWNED"
-      ? []
-      : data.copies
-        ? cleanCopies(data.copies, data.mediaType)
-        : legacyCopies(
-            {
-              platforms: data.platforms ?? [],
-              platform: null,
-              ownedSeasons: data.ownedSeasons ?? [],
-              completeSeries: data.completeSeries ?? false,
-            },
-            data.mediaType,
-          ).copies;
+  const copies = ownership === "OWNED" ? cleanCopies(data.copies ?? [], data.mediaType) : [];
 
   try {
     const progress = await prisma.userMediaProgress.create({
@@ -193,7 +164,7 @@ export async function POST(request: Request) {
           error:
             existing?.ownership === "WISHLIST"
               ? "This title is already on your wishlist. Open it to move it to your vault."
-              : "This title is already in your vault. Open it to add another platform or format.",
+              : "This title is already in your vault.",
           entry: existing ? toCatalogEntry(existing) : null,
         },
         { status: 409 },

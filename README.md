@@ -110,11 +110,15 @@ and 4K UHD (Anniversary Edition) is one entry with two copies, as is a show with
 Blu-Ray and season 5 on DVD. An entry's formats and seasons owned are worked out from its copies
 (`lib/copies.ts`).
 
+Copies are edited in an item's dialog, and recorded when adding it. Adding a title that's already
+in the vault offers to add another copy to it.
+
 Entries saved before copies existed keep their older `platforms` / `platform` / `ownedSeasons` /
-`completeSeries` values, which are read as copies until the entry is next saved; saving writes
-real copies and clears the older fields. One case can't be read exactly: a show with seasons
+`completeSeries` values, which are read as copies until the entry's copies are next saved; that
+writes real copies and clears the older fields. One case can't be read exactly: a show with seasons
 recorded and several formats, where there's no telling which copy holds which seasons. Those
-seasons go on the first copy, and the entry is flagged (`seasonsNeedReview`) for the user to check.
+seasons go on the first copy, and the entry is flagged (`seasonsNeedReview`): its dialog asks the
+user to check them, and saving other fields leaves the flag in place.
 
 ## Migrations
 

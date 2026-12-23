@@ -1,5 +1,3 @@
-/** Most platforms or formats one vault entry can list. */
-export const MAX_PLATFORMS = 10;
 /** Longest single platform or format name. */
 export const MAX_PLATFORM_LENGTH = 60;
 
@@ -90,11 +88,6 @@ export function normalizePlatforms(values: string[]): string[] {
     result.push(trimmed);
   }
   return result;
-}
-
-/** "PS2, Xbox,  ps2" -> ["PS2", "Xbox"] */
-export function parsePlatformList(text: string): string[] {
-  return normalizePlatforms(text.split(","));
 }
 
 /**

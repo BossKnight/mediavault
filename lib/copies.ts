@@ -1,11 +1,6 @@
 import { z } from "zod";
 import { MAX_PLATFORM_LENGTH, canonicalPlatform, normalizePlatforms, storedPlatforms } from "@/lib/platforms";
-import type { MediaType } from "@/types/media";
-
-/** Most copies one entry can hold. */
-export const MAX_COPIES = 20;
-/** Longest edition name. */
-export const MAX_EDITION_LENGTH = 80;
+import { MAX_COPIES, MAX_EDITION_LENGTH, type MediaType } from "@/types/media";
 
 /** A copy's own fields, as stored (lib/catalog.ts adds the id). */
 export interface CopyFields {
@@ -117,49 +112,6 @@ export function copiesSummary(copies: CopyFields[]): {
     ownedSeasons: completeSeries ? [] : sortedUnique(copies.flatMap((copy) => copy.seasons)),
     completeSeries,
   };
-}
-
-/**
- * Applies an edit made in the older shape (a format list and an entry-wide
- * season list, as Item Detail still sends) to an entry's copies, keeping
- * what that shape can't express: editions, and which copy holds which
- * seasons, unless the seasons themselves changed.
- */
-export function applyLegacyEdit(
-  copies: CopyFields[],
-  edit: { platforms?: string[]; ownedSeasons?: number[]; completeSeries?: boolean },
-  mediaType: MediaType,
-): CopyFields[] {
-  let next = copies.map((copy) => ({ ...copy, seasons: [...copy.seasons] }));
-
-  if (edit.platforms) {
-    const wanted = normalizePlatforms(edit.platforms);
-    const key = (format: string) => format.toLowerCase();
-    const wantedKeys = new Set(wanted.map(key));
-    next = next.filter((copy) => copy.format === null || wantedKeys.has(key(copy.format)));
-    const haveKeys = new Set(next.flatMap((copy) => (copy.format ? [key(copy.format)] : [])));
-    for (const format of wanted) {
-      if (!haveKeys.has(key(format))) {
-        next.push({ format, edition: null, seasons: [], completeSeries: false });
-      }
-    }
-  }
-
-  if (mediaType === "TV" && (edit.ownedSeasons !== undefined || edit.completeSeries !== undefined)) {
-    const current = copiesSummary(next);
-    const completeSeries = edit.completeSeries ?? current.completeSeries;
-    const seasons = completeSeries ? [] : sortedUnique(edit.ownedSeasons ?? current.ownedSeasons);
-    const unchanged =
-      completeSeries === current.completeSeries &&
-      seasons.join(",") === current.ownedSeasons.join(",");
-    if (!unchanged) {
-      next = next.map((copy) => ({ ...copy, seasons: [], completeSeries: false }));
-      if (next.length === 0) next.push({ format: null, edition: null, seasons: [], completeSeries: false });
-      next[0] = { ...next[0]!, seasons, completeSeries };
-    }
-  }
-
-  return cleanCopies(next, mediaType);
 }
 
 /**

@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { MAX_PLATFORMS, MAX_PLATFORM_LENGTH, normalizePlatforms } from "@/lib/platforms";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserId } from "@/lib/session";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
-import { applyLegacyEdit, cleanCopies, copiesInputSchema, replaceCopiesData } from "@/lib/copies";
+import { cleanCopies, copiesInputSchema, replaceCopiesData } from "@/lib/copies";
 
 const updateCatalogSchema = z.object({
   status: z
@@ -13,23 +12,8 @@ const updateCatalogSchema = z.object({
   ownership: z.enum(["OWNED", "WISHLIST"]).optional(),
   rating: z.number().int().min(1).max(5).nullable().optional(),
   reviewNotes: z.string().max(4000).nullable().optional(),
-  ownedSeasons: z.array(z.number().int().min(1)).optional(),
-  completeSeries: z.boolean().optional(),
-  platforms: z
-    .array(
-      z
-        .string()
-        .trim()
-        .min(1)
-        .max(MAX_PLATFORM_LENGTH, `Keep each platform or format under ${MAX_PLATFORM_LENGTH} characters`),
-    )
-    .max(MAX_PLATFORMS, `List at most ${MAX_PLATFORMS} platforms or formats`)
-    .transform(normalizePlatforms)
-    .optional(),
   hoursPlayed: z.number().min(0).nullable().optional(),
-  // Replaces every copy. Without it, platforms / ownedSeasons /
-  // completeSeries (the older shape Item Detail sends) edit the copies
-  // instead, keeping their editions.
+  // Replaces every copy.
   copies: copiesInputSchema.optional(),
   // null clears the override and falls back to the shared MediaItem value;
   // the client is responsible for sending null rather than "" (see
@@ -69,7 +53,7 @@ export async function PUT(
     );
   }
 
-  const { copies, platforms, ownedSeasons, completeSeries, ...data } = parsed.data;
+  const { copies, ...data } = parsed.data;
 
   // Stamp start/completion times the first time a status implies them, so
   // the user isn't required to set these manually.
@@ -81,18 +65,7 @@ export async function PUT(
     timestamps.completedAt = new Date();
   }
 
-  const mediaType = existing.mediaItem.mediaType;
-  let copiesData = {};
-  if (copies) {
-    copiesData = replaceCopiesData(cleanCopies(copies, mediaType));
-  } else if (platforms || ownedSeasons || completeSeries !== undefined) {
-    // The entry's current copies, read from its older fields if it has
-    // none stored yet, with the edit applied.
-    const current = toCatalogEntry(existing).copies;
-    copiesData = replaceCopiesData(
-      applyLegacyEdit(current, { platforms, ownedSeasons, completeSeries }, mediaType),
-    );
-  }
+  const copiesData = copies ? replaceCopiesData(cleanCopies(copies, existing.mediaItem.mediaType)) : {};
 
   const updated = await prisma.userMediaProgress.update({
     where: { id },
