@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { clientIpFromHeaders, consumeRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
+import { isSignupAllowed } from "@/lib/signup-access";
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -35,6 +36,13 @@ export async function POST(request: Request) {
   }
 
   const email = parsed.data.email.toLowerCase();
+
+  if (!isSignupAllowed(email)) {
+    return NextResponse.json(
+      { error: "Sign-up is by invitation only. Ask the site owner to add your email." },
+      { status: 403 },
+    );
+  }
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {

@@ -148,6 +148,33 @@ DELETE FROM "_prisma_migrations" WHERE migration_name NOT IN (
 );
 ```
 
+## Hosting
+
+`vercel.json` sets the app up for [Vercel](https://vercel.com) with a
+[Neon](https://neon.com) Postgres database in AWS US West 2 (Oregon), next to the app's region
+(`pdx1`). Only production deploys build. Each one builds the app, then applies new migrations, so
+a failed build never touches the database.
+
+Set these for the Production environment:
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | Neon's pooled connection string (its host contains `-pooler`) |
+| `DATABASE_URL_UNPOOLED` | The direct connection string, used only for migrations |
+| `NEXTAUTH_SECRET` | A new random value, not the development one |
+| `SIGNUP_ALLOWED_EMAILS` | Emails allowed to create an account, separated by commas |
+| `TMDB_API_KEY`, `RAWG_API_KEY` | As in development |
+| `GOOGLE_BOOKS_API_KEY` | Optional |
+
+Leave `NEXTAUTH_URL` unset on Vercel: NextAuth uses the address of each request instead. On any
+other host, set it to the site's full `https://` address.
+
+Sign-up is closed in production until `SIGNUP_ALLOWED_EMAILS` is set. Removing an email later
+doesn't affect an account that already exists.
+
+Don't run `npm run prisma:seed` against a hosted database. It creates an account with a published
+password.
+
 ## Title details
 
 A title's shared details (name, cover, overview, genres, creator) come from its provider (TMDB,
