@@ -19,6 +19,9 @@ const nextConfig = {
     // Listed first so it's preferred whenever the browser supports it, with
     // WebP as the fallback.
     formats: ["image/avif", "image/webp"],
+    // Covers rarely change, and hosts bill each re-optimization. The default
+    // of 4 hours would redo every cover several times a day; this is 31 days.
+    minimumCacheTTL: 60 * 60 * 24 * 31,
   },
   experimental: {
     // Radix isn't in Next's built-in optimized-imports list. This lets the

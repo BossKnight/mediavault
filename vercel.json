@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["pdx1"],
+  "ignoreCommand": "[ \"$VERCEL_ENV\" != production ]",
+  "buildCommand": "npm run build && DATABASE_URL=\"${DATABASE_URL_UNPOOLED:?is not set}\" npm run prisma:deploy"
+}
