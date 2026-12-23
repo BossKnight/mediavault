@@ -20,6 +20,7 @@ export function useCatalogFilters({ withStatus }: { withStatus: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const currentQuery = searchParams.toString();
 
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [mediaType, setMediaType] = useState<CatalogFilters["mediaType"]>(
@@ -39,8 +40,10 @@ export function useCatalogFilters({ withStatus }: { withStatus: boolean }) {
     if (sort !== "recent") params.set("sort", sort);
 
     const query = params.toString();
+    // Even an unchanged replace makes the server render the page again.
+    if (query === currentQuery) return;
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-  }, [q, mediaType, status, sort, pathname, router]);
+  }, [q, mediaType, status, sort, currentQuery, pathname, router]);
 
   function clearFilters() {
     setSearch("");
