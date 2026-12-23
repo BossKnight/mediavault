@@ -131,6 +131,14 @@ model UserMediaProgress {
   // copies clears those, so each entry converts the first time it's saved.
   copies Copy[]
 
+  // Per-user corrections for when the shared MediaItem's title or cover is
+  // missing or wrong — free-tier metadata providers (especially Open
+  // Library for books) often don't have one. Null means "use MediaItem's
+  // value as-is"; these never change the shared row, only what this user
+  // sees.
+  titleOverride    String?
+  coverUrlOverride String?
+
   // One progress row per user per title.
   @@unique([userId, mediaItemId])
   @@index([userId, status])

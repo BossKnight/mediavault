@@ -6,12 +6,24 @@ import { ErrorMessage } from "@/components/ui/error-message";
 import { apiErrorMessage } from "@/lib/session-expired";
 import { Input } from "@/components/ui/input";
 import { Loader } from "@/components/ui/icons";
+import { cleanBarcodeInput, isCompleteBarcodeLength, withRecentCode } from "@/lib/barcode-input";
 import type { MediaType, UnifiedSearchResult } from "@/types/media";
 
 // EAN-13 covers both general product barcodes and ISBN-13 (its "Bookland"
 // 978/979 prefix); EAN-8/UPC-A/UPC-E round out what's actually printed on
 // physical media and books.
 const BARCODE_FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"];
+const RECENT_CODES_KEY = "mediavault-recent-barcodes";
+
+function loadRecentCodes(): string[] {
+  try {
+    const raw = localStorage.getItem(RECENT_CODES_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 interface BarcodeScannerPanelProps {
   mediaType: MediaType;
@@ -20,12 +32,20 @@ interface BarcodeScannerPanelProps {
 }
 
 /**
- * The camera/manual-entry barcode scan step. Rendered as a step inside
- * AddItemModal's single dialog rather than its own nested Dialog (see
- * AddItemModal for why). AddItemModal mounts this fresh each time the
- * step is entered and unmounts it on leaving, so "start the camera on
- * mount, stop it on unmount" is this component's whole lifecycle — no
- * open/close prop needed.
+ * The barcode entry step, rendered inside AddItemModal's single dialog
+ * rather than its own nested Dialog (see AddItemModal for why).
+ *
+ * Manual entry is the primary path here, not a fallback: camera decoding
+ * only works where the browser implements BarcodeDetector, which Safari
+ * and Firefox don't, so a flow that depends on the camera working doesn't
+ * work for a large share of phones. Typing or pasting a code auto-submits
+ * the moment it reaches a real barcode's length, and recent codes are kept
+ * one tap away, so this path stays fast with or without a camera.
+ *
+ * AddItemModal mounts this fresh each time the step is entered and
+ * unmounts it on leaving, so "start the camera on mount, stop it on
+ * unmount" is this component's whole camera lifecycle, no open/close
+ * prop needed.
  */
 export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeScannerPanelProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -38,10 +58,15 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
   const [cameraSupported] = useState(() => Boolean(window.BarcodeDetector));
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [manualCode, setManualCode] = useState("");
+  const [recentCodes, setRecentCodes] = useState<string[]>([]);
   const [looking, setLooking] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [cameraState, setCameraState] = useState<"starting" | "scanning" | "stopped">("starting");
   const manualCodeId = useId();
+
+  useEffect(() => {
+    setRecentCodes(loadRecentCodes());
+  }, []);
 
   function stopCamera() {
     if (intervalRef.current) {
@@ -96,7 +121,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
       })
       .catch(() => {
         if (session === cameraSessionRef.current) {
-          setCameraError("Camera access wasn't available. Enter the barcode number below instead.");
+          setCameraError("Camera access wasn't available. Use the barcode number above instead.");
         }
       });
   }
@@ -125,6 +150,17 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
   async function performLookup(code: string) {
     setLooking(true);
     setLookupError(null);
+    setRecentCodes((current) => {
+      const next = withRecentCode(current, code);
+      try {
+        localStorage.setItem(RECENT_CODES_KEY, JSON.stringify(next));
+      } catch {
+        // Recent codes are a convenience, not required for the lookup
+        // itself: a full or unavailable localStorage just means the
+        // list doesn't persist this time.
+      }
+      return next;
+    });
 
     try {
       const response = await fetch(
@@ -150,41 +186,77 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
     }
   }
 
+  // Shared by typing, pasting, and tapping a recent code: cleans whatever
+  // came in and, once it's a real barcode's length, looks it up right
+  // away rather than waiting for the user to also hit "Look up."
+  function handleCodeInput(raw: string) {
+    const cleaned = cleanBarcodeInput(raw);
+    setManualCode(cleaned);
+    if (isCompleteBarcodeLength(cleaned) && !looking) {
+      void performLookup(cleaned);
+    }
+  }
+
+  function handlePaste(event: React.ClipboardEvent<HTMLInputElement>) {
+    const text = event.clipboardData.getData("text");
+    if (!text) return;
+    event.preventDefault();
+    handleCodeInput(text);
+  }
+
   function handleManualSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const code = manualCode.trim();
-    if (!code || looking) return;
-    void performLookup(code);
+    if (!manualCode || looking) return;
+    void performLookup(manualCode);
   }
 
   return (
     <div className="flex flex-col gap-4">
-      {cameraSupported && !cameraError && (
-        <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-black">
-          <video ref={videoRef} muted playsInline className="h-full w-full object-cover" />
-          <div className="pointer-events-none absolute inset-8 rounded-lg border-2 border-white/70" />
-          {looking && (
-            <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/60 text-sm text-white">
-              <Loader className="h-4 w-4" />
-              Looking that up...
-            </div>
-          )}
-          {cameraState === "stopped" && !looking && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/70">
-              <Button type="button" variant="secondary" onClick={handleScanAgain}>
-                Scan again
-              </Button>
-            </div>
-          )}
+      <form onSubmit={handleManualSubmit} className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1.5 text-sm">
+          <label htmlFor={manualCodeId} className="font-medium text-surface-foreground">
+            Barcode or ISBN number
+          </label>
+          <div className="flex gap-2">
+            <Input
+              id={manualCodeId}
+              value={manualCode}
+              onChange={(event) => handleCodeInput(event.target.value)}
+              onPaste={handlePaste}
+              placeholder="e.g. 9780261103573"
+              inputMode="numeric"
+              className="flex-1"
+              autoFocus
+            />
+            <Button type="submit" disabled={!manualCode || looking}>
+              {looking ? "Looking up..." : "Look up"}
+            </Button>
+          </div>
+          <span className="text-xs text-muted-foreground">
+            Type it, paste it, or scan it with a handheld scanner — this adds the item as soon
+            as the number&rsquo;s complete.
+          </span>
         </div>
-      )}
 
-      {!cameraSupported && (
-        <p className="text-sm text-muted-foreground">
-          Live camera scanning isn&rsquo;t available in this browser. Enter the barcode
-          number below instead.
-        </p>
-      )}
+        {recentCodes.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-muted-foreground">Recent:</span>
+            {recentCodes.map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => handleCodeInput(code)}
+                disabled={looking}
+                className="focus-ring rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {code}
+              </button>
+            ))}
+          </div>
+        )}
+      </form>
+
+      {lookupError && <ErrorMessage message={lookupError} />}
 
       {cameraError && (
         <p role="alert" className="text-sm text-danger">
@@ -192,29 +264,32 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
         </p>
       )}
 
-      <form onSubmit={handleManualSubmit} className="flex flex-col gap-2">
-        <div className="flex flex-col gap-1.5 text-sm">
-          <label htmlFor={manualCodeId} className="font-medium text-surface-foreground">
-            Or enter the barcode number
-          </label>
-          <div className="flex gap-2">
-            <Input
-              id={manualCodeId}
-              value={manualCode}
-              onChange={(event) => setManualCode(event.target.value)}
-              placeholder="e.g. 9780261103573"
-              inputMode="numeric"
-              className="flex-1"
-              autoFocus
-            />
-            <Button type="submit" disabled={!manualCode.trim() || looking}>
-              {looking ? "Looking up..." : "Look up"}
-            </Button>
+      {cameraSupported && !cameraError && (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <span className="h-px flex-1 bg-border" aria-hidden />
+            or use your camera
+            <span className="h-px flex-1 bg-border" aria-hidden />
+          </div>
+          <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-black">
+            <video ref={videoRef} muted playsInline className="h-full w-full object-cover" />
+            <div className="pointer-events-none absolute inset-8 rounded-lg border-2 border-white/70" />
+            {looking && (
+              <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/60 text-sm text-white">
+                <Loader className="h-4 w-4" />
+                Looking that up...
+              </div>
+            )}
+            {cameraState === "stopped" && !looking && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/70">
+                <Button type="button" variant="secondary" onClick={handleScanAgain}>
+                  Scan again
+                </Button>
+              </div>
+            )}
           </div>
         </div>
-      </form>
-
-      {lookupError && <ErrorMessage message={lookupError} />}
+      )}
 
       <Button type="button" variant="secondary" onClick={onBack} disabled={looking}>
         Back

@@ -124,10 +124,14 @@ npm run prisma:deploy
 
 In development, `npm run prisma:migrate` will then list your old, locally generated migrations
 as "missing from the local migrations directory" and offer to reset the database. Don't: remove
-their records instead (the baseline covers the same schema), and it carries on normally:
+their records instead (the committed migrations cover the same schema), and it carries on normally:
 
 ```sql
-DELETE FROM "_prisma_migrations" WHERE migration_name NOT IN ('0_init', '20261004000000_copies');
+DELETE FROM "_prisma_migrations" WHERE migration_name NOT IN (
+  '0_init',
+  '20261004000000_copies',
+  '20261223000000_metadata_overrides'
+);
 ```
 
 ## Title details

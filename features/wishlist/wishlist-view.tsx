@@ -26,7 +26,7 @@ import { readMediaTypeParam, readSortParam } from "@/lib/catalog-params";
 import { cn } from "@/lib/utils";
 import type { CatalogEntry, CatalogLayout, CatalogSort, MediaType } from "@/types/media";
 
-// No "rating" sort here — nothing on the wishlist has been rated yet.
+// No "rating" sort here: nothing on the wishlist has been rated yet.
 const SORTS: CatalogSort[] = ["recent", "title"];
 const PRIORITY_ROW_SIZE = 6;
 
@@ -40,8 +40,8 @@ interface WishlistViewProps {
 /**
  * A trimmed version of CatalogView for the wishlist: same URL-synced,
  * server-paginated search/type/sort pattern, but no status filter or
- * recommendations strip — neither means anything before a title is owned
- * — and no visible stats panel, though `initialTotal` still tracks the
+ * recommendations strip (neither means anything before a title is owned)
+ * and no visible stats panel, though `initialTotal` still tracks the
  * true unfiltered count to tell "wishlist is empty" apart from "no results
  * under the current filter."
  */
@@ -109,7 +109,7 @@ export function WishlistView({
       setTotal(data.stats.total);
     } catch {
       // The count is a secondary signal (only used to pick an empty-state
-      // message) — a failed refresh isn't worth surfacing as an error.
+      // message); a failed refresh isn't worth surfacing as an error.
     }
   }
 

@@ -35,6 +35,8 @@ export function entryRow({
     completedAt: null,
     createdAt: new Date("2026-01-01"),
     updatedAt: new Date("2026-01-01"),
+    titleOverride: null,
+    coverUrlOverride: null,
     ...fields,
     copies: copies.map(storedCopy),
     mediaItem: {

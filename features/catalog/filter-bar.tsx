@@ -30,7 +30,7 @@ interface FilterBarProps {
   mediaType: "ALL" | MediaType;
   onMediaTypeChange: (value: "ALL" | MediaType) => void;
   // Omitted on the Wishlist page, where a consumption status isn't
-  // meaningful yet — nothing's been started.
+  // meaningful yet: nothing's been started.
   status?: "ALL" | WatchStatus;
   onStatusChange?: (value: "ALL" | WatchStatus) => void;
   sort: CatalogSort;

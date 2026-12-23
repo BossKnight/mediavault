@@ -1,5 +1,5 @@
 // Server-only catalog/wishlist list queries: pagination, filtering, and
-// sorting all happen here in Prisma, not in the client — the alternative
+// sorting all happen here in Prisma, not in the client. The alternative
 // (fetch everything, filter/sort in the browser) doesn't hold up once a
 // collection reaches the hundreds or thousands of items this product's own
 // "collectors" audience is expected to reach. Shared between the API route
@@ -8,7 +8,7 @@
 
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { catalogEntryInclude, computeStats, toCatalogEntry } from "@/lib/catalog";
+import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import type {
   CatalogSort,
   CatalogStats,
@@ -61,7 +61,7 @@ function buildOrderBy(sort: CatalogSort = "recent"): Prisma.UserMediaProgressOrd
       return [{ rating: { sort: "desc", nulls: "last" } }, { id: "desc" }];
     case "recent":
     default:
-      // createdAt, not updatedAt — "recent" means "recently added," and
+      // createdAt, not updatedAt: "recent" means "recently added," and
       // shouldn't reorder just because an existing item's rating or
       // status was edited.
       return [{ createdAt: "desc" }, { id: "desc" }];
@@ -99,24 +99,57 @@ export async function fetchCatalogPage(
   };
 }
 
+const MEDIA_TYPES: MediaType[] = ["MOVIE", "TV", "GAME", "BOOK"];
+
 /**
  * Aggregate stats for the whole owned/wishlist collection, independent of
- * pagination, filters, or sort — so the stat panel's counts are always the
- * true totals, not just whatever page happens to be loaded. Selects only
- * the three fields computeStats actually reads, which keeps this cheap
- * even at a few thousand rows (no cover art, overview, or genre text).
+ * pagination, filters, or sort, so the stat panel's counts are always the
+ * true totals, not just whatever page happens to be loaded.
+ *
+ * Computed with COUNT/GROUP BY/AVG queries rather than fetching every
+ * matching row and reducing it in JS (the previous approach): a collector
+ * with a few thousand items was still paying to pull, transfer, and
+ * deserialize one row per item, on every vault/wishlist page load, just to
+ * produce a handful of numbers. These few aggregate queries return the
+ * same numbers without that per-row cost, and run in parallel.
  */
 export async function fetchCatalogStats(userId: string, ownership: OwnershipStatus): Promise<CatalogStats> {
-  const rows = await prisma.userMediaProgress.findMany({
-    where: { userId, ownership },
-    select: { status: true, rating: true, mediaItem: { select: { mediaType: true } } },
-  });
+  const where: Prisma.UserMediaProgressWhereInput = { userId, ownership };
 
-  return computeStats(
-    rows.map((row) => ({
-      status: row.status as WatchStatus,
-      rating: row.rating,
-      mediaItem: { mediaType: row.mediaItem.mediaType as MediaType },
-    })),
+  const [total, statusGroups, ratingAggregate, mediaTypeCounts] = await Promise.all([
+    prisma.userMediaProgress.count({ where }),
+    prisma.userMediaProgress.groupBy({ by: ["status"], where, _count: { _all: true } }),
+    prisma.userMediaProgress.aggregate({
+      where: { ...where, rating: { not: null } },
+      _avg: { rating: true },
+    }),
+    Promise.all(
+      MEDIA_TYPES.map((mediaType) =>
+        prisma.userMediaProgress.count({ where: { ...where, mediaItem: { mediaType } } }),
+      ),
+    ),
+  ]);
+
+  const byStatus: Record<WatchStatus, number> = {
+    PLAN_TO_WATCH: 0,
+    IN_PROGRESS: 0,
+    COMPLETED: 0,
+    ON_HOLD: 0,
+    DROPPED: 0,
+  };
+  for (const group of statusGroups) {
+    byStatus[group.status as WatchStatus] = group._count._all;
+  }
+
+  const byMediaType: Record<MediaType, number> = MEDIA_TYPES.reduce(
+    (acc, mediaType, index) => ({ ...acc, [mediaType]: mediaTypeCounts[index] }),
+    {} as Record<MediaType, number>,
   );
+
+  return {
+    total,
+    byStatus,
+    byMediaType,
+    averageRating: ratingAggregate._avg.rating,
+  };
 }

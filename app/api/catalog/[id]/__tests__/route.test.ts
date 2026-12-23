@@ -71,6 +71,14 @@ describe("PUT /api/catalog/[id]", () => {
     expect(data.completedAt).toBeInstanceOf(Date);
   });
 
+  it("saves a title override alongside a format edit, as Item Detail sends them", async () => {
+    const response = await put({ platforms: ["Blu-Ray"], titleOverride: "Dogma (Remastered)" });
+    const { entry } = await response.json();
+
+    expect(entry.titleOverride).toBe("Dogma (Remastered)");
+    expect(entry.copies).toMatchObject([{ format: "Blu-Ray", edition: "Collector's Edition" }]);
+  });
+
   it("finds only the user's own entries", async () => {
     findUnique.mockResolvedValue(entryRow({ userId: "someone-else" }));
     expect((await put({ status: "COMPLETED" })).status).toBe(404);

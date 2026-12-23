@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { cleanBarcodeInput, isCompleteBarcodeLength, withRecentCode } from "@/lib/barcode-input";
+
+describe("cleanBarcodeInput", () => {
+  it("strips hyphens and spaces, as often appear when copying a printed ISBN", () => {
+    expect(cleanBarcodeInput("978-0-261-10358-7")).toBe("9780261103587");
+    expect(cleanBarcodeInput("978 0 261 10358 7")).toBe("9780261103587");
+  });
+
+  it("uppercases a trailing ISBN-10 check character", () => {
+    expect(cleanBarcodeInput("047174585x")).toBe("047174585X");
+  });
+
+  it("drops any other stray characters", () => {
+    expect(cleanBarcodeInput("ISBN: 9780261103587")).toBe("9780261103587");
+  });
+});
+
+describe("isCompleteBarcodeLength", () => {
+  it("accepts ISBN-10 (10 digits)", () => {
+    expect(isCompleteBarcodeLength("0345275608")).toBe(true);
+  });
+
+  it("accepts EAN-8", () => {
+    expect(isCompleteBarcodeLength("12345670")).toBe(true);
+  });
+
+  it("accepts UPC-A (12 digits)", () => {
+    expect(isCompleteBarcodeLength("012345678905")).toBe(true);
+  });
+
+  it("accepts ISBN-13/EAN-13", () => {
+    expect(isCompleteBarcodeLength("9780345275608")).toBe(true);
+  });
+
+  it("rejects a code still being typed", () => {
+    expect(isCompleteBarcodeLength("97803")).toBe(false);
+  });
+
+  it("rejects a length no real barcode uses", () => {
+    expect(isCompleteBarcodeLength("123456789")).toBe(false);
+  });
+});
+
+describe("withRecentCode", () => {
+  it("adds a new code to the front", () => {
+    expect(withRecentCode(["a", "b"], "c")).toEqual(["c", "a", "b"]);
+  });
+
+  it("moves an existing code to the front instead of duplicating it", () => {
+    expect(withRecentCode(["a", "b", "c"], "b")).toEqual(["b", "a", "c"]);
+  });
+
+  it("caps the list at the given max", () => {
+    expect(withRecentCode(["a", "b", "c"], "d", 3)).toEqual(["d", "a", "b"]);
+  });
+});
