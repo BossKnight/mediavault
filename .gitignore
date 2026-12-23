@@ -1,12 +1,12 @@
 # ── Dependencies ──────────────────────────────────────────────────────────────
 # "node_modules" contains every installed package. It can be 100,000+ files
-# and hundreds of MB. Never commit it — anyone can recreate it with "npm install".
+# and hundreds of MB. Never commit it: anyone can recreate it with "npm install".
 node_modules/
 
 # ── Environment files ─────────────────────────────────────────────────────────
 # .env holds your real API keys and database credentials. If this ends up on
 # GitHub, those are exposed to the entire internet. The .env.example file (no
-# real values) IS safe to commit — it tells others what variables they need.
+# real values) IS safe to commit: it tells others what variables they need.
 .env
 .env*.local
 
@@ -30,6 +30,12 @@ Thumbs.db
 .vscode/settings.json
 .idea/
 *.suo
+
+# ── Agent files ───────────────────────────────────────────────────────────────
+# `next dev` regenerates AGENTS.md on every start. CLAUDE.md is the one source
+# of project instructions. settings.local.json holds one machine's permissions.
+AGENTS.md
+.claude/settings.local.json
 
 # ── TypeScript / Next build artifacts ─────────────────────────────────────────
 next-env.d.ts

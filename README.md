@@ -3,9 +3,6 @@
 Keep your movies, TV shows, games, and books in one vault. Search TMDB, RAWG, and Open
 Library to add titles — or scan a barcode — then track status, rating, and progress per user.
 
-See [`SPEC.md`](./SPEC.md) for the original single-user, self-hosted concept this app grew out
-of; this app is the multi-user, cloud-backed rebuild described below.
-
 ## Features
 
 - **Vault** — movies, TV shows, games, and books, each with per-user status, rating, notes,
@@ -142,18 +139,14 @@ can't be reached or isn't configured when a new title is added, the search resul
 instead, and only for that new title. A title is re-fetched when someone adds it after 30 days,
 or on demand with **Refresh details** in its dialog (rate limited per user).
 
-### Upgrading: titles are keyed by media type
-
-TMDB numbers movies and TV shows separately, so a title is now identified by source, media type
-and id (`@@unique([source, mediaType, externalId])`). After pulling this change, run
-`npm run prisma:migrate`. Prisma warns that adding a unique constraint fails if duplicates
-exist; answer yes. None can exist, since the old key (source and id only) was stricter.
+TMDB numbers movies and TV shows separately, so a title is identified by source, media type
+and id (`@@unique([source, mediaType, externalId])`).
 
 ## Rate limiting
 
-Sign-up, sign-in, barcode lookups, and title refreshes are rate limited (see `lib/rate-limit.ts`). Counts live
-in the `RateLimit` table, so they're shared across every app instance; after pulling this
-change, run `npm run prisma:migrate` to create it.
+Sign-up, sign-in, barcode lookups, and title refreshes are rate limited (see
+`lib/rate-limit.ts`). Counts live in the `RateLimit` table, so they're shared across every app
+instance.
 
 Sign-up and sign-in limits are per client IP, read from the last `X-Forwarded-For` entry. Run
 the app behind a reverse proxy or host (Vercel, nginx, Caddy) that sets that header: without

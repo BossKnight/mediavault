@@ -77,7 +77,7 @@ const config: Config = {
       },
       // Tailwind's built-in `aria-*` variants cover checked/disabled/
       // expanded/hidden/pressed/readonly/required/selected, but not
-      // `invalid` — this registers it so `aria-invalid:...` utilities
+      // `invalid`. This registers it so `aria-invalid:...` utilities
       // (e.g. Input's `aria-invalid:border-danger`) actually generate a
       // rule instead of silently being dropped as unrecognized.
       aria: {

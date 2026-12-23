@@ -1,12 +1,13 @@
 // Prisma schema for MediaVault.
 //
-// Two-table split at the heart of the app:
+// Three tables at the heart of the app:
 //   - MediaItem is global, shared metadata pulled from TMDB / RAWG / Open
 //     Library. It exists once per external title regardless of how many
 //     users have catalogued it.
 //   - UserMediaProgress is the per-user join row: status, rating, notes, and
-//     type-specific fields (owned seasons for TV, hours played for games,
-//     and a shared list of physical formats / platforms).
+//     hours played for games.
+//   - Copy is one physical copy of a title in a user's vault: its format or
+//     platform, edition, and (for TV) the seasons it holds.
 //
 // This keeps external metadata de-duplicated and lets user-specific data (a
 // rating, a review) live independently of the shared title record.
@@ -71,7 +72,7 @@ model MediaItem {
   genres      String[]
   // Director (movie), showrunner/network (TV), or developer (game).
   creator     String?
-  // Book only — the barcode-lookup key. Never set for other media types.
+  // Book only: the barcode-lookup key. Never set for other media types.
   isbn        String?
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
@@ -96,20 +97,18 @@ model UserMediaProgress {
   rating      Int? // 1-5, user's personal rating
   reviewNotes String?
 
-  // TV-specific ownership. This app catalogs what you own, not viewing
-  // progress, so a mismatched collection (e.g. owning seasons 1, 2, and 6
-  // of a show) is recorded explicitly rather than as a single "up to"
-  // season number. completeSeries is a shortcut for "every season."
+  // The next four fields are legacy, from before the Copy table. They are
+  // only read while an entry has no copies, and cleared when copies are
+  // saved (lib/copies.ts). New data goes in `copies`.
+  //
+  // TV seasons owned; completeSeries is a shortcut for "every season."
   ownedSeasons   Int[]
   completeSeries Boolean @default(false)
 
-  // Movie/TV physical formats (VHS, DVD, Blu-Ray, 4K UHD), book formats
-  // (Hardcover, Paperback...), and game platforms (PS5, PC, Switch...) share
-  // this column; a title owned in several is one entry listing all of them.
+  // Every format or platform owned.
   platforms String[] @default([])
-  // Legacy single value from before `platforms`. Kept so adding the list is
-  // a purely additive migration; it's read as a fallback (see
-  // lib/platforms.ts) and cleared the next time the entry is saved.
+  // Older still: a single value from before `platforms` was a list, read
+  // when that list is empty (lib/platforms.ts).
   platform  String?
 
   // Game-specific progress.
@@ -132,7 +131,7 @@ model UserMediaProgress {
   copies Copy[]
 
   // Per-user corrections for when the shared MediaItem's title or cover is
-  // missing or wrong — free-tier metadata providers (especially Open
+  // missing or wrong: free-tier metadata providers (especially Open
   // Library for books) often don't have one. Null means "use MediaItem's
   // value as-is"; these never change the shared row, only what this user
   // sees.
