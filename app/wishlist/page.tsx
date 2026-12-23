@@ -6,6 +6,7 @@ import { fetchCatalogPage, fetchCatalogStats, type CatalogQueryParams } from "@/
 import { LAYOUT_COOKIE, readLayout, readMediaTypeParam, readSortParam } from "@/lib/catalog-params";
 import { WishlistView } from "@/features/wishlist/wishlist-view";
 import { AppHeader } from "@/features/navigation/app-header";
+import { CreditsFooter } from "@/features/navigation/credits-footer";
 
 interface WishlistPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -37,26 +38,29 @@ export default async function WishlistPage({ searchParams }: WishlistPageProps) 
   ]);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <AppHeader />
+    <>
+      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+        <AppHeader />
 
-      <div className="mb-8 flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold text-foreground">Your wishlist</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Movies, TV shows, games, and books you want to own next.
-          </p>
+        <div className="mb-8 flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold text-foreground">Your wishlist</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Movies, TV shows, games, and books you want to own next.
+            </p>
+          </div>
         </div>
-      </div>
 
-      <Suspense fallback={null}>
-        <WishlistView
-          initialEntries={page.entries}
-          initialNextCursor={page.nextCursor}
-          initialTotal={stats.total}
-          initialLayout={layout}
-        />
-      </Suspense>
-    </main>
+        <Suspense fallback={null}>
+          <WishlistView
+            initialEntries={page.entries}
+            initialNextCursor={page.nextCursor}
+            initialTotal={stats.total}
+            initialLayout={layout}
+          />
+        </Suspense>
+      </main>
+      <CreditsFooter />
+    </>
   );
 }
