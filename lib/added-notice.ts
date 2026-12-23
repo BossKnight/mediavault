@@ -26,14 +26,16 @@ export interface ListFilters {
 
 /**
  * Whether the list's current filters show `entry`, mirroring the server's
- * rules (lib/catalog-query.ts): the search matches the title, ignoring case.
+ * rules (lib/catalog-query.ts): the search matches
+ * the provider's title or the user's own, ignoring case.
  */
 export function entryMatchesFilters(
   entry: CatalogEntry,
   { q, mediaType = "ALL", status = "ALL" }: ListFilters,
 ): boolean {
   const query = q?.trim().toLowerCase();
-  if (query && !entry.mediaItem.title.toLowerCase().includes(query)) return false;
+  const titles = [entry.mediaItem.title, entry.titleOverride ?? ""];
+  if (query && !titles.some((title) => title.toLowerCase().includes(query))) return false;
   if (mediaType !== "ALL" && entry.mediaItem.mediaType !== mediaType) return false;
   if (status !== "ALL" && entry.status !== status) return false;
   return true;
