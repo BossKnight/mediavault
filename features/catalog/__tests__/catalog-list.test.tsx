@@ -69,6 +69,16 @@ describe("CatalogList", () => {
     expect(screen.queryByRole("columnheader", { name: "IMDb" })).not.toBeInTheDocument();
   });
 
+  it("shows platforms only where asked", () => {
+    const { rerender } = render(<CatalogList entries={[entry()]} onSelect={() => {}} showPlatform />);
+    expect(screen.getByRole("columnheader", { name: "Platform" })).toBeInTheDocument();
+    expect(cellTexts()).toContain("Blu-Ray");
+
+    rerender(<CatalogList entries={[entry()]} onSelect={() => {}} />);
+    expect(screen.queryByRole("columnheader", { name: "Platform" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Blu-Ray/)).not.toBeInTheDocument();
+  });
+
   it("opens an item once when its title is clicked", () => {
     const onSelect = vi.fn();
     const alien = entry();
