@@ -31,6 +31,9 @@ const mediaItem = {
   genres: [],
   creator: null,
   isbn: null,
+  imdbId: null,
+  imdbRating: null,
+  imdbVotes: null,
   createdAt: new Date(),
   updatedAt: new Date(),
 };

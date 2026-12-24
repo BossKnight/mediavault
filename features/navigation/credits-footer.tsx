@@ -15,7 +15,7 @@ function CreditLink({ href, children }: { href: string; children: ReactNode }) {
 /**
  * Credits for the services that supply titles, covers and barcodes. TMDB
  * requires its logo and the exact notice below; RAWG requires a link on
- * every page that shows its data, so every page listing titles needs this.
+ * every page that shows its data, and IMDb requires its notice below, so every page listing titles needs this.
  */
 export function CreditsFooter() {
   return (
@@ -36,6 +36,10 @@ export function CreditsFooter() {
         covers from <CreditLink href="https://openlibrary.org">Open Library</CreditLink> and{" "}
         <CreditLink href="https://books.google.com">Google Books</CreditLink>. Barcode lookups by{" "}
         <CreditLink href="https://www.upcitemdb.com">UPCitemdb</CreditLink>.
+      </p>
+      <p className="mt-3">
+        Ratings, cast and crew: information courtesy of{" "}
+        <CreditLink href="https://www.imdb.com">IMDb</CreditLink>. Used with permission.
       </p>
     </footer>
   );

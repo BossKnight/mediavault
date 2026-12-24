@@ -76,15 +76,20 @@ export function normalizeTmdbResult(
   };
 }
 
+// TMDB sends an empty string for some titles it has no IMDb id for.
+const IMDB_ID = /^tt\d+$/;
+
 /** A TMDB details response, normalized like a search result. */
 export function normalizeTmdbDetails(
   details: TmdbDetails,
   mediaType: "MOVIE" | "TV",
 ): UnifiedSearchResult {
   const seasons = details.number_of_seasons ?? 0;
+  const imdbId = details.external_ids?.imdb_id ?? "";
   return {
     ...normalizeTmdbResult({ ...details, genre_ids: [] }, mediaType),
     genres: (details.genres ?? []).map((genre) => genre.name),
+    imdbId: IMDB_ID.test(imdbId) ? imdbId : null,
     ...(mediaType === "TV" && Number.isInteger(seasons) && seasons > 0 ? { seasonCount: seasons } : {}),
   };
 }

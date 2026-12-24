@@ -20,7 +20,7 @@ function entry(title: string, mediaType: MediaType): CatalogEntry {
     rating: null,
     titleOverride: null,
     coverUrlOverride: null,
-    mediaItem: { id: title, title, mediaType, releaseDate: null, coverUrl: null, genres: [] },
+    mediaItem: { id: title, title, mediaType, releaseDate: null, coverUrl: null, genres: [], imdbRating: null },
   } as unknown as CatalogEntry;
 }
 

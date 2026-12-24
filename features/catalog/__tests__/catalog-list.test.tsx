@@ -59,6 +59,16 @@ describe("CatalogList", () => {
     expect(cellTexts()).toContain("None");
   });
 
+  it("shows IMDb ratings to one decimal, only where asked", () => {
+    const rated = entry({}, { imdbRating: 8 });
+    const { rerender } = render(<CatalogList entries={[rated]} onSelect={() => {}} showImdbRating />);
+    expect(screen.getByRole("columnheader", { name: "IMDb" })).toBeInTheDocument();
+    expect(cellTexts()).toContain("IMDb rating 8.0");
+
+    rerender(<CatalogList entries={[rated]} onSelect={() => {}} />);
+    expect(screen.queryByRole("columnheader", { name: "IMDb" })).not.toBeInTheDocument();
+  });
+
   it("opens an item once when its title is clicked", () => {
     const onSelect = vi.fn();
     const alien = entry();

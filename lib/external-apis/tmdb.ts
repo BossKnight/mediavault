@@ -68,6 +68,7 @@ export async function getTmdbDetails(
   const endpoint = mediaType === "MOVIE" ? "movie" : "tv";
   const url = new URL(`${TMDB_BASE_URL}/${endpoint}/${encodeURIComponent(id)}`);
   url.searchParams.set("api_key", apiKey);
+  url.searchParams.set("append_to_response", "external_ids");
 
   // Only called when adding a new title or refreshing one on request, so
   // it should see TMDB's current data rather than a cached copy.

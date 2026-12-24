@@ -25,7 +25,7 @@ export function useCatalogList({
   initialNextCursor,
   onStatsChange,
 }: CatalogListOptions) {
-  const filters = useCatalogFilters();
+  const filters = useCatalogFilters(ownership);
   const pages = useCatalogPages({
     ownership,
     filters: filters.applied,

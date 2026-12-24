@@ -74,16 +74,45 @@ model MediaItem {
   creator     String?
   // Book only: the barcode-lookup key. Never set for other media types.
   isbn        String?
+  // Movies and TV only. The id comes from TMDB; the rating and votes come
+  // from IMDb's daily files (lib/imdb), which write them with raw SQL so
+  // that updatedAt keeps tracking the provider's details alone.
+  imdbId      String?
+  imdbRating  Float?
+  imdbVotes   Int?
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
   progress UserMediaProgress[]
+  credits  Credit[]
 
   // The same external title should never be stored twice. mediaType is part
   // of the key because TMDB numbers movies and TV shows separately: movie 1399
   // and show 1399 are different titles with the same source and id.
   @@unique([source, mediaType, externalId])
   @@index([mediaType])
+}
+
+enum CreditKind {
+  CAST
+  CREW
+}
+
+// One person's part in a movie or TV show, from IMDb. Shared by every user,
+// like the title itself.
+model Credit {
+  id          String     @id @default(cuid())
+  mediaItemId String
+  mediaItem   MediaItem  @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
+  kind        CreditKind
+  name        String
+  // The character played (cast) or the job done (crew).
+  role        String?
+  // IMDb's billing order. Unique per title, so two updates running at once
+  // can't store the credits twice.
+  position    Int
+
+  @@unique([mediaItemId, position])
 }
 
 model UserMediaProgress {

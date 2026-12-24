@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { OwnedCopies } from "@/features/catalog/owned-copies";
 import { StarRating } from "@/components/ui/star-rating";
+import { CreditsSection } from "@/features/catalog/credits-section";
+import { ImdbSummary } from "@/features/catalog/imdb-summary";
 import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { Loader, Refresh } from "@/components/ui/icons";
 import type { CopyFields } from "@/lib/copies";
@@ -25,6 +27,7 @@ import {
   getDisplayTitle,
   getStatusLabel,
   getStatusOptions,
+  hasImdbData,
   type CatalogEntry,
   type OwnershipStatus,
   type WatchStatus,
@@ -230,6 +233,8 @@ function ItemDetailForm({ entry, onClose, onUpdated, onDeleted }: ItemDetailForm
             </div>
           </div>
 
+          {hasImdbData(mediaItem.mediaType) && <ImdbSummary mediaItem={mediaItem} />}
+
           <div className="flex flex-col gap-1.5 text-sm">
             <span id={ownershipLabelId} className="font-medium text-surface-foreground">
               Ownership
@@ -388,6 +393,8 @@ function ItemDetailForm({ entry, onClose, onUpdated, onDeleted }: ItemDetailForm
               {saving ? "Saving..." : saveLabel}
             </Button>
           </div>
+
+          {hasImdbData(mediaItem.mediaType) && <CreditsSection entryId={entryId} />}
         </div>
       </DialogContent>
     </Dialog>

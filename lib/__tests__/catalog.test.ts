@@ -33,6 +33,9 @@ function makeEntry(overrides: Partial<CatalogEntry> = {}): CatalogEntry {
       genres: [],
       creator: null,
       isbn: null,
+      imdbId: null,
+      imdbRating: null,
+      imdbVotes: null,
     },
     ...overrides,
   };

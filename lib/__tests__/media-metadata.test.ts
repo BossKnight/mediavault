@@ -18,6 +18,9 @@ const existing: MediaItem = {
   genres: ["Action"],
   creator: null,
   isbn: null,
+  imdbId: null,
+  imdbRating: null,
+  imdbVotes: null,
   createdAt: new Date("2026-01-01"),
   updatedAt: new Date("2026-01-01"),
 };
@@ -52,6 +55,7 @@ describe("metadataUpdateData", () => {
       genres: ["Action"],
       creator: "Pandemic Studios",
       isbn: null,
+      imdbId: null,
     });
   });
 

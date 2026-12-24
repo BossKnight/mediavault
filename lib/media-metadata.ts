@@ -29,6 +29,7 @@ export function metadataCreateData(result: UnifiedSearchResult): Prisma.MediaIte
     genres: result.genres,
     creator: result.creator,
     isbn: result.isbn ?? null,
+    imdbId: result.imdbId ?? null,
   };
 }
 
@@ -48,6 +49,7 @@ export function metadataUpdateData(existing: MediaItem, fresh: UnifiedSearchResu
     genres: fresh.genres.length > 0 ? fresh.genres : existing.genres,
     creator: fresh.creator ?? existing.creator,
     isbn: fresh.isbn ?? existing.isbn,
+    imdbId: fresh.imdbId ?? existing.imdbId,
   };
 }
 

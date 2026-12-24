@@ -46,6 +46,9 @@ function makeEntry(mediaType: MediaType, fields: Partial<CatalogEntry> = {}): Ca
       genres: [],
       creator: null,
       isbn: null,
+      imdbId: null,
+      imdbRating: null,
+      imdbVotes: null,
     },
     ...fields,
   };
@@ -72,7 +75,12 @@ async function savedBody(): Promise<Record<string, unknown>> {
 
 beforeEach(() => {
   fetchMock.mockReset().mockImplementation(async () => Response.json({ entry: makeEntry("MOVIE") }));
-  vi.stubGlobal("fetch", fetchMock);
+  // The cast and crew load on their own, apart from the requests under test.
+  vi.stubGlobal("fetch", (...request: Parameters<typeof fetch>) =>
+    String(request[0]).endsWith("/credits")
+      ? Promise.resolve(Response.json({ credits: { cast: [], crew: [] } }))
+      : fetchMock(...request),
+  );
 });
 afterEach(() => vi.unstubAllGlobals());
 
