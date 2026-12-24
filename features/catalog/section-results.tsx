@@ -83,6 +83,7 @@ export function SectionResults({
               entries={entries}
               showImdbRating={hasImdbData(mediaType)}
               showPlatform={ownership === "OWNED" && listsPlatforms(mediaType)}
+              showPublisher={mediaType === "COMIC"}
               onSelect={onSelect}
               highlightedIds={highlightedIds}
               variant={ownership === "WISHLIST" ? "wishlist" : "vault"}

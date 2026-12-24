@@ -79,6 +79,17 @@ describe("CatalogList", () => {
     expect(screen.queryByText(/Blu-Ray/)).not.toBeInTheDocument();
   });
 
+  it("shows a comic's publisher only where asked", () => {
+    const comic = { seriesName: "Hellboy", seriesStartYear: 1994, issueNumber: "1", publisher: "Dark Horse Comics" };
+    const hellboy = entry({}, { mediaType: "COMIC", comic });
+    const { rerender } = render(<CatalogList entries={[hellboy]} onSelect={() => {}} showPublisher />);
+    expect(screen.getByRole("columnheader", { name: "Publisher" })).toBeInTheDocument();
+    expect(cellTexts()).toContain("Dark Horse Comics");
+
+    rerender(<CatalogList entries={[hellboy]} onSelect={() => {}} />);
+    expect(screen.queryByText(/Dark Horse/)).not.toBeInTheDocument();
+  });
+
   it("opens an item once when its title is clicked", () => {
     const onSelect = vi.fn();
     const alien = entry();

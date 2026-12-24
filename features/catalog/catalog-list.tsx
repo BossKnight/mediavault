@@ -17,6 +17,8 @@ interface CatalogListProps {
   variant?: "vault" | "wishlist";
   // Off for the wishlist, where nothing is owned yet, and for comics.
   showPlatform?: boolean;
+  // Comics only.
+  showPublisher?: boolean;
   // Movies and TV shows only.
   showImdbRating?: boolean;
   // Just-added entries, tinted while the page's "Added ..." notice shows.
@@ -33,6 +35,7 @@ export function CatalogList({
   onSelect,
   variant = "vault",
   showPlatform = false,
+  showPublisher = false,
   showImdbRating = false,
   highlightedIds,
 }: CatalogListProps) {
@@ -59,6 +62,11 @@ export function CatalogList({
             <th scope="col" className={cn(HEADER_CELL, "hidden md:table-cell")}>
               Genre
             </th>
+            {showPublisher && (
+              <th scope="col" className={cn(HEADER_CELL, "hidden sm:table-cell")}>
+                Publisher
+              </th>
+            )}
             {showPlatform && (
               <th scope="col" className={cn(HEADER_CELL, "hidden sm:table-cell")}>
                 Platform
@@ -73,6 +81,7 @@ export function CatalogList({
               entry={entry}
               onSelect={onSelect}
               showPlatform={showPlatform}
+              showPublisher={showPublisher}
               showImdbRating={showImdbRating}
               highlighted={highlightedIds?.has(entry.id) ?? false}
             />
@@ -87,18 +96,20 @@ interface CatalogListRowProps {
   entry: CatalogEntry;
   onSelect: (entry: CatalogEntry) => void;
   showPlatform: boolean;
+  showPublisher: boolean;
   showImdbRating: boolean;
   highlighted: boolean;
 }
 
-function CatalogListRow({ entry, onSelect, showPlatform, showImdbRating, highlighted }: CatalogListRowProps) {
+function CatalogListRow({ entry, onSelect, showPlatform, showPublisher, showImdbRating, highlighted }: CatalogListRowProps) {
   const { mediaItem } = entry;
   const title = getDisplayTitle(entry);
   const year = mediaItem.releaseDate?.slice(0, 4) ?? null;
   const genres = mediaItem.genres.slice(0, MAX_VISIBLE_GENRES).join(", ");
+  const publisher = mediaItem.comic?.publisher;
   const platforms = entry.platforms.join(", ");
   // Phones have no room for every column, so these sit under the title.
-  const subline = [year ?? "Unknown year", showPlatform && platforms].filter(Boolean).join(" · ");
+  const subline = [year ?? "Unknown year", showPublisher && publisher, showPlatform && platforms].filter(Boolean).join(" · ");
 
   return (
     <tr
@@ -153,6 +164,11 @@ function CatalogListRow({ entry, onSelect, showPlatform, showImdbRating, highlig
       <td className="hidden px-4 py-2 text-muted-foreground md:table-cell">
         {genres || <span className="sr-only">None</span>}
       </td>
+      {showPublisher && (
+        <td className="hidden px-4 py-2 text-muted-foreground sm:table-cell">
+          {publisher || <span className="sr-only">Unknown</span>}
+        </td>
+      )}
       {showPlatform && (
         <td className="hidden px-4 py-2 text-muted-foreground sm:table-cell">
           {platforms || <span className="sr-only">None</span>}
