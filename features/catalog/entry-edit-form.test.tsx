@@ -1,69 +1,20 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ItemDetailModal } from "@/features/catalog/item-detail-modal";
-import type { CatalogCopy, CatalogEntry, MediaType } from "@/types/media";
+import { EntryEditForm } from "@/features/catalog/entry-edit-form";
+import { copy, makeEntry } from "@/features/catalog/__tests__/entry-fixtures";
+import type { CatalogEntry } from "@/types/media";
 
 const fetchMock = vi.fn<typeof fetch>();
-
-const copy = (fields: Partial<CatalogCopy>): CatalogCopy => ({
-  id: null,
-  format: null,
-  edition: null,
-  seasons: [],
-  completeSeries: false,
-  ...fields,
-});
-
-function makeEntry(mediaType: MediaType, fields: Partial<CatalogEntry> = {}): CatalogEntry {
-  return {
-    id: "entry-1",
-    status: "PLAN_TO_WATCH",
-    ownership: "OWNED",
-    rating: null,
-    reviewNotes: null,
-    ownedSeasons: [],
-    completeSeries: false,
-    copies: [],
-    seasonsNeedReview: false,
-    platforms: [],
-    hoursPlayed: null,
-    startedAt: null,
-    completedAt: null,
-    createdAt: "2026-01-01T00:00:00.000Z",
-    updatedAt: "2026-01-01T00:00:00.000Z",
-    titleOverride: null,
-    coverUrlOverride: null,
-    mediaItem: {
-      id: "media-1",
-      source: "TMDB",
-      externalId: "1",
-      mediaType,
-      title: "Example",
-      releaseDate: null,
-      coverUrl: null,
-      overview: null,
-      genres: [],
-      creator: null,
-      isbn: null,
-      imdbId: null,
-      imdbRating: null,
-      imdbVotes: null,
-      comic: null,
-      keyReasons: [],
-    },
-    ...fields,
-  };
-}
 
 const guessedShow = makeEntry("TV", {
   seasonsNeedReview: true,
   copies: [copy({ format: "DVD", seasons: [4, 5] }), copy({ format: "Blu-Ray" })],
 });
 
-function renderDetail(entry: CatalogEntry) {
-  const handlers = { onClose: vi.fn(), onUpdated: vi.fn(), onDeleted: vi.fn() };
-  render(<ItemDetailModal entry={entry} {...handlers} />);
+function renderForm(entry: CatalogEntry) {
+  const handlers = { onSaved: vi.fn(), onDeleted: vi.fn(), onCancel: vi.fn(), onUnsavedChange: vi.fn() };
+  render(<EntryEditForm entry={entry} {...handlers} />);
   return handlers;
 }
 
@@ -77,41 +28,34 @@ async function savedBody(): Promise<Record<string, unknown>> {
 
 beforeEach(() => {
   fetchMock.mockReset().mockImplementation(async () => Response.json({ entry: makeEntry("MOVIE") }));
-  // The cast and crew load on their own, apart from the requests under test.
-  vi.stubGlobal("fetch", (...request: Parameters<typeof fetch>) =>
-    String(request[0]).endsWith("/credits")
-      ? Promise.resolve(Response.json({ credits: { cast: [], crew: [] } }))
-      : fetchMock(...request),
-  );
+  vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe("ItemDetailModal saving", () => {
-  it("saves the edited fields, then reports the entry and closes", async () => {
-    const { onUpdated, onClose } = renderDetail(makeEntry("MOVIE"));
+describe("EntryEditForm saving", () => {
+  it("saves the edited fields, then reports the saved entry", async () => {
+    const { onSaved } = renderForm(makeEntry("MOVIE"));
     fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "  Great  " } });
 
     const body = await savedBody();
 
     expect(fetchMock.mock.calls[0]![0]).toBe("/api/catalog/entry-1");
     expect(body).toMatchObject({ reviewNotes: "Great", ownership: "OWNED" });
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(onUpdated).toHaveBeenCalledWith(makeEntry("MOVIE"));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(makeEntry("MOVIE")));
   });
 
   it("stays open and shows the server's error when a save is rejected", async () => {
-    const { onUpdated, onClose } = renderDetail(makeEntry("MOVIE"));
+    const { onSaved } = renderForm(makeEntry("MOVIE"));
     fetchMock.mockResolvedValue(Response.json({ error: "Invalid cover URL" }, { status: 400 }));
 
     clickButton("Save changes");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid cover URL");
-    expect(onUpdated).not.toHaveBeenCalled();
-    expect(onClose).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
   });
 
   it("says to check the connection when the save can't be sent", async () => {
-    renderDetail(makeEntry("MOVIE"));
+    renderForm(makeEntry("MOVIE"));
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
 
     clickButton("Save changes");
@@ -120,21 +64,33 @@ describe("ItemDetailModal saving", () => {
   });
 });
 
-describe("ItemDetailModal deleting", () => {
+describe("EntryEditForm unsaved changes", () => {
+  it("reports an edit, and that it's gone when undone", () => {
+    const { onUnsavedChange } = renderForm(makeEntry("MOVIE"));
+    expect(onUnsavedChange).toHaveBeenLastCalledWith(false);
+
+    fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Great" } });
+    expect(onUnsavedChange).toHaveBeenLastCalledWith(true);
+
+    fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "" } });
+    expect(onUnsavedChange).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe("EntryEditForm deleting", () => {
   it("deletes only after confirming", async () => {
-    const { onDeleted, onClose } = renderDetail(makeEntry("MOVIE"));
+    const { onDeleted } = renderForm(makeEntry("MOVIE"));
 
     clickButton("Remove");
     expect(fetchMock).not.toHaveBeenCalled();
     clickButton("Confirm");
 
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    await waitFor(() => expect(onDeleted).toHaveBeenCalled());
     expect(fetchMock).toHaveBeenCalledWith("/api/catalog/entry-1", { method: "DELETE" });
-    expect(onDeleted).toHaveBeenCalledWith("entry-1");
   });
 
   it("keeps the item when deleting fails", async () => {
-    const { onDeleted } = renderDetail(makeEntry("MOVIE"));
+    const { onDeleted } = renderForm(makeEntry("MOVIE"));
     fetchMock.mockResolvedValue(new Response("", { status: 500 }));
 
     clickButton("Remove");
@@ -145,9 +101,9 @@ describe("ItemDetailModal deleting", () => {
   });
 });
 
-describe("ItemDetailModal copies", () => {
+describe("EntryEditForm copies", () => {
   it("edits one copy's edition and leaves the others alone", async () => {
-    renderDetail(makeEntry("MOVIE", { copies: [copy({ format: "DVD" }), copy({ format: "4K UHD" })] }));
+    renderForm(makeEntry("MOVIE", { copies: [copy({ format: "DVD" }), copy({ format: "4K UHD" })] }));
     const second = within(screen.getByRole("group", { name: "Copy 2" }));
     fireEvent.change(second.getByLabelText(/Edition/), { target: { value: "Steelbook" } });
 
@@ -160,7 +116,7 @@ describe("ItemDetailModal copies", () => {
   });
 
   it("removes a copy and keeps focus in the editor", async () => {
-    renderDetail(makeEntry("MOVIE", { copies: [copy({ format: "DVD" }), copy({ format: "4K UHD" })] }));
+    renderForm(makeEntry("MOVIE", { copies: [copy({ format: "DVD" }), copy({ format: "4K UHD" })] }));
 
     clickButton("Remove copy 1");
 
@@ -169,7 +125,7 @@ describe("ItemDetailModal copies", () => {
   });
 
   it("keeps copy edits when switching to the wishlist and back", async () => {
-    renderDetail(makeEntry("MOVIE", { copies: [copy({ format: "DVD" })] }));
+    renderForm(makeEntry("MOVIE", { copies: [copy({ format: "DVD" })] }));
     fireEvent.click(screen.getByRole("button", { name: "Blu-Ray" }));
 
     clickButton("Wishlist");
@@ -179,7 +135,7 @@ describe("ItemDetailModal copies", () => {
   });
 
   it("takes a game platform outside the common ones", async () => {
-    renderDetail(makeEntry("GAME", { copies: [copy({ format: "PS5" })] }));
+    renderForm(makeEntry("GAME", { copies: [copy({ format: "PS5" })] }));
     fireEvent.change(screen.getByLabelText("Other platform"), { target: { value: "Atari Lynx" } });
 
     expect(screen.queryByRole("button", { name: "PS5", pressed: true })).not.toBeInTheDocument();
@@ -187,9 +143,9 @@ describe("ItemDetailModal copies", () => {
   });
 });
 
-describe("ItemDetailModal guessed seasons", () => {
+describe("EntryEditForm guessed seasons", () => {
   it("doesn't save the guess when only other fields change", async () => {
-    renderDetail(guessedShow);
+    renderForm(guessedShow);
     fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Rewatch" } });
 
     expect(screen.getByText(/don’t know which copy holds which seasons/)).toBeInTheDocument();
@@ -197,7 +153,7 @@ describe("ItemDetailModal guessed seasons", () => {
   });
 
   it("saves the seasons once they're confirmed", async () => {
-    renderDetail(guessedShow);
+    renderForm(guessedShow);
 
     clickButton("They’re right");
 
@@ -205,7 +161,7 @@ describe("ItemDetailModal guessed seasons", () => {
   });
 
   it("saves corrected seasons", async () => {
-    renderDetail(guessedShow);
+    renderForm(guessedShow);
     const [dvdSeasons, bluRaySeasons] = screen.getAllByLabelText("Season numbers");
     fireEvent.change(dvdSeasons!, { target: { value: "4" } });
     fireEvent.change(bluRaySeasons!, { target: { value: "5" } });

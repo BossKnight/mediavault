@@ -25,6 +25,8 @@ interface SectionResultsProps {
   entries: CatalogEntry[];
   pages: ReturnType<typeof useCatalogPages>;
   highlightedIds: ReadonlySet<string>;
+  // The entry in the details pane, if there is one.
+  selectedId: string | null;
   onSelect: (entry: CatalogEntry) => void;
   // Shown when the search matches nothing.
   emptyState: ReactNode;
@@ -38,6 +40,7 @@ export function SectionResults({
   entries,
   pages,
   highlightedIds,
+  selectedId,
   onSelect,
   emptyState,
 }: SectionResultsProps) {
@@ -74,7 +77,7 @@ export function SectionResults({
           aria-busy={loadingPage}
           className={cn(
             "transition-opacity",
-            layout === "grid" && "grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6",
+            layout === "grid" && "grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-4 2xl:grid-cols-5",
             (loadingPage || loadError) && "opacity-50",
           )}
         >
@@ -86,6 +89,7 @@ export function SectionResults({
               showPublisher={mediaType === "COMIC"}
               onSelect={onSelect}
               highlightedIds={highlightedIds}
+              selectedId={selectedId}
               variant={ownership === "WISHLIST" ? "wishlist" : "vault"}
             />
           ) : (
@@ -96,6 +100,7 @@ export function SectionResults({
                 onSelect={onSelect}
                 priority={index < PRIORITY_ROW_SIZE}
                 highlighted={highlightedIds.has(entry.id)}
+                selected={entry.id === selectedId}
               />
             ))
           )}

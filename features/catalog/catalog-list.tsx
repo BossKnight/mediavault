@@ -9,6 +9,9 @@ import { getDisplayCoverUrl, getDisplayTitle, type CatalogEntry } from "@/types/
 // Books can carry six subjects, which would swamp the row.
 const MAX_VISIBLE_GENRES = 3;
 
+// Under the title instead on phones, and where the details pane narrows the list.
+const GENRE_COLUMN = "hidden md:table-cell xl:hidden 2xl:table-cell";
+
 const HEADER_CELL = "px-4 py-2.5 font-medium";
 
 interface CatalogListProps {
@@ -23,6 +26,8 @@ interface CatalogListProps {
   showImdbRating?: boolean;
   // Just-added entries, tinted while the page's "Added ..." notice shows.
   highlightedIds?: ReadonlySet<string>;
+  // The entry in the pane beside the list, if there is one.
+  selectedId?: string | null;
 }
 
 /**
@@ -38,6 +43,7 @@ export function CatalogList({
   showPublisher = false,
   showImdbRating = false,
   highlightedIds,
+  selectedId = null,
 }: CatalogListProps) {
   return (
     <div className="overflow-hidden rounded-card border border-border bg-surface">
@@ -59,7 +65,7 @@ export function CatalogList({
                 IMDb
               </th>
             )}
-            <th scope="col" className={cn(HEADER_CELL, "hidden md:table-cell")}>
+            <th scope="col" className={cn(HEADER_CELL, GENRE_COLUMN)}>
               Genre
             </th>
             {showPublisher && (
@@ -84,6 +90,7 @@ export function CatalogList({
               showPublisher={showPublisher}
               showImdbRating={showImdbRating}
               highlighted={highlightedIds?.has(entry.id) ?? false}
+              selected={entry.id === selectedId}
             />
           ))}
         </tbody>
@@ -99,9 +106,10 @@ interface CatalogListRowProps {
   showPublisher: boolean;
   showImdbRating: boolean;
   highlighted: boolean;
+  selected: boolean;
 }
 
-function CatalogListRow({ entry, onSelect, showPlatform, showPublisher, showImdbRating, highlighted }: CatalogListRowProps) {
+function CatalogListRow({ entry, onSelect, showPlatform, showPublisher, showImdbRating, highlighted, selected }: CatalogListRowProps) {
   const { mediaItem } = entry;
   const title = getDisplayTitle(entry);
   const year = mediaItem.releaseDate?.slice(0, 4) ?? null;
@@ -116,7 +124,7 @@ function CatalogListRow({ entry, onSelect, showPlatform, showPublisher, showImdb
       onClick={() => onSelect(entry)}
       className={cn(
         "cursor-pointer border-b border-border last:border-0 hover:bg-surface-raised",
-        highlighted && "bg-accent-muted",
+        (highlighted || selected) && "bg-accent-muted hover:bg-accent-muted",
       )}
     >
       <td className="py-2 pl-4">
@@ -142,12 +150,13 @@ function CatalogListRow({ entry, onSelect, showPlatform, showPublisher, showImdb
             event.stopPropagation();
             onSelect(entry);
           }}
+          aria-current={selected || undefined}
           className="focus-ring rounded text-left font-medium text-surface-foreground"
         >
           {title}
         </button>
         <p className="mt-0.5 text-xs text-muted-foreground sm:hidden">{subline}</p>
-        {genres && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground md:hidden">{genres}</p>}
+        {genres && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground md:hidden xl:block 2xl:hidden">{genres}</p>}
       </td>
       <td className="hidden whitespace-nowrap px-4 py-2 text-muted-foreground sm:table-cell">
         {year ?? "Unknown"}
@@ -161,7 +170,7 @@ function CatalogListRow({ entry, onSelect, showPlatform, showPublisher, showImdb
           )}
         </td>
       )}
-      <td className="hidden px-4 py-2 text-muted-foreground md:table-cell">
+      <td className={cn("px-4 py-2 text-muted-foreground", GENRE_COLUMN)}>
         {genres || <span className="sr-only">None</span>}
       </td>
       {showPublisher && (

@@ -12,8 +12,13 @@ const NAV_LINKS = [
   { href: "/wishlist", label: "Wishlist" },
 ];
 
+interface AppHeaderProps {
+  // The list to mark as current on a page that belongs to one, such as an item's.
+  section?: "/vault" | "/wishlist";
+}
+
 /** Shared top bar for every signed-in page: logo, section nav, sign out. */
-export function AppHeader() {
+export function AppHeader({ section }: AppHeaderProps) {
   const pathname = usePathname();
 
   return (
@@ -25,7 +30,8 @@ export function AppHeader() {
         </div>
         <nav className="flex items-center gap-1">
           {NAV_LINKS.map((link) => {
-            const active = pathname === link.href;
+            const isThisPage = pathname === link.href;
+            const active = isThisPage || section === link.href;
             return (
               <Link
                 key={link.href}
@@ -35,8 +41,8 @@ export function AppHeader() {
                 // data is already loaded, so prefetching it again is a
                 // wasted request (and a repeat of the page's DB queries)
                 // that fires on every Vault/Wishlist visit.
-                prefetch={active ? false : undefined}
-                aria-current={active ? "page" : undefined}
+                prefetch={isThisPage ? false : undefined}
+                aria-current={isThisPage ? "page" : active ? "true" : undefined}
                 className={cn(
                   "focus-ring rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
                   active

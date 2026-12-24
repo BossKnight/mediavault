@@ -11,7 +11,7 @@ interface CatalogPageSkeletonProps {
  */
 export function CatalogPageSkeleton({ title }: CatalogPageSkeletonProps) {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 xl:max-w-[96rem]">
       <AppHeader />
 
       <div className="mb-8">
@@ -24,7 +24,7 @@ export function CatalogPageSkeleton({ title }: CatalogPageSkeletonProps) {
       </p>
       <div
         aria-hidden
-        className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
+        className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:ml-52 xl:mr-[27rem] xl:grid-cols-4 2xl:grid-cols-5"
       >
         {Array.from({ length: 12 }, (_, index) => (
           <div key={index} className="overflow-hidden rounded-card border border-border bg-surface">

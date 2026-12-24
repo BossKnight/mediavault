@@ -1,0 +1,56 @@
+"use client";
+
+import { type MouseEvent, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { EntryDetail } from "@/features/catalog/entry-detail";
+import { LIST_NAMES } from "@/lib/added-notice";
+import { sectionHref } from "@/lib/catalog-params";
+import { markListsOutdated, readListOrigin } from "@/lib/list-return";
+import type { CatalogEntry } from "@/types/media";
+
+/** An entry's own page: its details, with a way back to the list it was opened from. */
+export function EntryPageContent({ initialEntry }: { initialEntry: CatalogEntry }) {
+  const router = useRouter();
+  const [entry, setEntry] = useState(initialEntry);
+  const [openedFrom] = useState(readListOrigin);
+  const [backTo] = useState(openedFrom ?? initialEntry.ownership);
+  const [message, setMessage] = useState<string | null>(null);
+  const listHref = sectionHref(backTo, entry.mediaItem.mediaType);
+
+  function goBack(event: MouseEvent<HTMLAnchorElement>) {
+    const opensElsewhere = event.metaKey || event.ctrlKey || event.shiftKey;
+    if (!openedFrom || opensElsewhere) return;
+    // Returns to the same search and scroll position, unlike the plain link.
+    event.preventDefault();
+    router.back();
+  }
+
+  function handleUpdated(updated: CatalogEntry) {
+    const moved = updated.ownership !== entry.ownership;
+    setMessage(moved ? `Moved to your ${LIST_NAMES[updated.ownership]}.` : null);
+    setEntry(updated);
+    markListsOutdated();
+  }
+
+  function handleDeleted() {
+    markListsOutdated();
+    router.replace(listHref);
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Link
+        href={listHref}
+        onClick={goBack}
+        className="focus-ring inline-flex min-h-10 items-center self-start rounded text-sm font-medium text-accent hover:text-accent-hover"
+      >
+        <span aria-hidden="true">←&nbsp;</span>Back to {LIST_NAMES[backTo]}
+      </Link>
+      <p role="status" className="text-sm text-success-muted-foreground empty:hidden">
+        {message}
+      </p>
+      <EntryDetail entry={entry} headingLevel="h1" onUpdated={handleUpdated} onDeleted={handleDeleted} />
+    </div>
+  );
+}

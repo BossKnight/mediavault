@@ -6,29 +6,23 @@ import { Button } from "@/components/ui/button";
 import { X } from "@/components/ui/icons";
 import { type AddDraft, clearAddDraft, useAddDraft } from "@/lib/add-draft";
 
-// Both modals pull in Radix Dialog, and Item Detail also pulls in Radix
-// Select and floating-ui: about 40 KB gzipped that no page needs until the
-// user opens one. Each is fetched on the first sign of intent (pointer over
-// or focus on its trigger area) and mounted on first open, so none of it
-// competes with the page's own JavaScript and cover images on load.
+// The dialog pulls in Radix Dialog and the pane its details view, which no
+// page needs until the user opens one, or on phones at all. Each is fetched on
+// first use, so neither competes with the page's own JavaScript and covers.
 
 const loadAddItemModal = () => import("@/features/catalog/add-item-modal");
-const loadItemDetailModal = () => import("@/features/catalog/item-detail-modal");
 
 export function preloadAddItemModal() {
   void loadAddItemModal();
-}
-
-export function preloadItemDetailModal() {
-  void loadItemDetailModal();
 }
 
 const LazyAddItemModal = dynamic(() => loadAddItemModal().then((mod) => mod.AddItemModal), {
   ssr: false,
 });
 
-const LazyItemDetailModal = dynamic(
-  () => loadItemDetailModal().then((mod) => mod.ItemDetailModal),
+/** An entry's details, for the pane beside the list. */
+export const LazyEntryDetail = dynamic(
+  () => import("@/features/catalog/entry-detail").then((mod) => mod.EntryDetail),
   { ssr: false },
 );
 
@@ -129,15 +123,4 @@ export function AddItemButton({
       )}
     </>
   );
-}
-
-type ItemDetailModalProps = ComponentProps<typeof LazyItemDetailModal>;
-
-/** Item Detail, mounted the first time an entry is selected and kept after. */
-export function ItemDetailModal(props: ItemDetailModalProps) {
-  const [mounted, setMounted] = useState(false);
-  // Adjusting state during render (not in an effect) mounts it in the same
-  // render that first selects an entry.
-  if (props.entry && !mounted) setMounted(true);
-  return mounted ? <LazyItemDetailModal {...props} /> : null;
 }

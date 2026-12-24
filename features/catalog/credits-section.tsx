@@ -1,10 +1,7 @@
 import { useTitleCredits } from "@/features/catalog/use-title-credits";
 import type { Credit, MediaType } from "@/types/media";
 
-/**
- * A movie or TV show's main cast and crew, or a comic's creators. Sits below the dialog's form, so
- * that nothing being tapped moves when it finishes loading.
- */
+/** A movie or TV show's main cast and crew, or a comic's creators. */
 export function CreditsSection({ entryId, mediaType }: { entryId: string; mediaType: MediaType }) {
   const state = useTitleCredits(entryId);
   const isComic = mediaType === "COMIC";
@@ -16,7 +13,7 @@ export function CreditsSection({ entryId, mediaType }: { entryId: string; mediaT
   if (state.status === "error") {
     return (
       <p role="alert" className="text-sm text-danger">
-        Couldn&apos;t load the {people}. Close this and open it again to retry.
+        Couldn&apos;t load the {people}. Reload the page to try again.
       </p>
     );
   }
