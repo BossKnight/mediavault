@@ -2,6 +2,7 @@
 
 import { CoverArt } from "@/features/catalog/cover-art";
 import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
+import { ImdbRating } from "@/features/catalog/imdb-rating";
 import { cn } from "@/lib/utils";
 import { getDisplayCoverUrl, getDisplayTitle, type CatalogEntry } from "@/types/media";
 
@@ -15,6 +16,8 @@ interface CatalogListProps {
   onSelect: (entry: CatalogEntry) => void;
   // The wishlist leaves out platform: nothing there is owned yet.
   variant?: "vault" | "wishlist";
+  // Movies and TV shows only.
+  showImdbRating?: boolean;
   // Just-added entries, tinted while the page's "Added ..." notice shows.
   highlightedIds?: ReadonlySet<string>;
 }
@@ -28,6 +31,7 @@ export function CatalogList({
   entries,
   onSelect,
   variant = "vault",
+  showImdbRating = false,
   highlightedIds,
 }: CatalogListProps) {
   const isVault = variant === "vault";
@@ -47,6 +51,11 @@ export function CatalogList({
             <th scope="col" className={cn(HEADER_CELL, "hidden sm:table-cell")}>
               Year
             </th>
+            {showImdbRating && (
+              <th scope="col" className={HEADER_CELL}>
+                IMDb
+              </th>
+            )}
             <th scope="col" className={cn(HEADER_CELL, "hidden md:table-cell")}>
               Genre
             </th>
@@ -64,6 +73,7 @@ export function CatalogList({
               entry={entry}
               onSelect={onSelect}
               isVault={isVault}
+              showImdbRating={showImdbRating}
               highlighted={highlightedIds?.has(entry.id) ?? false}
             />
           ))}
@@ -77,10 +87,11 @@ interface CatalogListRowProps {
   entry: CatalogEntry;
   onSelect: (entry: CatalogEntry) => void;
   isVault: boolean;
+  showImdbRating: boolean;
   highlighted: boolean;
 }
 
-function CatalogListRow({ entry, onSelect, isVault, highlighted }: CatalogListRowProps) {
+function CatalogListRow({ entry, onSelect, isVault, showImdbRating, highlighted }: CatalogListRowProps) {
   const { mediaItem } = entry;
   const title = getDisplayTitle(entry);
   const year = mediaItem.releaseDate?.slice(0, 4) ?? null;
@@ -130,6 +141,15 @@ function CatalogListRow({ entry, onSelect, isVault, highlighted }: CatalogListRo
       <td className="hidden whitespace-nowrap px-4 py-2 text-muted-foreground sm:table-cell">
         {year ?? "Unknown"}
       </td>
+      {showImdbRating && (
+        <td className="px-4 py-2 text-surface-foreground">
+          {mediaItem.imdbRating === null ? (
+            <span className="sr-only">Not rated</span>
+          ) : (
+            <ImdbRating rating={mediaItem.imdbRating} />
+          )}
+        </td>
+      )}
       <td className="hidden px-4 py-2 text-muted-foreground md:table-cell">
         {genres || <span className="sr-only">None</span>}
       </td>

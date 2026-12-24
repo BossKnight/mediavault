@@ -8,6 +8,7 @@
 
 import {
   MEDIA_TYPES,
+  hasImdbData,
   type CatalogLayout,
   type CatalogSort,
   type MediaType,
@@ -22,7 +23,7 @@ const WATCH_STATUSES: WatchStatus[] = [
   "ON_HOLD",
   "DROPPED",
 ];
-const SORTS: CatalogSort[] = ["recent", "title", "rating"];
+const SORTS: CatalogSort[] = ["recent", "title", "imdb", "rating"];
 
 export function readMediaTypeParam(value: string | null | undefined): MediaType | undefined {
   return MEDIA_TYPES.includes(value as MediaType) ? (value as MediaType) : undefined;
@@ -57,4 +58,22 @@ export function readLayout(value: string | null | undefined): CatalogLayout {
 
 export function readSortParam(value: string | null | undefined): CatalogSort {
   return SORTS.includes(value as CatalogSort) ? (value as CatalogSort) : "recent";
+}
+
+/** The sorts that mean something in a section: nothing on the wishlist has been rated by the user yet. */
+export function sectionSorts(ownership: OwnershipStatus, section: MediaType): CatalogSort[] {
+  return SORTS.filter((sort) => {
+    if (sort === "imdb") return hasImdbData(section);
+    return sort !== "rating" || ownership === "OWNED";
+  });
+}
+
+/** The sort to use in a section, falling back to "recent" when it doesn't offer the one asked for. */
+export function readSectionSort(
+  value: string | null | undefined,
+  ownership: OwnershipStatus,
+  section: MediaType,
+): CatalogSort {
+  const sort = readSortParam(value);
+  return sectionSorts(ownership, section).includes(sort) ? sort : "recent";
 }

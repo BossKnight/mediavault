@@ -112,6 +112,8 @@ export interface UnifiedSearchResult {
   // Book only: carried through so a barcode-scanned title round-trips
   // straight to the catalog with its ISBN attached.
   isbn?: string | null;
+  // Movies and TV only, from the details lookup: links to IMDb's data.
+  imdbId?: string | null;
   // Game only: the platforms it was released on, offered as choices when
   // adding it. Not stored (the catalog API ignores it).
   availablePlatforms?: string[];
@@ -174,7 +176,27 @@ export interface CatalogEntry {
     genres: string[];
     creator: string | null;
     isbn: string | null;
+    imdbId: string | null;
+    imdbRating: number | null;
+    imdbVotes: number | null;
   };
+}
+
+/** Movies and TV shows are the only types IMDb covers. */
+export function hasImdbData(mediaType: MediaType): boolean {
+  return mediaType === "MOVIE" || mediaType === "TV";
+}
+
+/** One person in a title's cast or crew. */
+export interface Credit {
+  name: string;
+  // The character played (cast) or the job done (crew).
+  role: string | null;
+}
+
+export interface TitleCredits {
+  cast: Credit[];
+  crew: Credit[];
 }
 
 type DisplayTitleSource = Pick<CatalogEntry, "titleOverride"> & {
@@ -204,10 +226,11 @@ export interface CatalogStats {
 export type CatalogLayout = "grid" | "list";
 
 /** How the vault orders entries. Defaults to "recent". */
-export type CatalogSort = "recent" | "title" | "rating";
+export type CatalogSort = "recent" | "title" | "imdb" | "rating";
 
 export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
   recent: "Recently added",
   title: "Title",
-  rating: "Rating",
+  imdb: "IMDb rating",
+  rating: "Your rating",
 };

@@ -59,6 +59,9 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       genres: row.mediaItem.genres,
       creator: row.mediaItem.creator,
       isbn: row.mediaItem.isbn,
+      imdbId: row.mediaItem.imdbId,
+      imdbRating: row.mediaItem.imdbRating,
+      imdbVotes: row.mediaItem.imdbVotes,
     },
   };
 }

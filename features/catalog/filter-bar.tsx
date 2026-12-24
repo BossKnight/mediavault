@@ -4,15 +4,13 @@ import { Input } from "@/components/ui/input";
 import { ChevronDown, Search } from "@/components/ui/icons";
 import { CATALOG_SORT_LABELS, type CatalogSort } from "@/types/media";
 
-const SORT_OPTIONS: CatalogSort[] = ["recent", "title", "rating"];
-
 interface FilterBarProps {
   search: string;
   onSearchChange: (value: string) => void;
   sort: CatalogSort;
   onSortChange: (value: CatalogSort) => void;
-  // Defaults to every sort; the Wishlist page passes a narrower list.
-  sortOptions?: CatalogSort[];
+  // The sorts this section offers.
+  sortOptions: CatalogSort[];
 }
 
 /** Search and sort for the section on screen. */
@@ -21,7 +19,7 @@ export function FilterBar({
   onSearchChange,
   sort,
   onSortChange,
-  sortOptions = SORT_OPTIONS,
+  sortOptions,
 }: FilterBarProps) {
   return (
     <div className="flex flex-col gap-3">

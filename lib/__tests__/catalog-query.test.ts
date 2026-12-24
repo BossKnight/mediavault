@@ -39,6 +39,9 @@ function makeRow(id: string) {
       genres: [],
       creator: null,
       isbn: null,
+      imdbId: null,
+      imdbRating: null,
+      imdbVotes: null,
     },
   };
 }

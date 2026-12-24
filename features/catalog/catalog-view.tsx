@@ -15,17 +15,14 @@ import { ListNoticeBar } from "@/features/catalog/list-notice";
 import { TryNext } from "@/features/catalog/try-next";
 import { useCatalogList } from "@/features/catalog/use-catalog-list";
 import { listNoticeMessage } from "@/lib/added-notice";
+import { sectionSorts } from "@/lib/catalog-params";
 import { useLayoutPreference } from "@/lib/layout-preference";
 import type {
   CatalogEntry,
   CatalogLayout,
-  CatalogSort,
   CatalogStats,
   OwnershipStatus,
 } from "@/types/media";
-
-// No "rating" sort on the wishlist: nothing there has been rated yet.
-const WISHLIST_SORTS: CatalogSort[] = ["recent", "title"];
 
 interface CatalogViewProps {
   ownership: OwnershipStatus;
@@ -85,7 +82,7 @@ export function CatalogView({
             onSearchChange={filters.setSearch}
             sort={sort}
             onSortChange={filters.setSort}
-            sortOptions={ownership === "WISHLIST" ? WISHLIST_SORTS : undefined}
+            sortOptions={sectionSorts(ownership, mediaType)}
           />
         )}
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:flex-nowrap sm:has-[[data-add-draft]]:flex-wrap lg:has-[[data-add-draft]]:flex-nowrap">
@@ -123,6 +120,7 @@ export function CatalogView({
       {hasAnyItems ? (
         <SectionResults
           ownership={ownership}
+          mediaType={mediaType}
           layout={layout}
           entries={entries}
           pages={pages}

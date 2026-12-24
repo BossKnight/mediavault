@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { DEFAULT_SECTION, readSectionParam, readSortParam } from "@/lib/catalog-params";
+import { DEFAULT_SECTION, readSectionParam, readSectionSort } from "@/lib/catalog-params";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
-import type { CatalogSort, MediaType } from "@/types/media";
+import type { CatalogSort, MediaType, OwnershipStatus } from "@/types/media";
 
 export interface CatalogFilters {
   q: string;
@@ -16,15 +16,17 @@ export interface CatalogFilters {
  * debounced search, so neither the URL nor the server fetch churns on every
  * keystroke.
  */
-export function useCatalogFilters() {
+export function useCatalogFilters(ownership: OwnershipStatus) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentQuery = searchParams.toString();
 
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
-  const [mediaType, setMediaType] = useState(() => readSectionParam(searchParams.get("type")));
-  const [sort, setSort] = useState<CatalogSort>(() => readSortParam(searchParams.get("sort")));
+  const [mediaType, setMediaTypeState] = useState(() => readSectionParam(searchParams.get("type")));
+  const [sort, setSort] = useState<CatalogSort>(() =>
+    readSectionSort(searchParams.get("sort"), ownership, mediaType),
+  );
   const q = useDebouncedValue(search, 300).trim();
 
   useEffect(() => {
@@ -38,6 +40,11 @@ export function useCatalogFilters() {
     if (query === currentQuery) return;
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }, [q, mediaType, sort, currentQuery, pathname, router]);
+
+  function setMediaType(next: MediaType) {
+    setMediaTypeState(next);
+    setSort((current) => readSectionSort(current, ownership, next));
+  }
 
   const applied: CatalogFilters = { q, mediaType, sort };
   return { search, setSearch, setMediaType, setSort, clearSearch: () => setSearch(""), applied };

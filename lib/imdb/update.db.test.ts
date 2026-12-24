@@ -1,0 +1,115 @@
+import { gzipSync } from "node:zlib";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { updateImdbData } from "@/lib/imdb/update";
+import { prisma } from "@/lib/prisma";
+
+const SUNDAY = new Date("2026-12-20T11:00:00Z");
+const MONDAY = new Date("2026-12-21T11:00:00Z");
+const LONG_AGO = new Date("2026-01-01T00:00:00Z");
+
+const FILES: Record<string, string> = {
+  "title.ratings": "tt1\t8.5\t1000\ntt2\t6.1\t20\n",
+  "title.principals": 'tt1\t1\tnm1\tactor\t\\N\t["Hero"]\ntt1\t2\tnm2\tdirector\t\\N\t\\N\n',
+  "name.basics": "nm1\tAn Actor\nnm2\tA Director\n",
+};
+
+let requested: string[];
+let tmdbResponse: () => Response;
+
+function fetchStub(input: string | URL) {
+  const url = new URL(input);
+  if (url.hostname === "api.themoviedb.org") return Promise.resolve(tmdbResponse());
+  const file = url.pathname.slice(1).replace(".tsv.gz", "");
+  requested.push(file);
+  return Promise.resolve(new Response(gzipSync(FILES[file] ?? "")));
+}
+
+async function addMovie(externalId: string, imdbId: string | null, createdAt = LONG_AGO) {
+  const user = await prisma.user.upsert({
+    where: { email: "collector@example.com" },
+    update: {},
+    create: { email: "collector@example.com", passwordHash: "unused" },
+  });
+  const entry = await prisma.userMediaProgress.create({
+    data: {
+      createdAt,
+      user: { connect: { id: user.id } },
+      mediaItem: {
+        create: { source: "TMDB", mediaType: "MOVIE", externalId, imdbId, title: externalId, updatedAt: LONG_AGO },
+      },
+    },
+  });
+  return entry.mediaItemId;
+}
+
+const readMovie = (id: string) =>
+  prisma.mediaItem.findUniqueOrThrow({ where: { id }, include: { credits: { orderBy: { position: "asc" } } } });
+
+beforeEach(() => {
+  requested = [];
+  tmdbResponse = () => new Response(null, { status: 503 });
+  vi.stubGlobal("fetch", fetchStub);
+  vi.stubEnv("TMDB_API_KEY", "test-key");
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("updateImdbData", () => {
+  it("saves ratings, votes and credits without touching updatedAt", async () => {
+    const id = await addMovie("100", "tt1");
+
+    const summary = await updateImdbData(SUNDAY);
+
+    expect(summary).toEqual({ linked: 0, rated: 1, credited: 1 });
+    const movie = await readMovie(id);
+    expect(movie).toMatchObject({ imdbRating: 8.5, imdbVotes: 1000, updatedAt: LONG_AGO });
+    expect(movie.credits.map(({ kind, name, role }) => [kind, name, role])).toEqual([
+      ["CAST", "An Actor", "Hero"],
+      ["CREW", "A Director", "Director"],
+    ]);
+  });
+
+  it("replaces credits rather than repeating them", async () => {
+    const id = await addMovie("100", "tt1");
+
+    await updateImdbData(SUNDAY);
+    await updateImdbData(SUNDAY);
+
+    expect((await readMovie(id)).credits).toHaveLength(2);
+  });
+
+  it("skips the credits files midweek unless a new title needs them", async () => {
+    await addMovie("200", "tt2");
+    expect((await updateImdbData(MONDAY)).credited).toBeNull();
+    expect(requested).toEqual(["title.ratings"]);
+
+    await addMovie("100", "tt1", MONDAY);
+    expect((await updateImdbData(MONDAY)).credited).toBe(1);
+  });
+
+  it("looks up a missing IMDb id on TMDB first", async () => {
+    const id = await addMovie("100", null);
+    tmdbResponse = () => Response.json({ id: 100, title: "Found", external_ids: { imdb_id: "tt1" } });
+
+    const summary = await updateImdbData(SUNDAY);
+
+    expect(summary.linked).toBe(1);
+    expect(await readMovie(id)).toMatchObject({ imdbId: "tt1", imdbRating: 8.5 });
+  });
+
+  it("still updates linked titles while TMDB is down", async () => {
+    await addMovie("999", null);
+    await addMovie("100", "tt1");
+
+    expect(await updateImdbData(SUNDAY)).toEqual({ linked: 0, rated: 1, credited: 1 });
+  });
+
+  it("downloads nothing for an empty collection", async () => {
+    expect(await updateImdbData(SUNDAY)).toEqual({ linked: 0, rated: 0, credited: null });
+    expect(requested).toEqual([]);
+  });
+});

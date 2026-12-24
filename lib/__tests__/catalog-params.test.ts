@@ -3,6 +3,7 @@ import {
   readLayout,
   readMediaTypeParam,
   readSectionParam,
+  readSectionSort,
   readSortParam,
   readStatusParam,
   sectionHref,
@@ -35,6 +36,19 @@ describe("sectionHref", () => {
   });
 });
 
+describe("readSectionSort", () => {
+  it("offers the IMDb sort for movies and TV only", () => {
+    expect(readSectionSort("imdb", "OWNED", "MOVIE")).toBe("imdb");
+    expect(readSectionSort("imdb", "WISHLIST", "TV")).toBe("imdb");
+    expect(readSectionSort("imdb", "OWNED", "GAME")).toBe("recent");
+  });
+
+  it("offers the user's own rating in the vault only", () => {
+    expect(readSectionSort("rating", "OWNED", "BOOK")).toBe("rating");
+    expect(readSectionSort("rating", "WISHLIST", "BOOK")).toBe("recent");
+  });
+});
+
 describe("readStatusParam", () => {
   it.each(["PLAN_TO_WATCH", "IN_PROGRESS", "COMPLETED", "ON_HOLD", "DROPPED"])("accepts %s", (value) => {
     expect(readStatusParam(value)).toBe(value);
@@ -46,7 +60,7 @@ describe("readStatusParam", () => {
 });
 
 describe("readSortParam", () => {
-  it.each(["recent", "title", "rating"])("accepts %s", (value) => {
+  it.each(["recent", "title", "imdb", "rating"])("accepts %s", (value) => {
     expect(readSortParam(value)).toBe(value);
   });
 

@@ -13,7 +13,14 @@ describe("CreditsFooter", () => {
     );
   });
 
+  it("shows IMDb's required notice", () => {
+    render(<CreditsFooter />);
+
+    expect(screen.getByRole("contentinfo")).toHaveTextContent("information courtesy of IMDb. Used with permission.");
+  });
+
   it.each([
+    ["IMDb", "https://www.imdb.com"],
     ["RAWG", "https://rawg.io"],
     ["Open Library", "https://openlibrary.org"],
     ["Google Books", "https://books.google.com"],

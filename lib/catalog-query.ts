@@ -55,6 +55,8 @@ function buildOrderBy(sort: CatalogSort = "recent"): Prisma.UserMediaProgressOrd
   switch (sort) {
     case "title":
       return [{ mediaItem: { title: "asc" } }, { id: "asc" }];
+    case "imdb":
+      return [{ mediaItem: { imdbRating: { sort: "desc", nulls: "last" } } }, { id: "desc" }];
     case "rating":
       return [{ rating: { sort: "desc", nulls: "last" } }, { id: "desc" }];
     case "recent":

@@ -75,6 +75,18 @@ describe("fetchCatalogPage", () => {
     expect(titles(page)).toEqual(["High", "Low", "Unrated"]);
   });
 
+  it("sorts by IMDb rating, with unrated titles last", async () => {
+    await addEntry(userId, "Unrated");
+    await addEntry(userId, "Low");
+    await addEntry(userId, "High");
+    await prisma.mediaItem.updateMany({ where: { title: "Low" }, data: { imdbRating: 5.1 } });
+    await prisma.mediaItem.updateMany({ where: { title: "High" }, data: { imdbRating: 9 } });
+
+    const page = await fetchCatalogPage(userId, { ownership: "OWNED", sort: "imdb" });
+
+    expect(titles(page)).toEqual(["High", "Low", "Unrated"]);
+  });
+
   it("pages through tied entries without repeating or skipping any", async () => {
     const createdAt = new Date("2026-01-01T00:00:00Z");
     const total = CATALOG_PAGE_SIZE + 5;

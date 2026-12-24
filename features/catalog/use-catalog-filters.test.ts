@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { replace } = navigation.router;
-const renderFilters = () => renderHook(() => useCatalogFilters());
+const renderFilters = () => renderHook(() => useCatalogFilters("OWNED"));
 
 beforeEach(() => {
   navigation.query = "";
@@ -38,6 +38,20 @@ describe("useCatalogFilters section", () => {
     act(() => result.current.setMediaType("BOOK"));
 
     expect(result.current.applied).toEqual({ q: "dune", mediaType: "BOOK", sort: "title" });
+  });
+});
+
+describe("useCatalogFilters sort", () => {
+  it("drops the IMDb sort in a section IMDb doesn't cover", () => {
+    navigation.query = "sort=imdb";
+    const { result } = renderFilters();
+    expect(result.current.applied.sort).toBe("imdb");
+
+    act(() => result.current.setMediaType("TV"));
+    expect(result.current.applied.sort).toBe("imdb");
+
+    act(() => result.current.setMediaType("BOOK"));
+    expect(result.current.applied.sort).toBe("recent");
   });
 });
 

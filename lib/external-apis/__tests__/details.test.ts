@@ -42,6 +42,19 @@ describe("lookupMediaDetails", () => {
     expect(requestedUrl().pathname).toBe("/3/tv/1399");
   });
 
+  it.each([
+    ["tt0133093", "tt0133093"],
+    ["", null],
+    [null, null],
+  ])("reads the IMDb id %j from TMDB", async (imdb_id, expected) => {
+    fetchMock.mockResolvedValue(json({ id: 603, title: "The Matrix", external_ids: { imdb_id } }));
+
+    const result = await lookupMediaDetails({ source: "TMDB", externalId: "603", mediaType: "MOVIE" });
+
+    expect(requestedUrl().searchParams.get("append_to_response")).toBe("external_ids");
+    expect(result?.imdbId).toBe(expected);
+  });
+
   it("fetches a game's details from RAWG", async () => {
     fetchMock.mockResolvedValue(json({ id: 5286, name: "Destroy All Humans!", developers: [{ name: "Pandemic" }] }));
 

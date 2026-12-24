@@ -160,7 +160,8 @@ their records instead (the committed migrations cover the same schema), and it c
 DELETE FROM "_prisma_migrations" WHERE migration_name NOT IN (
   '0_init',
   '20261004000000_copies',
-  '20261223000000_metadata_overrides'
+  '20261223000000_metadata_overrides',
+  '20261224061924_imdb'
 );
 ```
 
@@ -181,6 +182,7 @@ Set these for the Production environment:
 | `SIGNUP_ALLOWED_EMAILS` | Emails allowed to create an account, separated by commas |
 | `TMDB_API_KEY`, `RAWG_API_KEY` | As in development |
 | `GOOGLE_BOOKS_API_KEY` | Optional |
+| `CRON_SECRET` | A new random value. Without it, the daily IMDb update is refused |
 
 Leave `NEXTAUTH_URL` unset on Vercel: NextAuth uses the address of each request instead. On any
 other host, set it to the site's full `https://` address.
@@ -201,6 +203,25 @@ or on demand with **Refresh details** in its dialog (rate limited per user).
 
 TMDB numbers movies and TV shows separately, so a title is identified by source, media type
 and id (`@@unique([source, mediaType, externalId])`).
+
+## IMDb ratings, cast and crew
+
+`vercel.json` runs `/api/cron/imdb` once a day (11:00 UTC). It reads IMDb's
+[free data files](https://data.imdb.com/non-commercial-datasets), which allow personal,
+non-commercial use only, and updates the movies and TV shows that someone owns or wants:
+
+- **Ratings and votes:** every day.
+- **Main cast and crew:** on Sundays, and on other days while a title added in the last week has
+  none. These files are over 1 GB.
+
+IMDb's files are matched by IMDb id, which comes from TMDB when a title is added. The update also
+looks up ids for titles saved without one, 100 per run.
+
+To run it locally, set `CRON_SECRET` in `.env`, start the app, then:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/imdb
+```
 
 ## Rate limiting
 

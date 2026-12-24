@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUserId } from "@/lib/session";
 import { fetchCatalogPage, fetchCatalogStats, type CatalogQueryParams } from "@/lib/catalog-query";
-import { LAYOUT_COOKIE, readLayout, readSectionParam, readSortParam } from "@/lib/catalog-params";
+import { LAYOUT_COOKIE, readLayout, readSectionParam, readSectionSort } from "@/lib/catalog-params";
 import { CatalogView } from "@/features/catalog/catalog-view";
 import { AppHeader } from "@/features/navigation/app-header";
 import { CreditsFooter } from "@/features/navigation/credits-footer";
@@ -27,7 +27,7 @@ export default async function WishlistPage({ searchParams }: WishlistPageProps) 
     ownership: "WISHLIST",
     mediaType: section,
     q: firstValue(sp.q)?.trim() || undefined,
-    sort: readSortParam(firstValue(sp.sort)),
+    sort: readSectionSort(firstValue(sp.sort), "WISHLIST", section),
   };
 
   const [page, stats] = await Promise.all([

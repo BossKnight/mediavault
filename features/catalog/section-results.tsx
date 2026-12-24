@@ -5,7 +5,7 @@ import type { useCatalogPages } from "@/features/catalog/use-catalog-pages";
 import { Button } from "@/components/ui/button";
 import { Loader } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
-import type { CatalogEntry, CatalogLayout, OwnershipStatus } from "@/types/media";
+import { hasImdbData, type CatalogEntry, type CatalogLayout, type MediaType, type OwnershipStatus } from "@/types/media";
 
 // One row at the widest grid breakpoint (6 columns); see CatalogItemCard's
 // `priority` prop.
@@ -13,6 +13,7 @@ const PRIORITY_ROW_SIZE = 6;
 
 interface SectionResultsProps {
   ownership: OwnershipStatus;
+  mediaType: MediaType;
   layout: CatalogLayout;
   entries: CatalogEntry[];
   pages: ReturnType<typeof useCatalogPages>;
@@ -25,6 +26,7 @@ interface SectionResultsProps {
 /** A section's titles as thumbnails or a list, with its loading and error states. */
 export function SectionResults({
   ownership,
+  mediaType,
   layout,
   entries,
   pages,
@@ -72,6 +74,7 @@ export function SectionResults({
           {layout === "list" ? (
             <CatalogList
               entries={entries}
+              showImdbRating={hasImdbData(mediaType)}
               onSelect={onSelect}
               highlightedIds={highlightedIds}
               variant={ownership === "WISHLIST" ? "wishlist" : "vault"}
