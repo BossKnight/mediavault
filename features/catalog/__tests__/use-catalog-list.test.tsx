@@ -2,10 +2,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCatalogList } from "@/features/catalog/use-catalog-list";
+import { isListOutdated, markListCurrent, markListsOutdated } from "@/lib/list-return";
 import type { CatalogEntry, OwnershipStatus } from "@/types/media";
 
 const navigation = vi.hoisted(() => ({ query: "", replace: vi.fn() }));
-const router = vi.hoisted(() => ({ replace: navigation.replace }));
+const router = vi.hoisted(() => ({ replace: navigation.replace, refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
   usePathname: () => "/list",
@@ -56,6 +57,8 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchStub);
 });
 afterEach(() => {
+  markListCurrent("OWNED");
+  markListCurrent("WISHLIST");
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -67,6 +70,18 @@ describe("useCatalogList loading", () => {
     await act(() => vi.advanceTimersByTimeAsync(500));
 
     expect(requests).toHaveLength(0);
+  });
+
+  it("loads again when an item was changed on its own page", async () => {
+    markListsOutdated();
+
+    const { result } = renderList("WISHLIST");
+    requests[0]!.respond({ entries: [entry("changed")], nextCursor: null });
+    await settle();
+
+    expect(ids(result.current.pages.entries)).toEqual(["changed"]);
+    expect(isListOutdated("WISHLIST")).toBe(false);
+    expect(isListOutdated("OWNED")).toBe(true);
   });
 
   it("appends the next page", async () => {
@@ -151,13 +166,34 @@ describe("useCatalogList changes", () => {
     expect(onStatsChange).toHaveBeenCalledWith({ byMediaType: { MOVIE: 2 } });
   });
 
+  it("starts on the first title, and saving it isn't a move", async () => {
+    const { result } = renderList("WISHLIST");
+    expect(result.current.shownEntry?.id).toBe("first");
+
+    act(() => result.current.handleUpdated(entry("first", "WISHLIST")));
+
+    expect(result.current.shownEntry?.id).toBe("first");
+    expect(result.current.notice).toBeNull();
+  });
+
+  it("goes on to the next title once the shown one is removed", async () => {
+    const { result } = renderList("WISHLIST");
+
+    act(() => result.current.handleDeleted());
+    expect(result.current.shownEntry).toBeNull();
+    requests[0]!.respond({ entries: [entry("second")], nextCursor: null });
+    await settle();
+
+    expect(result.current.shownEntry?.id).toBe("second");
+  });
+
   it("closes an item moved to the other list and says where it went", () => {
     const { result } = renderList("WISHLIST");
     act(() => result.current.setSelectedEntry(entry("Alien", "WISHLIST")));
 
     act(() => result.current.handleUpdated(entry("Alien", "OWNED")));
 
-    expect(result.current.selectedEntry).toBeNull();
+    expect(result.current.shownEntry).toBeNull();
     expect(result.current.notice).toEqual({
       kind: "moved",
       message: "Moved “Alien” to your vault.",

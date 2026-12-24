@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useCatalogFilters } from "@/features/catalog/use-catalog-filters";
 import { useCatalogPages } from "@/features/catalog/use-catalog-pages";
 import {
@@ -7,6 +8,7 @@ import {
   withAddedEntry,
   type ListNotice,
 } from "@/lib/added-notice";
+import { isListOutdated, markListCurrent } from "@/lib/list-return";
 import type { CatalogEntry, CatalogStats, OwnershipStatus } from "@/types/media";
 
 interface CatalogListOptions {
@@ -25,6 +27,7 @@ export function useCatalogList({
   initialNextCursor,
   onStatsChange,
 }: CatalogListOptions) {
+  const router = useRouter();
   const filters = useCatalogFilters(ownership);
   const pages = useCatalogPages({
     ownership,
@@ -32,7 +35,14 @@ export function useCatalogList({
     initialEntries,
     initialNextCursor,
   });
+  // Until a newly opened section loads, `pages` still holds the last one's
+  // titles. Leaving them out keeps the sections from ever mixing.
+  const entries = pages.entries.filter((entry) => entry.mediaItem.mediaType === filters.applied.mediaType);
   const [selectedEntry, setSelectedEntry] = useState<CatalogEntry | null>(null);
+  // The details pane starts on the first title. While the list is changing,
+  // that may be one that was just moved or removed.
+  const firstEntry = pages.loadingPage || pages.loadError ? null : (entries[0] ?? null);
+  const shownEntry = selectedEntry ?? firstEntry;
   // Confirms adds (to either list) and moves between lists; the page's own
   // new entries are highlighted while it shows.
   const [notice, setNotice] = useState<ListNotice | null>(null);
@@ -51,7 +61,18 @@ export function useCatalogList({
   function refresh() {
     void pages.reload();
     void refreshStats();
+    // Also replaces the router's cached page, which "Back" from an item shows.
+    router.refresh();
   }
+
+  const [openedOutdated] = useState(() => isListOutdated(ownership));
+  useEffect(() => {
+    if (!openedOutdated) return;
+    markListCurrent(ownership);
+    refresh();
+    // Only on opening the list; `refresh` itself is new on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // "Add item" can also save to the other list, which this page doesn't show.
   function handleAdded(entry: CatalogEntry) {
@@ -63,7 +84,7 @@ export function useCatalogList({
     refresh();
     // Compare with where the entry was: "Open it" (adding a title that's
     // already saved) can open an entry from the other list.
-    const wasHere = selectedEntry?.ownership === ownership;
+    const wasHere = shownEntry?.ownership === ownership;
     const isHere = entry.ownership === ownership;
     if (wasHere !== isHere) {
       setNotice({
@@ -76,16 +97,22 @@ export function useCatalogList({
     setSelectedEntry(wasHere && !isHere ? null : entry);
   }
 
+  function handleDeleted() {
+    setSelectedEntry(null);
+    refresh();
+  }
+
   return {
     filters,
     pages,
-    selectedEntry,
+    entries,
+    shownEntry,
     setSelectedEntry,
     notice,
     dismissNotice: () => setNotice(null),
     highlighted: highlightedEntryIds(notice, ownership),
     handleAdded,
     handleUpdated,
-    handleDeleted: refresh,
+    handleDeleted,
   };
 }

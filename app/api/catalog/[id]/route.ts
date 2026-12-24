@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserId } from "@/lib/session";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
+import { loadOwnedEntry } from "@/lib/owned-entry";
 import { cleanCopies, replaceCopiesData } from "@/lib/copies";
 import { copiesInputSchema } from "@/lib/copies-schema";
 
@@ -18,17 +19,11 @@ const updateCatalogSchema = z.object({
   copies: copiesInputSchema.optional(),
   // null clears the override and falls back to the shared MediaItem value;
   // the client is responsible for sending null rather than "" (see
-  // item-detail-modal.tsx), so a URL can be validated here without also
+  // features/catalog/use-entry-form.ts), so a URL can be validated here without also
   // having to special-case an empty string.
   titleOverride: z.string().max(200).nullable().optional(),
   coverUrlOverride: z.string().url().nullable().optional(),
 });
-
-async function loadOwnedEntry(id: string, userId: string) {
-  const entry = await prisma.userMediaProgress.findUnique({ where: { id }, include: catalogEntryInclude });
-  if (!entry || entry.userId !== userId) return null;
-  return entry;
-}
 
 export async function PUT(
   request: Request,

@@ -1,0 +1,47 @@
+import type { ReactNode } from "react";
+import { StarRating } from "@/components/ui/star-rating";
+import type { CopyFields } from "@/lib/copies";
+import { describeSeasons } from "@/lib/seasons";
+import { getStatusLabel, type CatalogEntry } from "@/types/media";
+
+const describeCopy = ({ format, edition, seasons, completeSeries }: CopyFields) =>
+  [format, edition, describeSeasons(seasons, completeSeries)].filter(Boolean).join(" · ");
+
+/** What the user recorded about an item they own: status, rating, copies and notes. */
+export function YourCopySection({ entry }: { entry: CatalogEntry }) {
+  return (
+    <section aria-label="In your vault" className="flex flex-col gap-3 text-sm">
+      <h3 className="font-medium text-surface-foreground">In your vault</h3>
+      <dl className="flex flex-col divide-y divide-border rounded-lg border border-border">
+        <Fact label="Status">{getStatusLabel(entry.status, entry.mediaItem.mediaType)}</Fact>
+        <Fact label="Your rating">
+          {entry.rating === null ? "Not rated" : <StarRating value={entry.rating} readOnly />}
+        </Fact>
+        <Fact label={entry.copies.length > 1 ? "Copies" : "Copy"}>
+          {entry.copies.length === 0
+            ? "No details yet"
+            : entry.copies.map((copy, index) => <span key={index}>{describeCopy(copy)}</span>)}
+          {entry.seasonsNeedReview && (
+            <span className="text-xs text-muted-foreground">
+              Edit to confirm which copy holds which seasons.
+            </span>
+          )}
+        </Fact>
+        {entry.reviewNotes && (
+          <Fact label="Notes">
+            <span className="whitespace-pre-line">{entry.reviewNotes}</span>
+          </Fact>
+        )}
+      </dl>
+    </section>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 px-4 py-2.5">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="flex min-w-0 flex-col gap-1 break-words text-surface-foreground">{children}</dd>
+    </div>
+  );
+}

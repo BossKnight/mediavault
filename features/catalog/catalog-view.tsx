@@ -4,16 +4,15 @@ import { useState } from "react";
 import { FilterBar } from "@/features/catalog/filter-bar";
 import { SectionResults } from "@/features/catalog/section-results";
 import { ViewToggle } from "@/features/catalog/view-toggle";
-import {
-  AddItemButton,
-  ItemDetailModal,
-  preloadItemDetailModal,
-} from "@/features/catalog/lazy-modals";
+import { AddItemButton } from "@/features/catalog/lazy-modals";
+import { DetailsPane } from "@/features/catalog/details-pane";
 import { EmptyState } from "@/features/catalog/empty-state";
 import { MediaTypeTabs } from "@/features/catalog/media-type-tabs";
 import { ListNoticeBar } from "@/features/catalog/list-notice";
 import { TryNext } from "@/features/catalog/try-next";
 import { useCatalogList } from "@/features/catalog/use-catalog-list";
+import { useEntrySelection } from "@/features/catalog/use-entry-selection";
+import { cn } from "@/lib/utils";
 import { listNoticeMessage } from "@/lib/added-notice";
 import { sectionSorts } from "@/lib/catalog-params";
 import { useLayoutPreference } from "@/lib/layout-preference";
@@ -48,12 +47,10 @@ export function CatalogView({
     initialNextCursor,
     onStatsChange: setStats,
   });
-  const { filters, pages, notice } = list;
+  const { filters, pages, entries, notice } = list;
+  const { paneRef, paneEntry, openEntry, changeSection, handleUnsavedChange } = useEntrySelection(ownership, list);
   const { mediaType, sort } = filters.applied;
 
-  // Until a newly opened section loads, `pages` still holds the last one's
-  // titles. Leaving them out keeps the sections from ever mixing.
-  const entries = pages.entries.filter((entry) => entry.mediaItem.mediaType === mediaType);
   // True totals (from the stats query, not the loaded page) tell an empty
   // section apart from a search with no results.
   const hasAnyItems = stats.byMediaType[mediaType] > 0;
@@ -69,13 +66,19 @@ export function CatalogView({
 
   return (
     <div
-      className="flex flex-col gap-6"
-      onPointerEnter={preloadItemDetailModal}
-      onFocus={preloadItemDetailModal}
+      className={cn(
+        "grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start",
+        hasAnyItems
+          ? "xl:grid-cols-[11rem_minmax(0,1fr)_25rem]"
+          : "xl:grid-cols-[11rem_minmax(0,1fr)]",
+      )}
     >
-      <MediaTypeTabs value={mediaType} counts={stats.byMediaType} onChange={filters.setMediaType} />
-
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      {/* `contents` lets one set of controls stack above the list on smaller
+          screens and become a pane of its own on wide ones. */}
+      <div className="contents xl:sticky xl:top-6 xl:flex xl:flex-col xl:gap-6">
+        <div className="sm:col-span-2">
+          <MediaTypeTabs value={mediaType} counts={stats.byMediaType} onChange={changeSection} />
+        </div>
         {hasAnyItems && (
           <FilterBar
             search={filters.search}
@@ -85,59 +88,69 @@ export function CatalogView({
             sortOptions={sectionSorts(ownership, mediaType)}
           />
         )}
-        <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:flex-nowrap sm:has-[[data-add-draft]]:flex-wrap lg:has-[[data-add-draft]]:flex-nowrap">
+      </div>
+
+      <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
+        <div className="flex flex-wrap items-center gap-2 sm:col-start-2 sm:flex-nowrap sm:has-[[data-add-draft]]:flex-wrap lg:has-[[data-add-draft]]:flex-nowrap xl:justify-end">
           {hasAnyItems && <ViewToggle value={layout} onChange={setLayout} />}
           {/* Stays mounted when a section gets its first item, so its dialog
               isn't closed on someone adding several in a row. */}
           <AddItemButton
             onAdded={list.handleAdded}
-            onOpenExisting={list.setSelectedEntry}
+            onOpenExisting={openEntry}
             primaryOwnership={ownership}
             defaultMediaType={mediaType}
           />
         </div>
+
+        <div className="flex min-w-0 flex-col gap-6 sm:col-span-2">
+          {/* Always mounted so screen readers announce changes; sr-only keeps
+              it out of the layout. */}
+          <p role="status" className="sr-only">
+            {hasAnyItems && pages.loadingPage ? "Updating results..." : notice ? listNoticeMessage(notice) : ""}
+          </p>
+
+          {notice && (
+            <ListNoticeBar
+              notice={notice}
+              list={ownership}
+              filters={filters.applied}
+              onSectionChange={changeSection}
+              onDismiss={list.dismissNotice}
+              onClearSearch={filters.clearSearch}
+            />
+          )}
+
+          {ownership === "OWNED" && <TryNext entries={entries} onSelect={openEntry} />}
+
+          {hasAnyItems ? (
+            <SectionResults
+              ownership={ownership}
+              mediaType={mediaType}
+              layout={layout}
+              entries={entries}
+              pages={pages}
+              highlightedIds={list.highlighted}
+              selectedId={paneEntry?.id ?? null}
+              onSelect={openEntry}
+              emptyState={emptyState}
+            />
+          ) : (
+            emptyState
+          )}
+        </div>
       </div>
 
-      {/* Always mounted so screen readers announce changes; sr-only keeps
-          it out of the layout. */}
-      <p role="status" className="sr-only">
-        {hasAnyItems && pages.loadingPage ? "Updating results..." : notice ? listNoticeMessage(notice) : ""}
-      </p>
-
-      {notice && (
-        <ListNoticeBar
-          notice={notice}
-          list={ownership}
-          filters={filters.applied}
-          onSectionChange={filters.setMediaType}
-          onDismiss={list.dismissNotice}
-          onClearSearch={filters.clearSearch}
+      {hasAnyItems && (
+        <DetailsPane
+          ref={paneRef}
+          entry={paneEntry}
+          onUpdated={list.handleUpdated}
+          onDeleted={list.handleDeleted}
+          onEdit={list.setSelectedEntry}
+          onUnsavedChange={handleUnsavedChange}
         />
       )}
-
-      {ownership === "OWNED" && <TryNext entries={entries} onSelect={list.setSelectedEntry} />}
-
-      {hasAnyItems ? (
-        <SectionResults
-          ownership={ownership}
-          mediaType={mediaType}
-          layout={layout}
-          entries={entries}
-          pages={pages}
-          highlightedIds={list.highlighted}
-          onSelect={list.setSelectedEntry}
-          emptyState={emptyState}
-        />
-      ) : (
-        emptyState
-      )}
-
-      <ItemDetailModal
-        entry={list.selectedEntry}
-        onClose={() => list.setSelectedEntry(null)}
-        onUpdated={list.handleUpdated}
-        onDeleted={list.handleDeleted}
-      />
     </div>
   );
 }

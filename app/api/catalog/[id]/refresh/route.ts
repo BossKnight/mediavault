@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
 import { getCurrentUserId } from "@/lib/session";
 import { consumeRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
-import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
+import { toCatalogEntry } from "@/lib/catalog";
+import { loadOwnedEntry } from "@/lib/owned-entry";
 import { PROVIDER_NAMES, refreshMediaItem } from "@/lib/media-metadata";
 
 /**
@@ -20,8 +20,8 @@ export async function POST(
   }
 
   const { id } = await params;
-  const entry = await prisma.userMediaProgress.findUnique({ where: { id }, include: catalogEntryInclude });
-  if (!entry || entry.userId !== userId) {
+  const entry = await loadOwnedEntry(id, userId);
+  if (!entry) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 

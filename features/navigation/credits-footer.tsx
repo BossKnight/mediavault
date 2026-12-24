@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
+import { cn } from "@/lib/utils";
 
 function CreditLink({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -17,9 +18,14 @@ function CreditLink({ href, children }: { href: string; children: ReactNode }) {
  * requires its logo and the exact notice below; RAWG requires a link on
  * every page that shows its data, and IMDb requires its notice below, so every page listing titles needs this.
  */
-export function CreditsFooter() {
+export function CreditsFooter({ className }: { className?: string }) {
   return (
-    <footer className="mx-auto max-w-6xl px-4 pb-10 text-xs leading-relaxed text-muted-foreground sm:px-6 lg:px-8">
+    <footer
+      className={cn(
+        "mx-auto max-w-6xl px-4 pb-10 text-xs leading-relaxed text-muted-foreground sm:px-6 lg:px-8",
+        className,
+      )}
+    >
       <h2 className="border-t border-border/40 pt-6 font-semibold text-foreground">Credits</h2>
       <div className="mt-3 flex items-start gap-3">
         <a href="https://www.themoviedb.org" className="focus-ring shrink-0 rounded">

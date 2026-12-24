@@ -43,6 +43,11 @@ export function sectionHref(ownership: OwnershipStatus, section: MediaType): str
   return section === DEFAULT_SECTION ? path : `${path}?type=${section}`;
 }
 
+/** A link to an entry's own page. */
+export function itemHref(entryId: string): string {
+  return `/item/${entryId}`;
+}
+
 export function readStatusParam(value: string | null | undefined): WatchStatus | undefined {
   return WATCH_STATUSES.includes(value as WatchStatus) ? (value as WatchStatus) : undefined;
 }

@@ -20,9 +20,11 @@ interface CatalogItemCardProps {
   priority?: boolean;
   // Just added: ringed while the page's "Added ..." notice shows.
   highlighted?: boolean;
+  // Its details are in the pane beside the list.
+  selected?: boolean;
 }
 
-export function CatalogItemCard({ entry, onSelect, priority, highlighted }: CatalogItemCardProps) {
+export function CatalogItemCard({ entry, onSelect, priority, highlighted, selected }: CatalogItemCardProps) {
   const { mediaItem } = entry;
   const title = getDisplayTitle(entry);
   const coverUrl = getDisplayCoverUrl(entry);
@@ -36,8 +38,10 @@ export function CatalogItemCard({ entry, onSelect, priority, highlighted }: Cata
     <button
       type="button"
       onClick={() => onSelect(entry)}
+      aria-current={selected || undefined}
       className={cn(
         "focus-ring group flex flex-col overflow-hidden rounded-card border border-border bg-surface text-left transition-colors hover:border-muted-foreground",
+        selected && "border-accent bg-accent-muted",
         highlighted && "border-accent ring-2 ring-accent",
       )}
     >
