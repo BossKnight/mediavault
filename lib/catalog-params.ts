@@ -6,9 +6,15 @@
 // a UI-only sentinel like "ALL", since these feed straight into building a
 // fetch request.
 
-import type { CatalogSort, CatalogLayout, MediaType, WatchStatus } from "@/types/media";
+import {
+  MEDIA_TYPES,
+  type CatalogLayout,
+  type CatalogSort,
+  type MediaType,
+  type OwnershipStatus,
+  type WatchStatus,
+} from "@/types/media";
 
-const MEDIA_TYPES: MediaType[] = ["MOVIE", "TV", "GAME", "BOOK"];
 const WATCH_STATUSES: WatchStatus[] = [
   "PLAN_TO_WATCH",
   "IN_PROGRESS",
@@ -20,6 +26,20 @@ const SORTS: CatalogSort[] = ["recent", "title", "rating"];
 
 export function readMediaTypeParam(value: string | null | undefined): MediaType | undefined {
   return MEDIA_TYPES.includes(value as MediaType) ? (value as MediaType) : undefined;
+}
+
+/** The section the vault and wishlist open on. */
+export const DEFAULT_SECTION: MediaType = "MOVIE";
+
+/** The section to show: each page shows one media type at a time. */
+export function readSectionParam(value: string | null | undefined): MediaType {
+  return readMediaTypeParam(value) ?? DEFAULT_SECTION;
+}
+
+/** A link to one section of the vault or wishlist. */
+export function sectionHref(ownership: OwnershipStatus, section: MediaType): string {
+  const path = ownership === "WISHLIST" ? "/wishlist" : "/vault";
+  return section === DEFAULT_SECTION ? path : `${path}?type=${section}`;
 }
 
 export function readStatusParam(value: string | null | undefined): WatchStatus | undefined {

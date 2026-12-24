@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { replace } = navigation.router;
-const renderFilters = () => renderHook(() => useCatalogFilters({ withStatus: true }));
+const renderFilters = () => renderHook(() => useCatalogFilters());
 
 beforeEach(() => {
   navigation.query = "";
@@ -22,8 +22,27 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("useCatalogFilters section", () => {
+  it("opens on movies unless the URL names another section", () => {
+    const { result } = renderFilters();
+    expect(result.current.applied.mediaType).toBe("MOVIE");
+
+    navigation.query = "type=GAME";
+    expect(renderFilters().result.current.applied.mediaType).toBe("GAME");
+  });
+
+  it("keeps the search and sort when the section changes", () => {
+    navigation.query = "q=dune&sort=title";
+    const { result } = renderFilters();
+
+    act(() => result.current.setMediaType("BOOK"));
+
+    expect(result.current.applied).toEqual({ q: "dune", mediaType: "BOOK", sort: "title" });
+  });
+});
+
 describe("useCatalogFilters URL", () => {
-  it.each(["", "q=dune&type=MOVIE&sort=title"])("does not reload the page when the URL is already %j", (query) => {
+  it.each(["", "q=dune&type=BOOK&sort=title"])("does not reload the page when the URL is already %j", (query) => {
     navigation.query = query;
 
     renderFilters();
@@ -40,8 +59,8 @@ describe("useCatalogFilters URL", () => {
     expect(replace).toHaveBeenCalledExactlyOnceWith("/vault?sort=title", { scroll: false });
   });
 
-  it("removes values it does not recognize from the URL", () => {
-    navigation.query = "type=VINYL";
+  it.each(["type=VINYL", "type=MOVIE", "status=COMPLETED"])("drops %s, which it doesn't need, from the URL", (query) => {
+    navigation.query = query;
 
     renderFilters();
 

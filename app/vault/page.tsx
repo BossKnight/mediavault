@@ -3,13 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUserId } from "@/lib/session";
 import { fetchCatalogPage, fetchCatalogStats, type CatalogQueryParams } from "@/lib/catalog-query";
-import {
-  LAYOUT_COOKIE,
-  readLayout,
-  readMediaTypeParam,
-  readSortParam,
-  readStatusParam,
-} from "@/lib/catalog-params";
+import { LAYOUT_COOKIE, readLayout, readSectionParam, readSortParam } from "@/lib/catalog-params";
 import { CatalogView } from "@/features/catalog/catalog-view";
 import { AppHeader } from "@/features/navigation/app-header";
 import { CreditsFooter } from "@/features/navigation/credits-footer";
@@ -28,10 +22,10 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 
   const sp = await searchParams;
   const layout = readLayout((await cookies()).get(LAYOUT_COOKIE)?.value);
+  const section = readSectionParam(firstValue(sp.type));
   const params: CatalogQueryParams = {
     ownership: "OWNED",
-    status: readStatusParam(firstValue(sp.status)),
-    mediaType: readMediaTypeParam(firstValue(sp.type)),
+    mediaType: section,
     q: firstValue(sp.q)?.trim() || undefined,
     sort: readSortParam(firstValue(sp.sort)),
   };
@@ -58,6 +52,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 
         <Suspense fallback={null}>
           <CatalogView
+            ownership="OWNED"
             initialEntries={page.entries}
             initialNextCursor={page.nextCursor}
             initialStats={stats}

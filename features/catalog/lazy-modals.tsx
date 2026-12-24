@@ -34,7 +34,7 @@ const LazyItemDetailModal = dynamic(
 
 type AddItemButtonProps = Pick<
   ComponentProps<typeof LazyAddItemModal>,
-  "onAdded" | "onOpenExisting" | "primaryOwnership"
+  "onAdded" | "onOpenExisting" | "primaryOwnership" | "defaultMediaType"
 >;
 
 /**
@@ -42,7 +42,12 @@ type AddItemButtonProps = Pick<
  * use. When a pick was left unsaved in the dialog, a "Finish adding" chip
  * next to it reopens the dialog on that pick.
  */
-export function AddItemButton({ onAdded, onOpenExisting, primaryOwnership }: AddItemButtonProps) {
+export function AddItemButton({
+  onAdded,
+  onOpenExisting,
+  primaryOwnership,
+  defaultMediaType,
+}: AddItemButtonProps) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   // The draft the dialog was last opened on, if it was opened from the chip.
@@ -110,7 +115,8 @@ export function AddItemButton({ onAdded, onOpenExisting, primaryOwnership }: Add
       </Button>
       {mounted && (
         <LazyAddItemModal
-          key={resumed?.id ?? 0}
+          // Remounts in a new section, so the search starts on its type.
+          key={`${defaultMediaType}-${resumed?.id ?? 0}`}
           draft={resumed?.draft}
           open={open}
           onOpenChange={setOpen}
@@ -118,6 +124,7 @@ export function AddItemButton({ onAdded, onOpenExisting, primaryOwnership }: Add
           onAdded={onAdded}
           onOpenExisting={onOpenExisting}
           primaryOwnership={primaryOwnership}
+          defaultMediaType={defaultMediaType}
         />
       )}
     </>

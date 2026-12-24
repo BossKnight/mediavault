@@ -8,8 +8,9 @@ import { ErrorMessage } from "@/components/ui/error-message";
 import { Camera, Check, Loader, Search } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { resultKey, resultMeta } from "@/features/catalog/search-result";
-import { MEDIA_TYPES, type useMediaSearch } from "@/features/catalog/use-media-search";
+import type { useMediaSearch } from "@/features/catalog/use-media-search";
 import {
+  MEDIA_TYPES,
   MEDIA_TYPE_LABELS,
   MEDIA_TYPE_NOUNS,
   type MediaType,

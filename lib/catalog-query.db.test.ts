@@ -90,20 +90,15 @@ describe("fetchCatalogPage", () => {
 });
 
 describe("fetchCatalogStats", () => {
-  it("counts only the user's own entries and averages only rated ones", async () => {
-    await addEntry(userId, "Film", { status: "COMPLETED", rating: 4 });
-    await addEntry(userId, "Novel", { status: "COMPLETED", rating: 1 }, "BOOK");
+  it("counts only the user's own entries in the requested list", async () => {
+    await addEntry(userId, "Film");
+    await addEntry(userId, "Novel", {}, "BOOK");
     await addEntry(userId, "Game", {}, "GAME");
-    await addEntry(userId, "Wanted", { ownership: "WISHLIST", rating: 5 });
-    await addEntry(otherUserId, "Someone else's", { rating: 5 });
+    await addEntry(userId, "Wanted", { ownership: "WISHLIST" });
+    await addEntry(otherUserId, "Someone else's");
 
     const stats = await fetchCatalogStats(userId, "OWNED");
 
-    expect(stats).toEqual({
-      total: 3,
-      byStatus: { PLAN_TO_WATCH: 1, IN_PROGRESS: 0, COMPLETED: 2, ON_HOLD: 0, DROPPED: 0 },
-      byMediaType: { MOVIE: 1, TV: 0, GAME: 1, BOOK: 1 },
-      averageRating: 2.5,
-    });
+    expect(stats).toEqual({ byMediaType: { MOVIE: 1, TV: 0, GAME: 1, BOOK: 1 } });
   });
 });

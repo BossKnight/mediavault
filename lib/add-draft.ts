@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import type { CopyFields } from "@/lib/copies";
-import type { MediaType, UnifiedSearchResult } from "@/types/media";
+import { MEDIA_TYPES, type UnifiedSearchResult } from "@/types/media";
 
 /**
  * A pick in the Add Item dialog that wasn't saved: the dialog (or the tab's
@@ -16,7 +16,6 @@ export interface AddDraft {
 
 const KEY = "mediavault:add-draft";
 
-const MEDIA_TYPES: readonly MediaType[] = ["MOVIE", "TV", "GAME", "BOOK"];
 
 const isTextOrNull = (value: unknown) => value === null || typeof value === "string";
 

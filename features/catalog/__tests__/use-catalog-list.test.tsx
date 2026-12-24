@@ -19,7 +19,7 @@ interface PendingRequest {
 let requests: PendingRequest[];
 
 function entry(id: string, ownership: OwnershipStatus = "WISHLIST"): CatalogEntry {
-  return { id, ownership, mediaItem: { title: id } } as unknown as CatalogEntry;
+  return { id, ownership, mediaItem: { title: id, mediaType: "MOVIE" } } as unknown as CatalogEntry;
 }
 
 // Ignores the abort signal, as a response already on its way would.
@@ -128,16 +128,6 @@ describe("useCatalogList loading", () => {
 });
 
 describe("useCatalogList filters", () => {
-  it("applies the status in the URL to the vault but not the wishlist", () => {
-    navigation.query = "status=COMPLETED&q=dune";
-
-    const vault = renderList("OWNED").result.current.filters.applied;
-    const wishlist = renderList("WISHLIST").result.current.filters.applied;
-
-    expect(vault).toMatchObject({ status: "COMPLETED", q: "dune" });
-    expect(wishlist).toMatchObject({ status: "ALL", q: "dune" });
-  });
-
   it("writes changed filters to the URL", () => {
     const { result } = renderList();
 
@@ -156,9 +146,9 @@ describe("useCatalogList changes", () => {
 
     act(() => result.current.handleAdded(entry("wanted", "WISHLIST")));
     expect(requests.map(({ url }) => url.pathname)).toEqual(["/api/catalog", "/api/catalog/stats"]);
-    requests[1]!.respond({ stats: { total: 2 } });
+    requests[1]!.respond({ stats: { byMediaType: { MOVIE: 2 } } });
     await settle();
-    expect(onStatsChange).toHaveBeenCalledWith({ total: 2 });
+    expect(onStatsChange).toHaveBeenCalledWith({ byMediaType: { MOVIE: 2 } });
   });
 
   it("closes an item moved to the other list and says where it went", () => {
@@ -172,6 +162,7 @@ describe("useCatalogList changes", () => {
       kind: "moved",
       message: "Moved “Alien” to your vault.",
       elsewhere: true,
+      mediaType: "MOVIE",
     });
   });
 });

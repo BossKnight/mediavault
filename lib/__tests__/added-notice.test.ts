@@ -51,11 +51,9 @@ describe("entryMatchesFilters", () => {
     expect(entryMatchesFilters(renamed, { q: "halo" })).toBe(false);
   });
 
-  it("applies the type and status filters", () => {
+  it("applies the type filter", () => {
     expect(entryMatchesFilters(entry("Halo", "GAME"), { mediaType: "GAME" })).toBe(true);
     expect(entryMatchesFilters(entry("Halo", "GAME"), { mediaType: "BOOK" })).toBe(false);
-    expect(entryMatchesFilters(entry("Halo"), { status: "PLAN_TO_WATCH" })).toBe(true);
-    expect(entryMatchesFilters(entry("Halo"), { status: "COMPLETED" })).toBe(false);
   });
 });
 

@@ -2,9 +2,8 @@
 
 import { CoverArt } from "@/features/catalog/cover-art";
 import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
-import { StatusBadge } from "@/features/catalog/status-badge";
 import { cn } from "@/lib/utils";
-import { MEDIA_TYPE_LABELS, getDisplayCoverUrl, getDisplayTitle, type CatalogEntry } from "@/types/media";
+import { getDisplayCoverUrl, getDisplayTitle, type CatalogEntry } from "@/types/media";
 
 // Books can carry six subjects, which would swamp the row.
 const MAX_VISIBLE_GENRES = 3;
@@ -14,8 +13,7 @@ const HEADER_CELL = "px-4 py-2.5 font-medium";
 interface CatalogListProps {
   entries: CatalogEntry[];
   onSelect: (entry: CatalogEntry) => void;
-  // The wishlist shows each title's type instead of platform and status:
-  // nothing there has been started, and wishlist cards hide platforms too.
+  // The wishlist leaves out platform: nothing there is owned yet.
   variant?: "vault" | "wishlist";
   // Just-added entries, tinted while the page's "Added ..." notice shows.
   highlightedIds?: ReadonlySet<string>;
@@ -52,12 +50,9 @@ export function CatalogList({
             <th scope="col" className={cn(HEADER_CELL, "hidden md:table-cell")}>
               Genre
             </th>
-            <th scope="col" className={cn(HEADER_CELL, isVault && "hidden sm:table-cell")}>
-              {isVault ? "Platform" : "Type"}
-            </th>
             {isVault && (
-              <th scope="col" className={HEADER_CELL}>
-                Status
+              <th scope="col" className={cn(HEADER_CELL, "hidden sm:table-cell")}>
+                Platform
               </th>
             )}
           </tr>
@@ -138,18 +133,9 @@ function CatalogListRow({ entry, onSelect, isVault, highlighted }: CatalogListRo
       <td className="hidden px-4 py-2 text-muted-foreground md:table-cell">
         {genres || <span className="sr-only">None</span>}
       </td>
-      {isVault ? (
+      {isVault && (
         <td className="hidden px-4 py-2 text-muted-foreground sm:table-cell">
           {platforms || <span className="sr-only">None</span>}
-        </td>
-      ) : (
-        <td className="whitespace-nowrap px-4 py-2 text-muted-foreground">
-          {MEDIA_TYPE_LABELS[mediaItem.mediaType]}
-        </td>
-      )}
-      {isVault && (
-        <td className="whitespace-nowrap px-4 py-2">
-          <StatusBadge status={entry.status} mediaType={mediaItem.mediaType} />
         </td>
       )}
     </tr>

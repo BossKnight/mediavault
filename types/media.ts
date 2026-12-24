@@ -4,6 +4,9 @@
 
 export type MediaType = "MOVIE" | "TV" | "GAME" | "BOOK";
 
+/** Every media type, in the order the app lists them. */
+export const MEDIA_TYPES: readonly MediaType[] = ["MOVIE", "TV", "GAME", "BOOK"];
+
 export type MetadataSource = "TMDB" | "RAWG" | "OPENLIBRARY";
 
 export type WatchStatus =
@@ -34,6 +37,14 @@ export const MEDIA_TYPE_LABELS: Record<MediaType, string> = {
   TV: "TV show",
   GAME: "Game",
   BOOK: "Book",
+};
+
+/** Names of the vault and wishlist sections, one per media type. */
+export const MEDIA_TYPE_SECTION_LABELS: Record<MediaType, string> = {
+  MOVIE: "Movies",
+  TV: "TV shows",
+  GAME: "Games",
+  BOOK: "Books",
 };
 
 // For use mid-sentence ("Search for a TV show", "No TV shows match"), where
@@ -184,11 +195,9 @@ export function getDisplayCoverUrl(entry: DisplayCoverSource): string | null {
   return entry.coverUrlOverride?.trim() || entry.mediaItem.coverUrl;
 }
 
+/** How many titles each section of the vault or wishlist holds. */
 export interface CatalogStats {
-  total: number;
-  byStatus: Record<WatchStatus, number>;
   byMediaType: Record<MediaType, number>;
-  averageRating: number | null;
 }
 
 /** How the vault is laid out: cover thumbnails or a text list. */

@@ -41,6 +41,8 @@ interface AddItemModalProps {
   // Which list the primary button saves to: the list the user is looking at.
   // The other list is still offered as the secondary action.
   primaryOwnership?: OwnershipStatus;
+  // The media type the search starts on: the section on screen.
+  defaultMediaType?: MediaType;
   // An unsaved pick to start from, on the confirm step ("Finish adding").
   // Read once, when the dialog mounts.
   draft?: AddDraft | null;
@@ -62,10 +64,11 @@ export function AddItemModal({
   onAdded,
   onOpenExisting,
   primaryOwnership = "OWNED",
+  defaultMediaType = "MOVIE",
   draft,
 }: AddItemModalProps) {
   const [step, setStep] = useState<Step>(draft ? "confirm" : "search");
-  const [mediaType, setMediaType] = useState<MediaType>(draft?.result.mediaType ?? "MOVIE");
+  const [mediaType, setMediaType] = useState<MediaType>(draft?.result.mediaType ?? defaultMediaType);
   const search = useMediaSearch(mediaType);
   // Titles added since the dialog opened, and to which list, so the
   // results can mark them ("In your vault") when the user adds another.
