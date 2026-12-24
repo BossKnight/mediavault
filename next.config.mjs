@@ -23,9 +23,9 @@ const nextConfig = {
     // Covers rarely change, and hosts bill each re-optimization. The default
     // of 4 hours would redo every cover several times a day; this is 31 days.
     minimumCacheTTL: 60 * 60 * 24 * 31,
-    // A cover is made once for each width, and Vercel's free plan allows
-    // 5,000 a month before new covers stop loading. Three widths cover a list
-    // row, a thumbnail and a detail page on screens up to 3x.
+    // Three widths cover a list row, a thumbnail and a detail page on screens up
+    // to 3x. Most covers skip this optimizer, to stay within Vercel's free plan
+    // (lib/covers.ts). The rest are resized once for each width.
     imageSizes: [128, 384],
     deviceSizes: [640],
     // 90 for the user's own covers, 75 for small search results.

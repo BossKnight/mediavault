@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { CoverArt } from "@/features/catalog/cover-art";
 import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { cn } from "@/lib/utils";
@@ -14,10 +15,13 @@ interface CoverFrameProps {
 /**
  * A cover in a frame that's the same shape for every title of its type. The
  * whole cover is fitted inside, so an unusual shape gets space around it
- * rather than being stretched or cut off.
+ * rather than being stretched or cut off. A cover that fails to load gives
+ * way to the title, which would otherwise be missing from the thumbnails.
  */
 export function CoverFrame({ entry, sizes, className, priority }: CoverFrameProps) {
   const { mediaItem } = entry;
+  const coverUrl = getDisplayCoverUrl(entry);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   // RAWG sends wide promo art, not box covers, which would leave the frame mostly empty.
   const isPromoArt = mediaItem.source === "RAWG" && !entry.coverUrlOverride;
 
@@ -29,11 +33,12 @@ export function CoverFrame({ entry, sizes, className, priority }: CoverFrameProp
         className,
       )}
     >
-      {getDisplayCoverUrl(entry) ? (
+      {coverUrl && coverUrl !== failedUrl ? (
         <EntryCoverImage
           entry={entry}
           sizes={sizes}
           priority={priority}
+          onError={() => setFailedUrl(coverUrl)}
           className={isPromoArt ? "object-cover" : "object-contain"}
         />
       ) : (

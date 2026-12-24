@@ -1,5 +1,7 @@
+import type { ImageLoader } from "next/image";
+
 // Providers offer each cover in several sizes, named in its address. These are
-// the largest worth asking for: next/image then cuts one down to each screen.
+// the largest worth asking for.
 const LARGER_SIZES: [pattern: RegExp, replacement: string][] = [
   [/^(https:\/\/image\.tmdb\.org\/t\/p\/)w\d+\//, "$1w780/"],
   [/^(https:\/\/covers\.openlibrary\.org\/.+)-[SM]\.jpg$/, "$1-L.jpg"],
@@ -11,4 +13,50 @@ const LARGER_SIZES: [pattern: RegExp, replacement: string][] = [
 export function bestCoverUrl(url: string | null): string | null {
   if (!url) return null;
   return LARGER_SIZES.reduce((best, [pattern, replacement]) => best.replace(pattern, replacement), url);
+}
+
+interface SizedProvider {
+  address: RegExp;
+  // From narrowest to widest. `width` is how many pixels of it a frame shows.
+  sizes: { width: number; replacement: string }[];
+}
+
+// RAWG has only the widths 420, 640 and 1280 ready for every game; others can
+// fail. Its art is wide, and an upright frame shows under half of it.
+const SIZED_PROVIDERS: SizedProvider[] = [
+  {
+    address: /^(https:\/\/image\.tmdb\.org\/t\/p\/)w\d+\//,
+    sizes: [154, 342, 500, 780].map((width) => ({ width, replacement: `$1w${width}/` })),
+  },
+  {
+    address: /^(https:\/\/media\.rawg\.io\/media\/)(?!resize\/|crop\/)/,
+    sizes: [
+      { width: 178, replacement: "$1resize/420/-/" },
+      { width: 270, replacement: "$1resize/640/-/" },
+      { width: 540, replacement: "$1resize/1280/-/" },
+    ],
+  },
+  {
+    address: /^(https:\/\/covers\.openlibrary\.org\/.+)-[SML]\.jpg$/,
+    sizes: [
+      { width: 180, replacement: "$1-M.jpg" },
+      { width: 500, replacement: "$1-L.jpg" },
+    ],
+  },
+];
+
+/**
+ * Loads a cover straight from providers that resize their own. Vercel's free
+ * plan resizes 5,000 images a month, which a large collection and its
+ * searches would use up, and then new covers stop loading. Returns undefined
+ * for the other providers, whose covers go through Next's optimizer.
+ */
+export function providerImageLoader(url: string): ImageLoader | undefined {
+  const provider = SIZED_PROVIDERS.find(({ address }) => address.test(url));
+  if (!provider) return undefined;
+
+  return ({ src, width }) => {
+    const size = provider.sizes.find((candidate) => candidate.width >= width) ?? provider.sizes.at(-1);
+    return size ? src.replace(provider.address, size.replacement) : src;
+  };
 }

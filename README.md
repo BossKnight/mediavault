@@ -184,6 +184,7 @@ Set these for the Production environment:
 | `NEXTAUTH_SECRET` | A new random value, not the development one |
 | `SIGNUP_ALLOWED_EMAILS` | Emails allowed to create an account, separated by commas |
 | `TMDB_API_KEY`, `RAWG_API_KEY` | As in development |
+| `VERSEDB_API_KEY` | As in development. Without it, comics can't be searched or scanned |
 | `GOOGLE_BOOKS_API_KEY` | Optional |
 | `CRON_SECRET` | A new random value. Without it, the daily IMDb update is refused |
 
