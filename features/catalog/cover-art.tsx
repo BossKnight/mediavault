@@ -18,6 +18,8 @@ interface CoverArtProps {
   id: string;
   title: string;
   mediaType: MediaType;
+  // "small" suits a thumbnail: smaller initials and no icon.
+  size?: "default" | "small";
   className?: string;
 }
 
@@ -27,7 +29,7 @@ interface CoverArtProps {
  * configured. Every title gets a deterministic two-tone card instead: a hue
  * derived from its id, a media-type glyph, and its initials.
  */
-export function CoverArt({ id, title, mediaType, className }: CoverArtProps) {
+export function CoverArt({ id, title, mediaType, size = "default", className }: CoverArtProps) {
   const hue = hueFromString(id);
   const Icon = MEDIA_ICONS[mediaType];
   const initials = title
@@ -54,12 +56,17 @@ export function CoverArt({ id, title, mediaType, className }: CoverArtProps) {
         }}
       />
       <span
-        className="select-none text-3xl font-semibold tracking-tight text-white/90"
+        className={cn(
+          "select-none font-semibold tracking-tight text-white/90",
+          size === "small" ? "text-sm" : "text-3xl",
+        )}
         style={{ textShadow: "0 1px 12px rgba(0,0,0,0.35)" }}
       >
         {initials || "?"}
       </span>
-      <Icon className="absolute bottom-2 right-2 h-4 w-4 text-white/70" strokeWidth={2} />
+      {size === "default" && (
+        <Icon className="absolute bottom-2 right-2 h-4 w-4 text-white/70" strokeWidth={2} />
+      )}
     </div>
   );
 }

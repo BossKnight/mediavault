@@ -100,6 +100,7 @@ export function StatsPanel({
                         id={entry.mediaItem.id}
                         title={title}
                         mediaType={entry.mediaItem.mediaType}
+                        size="small"
                         className="h-full w-full"
                       />
                     )}
