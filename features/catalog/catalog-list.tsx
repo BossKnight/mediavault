@@ -14,8 +14,9 @@ const HEADER_CELL = "px-4 py-2.5 font-medium";
 interface CatalogListProps {
   entries: CatalogEntry[];
   onSelect: (entry: CatalogEntry) => void;
-  // The wishlist leaves out platform: nothing there is owned yet.
   variant?: "vault" | "wishlist";
+  // Off for the wishlist, where nothing is owned yet, and for comics.
+  showPlatform?: boolean;
   // Movies and TV shows only.
   showImdbRating?: boolean;
   // Just-added entries, tinted while the page's "Added ..." notice shows.
@@ -31,15 +32,14 @@ export function CatalogList({
   entries,
   onSelect,
   variant = "vault",
+  showPlatform = false,
   showImdbRating = false,
   highlightedIds,
 }: CatalogListProps) {
-  const isVault = variant === "vault";
-
   return (
     <div className="overflow-hidden rounded-card border border-border bg-surface">
       <table className="w-full text-left text-sm">
-        <caption className="sr-only">{isVault ? "Your vault" : "Your wishlist"}</caption>
+        <caption className="sr-only">{variant === "vault" ? "Your vault" : "Your wishlist"}</caption>
         <thead>
           <tr className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
             <th scope="col" className="w-14 py-2.5 pl-4">
@@ -59,7 +59,7 @@ export function CatalogList({
             <th scope="col" className={cn(HEADER_CELL, "hidden md:table-cell")}>
               Genre
             </th>
-            {isVault && (
+            {showPlatform && (
               <th scope="col" className={cn(HEADER_CELL, "hidden sm:table-cell")}>
                 Platform
               </th>
@@ -72,7 +72,7 @@ export function CatalogList({
               key={entry.id}
               entry={entry}
               onSelect={onSelect}
-              isVault={isVault}
+              showPlatform={showPlatform}
               showImdbRating={showImdbRating}
               highlighted={highlightedIds?.has(entry.id) ?? false}
             />
@@ -86,19 +86,19 @@ export function CatalogList({
 interface CatalogListRowProps {
   entry: CatalogEntry;
   onSelect: (entry: CatalogEntry) => void;
-  isVault: boolean;
+  showPlatform: boolean;
   showImdbRating: boolean;
   highlighted: boolean;
 }
 
-function CatalogListRow({ entry, onSelect, isVault, showImdbRating, highlighted }: CatalogListRowProps) {
+function CatalogListRow({ entry, onSelect, showPlatform, showImdbRating, highlighted }: CatalogListRowProps) {
   const { mediaItem } = entry;
   const title = getDisplayTitle(entry);
   const year = mediaItem.releaseDate?.slice(0, 4) ?? null;
   const genres = mediaItem.genres.slice(0, MAX_VISIBLE_GENRES).join(", ");
   const platforms = entry.platforms.join(", ");
   // Phones have no room for every column, so these sit under the title.
-  const subline = [year ?? "Unknown year", isVault && platforms].filter(Boolean).join(" · ");
+  const subline = [year ?? "Unknown year", showPlatform && platforms].filter(Boolean).join(" · ");
 
   return (
     <tr
@@ -153,7 +153,7 @@ function CatalogListRow({ entry, onSelect, isVault, showImdbRating, highlighted 
       <td className="hidden px-4 py-2 text-muted-foreground md:table-cell">
         {genres || <span className="sr-only">None</span>}
       </td>
-      {isVault && (
+      {showPlatform && (
         <td className="hidden px-4 py-2 text-muted-foreground sm:table-cell">
           {platforms || <span className="sr-only">None</span>}
         </td>

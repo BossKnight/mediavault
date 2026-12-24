@@ -239,6 +239,11 @@ export function hasImdbData(mediaType: MediaType): boolean {
   return mediaType === "MOVIE" || mediaType === "TV";
 }
 
+/** Comics keep their format to the individual entry; other sections list formats and platforms. */
+export function listsPlatforms(mediaType: MediaType): boolean {
+  return mediaType !== "COMIC";
+}
+
 /** Movies and TV shows list a cast and crew, comics their creators. */
 export function hasCredits(mediaType: MediaType): boolean {
   return hasImdbData(mediaType) || mediaType === "COMIC";
