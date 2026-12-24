@@ -195,7 +195,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
     const cleaned = cleanBarcodeInput(raw);
     setManualCode(cleaned);
     clearTimeout(typingTimerRef.current);
-    if (isFinishedBarcode(cleaned) && !looking) {
+    if (isFinishedBarcode(cleaned, mediaType) && !looking) {
       typingTimerRef.current = setTimeout(() => void performLookup(cleaned), TYPING_PAUSE_MS);
     }
   }
@@ -206,7 +206,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
     clearTimeout(typingTimerRef.current);
     const cleaned = cleanBarcodeInput(raw);
     setManualCode(cleaned);
-    if (isCompleteBarcodeLength(cleaned) && !looking) {
+    if (isCompleteBarcodeLength(cleaned, mediaType) && !looking) {
       void performLookup(cleaned);
     }
   }
@@ -247,8 +247,9 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
             </Button>
           </div>
           <span className="text-xs text-muted-foreground">
-            Type it, paste it, or scan it with a handheld scanner. The lookup starts once the
-            number is complete.
+            {mediaType === "COMIC"
+              ? "Include the small digits to the right of the barcode: they say which issue it is. No small digits? Press Look up."
+              : "Type it, paste it, or scan it with a handheld scanner. The lookup starts once the number is complete."}
           </span>
         </div>
 

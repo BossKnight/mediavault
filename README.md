@@ -1,17 +1,19 @@
 # MediaVault
 
-Keep your movies, TV shows, games, and books in one vault. Search TMDB, RAWG, and Open
-Library to add titles — or scan a barcode — then track status, rating, and progress per user.
+Keep your movies, TV shows, games, books, and comics in one vault. Search TMDB, RAWG,
+Open Library, and VerseDB to add titles — or scan a barcode — then track status, rating, and progress per user.
 
 ## Features
 
-- **Vault** — movies, TV shows, games, and books, each with per-user status, rating, notes,
+- **Vault** — movies, TV shows, games, books, and comics, each with per-user status, rating, notes,
   and progress (seasons owned, hours played, and so on).
 - **Wishlist** — track what you want to own separately from what you already do, on its own
   page; move an item to your vault from its detail view whenever you pick it up.
+- **Comics** — single issues and graphic novels in one section, with creators and key facts
+  (first appearances, cameos, deaths, origins, iconic covers).
 - **Recommendations** — a "try next" strip on the vault page suggests plan-to-watch titles in
   the genres you rate highest.
-- **Barcode / ISBN scanning** — scan a book's ISBN, or a movie/TV/game's barcode, with your
+- **Barcode / ISBN scanning** — scan a book's ISBN, or a movie/TV/game/comic's barcode, with your
   phone or webcam (or just type the number in) to add it without searching by title.
 
 ## Stack
@@ -21,7 +23,7 @@ Library to add titles — or scan a barcode — then track status, rating, and p
 - **Auth:** NextAuth (Auth.js) with email/password credentials
 - **External metadata:** [TMDB](https://www.themoviedb.org/documentation/api) (movies & TV),
   [RAWG](https://rawg.io/apidocs) (games), [Open Library](https://openlibrary.org/developers/api)
-  (books). Barcode scanning also draws on [UPCitemdb](https://www.upcitemdb.com/wp/docs/main/)
+  (books), [VerseDB](https://versedb.com) (comics). Barcode scanning also draws on [UPCitemdb](https://www.upcitemdb.com/wp/docs/main/)
   (movie/TV/game UPCs) and [Google Books](https://developers.google.com/books) (backfills a
   book's cover or description when Open Library is missing one).
 
@@ -43,6 +45,7 @@ Library to add titles — or scan a barcode — then track status, rating, and p
    - `NEXTAUTH_SECRET` — generate with `openssl rand -base64 32`
    - `TMDB_API_KEY` — a free v3 API key from [TMDB](https://www.themoviedb.org/settings/api)
    - `RAWG_API_KEY` — a free key from [RAWG](https://rawg.io/apidocs)
+   - `VERSEDB_API_KEY` — a free key from a [VerseDB](https://versedb.com) account, for comics
    - `GOOGLE_BOOKS_API_KEY` *(optional)* — raises Google Books' unauthenticated rate limit; it's
      only used to back-fill a cover or description Open Library is missing for a scanned book.
      Books themselves need no key (Open Library), and neither does UPCitemdb's free trial tier

@@ -15,7 +15,9 @@ export const RATE_LIMITS = {
   barcode: { limit: 30, windowSeconds: 60 * 60 },
   // Books never touch UPCitemdb, so a shelf can be scanned in one sitting.
   isbn: { limit: 300, windowSeconds: 60 * 60 },
-  // Each refresh is a live call to TMDB, RAWG or Open Library on the app's
+  // VerseDB allows 300 requests an hour, shared with comic searches.
+  comic: { limit: 150, windowSeconds: 60 * 60 },
+  // Each refresh is a live call to TMDB, RAWG, Open Library or VerseDB on the app's
   // shared API keys and quotas.
   refresh: { limit: 30, windowSeconds: 60 * 60 },
 } satisfies Record<string, RateLimitRule>;

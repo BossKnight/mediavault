@@ -87,6 +87,31 @@ describe("fetchCatalogPage", () => {
     expect(titles(page)).toEqual(["High", "Low", "Unrated"]);
   });
 
+  it("sorts comics by series, run and issue number", async () => {
+    const addComic = async (seriesName: string, seriesStartYear: number, issueNumber: string) => {
+      const title = `${seriesName} #${issueNumber} (${seriesStartYear})`;
+      await addEntry(userId, title, {}, "COMIC");
+      const { id } = await prisma.mediaItem.findFirstOrThrow({ where: { title }, select: { id: true } });
+      const issueOrder = Number(issueNumber);
+      await prisma.comicDetail.create({
+        data: { mediaItemId: id, seriesName, seriesStartYear, issueNumber, issueOrder },
+      });
+    };
+    await addComic("Spider-Man", 2018, "1");
+    await addComic("Spider-Man", 1963, "10");
+    await addComic("Spider-Man", 1963, "2");
+    await addComic("Saga", 2012, "3");
+
+    const page = await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "COMIC", sort: "title" });
+
+    expect(titles(page)).toEqual([
+      "Saga #3 (2012)",
+      "Spider-Man #2 (1963)",
+      "Spider-Man #10 (1963)",
+      "Spider-Man #1 (2018)",
+    ]);
+  });
+
   it("pages through tied entries without repeating or skipping any", async () => {
     const createdAt = new Date("2026-01-01T00:00:00Z");
     const total = CATALOG_PAGE_SIZE + 5;
@@ -111,6 +136,6 @@ describe("fetchCatalogStats", () => {
 
     const stats = await fetchCatalogStats(userId, "OWNED");
 
-    expect(stats).toEqual({ byMediaType: { MOVIE: 1, TV: 0, GAME: 1, BOOK: 1 } });
+    expect(stats).toEqual({ byMediaType: { MOVIE: 1, TV: 0, GAME: 1, BOOK: 1, COMIC: 0 } });
   });
 });

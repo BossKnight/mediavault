@@ -1,5 +1,5 @@
 ## Project Overview
-This project is a responsive web app for cataloging physical media collections of Movies, TV Shows, Video Games, and Books to reduce unwanted purchases and to get recommendations for what to watch, play, or read next.
+This project is a responsive web app for cataloging physical media collections of Movies, TV Shows, Video Games, Books, and Comics to reduce unwanted purchases and to get recommendations for what to watch, play, or read next.
 
 Primary users are collectors who want easy cataloging and high-quality output.
 

@@ -1,20 +1,22 @@
 import { useTitleCredits } from "@/features/catalog/use-title-credits";
-import type { Credit } from "@/types/media";
+import type { Credit, MediaType } from "@/types/media";
 
 /**
- * A movie or TV show's main cast and crew. Sits below the dialog's form, so
+ * A movie or TV show's main cast and crew, or a comic's creators. Sits below the dialog's form, so
  * that nothing being tapped moves when it finishes loading.
  */
-export function CreditsSection({ entryId }: { entryId: string }) {
+export function CreditsSection({ entryId, mediaType }: { entryId: string; mediaType: MediaType }) {
   const state = useTitleCredits(entryId);
+  const isComic = mediaType === "COMIC";
+  const people = isComic ? "creators" : "cast and crew";
 
   if (state.status === "loading") {
-    return <p className="text-sm text-muted-foreground">Loading cast and crew...</p>;
+    return <p className="text-sm text-muted-foreground">Loading {people}...</p>;
   }
   if (state.status === "error") {
     return (
       <p role="alert" className="text-sm text-danger">
-        Couldn&apos;t load the cast and crew. Close this and open it again to retry.
+        Couldn&apos;t load the {people}. Close this and open it again to retry.
       </p>
     );
   }
@@ -22,7 +24,7 @@ export function CreditsSection({ entryId }: { entryId: string }) {
   return (
     <>
       {cast.length > 0 && <CreditList title="Cast" credits={cast} />}
-      {crew.length > 0 && <CreditList title="Crew" credits={crew} />}
+      {crew.length > 0 && <CreditList title={isComic ? "Creators" : "Crew"} credits={crew} />}
     </>
   );
 }

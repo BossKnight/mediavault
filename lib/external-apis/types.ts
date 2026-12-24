@@ -108,3 +108,49 @@ export interface GoogleBooksVolumeInfo {
 export interface GoogleBooksResponse {
   items?: { volumeInfo?: GoogleBooksVolumeInfo }[];
 }
+
+export interface VerseDbSeries {
+  name: string;
+  start_year?: number | null;
+  // "regular_series", "limited_series", "one_shot", "collected_edition",
+  // "graphic_novel_series" or "special"; often null for foreign editions.
+  publication_type?: string | null;
+  cached_issues_count?: number | null;
+  publisher_name?: string | null;
+  // Details only.
+  genres?: { id: number; name: string }[];
+}
+
+// VerseDB's /issues?include=series search (searchVerseDb).
+export interface VerseDbIssue {
+  id: number;
+  issue_number?: string | null;
+  name?: string | null;
+  release_date?: string | null;
+  cover_date?: string | null;
+  cover_url?: string | null;
+  is_nsfw?: boolean;
+  series?: VerseDbSeries | null;
+}
+
+// VerseDB's /issues/{id} endpoint, and a barcode or ISBN lookup that names
+// one issue.
+export interface VerseDbIssueDetails extends VerseDbIssue {
+  solicitation?: string | null;
+  isbn?: string | null;
+  publisher?: { name: string } | null;
+  creators?: { name: string; role?: string | null }[];
+  characters?: { name: string }[];
+  key_issue_reasons?: { name: string; category?: string | null }[];
+}
+
+// One of the issues sharing a barcode, from VerseDB's 409 answer.
+export interface VerseDbBarcodeMatch {
+  issue_id: number;
+  series_name: string;
+  issue_number?: string | null;
+  cover_url?: string | null;
+  publisher_name?: string | null;
+  release_date?: string | null;
+  start_year?: number | null;
+}

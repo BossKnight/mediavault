@@ -49,6 +49,8 @@ function makeEntry(mediaType: MediaType, fields: Partial<CatalogEntry> = {}): Ca
       imdbId: null,
       imdbRating: null,
       imdbVotes: null,
+      comic: null,
+      keyReasons: [],
     },
     ...fields,
   };

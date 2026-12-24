@@ -2,10 +2,11 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CreditsSection } from "@/features/catalog/credits-section";
+import type { MediaType } from "@/types/media";
 
-function renderCredits(response: Response) {
+function renderCredits(response: Response, mediaType: MediaType = "MOVIE") {
   vi.stubGlobal("fetch", async () => response);
-  return render(<CreditsSection entryId="entry-1" />);
+  return render(<CreditsSection entryId="entry-1" mediaType={mediaType} />);
 }
 
 afterEach(() => {
@@ -23,6 +24,14 @@ describe("CreditsSection", () => {
 
     expect(await screen.findByRole("region", { name: "Cast" })).toHaveTextContent("Sigourney WeaverRipley");
     expect(screen.getByRole("region", { name: "Crew" })).toHaveTextContent("Ridley ScottDirector");
+  });
+
+  it("calls a comic's credits its creators", async () => {
+    const credits = { cast: [], crew: [{ name: "Todd McFarlane", role: "Penciller, Inker" }] };
+
+    renderCredits(Response.json({ credits }), "COMIC");
+
+    expect(await screen.findByRole("region", { name: "Creators" })).toHaveTextContent("Penciller, Inker");
   });
 
   it("shows nothing for a title without credits", async () => {

@@ -143,6 +143,14 @@ export function Book(props: IconProps) {
   );
 }
 
+export function Comic(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M21 11.5c0 4.1-4 7.5-9 7.5-1 0-2-.1-2.9-.4L4 21l1.3-4.2C3.9 15.4 3 13.5 3 11.5 3 7.4 7 4 12 4s9 3.4 9 7.5Z" />
+      <path d="M12 8v4M12 15h.01" />
+    </svg>
+  );
+}
 export function Sun(props: IconProps) {
   return (
     <svg {...base} {...props}>

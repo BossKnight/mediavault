@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { SESSION_EXPIRED_MESSAGE } from "@/lib/session-expired";
+import { apiErrorMessage } from "@/lib/session-expired";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { MEDIA_TYPES, MEDIA_TYPE_NOUNS, type MediaType, type UnifiedSearchResult } from "@/types/media";
+
+const TYPING_PAUSE_MS = 300;
+// Each search counts against VerseDB's hourly limit, so wait for a longer
+// pause than the other providers need.
+const COMIC_TYPING_PAUSE_MS = 600;
 
 type ResultsCache = Record<string, UnifiedSearchResult[] | null>;
 
@@ -15,9 +20,9 @@ async function searchType(
     { signal },
   );
   if (!response.ok) {
-    throw new Error(
-      response.status === 401 ? SESSION_EXPIRED_MESSAGE : "Couldn't load results. Try again.",
-    );
+    // Only a used-up search limit has something to add to the usual message.
+    const data = response.status === 429 ? await response.json().catch(() => null) : null;
+    throw new Error(apiErrorMessage(response, data, "Couldn't load results. Try again."));
   }
   return ((await response.json()) as { results: UnifiedSearchResult[] }).results;
 }
@@ -47,7 +52,7 @@ function describeSearch(mediaType: MediaType, outcome: SearchOutcome): string {
 /** Title search for the Add Item dialog, one media type at a time. */
 export function useMediaSearch(mediaType: MediaType) {
   const [query, setQuery] = useState("");
-  const debouncedQuery = useDebouncedValue(query, 300);
+  const debouncedQuery = useDebouncedValue(query, mediaType === "COMIC" ? COMIC_TYPING_PAUSE_MS : TYPING_PAUSE_MS);
   // Search results this dialog has fetched, by `${type}:${query}`: switching
   // tabs back and forth, or to a type the "Found in" hint already searched,
   // doesn't search again. `null`: that type couldn't be searched when

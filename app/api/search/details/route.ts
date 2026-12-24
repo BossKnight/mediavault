@@ -3,8 +3,14 @@ import { getCurrentUserId } from "@/lib/session";
 import { lookupMediaDetails } from "@/lib/external-apis";
 import type { MediaType, MetadataSource } from "@/types/media";
 
-const SOURCES: MetadataSource[] = ["TMDB", "RAWG", "OPENLIBRARY"];
-const TYPE_PARAM_MAP: Record<string, MediaType> = { movie: "MOVIE", tv: "TV", game: "GAME", book: "BOOK" };
+const SOURCES: MetadataSource[] = ["TMDB", "RAWG", "OPENLIBRARY", "VERSEDB"];
+const TYPE_PARAM_MAP: Record<string, MediaType> = {
+  movie: "MOVIE",
+  tv: "TV",
+  game: "GAME",
+  book: "BOOK",
+  comic: "COMIC",
+};
 
 /**
  * One title's full details from its provider, for what search results

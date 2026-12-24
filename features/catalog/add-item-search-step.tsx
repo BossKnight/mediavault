@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Image from "next/image";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
-import { Camera, Check, Loader, Search } from "@/components/ui/icons";
+import { Camera, Loader, Search } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
-import { resultKey, resultMeta } from "@/features/catalog/search-result";
+import { SearchResultList } from "@/features/catalog/search-result-list";
 import type { useMediaSearch } from "@/features/catalog/use-media-search";
 import {
   MEDIA_TYPES,
@@ -59,7 +57,7 @@ export function AddItemSearchStep({
             type="button"
             aria-pressed={mediaType === type}
             onClick={() => onMediaTypeChange(type)}
-            className={`focus-ring flex-1 rounded-md py-1.5 text-sm font-medium transition-colors ${
+            className={`focus-ring flex-1 rounded-md py-1.5 text-xs font-medium min-[380px]:text-sm transition-colors ${
               mediaType === type
                 ? "bg-accent text-accent-foreground"
                 : "text-muted-foreground hover:text-surface-foreground"
@@ -147,44 +145,11 @@ export function AddItemSearchStep({
         {!searching && !trimmedQuery && (
           <p className="py-8 text-center text-sm text-muted-foreground">
             Start typing to search {MEDIA_TYPE_NOUNS[mediaType].many}.
+            {mediaType === "COMIC" && " Add the issue number to go straight to it, like Saga 1."}
           </p>
         )}
 
-        <ul className="flex flex-col gap-1">
-          {visibleResults.map((result) => (
-            <li key={resultKey(result)}>
-              <button
-                type="button"
-                onClick={() => onSelect(result)}
-                className="focus-ring flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-surface-raised"
-              >
-                <div className="relative h-16 w-11 shrink-0 overflow-hidden rounded bg-surface-raised">
-                  {result.coverUrl && (
-                    <Image
-                      src={result.coverUrl}
-                      alt=""
-                      fill
-                      sizes="44px"
-                      className="object-cover"
-                    />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-surface-foreground">{result.title}</p>
-                  <p className="truncate text-xs text-muted-foreground">{resultMeta(result)}</p>
-                </div>
-                {addedLists.has(resultKey(result)) && (
-                  <Badge tone="success" className="shrink-0 gap-1">
-                    <Check className="h-3 w-3" aria-hidden="true" />
-                    {addedLists.get(resultKey(result)) === "OWNED"
-                      ? "In your vault"
-                      : "On your wishlist"}
-                  </Badge>
-                )}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <SearchResultList results={visibleResults} addedLists={addedLists} onSelect={onSelect} />
       </div>
     </div>
   );

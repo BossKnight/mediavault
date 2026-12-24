@@ -3,7 +3,8 @@
 // complete code, how the recent-codes list is maintained) is unit
 // tested directly, instead of only indirectly through the component.
 
-import { isValidIsbn10 } from "@/lib/isbn";
+import { isIsbn, isValidIsbn10 } from "@/lib/isbn";
+import type { MediaType } from "@/types/media";
 
 /** Strips everything but digits and the ISBN-10 check character "X". */
 export function cleanBarcodeInput(raw: string): string {
@@ -16,19 +17,34 @@ export function cleanBarcodeInput(raw: string): string {
 // manual entry fast enough to be the primary path rather than a fallback.
 const COMPLETE_LENGTHS = new Set([8, 10, 12, 13]);
 
-export function isCompleteBarcodeLength(code: string): boolean {
-  return COMPLETE_LENGTHS.has(code.length);
+// A comic's barcode carries a second, smaller one that names the issue: 5
+// digits, or 2 on older comics. A UPC-A is 12 digits, an EAN-13 is 13.
+const COMIC_COMPLETE_LENGTHS = new Set([...COMPLETE_LENGTHS, 14, 15, 17, 18]);
+const COMIC_FULL_LENGTHS = new Set([17, 18]);
+
+export function isCompleteBarcodeLength(code: string, mediaType: MediaType): boolean {
+  return (mediaType === "COMIC" ? COMIC_COMPLETE_LENGTHS : COMPLETE_LENGTHS).has(code.length);
+}
+
+/**
+ * Drops the leading zero of an EAN-13, which is how some scanners report a
+ * 12-digit UPC-A. Comic databases store the UPC-A, with any add-on after it.
+ */
+export function withoutEanZero(code: string): string {
+  return code.startsWith("0") && (code.length === 13 || code.length === 18) ? code.slice(1) : code;
 }
 
 /**
  * Whether a code still being typed looks finished. Length isn't enough: the
  * first 8 digits of a 12-digit barcode are as long as an EAN-8, and looking
  * those up wastes one of UPCitemdb's 100 free lookups a day. The check digit
- * rules out about nine in ten of those partial codes.
+ * rules out about nine in ten of those partial codes. A comic's 12 digits
+ * may still have the add-on to come, so only the full code counts.
  */
-export function isFinishedBarcode(code: string): boolean {
+export function isFinishedBarcode(code: string, mediaType: MediaType): boolean {
+  if (mediaType === "COMIC") return COMIC_FULL_LENGTHS.has(code.length) || isIsbn(code);
   if (code.length === 10) return isValidIsbn10(code);
-  return isCompleteBarcodeLength(code) && hasValidEanCheckDigit(code);
+  return isCompleteBarcodeLength(code, mediaType) && hasValidEanCheckDigit(code);
 }
 
 // EAN-8, UPC-A and EAN-13 share one checksum: weights alternate 1 and 3,

@@ -1,12 +1,14 @@
 "use client";
 
 import { type RefObject, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { AddItemAddedStep } from "@/features/catalog/add-item-added-step";
 import { AddItemConfirmStep } from "@/features/catalog/add-item-confirm-step";
 import { AddItemSearchStep } from "@/features/catalog/add-item-search-step";
 import { BarcodeScannerPanel } from "@/features/catalog/barcode-scanner-panel";
 import { resultKey } from "@/features/catalog/search-result";
+import { SearchResultList } from "@/features/catalog/search-result-list";
 import { useItemSave } from "@/features/catalog/use-item-save";
 import { useMediaSearch } from "@/features/catalog/use-media-search";
 import { type AddDraft, clearAddDraft, saveAddDraft } from "@/lib/add-draft";
@@ -14,14 +16,15 @@ import { LIST_NAMES } from "@/lib/added-notice";
 import type { CopyFields } from "@/lib/copies";
 import type { CatalogEntry, MediaType, OwnershipStatus, UnifiedSearchResult } from "@/types/media";
 
-type Step = "search" | "scan" | "confirm" | "added";
+type Step = "search" | "scan" | "choose" | "confirm" | "added";
 
 const STEP_HEADINGS: Record<Step, { title: string; description?: string }> = {
-  search: { title: "Add an item", description: "Search for a movie, TV show, game, or book." },
+  search: { title: "Add an item", description: "Search for a movie, TV show, game, book, or comic." },
   scan: {
     title: "Scan a barcode",
-    description: "Scan a book's ISBN, or a movie, show, or game's barcode.",
+    description: "Scan a book's ISBN, or the barcode on a movie, show, game, or comic.",
   },
+  choose: { title: "Which one is it?", description: "This barcode is on several issues. Pick the cover you have." },
   confirm: { title: "Add an item" },
   added: { title: "Add an item" },
 };
@@ -54,7 +57,7 @@ interface AddItemModalProps {
  * "Add another", so adding several items doesn't mean reopening the dialog. Keeping the scan
  * step inside the same Dialog instance, rather than opening a second,
  * nested one, avoids stacking two Radix dialog overlays on top of each
- * other. New items default to "In backlog" (or "To read" for books); the
+ * other. New items default to "In backlog" (or "To read" for books and comics); the
  * initial status isn't asked here.
  */
 export function AddItemModal({
@@ -73,6 +76,8 @@ export function AddItemModal({
   // Titles added since the dialog opened, and to which list, so the
   // results can mark them ("In your vault") when the user adds another.
   const [addedLists, setAddedLists] = useState<Map<string, OwnershipStatus>>(() => new Map());
+  // The issues sharing a comic's barcode, for the user to choose from.
+  const [barcodeMatches, setBarcodeMatches] = useState<UnifiedSearchResult[]>([]);
   const [selected, setSelected] = useState<UnifiedSearchResult | null>(draft?.result ?? null);
   const [copies, setCopies] = useState<CopyFields[]>(draft?.copies ?? []);
   // The entry just saved, shown on the confirmation step.
@@ -125,14 +130,21 @@ export function AddItemModal({
     setStep("confirm");
   }
 
-  // A resolved barcode is treated as an unambiguous pick: it jumps straight
+  // A comic's barcode can be shared by several issues, which the user picks
+  // from. Any other resolved barcode is treated as an unambiguous pick: it jumps straight
   // to the confirm step instead of dropping the user into a results list,
   // matching the "scan it and it's in your collection" point of scanning in
   // the first place. If the code turned out to be a book's ISBN, the media
   // type tab switches to match even if a different tab was active.
-  function handleBarcodeResults([first]: UnifiedSearchResult[]) {
+  function handleBarcodeResults(results: UnifiedSearchResult[]) {
+    const [first] = results;
     if (!first) return;
     setMediaType(first.mediaType);
+    if (first.mediaType === "COMIC" && results.length > 1) {
+      setBarcodeMatches(results);
+      setStep("choose");
+      return;
+    }
     pick(first);
   }
 
@@ -179,6 +191,17 @@ export function AddItemModal({
             onResults={handleBarcodeResults}
             onBack={() => setStep("search")}
           />
+        )}
+
+        {step === "choose" && (
+          <div className="flex flex-col gap-4">
+            <div className="max-h-96 overflow-y-auto rounded-lg">
+              <SearchResultList results={barcodeMatches} addedLists={addedLists} onSelect={pick} />
+            </div>
+            <Button variant="secondary" onClick={() => setStep("scan")}>
+              Back
+            </Button>
+          </div>
         )}
 
         {step === "confirm" && selected && (
