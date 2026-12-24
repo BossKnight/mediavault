@@ -14,7 +14,7 @@ interface ViewToggleProps {
   onChange: (value: CatalogLayout) => void;
 }
 
-/** Switches the vault between cover thumbnails and a text list. */
+/** Switches the vault between cover thumbnails and a list. */
 export function ViewToggle({ value, onChange }: ViewToggleProps) {
   return (
     <div role="group" aria-label="Display" className="flex gap-1 rounded-lg border border-border bg-surface p-1">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanBarcodeInput, isCompleteBarcodeLength, withRecentCode } from "@/lib/barcode-input";
+import { cleanBarcodeInput, isCompleteBarcodeLength, isFinishedBarcode, withRecentCode } from "@/lib/barcode-input";
 
 describe("cleanBarcodeInput", () => {
   it("strips hyphens and spaces, as often appear when copying a printed ISBN", () => {
@@ -39,6 +39,29 @@ describe("isCompleteBarcodeLength", () => {
 
   it("rejects a length no real barcode uses", () => {
     expect(isCompleteBarcodeLength("123456789")).toBe(false);
+  });
+});
+
+describe("isFinishedBarcode", () => {
+  it.each([
+    ["EAN-8", "96385074"],
+    ["ISBN-10", "0345275608"],
+    ["ISBN-10 ending in X", "080442957X"],
+    ["UPC-A", "043396530218"],
+    ["EAN-13", "9780261103573"],
+  ])("accepts a full %s", (_name, code) => {
+    expect(isFinishedBarcode(code)).toBe(true);
+  });
+
+  it("rejects the start of a longer barcode, even at a real barcode's length", () => {
+    expect(isFinishedBarcode("04339653")).toBe(false);
+    expect(isFinishedBarcode("0433965302")).toBe(false);
+  });
+
+  it("rejects a wrong check digit, a misplaced X, and an empty code", () => {
+    expect(isFinishedBarcode("043396530219")).toBe(false);
+    expect(isFinishedBarcode("04339653021X")).toBe(false);
+    expect(isFinishedBarcode("")).toBe(false);
   });
 });
 

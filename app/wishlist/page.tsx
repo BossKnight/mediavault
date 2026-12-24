@@ -3,8 +3,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUserId } from "@/lib/session";
 import { fetchCatalogPage, fetchCatalogStats, type CatalogQueryParams } from "@/lib/catalog-query";
-import { LAYOUT_COOKIE, readLayout, readMediaTypeParam, readSortParam } from "@/lib/catalog-params";
-import { WishlistView } from "@/features/wishlist/wishlist-view";
+import { LAYOUT_COOKIE, readLayout, readSectionParam, readSortParam } from "@/lib/catalog-params";
+import { CatalogView } from "@/features/catalog/catalog-view";
 import { AppHeader } from "@/features/navigation/app-header";
 import { CreditsFooter } from "@/features/navigation/credits-footer";
 
@@ -22,16 +22,14 @@ export default async function WishlistPage({ searchParams }: WishlistPageProps) 
 
   const sp = await searchParams;
   const layout = readLayout((await cookies()).get(LAYOUT_COOKIE)?.value);
+  const section = readSectionParam(firstValue(sp.type));
   const params: CatalogQueryParams = {
     ownership: "WISHLIST",
-    mediaType: readMediaTypeParam(firstValue(sp.type)),
+    mediaType: section,
     q: firstValue(sp.q)?.trim() || undefined,
     sort: readSortParam(firstValue(sp.sort)),
   };
 
-  // Wishlist has no visible stats panel, but still needs the true total
-  // (independent of pagination) to tell "empty collection" apart from
-  // "no results under the current filter"; see WishlistView.
   const [page, stats] = await Promise.all([
     fetchCatalogPage(userId, params),
     fetchCatalogStats(userId, "WISHLIST"),
@@ -52,10 +50,11 @@ export default async function WishlistPage({ searchParams }: WishlistPageProps) 
         </div>
 
         <Suspense fallback={null}>
-          <WishlistView
+          <CatalogView
+            ownership="WISHLIST"
             initialEntries={page.entries}
             initialNextCursor={page.nextCursor}
-            initialTotal={stats.total}
+            initialStats={stats}
             initialLayout={layout}
           />
         </Suspense>

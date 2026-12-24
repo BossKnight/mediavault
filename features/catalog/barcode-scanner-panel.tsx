@@ -6,7 +6,7 @@ import { ErrorMessage } from "@/components/ui/error-message";
 import { apiErrorMessage } from "@/lib/session-expired";
 import { Input } from "@/components/ui/input";
 import { Loader } from "@/components/ui/icons";
-import { cleanBarcodeInput, isCompleteBarcodeLength, withRecentCode } from "@/lib/barcode-input";
+import { cleanBarcodeInput, isCompleteBarcodeLength, isFinishedBarcode, withRecentCode } from "@/lib/barcode-input";
 import type { MediaType, UnifiedSearchResult } from "@/types/media";
 
 // EAN-13 covers both general product barcodes and ISBN-13 (its "Bookland"
@@ -14,6 +14,8 @@ import type { MediaType, UnifiedSearchResult } from "@/types/media";
 // physical media and books.
 const BARCODE_FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"];
 const RECENT_CODES_KEY = "mediavault-recent-barcodes";
+// How long typing must pause before a finished-looking code is looked up.
+const TYPING_PAUSE_MS = 500;
 
 function loadRecentCodes(): string[] {
   try {
@@ -38,9 +40,9 @@ interface BarcodeScannerPanelProps {
  * Manual entry is the primary path here, not a fallback: camera decoding
  * only works where the browser implements BarcodeDetector, which Safari
  * and Firefox don't, so a flow that depends on the camera working doesn't
- * work for a large share of phones. Typing or pasting a code auto-submits
- * the moment it reaches a real barcode's length, and recent codes are kept
- * one tap away, so this path stays fast with or without a camera.
+ * work for a large share of phones. A pasted code is looked up right away
+ * and a typed one after a short pause, and recent codes are kept one tap
+ * away, so this path stays fast with or without a camera.
  *
  * AddItemModal mounts this fresh each time the step is entered and
  * unmounts it on leaving, so "start the camera on mount, stop it on
@@ -52,6 +54,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
   const streamRef = useRef<MediaStream | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const resolvedRef = useRef(false);
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Computed once on mount: this panel only mounts after a user clicks
   // "Scan barcode", so it never renders on the server.
@@ -66,6 +69,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
 
   useEffect(() => {
     setRecentCodes(loadRecentCodes());
+    return () => clearTimeout(typingTimerRef.current);
   }, []);
 
   function stopCamera() {
@@ -148,6 +152,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
   }
 
   async function performLookup(code: string) {
+    clearTimeout(typingTimerRef.current);
     setLooking(true);
     setLookupError(null);
     setRecentCodes((current) => {
@@ -186,10 +191,19 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
     }
   }
 
-  // Shared by typing, pasting, and tapping a recent code: cleans whatever
-  // came in and, once it's a real barcode's length, looks it up right
-  // away rather than waiting for the user to also hit "Look up."
-  function handleCodeInput(raw: string) {
+  function handleTyping(raw: string) {
+    const cleaned = cleanBarcodeInput(raw);
+    setManualCode(cleaned);
+    clearTimeout(typingTimerRef.current);
+    if (isFinishedBarcode(cleaned) && !looking) {
+      typingTimerRef.current = setTimeout(() => void performLookup(cleaned), TYPING_PAUSE_MS);
+    }
+  }
+
+  // A pasted or recent code arrives whole, so it's looked up right away
+  // rather than waiting for the user to also hit "Look up."
+  function handleWholeCode(raw: string) {
+    clearTimeout(typingTimerRef.current);
     const cleaned = cleanBarcodeInput(raw);
     setManualCode(cleaned);
     if (isCompleteBarcodeLength(cleaned) && !looking) {
@@ -201,7 +215,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
     const text = event.clipboardData.getData("text");
     if (!text) return;
     event.preventDefault();
-    handleCodeInput(text);
+    handleWholeCode(text);
   }
 
   function handleManualSubmit(event: React.FormEvent) {
@@ -221,7 +235,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
             <Input
               id={manualCodeId}
               value={manualCode}
-              onChange={(event) => handleCodeInput(event.target.value)}
+              onChange={(event) => handleTyping(event.target.value)}
               onPaste={handlePaste}
               placeholder="e.g. 9780261103573"
               inputMode="numeric"
@@ -233,8 +247,8 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
             </Button>
           </div>
           <span className="text-xs text-muted-foreground">
-            Type it, paste it, or scan it with a handheld scanner — this adds the item as soon
-            as the number&rsquo;s complete.
+            Type it, paste it, or scan it with a handheld scanner. The lookup starts once the
+            number is complete.
           </span>
         </div>
 
@@ -245,7 +259,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
               <button
                 key={code}
                 type="button"
-                onClick={() => handleCodeInput(code)}
+                onClick={() => handleWholeCode(code)}
                 disabled={looking}
                 className="focus-ring rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
               >

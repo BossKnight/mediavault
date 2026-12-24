@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { readMediaTypeParam, readSortParam, readStatusParam, readLayout } from "@/lib/catalog-params";
+import {
+  readLayout,
+  readMediaTypeParam,
+  readSectionParam,
+  readSortParam,
+  readStatusParam,
+  sectionHref,
+} from "@/lib/catalog-params";
 
 describe("readMediaTypeParam", () => {
   it.each(["MOVIE", "TV", "GAME", "BOOK"])("accepts %s", (value) => {
@@ -8,6 +15,23 @@ describe("readMediaTypeParam", () => {
 
   it.each([null, undefined, "", "ALL", "movie", "PODCAST"])("rejects %s", (value) => {
     expect(readMediaTypeParam(value)).toBeUndefined();
+  });
+});
+
+describe("readSectionParam", () => {
+  it("reads a known section", () => {
+    expect(readSectionParam("BOOK")).toBe("BOOK");
+  });
+
+  it.each([null, undefined, "", "ALL", "book"])("falls back to movies for %s", (value) => {
+    expect(readSectionParam(value)).toBe("MOVIE");
+  });
+});
+
+describe("sectionHref", () => {
+  it("links to a section of either list, leaving out the default type", () => {
+    expect(sectionHref("OWNED", "MOVIE")).toBe("/vault");
+    expect(sectionHref("WISHLIST", "GAME")).toBe("/wishlist?type=GAME");
   });
 });
 

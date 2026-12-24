@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SESSION_EXPIRED_MESSAGE } from "@/lib/session-expired";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
-import { MEDIA_TYPE_NOUNS, type MediaType, type UnifiedSearchResult } from "@/types/media";
-
-export const MEDIA_TYPES: MediaType[] = ["MOVIE", "TV", "GAME", "BOOK"];
+import { MEDIA_TYPES, MEDIA_TYPE_NOUNS, type MediaType, type UnifiedSearchResult } from "@/types/media";
 
 type ResultsCache = Record<string, UnifiedSearchResult[] | null>;
 

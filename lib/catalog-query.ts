@@ -9,12 +9,13 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
-import type {
-  CatalogSort,
-  CatalogStats,
-  MediaType,
-  OwnershipStatus,
-  WatchStatus,
+import {
+  MEDIA_TYPES,
+  type CatalogSort,
+  type CatalogStats,
+  type MediaType,
+  type OwnershipStatus,
+  type WatchStatus,
 } from "@/types/media";
 
 /** One grid's worth at the widest breakpoint (6 columns) times 10 rows. */
@@ -96,57 +97,17 @@ export async function fetchCatalogPage(
   };
 }
 
-const MEDIA_TYPES: MediaType[] = ["MOVIE", "TV", "GAME", "BOOK"];
-
 /**
- * Aggregate stats for the whole owned/wishlist collection, independent of
- * pagination, filters, or sort, so the stat panel's counts are always the
- * true totals, not just whatever page happens to be loaded.
- *
- * Computed with COUNT/GROUP BY/AVG queries rather than fetching every
- * matching row and reducing it in JS (the previous approach): a collector
- * with a few thousand items was still paying to pull, transfer, and
- * deserialize one row per item, on every vault/wishlist page load, just to
- * produce a handful of numbers. These few aggregate queries return the
- * same numbers without that per-row cost, and run in parallel.
+ * How many titles each section holds, independent of pagination, search and
+ * sort, so the counts are always the true totals and switching sections
+ * needs no new request.
  */
 export async function fetchCatalogStats(userId: string, ownership: OwnershipStatus): Promise<CatalogStats> {
-  const where: Prisma.UserMediaProgressWhereInput = { userId, ownership };
-
-  const [total, statusGroups, ratingAggregate, mediaTypeCounts] = await Promise.all([
-    prisma.userMediaProgress.count({ where }),
-    prisma.userMediaProgress.groupBy({ by: ["status"], where, _count: { _all: true } }),
-    prisma.userMediaProgress.aggregate({
-      where: { ...where, rating: { not: null } },
-      _avg: { rating: true },
-    }),
-    Promise.all(
-      MEDIA_TYPES.map((mediaType) =>
-        prisma.userMediaProgress.count({ where: { ...where, mediaItem: { mediaType } } }),
-      ),
-    ),
-  ]);
-
-  const byStatus: Record<WatchStatus, number> = {
-    PLAN_TO_WATCH: 0,
-    IN_PROGRESS: 0,
-    COMPLETED: 0,
-    ON_HOLD: 0,
-    DROPPED: 0,
-  };
-  for (const group of statusGroups) {
-    byStatus[group.status as WatchStatus] = group._count._all;
-  }
-
-  const byMediaType: Record<MediaType, number> = MEDIA_TYPES.reduce(
-    (acc, mediaType, index) => ({ ...acc, [mediaType]: mediaTypeCounts[index] }),
-    {} as Record<MediaType, number>,
+  const counts = await Promise.all(
+    MEDIA_TYPES.map(async (mediaType) => [
+      mediaType,
+      await prisma.userMediaProgress.count({ where: { userId, ownership, mediaItem: { mediaType } } }),
+    ]),
   );
-
-  return {
-    total,
-    byStatus,
-    byMediaType,
-    averageRating: ratingAggregate._avg.rating,
-  };
+  return { byMediaType: Object.fromEntries(counts) as CatalogStats["byMediaType"] };
 }

@@ -1,0 +1,71 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { CatalogList } from "@/features/catalog/catalog-list";
+import type { CatalogEntry } from "@/types/media";
+
+function entry(fields: Partial<CatalogEntry> = {}, media: Partial<CatalogEntry["mediaItem"]> = {}) {
+  return {
+    id: "entry",
+    status: "COMPLETED",
+    platforms: ["Blu-Ray"],
+    titleOverride: null,
+    coverUrlOverride: null,
+    ...fields,
+    mediaItem: {
+      id: "item",
+      mediaType: "MOVIE",
+      title: "Alien",
+      releaseDate: "1979-05-25T00:00:00.000Z",
+      coverUrl: null,
+      genres: ["Horror", "Science Fiction"],
+      ...media,
+    },
+  } as CatalogEntry;
+}
+
+const cellTexts = () =>
+  within(screen.getAllByRole("row")[1]!)
+    .getAllByRole("cell")
+    .map((cell) => cell.textContent);
+
+describe("CatalogList", () => {
+  it("shows a renamed title instead of the provider's", () => {
+    render(<CatalogList entries={[entry({ titleOverride: "Alien (Director's Cut)" })]} onSelect={() => {}} />);
+
+    expect(screen.getByRole("button", { name: "Alien (Director's Cut)" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Alien" })).not.toBeInTheDocument();
+  });
+
+  it("shows the corrected cover", () => {
+    const { container } = render(
+      <CatalogList entries={[entry({ coverUrlOverride: "https://example.com/mine.jpg" })]} onSelect={() => {}} />,
+    );
+
+    expect(container.querySelector("img")).toHaveAttribute("src", "https://example.com/mine.jpg");
+  });
+
+  it("shows the year and at most three genres", () => {
+    render(<CatalogList entries={[entry({}, { genres: ["A", "B", "C", "D"] })]} onSelect={() => {}} />);
+
+    expect(cellTexts()).toContain("1979");
+    expect(cellTexts()).toContain("A, B, C");
+  });
+
+  it("copes with a missing year and no genres", () => {
+    render(<CatalogList entries={[entry({}, { releaseDate: null, genres: [] })]} onSelect={() => {}} />);
+
+    expect(cellTexts()).toContain("Unknown");
+    expect(cellTexts()).toContain("None");
+  });
+
+  it("opens an item once when its title is clicked", () => {
+    const onSelect = vi.fn();
+    const alien = entry();
+    render(<CatalogList entries={[alien]} onSelect={onSelect} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Alien" }));
+
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(alien);
+  });
+});

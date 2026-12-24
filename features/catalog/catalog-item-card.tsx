@@ -1,7 +1,6 @@
 "use client";
 
 import { StarRating } from "@/components/ui/star-rating";
-import { StatusBadge } from "@/features/catalog/status-badge";
 import { CoverArt } from "@/features/catalog/cover-art";
 import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { Badge } from "@/components/ui/badge";
@@ -58,13 +57,7 @@ export function CatalogItemCard({ entry, onSelect, priority, highlighted }: Cata
             className="h-full w-full"
           />
         )}
-        <div className="absolute right-2 top-2">
-          {entry.ownership === "WISHLIST" ? (
-            <Badge>Wishlist</Badge>
-          ) : (
-            <StatusBadge status={entry.status} mediaType={mediaItem.mediaType} />
-          )}
-        </div>
+        {entry.ownership === "WISHLIST" && <Badge className="absolute right-2 top-2">Wishlist</Badge>}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="line-clamp-2 text-sm font-medium text-surface-foreground">{title}</p>

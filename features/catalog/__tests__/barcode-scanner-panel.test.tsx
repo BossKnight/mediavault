@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BarcodeScannerPanel } from "@/features/catalog/barcode-scanner-panel";
+
+const UPC = "043396530218";
+const fetchMock = vi.fn(async () => new Response(JSON.stringify({ results: [] }), { status: 200 }));
+const lookedUp = () =>
+  fetchMock.mock.calls.map(([url]: unknown[]) => new URL(String(url), "http://test").searchParams.get("code"));
+
+const input = () => screen.getByLabelText("Barcode or ISBN number");
+
+async function typeDigits(code: string, pauseMs: number) {
+  for (let length = 1; length <= code.length; length++) {
+    fireEvent.change(input(), { target: { value: code.slice(0, length) } });
+    await act(() => vi.advanceTimersByTimeAsync(pauseMs));
+  }
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  localStorage.clear();
+  fetchMock.mockClear();
+  vi.stubGlobal("fetch", fetchMock);
+  render(<BarcodeScannerPanel mediaType="MOVIE" onResults={() => {}} onBack={() => {}} />);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("BarcodeScannerPanel typed codes", () => {
+  it("looks up a typed barcode once, when it's finished", async () => {
+    await typeDigits(UPC, 100);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await act(() => vi.advanceTimersByTimeAsync(500));
+
+    expect(lookedUp()).toEqual([UPC]);
+  });
+
+  it("doesn't look up a partial code when typing is slow", async () => {
+    await typeDigits(UPC, 700);
+
+    expect(lookedUp()).toEqual([UPC]);
+  });
+
+  it("looks up a pasted barcode right away", async () => {
+    await act(async () => {
+      fireEvent.paste(input(), { clipboardData: { getData: () => UPC } });
+    });
+
+    expect(lookedUp()).toEqual([UPC]);
+  });
+
+  it("doesn't look a code up twice when it's submitted during the pause", async () => {
+    await typeDigits(UPC, 0);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Look up" }));
+    });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+
+    expect(lookedUp()).toEqual([UPC]);
+  });
+});

@@ -25,7 +25,7 @@ export function useCatalogList({
   initialNextCursor,
   onStatsChange,
 }: CatalogListOptions) {
-  const filters = useCatalogFilters({ withStatus: ownership === "OWNED" });
+  const filters = useCatalogFilters();
   const pages = useCatalogPages({
     ownership,
     filters: filters.applied,
@@ -70,6 +70,7 @@ export function useCatalogList({
         kind: "moved",
         message: `Moved “${entry.mediaItem.title}” to your ${LIST_NAMES[entry.ownership]}.`,
         elsewhere: !isHere,
+        mediaType: entry.mediaItem.mediaType,
       });
     }
     setSelectedEntry(wasHere && !isHere ? null : entry);

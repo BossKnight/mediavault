@@ -2,50 +2,23 @@
 
 import { Input } from "@/components/ui/input";
 import { ChevronDown, Search } from "@/components/ui/icons";
-import {
-  CATALOG_SORT_LABELS,
-  MEDIA_TYPE_LABELS,
-  WATCH_STATUS_LABELS,
-  getStatusLabel,
-  type CatalogSort,
-  type MediaType,
-  type WatchStatus,
-} from "@/types/media";
-import { cn } from "@/lib/utils";
+import { CATALOG_SORT_LABELS, type CatalogSort } from "@/types/media";
 
-const MEDIA_TYPE_FILTERS: ("ALL" | MediaType)[] = ["ALL", "MOVIE", "TV", "GAME", "BOOK"];
-const STATUS_FILTERS: ("ALL" | WatchStatus)[] = [
-  "ALL",
-  "PLAN_TO_WATCH",
-  "IN_PROGRESS",
-  "COMPLETED",
-  "ON_HOLD",
-  "DROPPED",
-];
 const SORT_OPTIONS: CatalogSort[] = ["recent", "title", "rating"];
 
 interface FilterBarProps {
   search: string;
   onSearchChange: (value: string) => void;
-  mediaType: "ALL" | MediaType;
-  onMediaTypeChange: (value: "ALL" | MediaType) => void;
-  // Omitted on the Wishlist page, where a consumption status isn't
-  // meaningful yet: nothing's been started.
-  status?: "ALL" | WatchStatus;
-  onStatusChange?: (value: "ALL" | WatchStatus) => void;
   sort: CatalogSort;
   onSortChange: (value: CatalogSort) => void;
   // Defaults to every sort; the Wishlist page passes a narrower list.
   sortOptions?: CatalogSort[];
 }
 
+/** Search and sort for the section on screen. */
 export function FilterBar({
   search,
   onSearchChange,
-  mediaType,
-  onMediaTypeChange,
-  status,
-  onStatusChange,
   sort,
   onSortChange,
   sortOptions = SORT_OPTIONS,
@@ -64,26 +37,6 @@ export function FilterBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <FilterChipGroup
-          label="Media type"
-          value={mediaType}
-          onChange={onMediaTypeChange}
-          options={MEDIA_TYPE_FILTERS}
-          labelFor={(option) => (option === "ALL" ? "All types" : MEDIA_TYPE_LABELS[option])}
-        />
-        {status !== undefined && onStatusChange && (
-          <>
-            <span className="hidden h-4 w-px bg-border sm:block" aria-hidden />
-            <FilterChipGroup
-              label="Status"
-              value={status}
-              onChange={onStatusChange}
-              options={STATUS_FILTERS}
-              labelFor={(option) => (option === "ALL" ? "All statuses" : statusFilterLabel(option))}
-            />
-          </>
-        )}
-        <span className="hidden h-4 w-px bg-border sm:block" aria-hidden />
         <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <span id="catalog-sort-label">Sort</span>
           {/* A native select instead of Radix here: this is the one Select
@@ -107,51 +60,6 @@ export function FilterBar({
           </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-// Books use their own wording for three statuses (see getStatusLabel), so
-// the filter shows both, e.g. "In backlog / To read", to match every card.
-function statusFilterLabel(status: WatchStatus): string {
-  const bookLabel = getStatusLabel(status, "BOOK");
-  const defaultLabel = WATCH_STATUS_LABELS[status];
-  return bookLabel === defaultLabel ? defaultLabel : `${defaultLabel} / ${bookLabel}`;
-}
-
-interface FilterChipGroupProps<T extends string> {
-  label: string;
-  value: T;
-  onChange: (value: T) => void;
-  options: T[];
-  labelFor: (option: T) => string;
-}
-
-function FilterChipGroup<T extends string>({
-  label,
-  value,
-  onChange,
-  options,
-  labelFor,
-}: FilterChipGroupProps<T>) {
-  return (
-    <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
-      {options.map((option) => (
-        <button
-          key={option}
-          type="button"
-          onClick={() => onChange(option)}
-          aria-pressed={value === option}
-          className={cn(
-            "focus-ring inline-flex min-h-10 items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors sm:min-h-0",
-            value === option
-              ? "border-accent bg-accent-muted text-accent-muted-foreground"
-              : "border-border text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {labelFor(option)}
-        </button>
-      ))}
     </div>
   );
 }

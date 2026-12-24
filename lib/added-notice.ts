@@ -1,4 +1,4 @@
-import type { CatalogEntry, MediaType, OwnershipStatus, WatchStatus } from "@/types/media";
+import type { CatalogEntry, MediaType, OwnershipStatus } from "@/types/media";
 
 export const LIST_NAMES: Record<OwnershipStatus, string> = { OWNED: "vault", WISHLIST: "wishlist" };
 
@@ -20,8 +20,7 @@ export function addedNoticeMessage(titles: NoticeTitle[], ownership: OwnershipSt
 
 export interface ListFilters {
   q?: string;
-  mediaType?: "ALL" | MediaType;
-  status?: "ALL" | WatchStatus;
+  mediaType?: MediaType;
 }
 
 /**
@@ -31,13 +30,12 @@ export interface ListFilters {
  */
 export function entryMatchesFilters(
   entry: CatalogEntry,
-  { q, mediaType = "ALL", status = "ALL" }: ListFilters,
+  { q, mediaType }: ListFilters,
 ): boolean {
   const query = q?.trim().toLowerCase();
   const titles = [entry.mediaItem.title, entry.titleOverride ?? ""];
   if (query && !titles.some((title) => title.toLowerCase().includes(query))) return false;
-  if (mediaType !== "ALL" && entry.mediaItem.mediaType !== mediaType) return false;
-  if (status !== "ALL" && entry.status !== status) return false;
+  if (mediaType && entry.mediaItem.mediaType !== mediaType) return false;
   return true;
 }
 
@@ -47,7 +45,7 @@ export function entryMatchesFilters(
  */
 export type ListNotice =
   | { kind: "added"; ownership: OwnershipStatus; entries: CatalogEntry[] }
-  | { kind: "moved"; message: string; elsewhere: boolean };
+  | { kind: "moved"; message: string; elsewhere: boolean; mediaType: MediaType };
 
 export function withAddedEntry(notice: ListNotice | null, entry: CatalogEntry): ListNotice {
   if (notice?.kind === "added" && notice.ownership === entry.ownership) {

@@ -110,7 +110,7 @@ on purpose, raise the limit in the same pull request and say why.
 ## Project structure
 
 - `app/` — routes, layouts, and API route handlers
-- `features/` — feature-specific components (catalog discovery, item detail, wishlist, auth
+- `features/` — feature-specific components (catalog discovery, item detail, auth
   forms, shared navigation)
 - `components/ui/` — shared, reusable UI primitives
 - `lib/` — utilities, Prisma client, auth config, and the external API service layer
