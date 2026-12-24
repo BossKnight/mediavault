@@ -153,12 +153,12 @@ describe("fetchCatalogStats", () => {
       Promise.resolve({ MOVIE: 1, BOOK: 2 }[where.mediaItem.mediaType] ?? 0),
     );
 
-    const stats = await fetchCatalogStats("user-1", "OWNED");
+    const stats = await fetchCatalogStats("user-1", "WISHLIST");
 
-    expect(stats).toEqual({ byMediaType: { MOVIE: 1, TV: 0, GAME: 0, BOOK: 2, COMIC: 0 } });
+    expect(stats).toEqual({ byMediaType: { MOVIE: 1, TV: 0, GAME: 0, BOOK: 2, COMIC: 0 }, platforms: {} });
     for (const mediaType of ["MOVIE", "TV", "GAME", "BOOK", "COMIC"]) {
       expect(count).toHaveBeenCalledWith({
-        where: { userId: "user-1", ownership: "OWNED", mediaItem: { mediaType } },
+        where: { userId: "user-1", ownership: "WISHLIST", mediaItem: { mediaType } },
       });
     }
   });

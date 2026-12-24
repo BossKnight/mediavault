@@ -37,7 +37,27 @@ describe("useCatalogFilters section", () => {
 
     act(() => result.current.setMediaType("BOOK"));
 
-    expect(result.current.applied).toEqual({ q: "dune", mediaType: "BOOK", sort: "title" });
+    expect(result.current.applied).toEqual({ q: "dune", mediaType: "BOOK", platform: null, sort: "title" });
+  });
+});
+
+describe("useCatalogFilters format", () => {
+  it("keeps the format in the URL and drops it when the section changes", () => {
+    navigation.query = "type=GAME&format=PS5";
+    const { result } = renderFilters();
+    expect(result.current.applied.platform).toBe("PS5");
+    expect(replace).not.toHaveBeenCalled();
+
+    act(() => result.current.setMediaType("MOVIE"));
+
+    expect(result.current.applied.platform).toBeNull();
+    expect(replace).toHaveBeenLastCalledWith("/vault", { scroll: false });
+  });
+
+  it("ignores a format in a section without that filter", () => {
+    navigation.query = "type=BOOK&format=Hardcover";
+
+    expect(renderFilters().result.current.applied.platform).toBeNull();
   });
 });
 

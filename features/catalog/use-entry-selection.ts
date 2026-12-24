@@ -8,14 +8,23 @@ import type { CatalogEntry, MediaType, OwnershipStatus } from "@/types/media";
 
 // Tailwind's `xl`, where the details pane fits beside the list.
 const PANE_QUERY = "(min-width: 1280px)";
+// A mouse or trackpad: a computer, however narrow its window. Phones and
+// tablets match neither part.
+const DESKTOP_QUERY = "(hover: hover) and (pointer: fine)";
 
-/** Opens entries in the details pane where there's room for it, and on their own page elsewhere. */
+/** Where details show: beside the list, sliding over it, or on a page of their own. */
+export type DetailsDisplay = "pane" | "drawer" | "page";
+
+/** Opens entries in a side panel on the web, and on their own page on phones. */
 export function useEntrySelection(ownership: OwnershipStatus, list: ReturnType<typeof useCatalogList>) {
   const router = useRouter();
-  const showsPane = useMediaQuery(PANE_QUERY);
+  const hasRoomForPane = useMediaQuery(PANE_QUERY);
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const display: DetailsDisplay = hasRoomForPane ? "pane" : isDesktop ? "drawer" : "page";
   const paneRef = useRef<HTMLElement>(null);
   const hasUnsavedEdits = useRef(false);
-  const paneEntry = showsPane ? list.shownEntry : null;
+  // The drawer covers the list, so it waits for a title to be picked.
+  const paneEntry = { pane: list.shownEntry, drawer: list.selectedEntry, page: null }[display];
 
   const handleUnsavedChange = useCallback((unsaved: boolean) => {
     hasUnsavedEdits.current = unsaved;
@@ -24,7 +33,7 @@ export function useEntrySelection(ownership: OwnershipStatus, list: ReturnType<t
   const canLeavePane = () => !hasUnsavedEdits.current || window.confirm("Discard your unsaved changes?");
 
   function openEntry(entry: CatalogEntry) {
-    if (!showsPane) {
+    if (display === "page") {
       rememberListOrigin(ownership);
       router.push(itemHref(entry.id));
       return;
@@ -43,5 +52,9 @@ export function useEntrySelection(ownership: OwnershipStatus, list: ReturnType<t
     list.filters.setMediaType(section);
   }
 
-  return { paneRef, paneEntry, openEntry, changeSection, handleUnsavedChange };
+  function closeDrawer() {
+    if (canLeavePane()) list.setSelectedEntry(null);
+  }
+
+  return { display, paneRef, paneEntry, openEntry, closeDrawer, changeSection, handleUnsavedChange };
 }

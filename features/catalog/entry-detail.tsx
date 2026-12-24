@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { EntryOverview } from "@/features/catalog/entry-overview";
@@ -21,8 +21,6 @@ export interface EntryDetailProps {
   onDeleted: () => void;
   onEdit?: () => void;
   onUnsavedChange?: (unsaved: boolean) => void;
-  // More buttons beside Edit.
-  children?: ReactNode;
 }
 
 /** One entry: its details to read, or the form to edit them. Give it `key={entry.id}`. */
@@ -33,7 +31,6 @@ export function EntryDetail({
   onDeleted,
   onEdit,
   onUnsavedChange,
-  children,
 }: EntryDetailProps) {
   const [editing, setEditing] = useState(false);
   const editButtonRef = useRef<HTMLButtonElement>(null);
@@ -87,7 +84,6 @@ export function EntryDetail({
             Edit
           </Button>
           <RefreshDetailsButton entryId={entry.id} onRefreshed={onUpdated} />
-          {children}
         </>
       }
     />

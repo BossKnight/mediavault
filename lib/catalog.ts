@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { bestCoverUrl } from "@/lib/covers";
 import { copiesSummary, legacyCopies } from "@/lib/copies";
 import type {
   CatalogEntry,
@@ -62,7 +63,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       mediaType: row.mediaItem.mediaType as MediaType,
       title: row.mediaItem.title,
       releaseDate: row.mediaItem.releaseDate?.toISOString() ?? null,
-      coverUrl: row.mediaItem.coverUrl,
+      coverUrl: bestCoverUrl(row.mediaItem.coverUrl),
       overview: row.mediaItem.overview,
       genres: row.mediaItem.genres,
       creator: row.mediaItem.creator,

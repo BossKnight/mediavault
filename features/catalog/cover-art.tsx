@@ -19,8 +19,8 @@ interface CoverArtProps {
   id: string;
   title: string;
   mediaType: MediaType;
-  // "small" suits a thumbnail: smaller initials and no icon.
-  size?: "default" | "small";
+  // "large" names the title; "small" suits a thumbnail, with initials alone.
+  size?: "large" | "small";
   className?: string;
 }
 
@@ -28,9 +28,9 @@ interface CoverArtProps {
  * Generated stand-in cover art for a title with no poster on file, whether
  * because the metadata provider doesn't have one or no API key is
  * configured. Every title gets a deterministic two-tone card instead: a hue
- * derived from its id, a media-type glyph, and its initials.
+ * derived from its id, and its name or initials.
  */
-export function CoverArt({ id, title, mediaType, size = "default", className }: CoverArtProps) {
+export function CoverArt({ id, title, mediaType, size = "large", className }: CoverArtProps) {
   const hue = hueFromString(id);
   const Icon = MEDIA_ICONS[mediaType];
   const initials = title
@@ -59,13 +59,13 @@ export function CoverArt({ id, title, mediaType, size = "default", className }: 
       <span
         className={cn(
           "select-none font-semibold tracking-tight text-white/90",
-          size === "small" ? "text-sm" : "text-3xl",
+          size === "small" ? "text-sm" : "line-clamp-5 px-2 text-center text-sm [overflow-wrap:anywhere]",
         )}
         style={{ textShadow: "0 1px 12px rgba(0,0,0,0.35)" }}
       >
-        {initials || "?"}
+        {size === "small" ? initials || "?" : title}
       </span>
-      {size === "default" && (
+      {size === "large" && (
         <Icon className="absolute bottom-2 right-2 h-4 w-4 text-white/70" strokeWidth={2} />
       )}
     </div>

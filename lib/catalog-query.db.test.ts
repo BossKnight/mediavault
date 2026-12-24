@@ -65,6 +65,21 @@ describe("fetchCatalogPage", () => {
     expect(byOwnName.entries).toHaveLength(1);
   });
 
+  it("finds a platform in copies and in older entries, whatever their spelling", async () => {
+    await addEntry(userId, "New", { copies: { create: { format: "PS2" } } }, "GAME");
+    await addEntry(userId, "Old", { platforms: ["PlayStation 2"] }, "GAME");
+    await addEntry(userId, "Elsewhere", { copies: { create: { format: "PC" } } }, "GAME");
+
+    const page = await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "GAME", platform: "PS2", sort: "title" });
+    const stats = await fetchCatalogStats(userId, "OWNED");
+
+    expect(titles(page)).toEqual(["New", "Old"]);
+    expect(stats.platforms.GAME).toEqual([
+      { platform: "PC", count: 1 },
+      { platform: "PS2", count: 2 },
+    ]);
+  });
+
   it("sorts unrated entries after rated ones", async () => {
     await addEntry(userId, "Unrated");
     await addEntry(userId, "Low", { rating: 1 });
@@ -136,6 +151,6 @@ describe("fetchCatalogStats", () => {
 
     const stats = await fetchCatalogStats(userId, "OWNED");
 
-    expect(stats).toEqual({ byMediaType: { MOVIE: 1, TV: 0, GAME: 1, BOOK: 1, COMIC: 0 } });
+    expect(stats.byMediaType).toEqual({ MOVIE: 1, TV: 0, GAME: 1, BOOK: 1, COMIC: 0 });
   });
 });

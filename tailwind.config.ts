@@ -71,6 +71,8 @@ const config: Config = {
       animation: {
         // An error message settling into place (keyframes in globals.css).
         rise: "rise 160ms cubic-bezier(0.2, 0, 0, 1)",
+        // The details drawer arriving from the right edge.
+        "slide-in": "slide-in 200ms cubic-bezier(0.2, 0, 0, 1)",
       },
       borderRadius: {
         card: "var(--radius-card)",

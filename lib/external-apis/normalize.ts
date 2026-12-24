@@ -2,6 +2,7 @@
 // payload into a UnifiedSearchResult. Kept dependency-free (no fetch, no env
 // access) so they are trivial to unit test.
 
+import { bestCoverUrl } from "@/lib/covers";
 import { normalizePlatforms } from "@/lib/platforms";
 import type { UnifiedSearchResult } from "@/types/media";
 import type {
@@ -15,7 +16,7 @@ import type {
   TmdbMovieResult,
 } from "./types";
 
-const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500";
+const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w780";
 
 // A small slice of TMDB's genre id -> name mapping, covering the genres most
 // likely to appear in a personal collection. TMDB's `/search` endpoints only
@@ -141,7 +142,7 @@ export function normalizeOpenLibrarySearchDoc(doc: OpenLibrarySearchDoc): Unifie
     mediaType: "BOOK",
     title: doc.title?.trim() || "Untitled",
     releaseDate: doc.first_publish_year ? `${doc.first_publish_year}-01-01` : null,
-    coverUrl: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : null,
+    coverUrl: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` : null,
     overview: null,
     genres: (doc.subject ?? []).slice(0, 6),
     creator: doc.author_name?.[0] ?? null,
@@ -163,7 +164,7 @@ export function normalizeOpenLibraryWork(
     mediaType: "BOOK",
     title: work.title?.trim() || "Untitled",
     releaseDate: extractYear(work.first_publish_date),
-    coverUrl: coverId ? `https://covers.openlibrary.org/b/id/${coverId}-M.jpg` : null,
+    coverUrl: coverId ? `https://covers.openlibrary.org/b/id/${coverId}-L.jpg` : null,
     overview: description?.trim() || null,
     genres: (work.subjects ?? []).slice(0, 6),
     creator: authorName,
@@ -178,7 +179,7 @@ export function normalizeOpenLibraryBookData(isbn: string, data: OpenLibraryBook
     mediaType: "BOOK",
     title: data.title?.trim() || "Untitled",
     releaseDate: extractYear(data.publish_date),
-    coverUrl: data.cover?.medium ?? data.cover?.large ?? data.cover?.small ?? null,
+    coverUrl: data.cover?.large ?? data.cover?.medium ?? data.cover?.small ?? null,
     overview: null,
     genres: (data.subjects ?? []).map((subject) => subject.name).slice(0, 6),
     creator: data.authors?.[0]?.name ?? null,
@@ -197,7 +198,7 @@ export function normalizeGoogleBooksVolume(isbn: string, info: GoogleBooksVolume
     mediaType: "BOOK",
     title: info.title?.trim() || "Untitled",
     releaseDate: extractYear(info.publishedDate),
-    coverUrl: info.imageLinks?.thumbnail?.replace(/^http:/, "https:") ?? null,
+    coverUrl: bestCoverUrl(info.imageLinks?.thumbnail?.replace(/^http:/, "https:") ?? null),
     overview: info.description?.trim() || null,
     genres: (info.categories ?? []).slice(0, 6),
     creator: info.authors?.[0] ?? null,

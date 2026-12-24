@@ -43,6 +43,23 @@ export function sectionHref(ownership: OwnershipStatus, section: MediaType): str
   return section === DEFAULT_SECTION ? path : `${path}?type=${section}`;
 }
 
+/**
+ * Whether a section can be narrowed to one platform, or one disc format for
+ * movies and TV shows. Only owned copies have one, so the wishlist can't be.
+ */
+export function hasPlatformFilter(ownership: OwnershipStatus, section: MediaType): boolean {
+  return ownership === "OWNED" && (section === "GAME" || section === "MOVIE" || section === "TV");
+}
+
+/** The platform to show in a section, or null for all of them. */
+export function readPlatformParam(
+  value: string | null | undefined,
+  ownership: OwnershipStatus,
+  section: MediaType,
+): string | null {
+  return (hasPlatformFilter(ownership, section) && value?.trim()) || null;
+}
+
 /** A link to an entry's own page. */
 export function itemHref(entryId: string): string {
   return `/item/${entryId}`;

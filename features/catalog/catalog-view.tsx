@@ -7,6 +7,7 @@ import { ViewToggle } from "@/features/catalog/view-toggle";
 import { AddItemButton } from "@/features/catalog/lazy-modals";
 import { DetailsPane } from "@/features/catalog/details-pane";
 import { EmptyState } from "@/features/catalog/empty-state";
+import { PlatformFilter } from "@/features/catalog/platform-filter";
 import { MediaTypeTabs } from "@/features/catalog/media-type-tabs";
 import { ListNoticeBar } from "@/features/catalog/list-notice";
 import { TryNext } from "@/features/catalog/try-next";
@@ -48,11 +49,13 @@ export function CatalogView({
     onStatsChange: setStats,
   });
   const { filters, pages, entries, notice } = list;
-  const { paneRef, paneEntry, openEntry, changeSection, handleUnsavedChange } = useEntrySelection(ownership, list);
-  const { mediaType, sort } = filters.applied;
+  const selection = useEntrySelection(ownership, list);
+  const { paneRef, paneEntry, openEntry, changeSection } = selection;
+  const { mediaType, platform, sort } = filters.applied;
 
   // True totals (from the stats query, not the loaded page) tell an empty
   // section apart from a search with no results.
+  const platforms = stats.platforms[mediaType];
   const hasAnyItems = stats.byMediaType[mediaType] > 0;
 
   const emptyState = (
@@ -60,7 +63,7 @@ export function CatalogView({
       ownership={ownership}
       mediaType={mediaType}
       hasAnyEntries={hasAnyItems}
-      onClearSearch={filters.clearSearch}
+      onClearFilters={filters.clearFilters}
     />
   );
 
@@ -86,7 +89,17 @@ export function CatalogView({
             sort={sort}
             onSortChange={filters.setSort}
             sortOptions={sectionSorts(ownership, mediaType)}
-          />
+          >
+            {platforms && platforms.length > 0 && (
+              <PlatformFilter
+                mediaType={mediaType}
+                platforms={platforms}
+                total={stats.byMediaType[mediaType]}
+                value={platform}
+                onChange={filters.setPlatform}
+              />
+            )}
+          </FilterBar>
         )}
       </div>
 
@@ -117,7 +130,7 @@ export function CatalogView({
               filters={filters.applied}
               onSectionChange={changeSection}
               onDismiss={list.dismissNotice}
-              onClearSearch={filters.clearSearch}
+              onClearFilters={filters.clearFilters}
             />
           )}
 
@@ -148,7 +161,9 @@ export function CatalogView({
           onUpdated={list.handleUpdated}
           onDeleted={list.handleDeleted}
           onEdit={list.setSelectedEntry}
-          onUnsavedChange={handleUnsavedChange}
+          onUnsavedChange={selection.handleUnsavedChange}
+          display={selection.display}
+          onClose={selection.closeDrawer}
         />
       )}
     </div>

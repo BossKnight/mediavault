@@ -69,13 +69,13 @@ describe("CatalogList", () => {
     expect(screen.queryByRole("columnheader", { name: "IMDb" })).not.toBeInTheDocument();
   });
 
-  it("shows platforms only where asked", () => {
+  it("shows formats only where asked", () => {
     const { rerender } = render(<CatalogList entries={[entry()]} onSelect={() => {}} showPlatform />);
-    expect(screen.getByRole("columnheader", { name: "Platform" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Format" })).toBeInTheDocument();
     expect(cellTexts()).toContain("Blu-Ray");
 
     rerender(<CatalogList entries={[entry()]} onSelect={() => {}} />);
-    expect(screen.queryByRole("columnheader", { name: "Platform" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Format" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Blu-Ray/)).not.toBeInTheDocument();
   });
 

@@ -4,6 +4,9 @@ import Image from "next/image";
 import { getDisplayCoverUrl, type CatalogEntry } from "@/types/media";
 import { cn } from "@/lib/utils";
 
+// Must be listed under `images.qualities` in next.config.mjs.
+const COVER_QUALITY = 90;
+
 interface EntryCoverImageProps {
   entry: Pick<CatalogEntry, "coverUrlOverride"> & {
     mediaItem: Pick<CatalogEntry["mediaItem"], "coverUrl">;
@@ -33,5 +36,5 @@ export function EntryCoverImage({ entry, sizes, className, priority }: EntryCove
     );
   }
 
-  return <Image src={coverUrl} alt="" fill sizes={sizes} className={className} priority={priority} />;
+  return <Image src={coverUrl} alt="" fill sizes={sizes} className={className} priority={priority} quality={COVER_QUALITY} />;
 }

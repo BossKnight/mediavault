@@ -317,6 +317,12 @@
     transform: translateX(-2px);
   }
 }
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
 @keyframes rise {
   from {
     opacity: 0;

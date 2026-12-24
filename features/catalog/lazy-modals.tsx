@@ -20,6 +20,11 @@ const LazyAddItemModal = dynamic(() => loadAddItemModal().then((mod) => mod.AddI
   ssr: false,
 });
 
+export const LazyDetailsDrawer = dynamic(
+  () => import("@/features/catalog/details-drawer").then((mod) => mod.DetailsDrawer),
+  { ssr: false },
+);
+
 /** An entry's details, for the pane beside the list. */
 export const LazyEntryDetail = dynamic(
   () => import("@/features/catalog/entry-detail").then((mod) => mod.EntryDetail),
