@@ -5,7 +5,14 @@ import type { useCatalogPages } from "@/features/catalog/use-catalog-pages";
 import { Button } from "@/components/ui/button";
 import { Loader } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
-import { hasImdbData, type CatalogEntry, type CatalogLayout, type MediaType, type OwnershipStatus } from "@/types/media";
+import {
+  hasImdbData,
+  listsPlatforms,
+  type CatalogEntry,
+  type CatalogLayout,
+  type MediaType,
+  type OwnershipStatus,
+} from "@/types/media";
 
 // One row at the widest grid breakpoint (6 columns); see CatalogItemCard's
 // `priority` prop.
@@ -75,6 +82,8 @@ export function SectionResults({
             <CatalogList
               entries={entries}
               showImdbRating={hasImdbData(mediaType)}
+              showPlatform={ownership === "OWNED" && listsPlatforms(mediaType)}
+              showPublisher={mediaType === "COMIC"}
               onSelect={onSelect}
               highlightedIds={highlightedIds}
               variant={ownership === "WISHLIST" ? "wishlist" : "vault"}

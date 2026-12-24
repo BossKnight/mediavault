@@ -5,7 +5,7 @@ import { CoverArt } from "@/features/catalog/cover-art";
 import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { getDisplayCoverUrl, getDisplayTitle, type CatalogEntry } from "@/types/media";
+import { getDisplayCoverUrl, getDisplayTitle, listsPlatforms, type CatalogEntry } from "@/types/media";
 
 // Cards are narrow, so a long platform list is cut to this many chips plus a
 // "+N" chip carrying the rest.
@@ -28,7 +28,7 @@ export function CatalogItemCard({ entry, onSelect, priority, highlighted }: Cata
   const coverUrl = getDisplayCoverUrl(entry);
   // Wishlist entries can keep platforms from when they were owned, but they
   // aren't copies on the shelf, so only owned entries show them.
-  const platforms = entry.ownership === "OWNED" ? entry.platforms : [];
+  const platforms = entry.ownership === "OWNED" && listsPlatforms(entry.mediaItem.mediaType) ? entry.platforms : [];
   const visiblePlatforms = platforms.slice(0, MAX_VISIBLE_PLATFORMS);
   const hiddenPlatforms = platforms.slice(MAX_VISIBLE_PLATFORMS);
 
