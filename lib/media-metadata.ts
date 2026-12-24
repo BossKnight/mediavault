@@ -1,7 +1,8 @@
 import type { MediaItem, Prisma } from "@prisma/client";
+import { mediaItemInclude, type MediaItemWithComic } from "@/lib/catalog";
 import { prisma } from "@/lib/prisma";
 import { lookupMediaDetails } from "@/lib/external-apis";
-import type { MetadataSource, UnifiedSearchResult } from "@/types/media";
+import type { ComicInfo, MetadataSource, UnifiedSearchResult } from "@/types/media";
 
 /** A title's details are refreshed from its provider when added after this long. */
 export const METADATA_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -10,10 +11,54 @@ export const PROVIDER_NAMES: Record<MetadataSource, string> = {
   TMDB: "TMDB",
   RAWG: "RAWG",
   OPENLIBRARY: "Open Library",
+  VERSEDB: "VerseDB",
 };
 
 export function isMetadataStale(item: Pick<MediaItem, "updatedAt">, now = new Date()): boolean {
   return now.getTime() - item.updatedAt.getTime() > METADATA_MAX_AGE_MS;
+}
+
+/** "700.1" sorts as 700.1 and "1.MU" as 1; "1/2" and "Annual" have no number to sort by. */
+function issueOrder(issueNumber: string | null): number | null {
+  const match = issueNumber?.match(/^-?\d+(\.\d+)?(?!\d*\/)/);
+  return match ? Number(match[0]) : null;
+}
+
+const comicData = (comic: ComicInfo) => ({ ...comic, issueOrder: issueOrder(comic.issueNumber) });
+
+const withPositions = <T>(rows: T[]) => rows.map((row, position) => ({ ...row, position }));
+
+/** What only comics store. One without details still gets a row, so it sorts by its title. */
+function comicCreateData(result: UnifiedSearchResult) {
+  if (result.mediaType !== "COMIC") return {};
+  const comic = result.comic ?? {
+    seriesName: result.title,
+    seriesStartYear: null,
+    issueNumber: null,
+    publisher: null,
+  };
+  return {
+    comic: { create: comicData(comic) },
+    keyReasons: { create: withPositions(result.keyReasons ?? []) },
+    credits: { create: withPositions(creatorCredits(result)) },
+  };
+}
+
+const creatorCredits = (result: UnifiedSearchResult) =>
+  (result.creators ?? []).map((creator) => ({ ...creator, kind: "CREW" as const }));
+
+/** Like the plain columns, a list the provider sends empty keeps what's stored. */
+function comicUpdateData(fresh: UnifiedSearchResult): Prisma.MediaItemUpdateInput {
+  if (!fresh.comic) return {};
+  const comic = comicData(fresh.comic);
+  const credits = creatorCredits(fresh);
+  return {
+    comic: { upsert: { create: comic, update: comic } },
+    ...(fresh.keyReasons?.length
+      ? { keyReasons: { deleteMany: {}, create: withPositions(fresh.keyReasons) } }
+      : {}),
+    ...(credits.length > 0 ? { credits: { deleteMany: {}, create: withPositions(credits) } } : {}),
+  };
 }
 
 /** The columns for a new MediaItem built from a provider (or search) result. */
@@ -30,6 +75,7 @@ export function metadataCreateData(result: UnifiedSearchResult): Prisma.MediaIte
     creator: result.creator,
     isbn: result.isbn ?? null,
     imdbId: result.imdbId ?? null,
+    ...comicCreateData(result),
   };
 }
 
@@ -50,6 +96,7 @@ export function metadataUpdateData(existing: MediaItem, fresh: UnifiedSearchResu
     creator: fresh.creator ?? existing.creator,
     isbn: fresh.isbn ?? existing.isbn,
     imdbId: fresh.imdbId ?? existing.imdbId,
+    ...comicUpdateData(fresh),
   };
 }
 
@@ -58,8 +105,12 @@ export function metadataUpdateData(existing: MediaItem, fresh: UnifiedSearchResu
  * also restarts its staleness clock). Returns null when the provider no
  * longer has the title; throws when the provider can't be reached.
  */
-export async function refreshMediaItem(item: MediaItem): Promise<MediaItem | null> {
+export async function refreshMediaItem(item: MediaItem): Promise<MediaItemWithComic | null> {
   const fresh = await lookupMediaDetails(item);
   if (!fresh) return null;
-  return prisma.mediaItem.update({ where: { id: item.id }, data: metadataUpdateData(item, fresh) });
+  return prisma.mediaItem.update({
+    where: { id: item.id },
+    data: metadataUpdateData(item, fresh),
+    include: mediaItemInclude,
+  });
 }

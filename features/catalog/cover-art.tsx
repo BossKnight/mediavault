@@ -1,4 +1,4 @@
-import { Book, Film, Gamepad, Tv } from "@/components/ui/icons";
+import { Book, Comic, Film, Gamepad, Tv } from "@/components/ui/icons";
 import { hueFromString } from "@/lib/hash";
 import type { MediaType } from "@/types/media";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ const MEDIA_ICONS: Record<MediaType, typeof Film> = {
   TV: Tv,
   GAME: Gamepad,
   BOOK: Book,
+  COMIC: Comic,
 };
 
 // Skipped when picking initials so e.g. "Game of Thrones" reads as "GT",

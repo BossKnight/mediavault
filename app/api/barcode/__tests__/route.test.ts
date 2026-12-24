@@ -29,8 +29,12 @@ beforeEach(() => {
   searchMedia.mockReset().mockResolvedValue([]);
   upcFetch.mockReset();
   vi.stubGlobal("fetch", upcFetch);
+  vi.stubEnv("VERSEDB_API_KEY", "versedb-key");
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 describe("GET /api/barcode rate limiting", () => {
   it("counts books apart from discs and games, per signed-in user", async () => {
@@ -104,5 +108,54 @@ describe("GET /api/barcode disc and game lookups", () => {
     const response = await GET(upcRequest());
 
     expect(response.status).toBe(502);
+  });
+});
+
+describe("GET /api/barcode comic lookups", () => {
+  const comicRequest = (code: string) =>
+    new Request(`http://localhost/api/barcode?code=${code}&type=comic`);
+  const requestedPath = () => new URL(String(upcFetch.mock.calls[0]?.[0])).pathname;
+
+  it("looks up the code itself, without a scanner's leading zero", async () => {
+    upcFetch.mockResolvedValue(
+      Response.json({ data: { id: 7, issue_number: "50", series: { name: "Nightwing" } } }),
+    );
+
+    const response = await GET(comicRequest("076194134174305011"));
+
+    expect(requestedPath()).toBe("/api/v1/lookup/upc/76194134174305011");
+    expect((await response.json()).results).toMatchObject([{ title: "Nightwing #50", mediaType: "COMIC" }]);
+    expect(consumeRateLimit).toHaveBeenCalledWith("comic:user-1", RATE_LIMITS.comic);
+  });
+
+  it("returns every issue sharing an older barcode", async () => {
+    const matches = [
+      { issue_id: 1, series_name: "Batman", issue_number: "428" },
+      { issue_id: 2, series_name: "Batman", issue_number: "429" },
+    ];
+    upcFetch.mockResolvedValue(Response.json({ matches }, { status: 409 }));
+
+    const response = await GET(comicRequest("07098930430728"));
+
+    expect((await response.json()).results).toMatchObject([{ title: "Batman #428" }, { title: "Batman #429" }]);
+  });
+
+  it("files an Open Library book as a comic when VerseDB lacks its ISBN", async () => {
+    upcFetch.mockResolvedValue(Response.json({ message: "No issue found" }, { status: 404 }));
+    lookupIsbn.mockResolvedValue({ title: "Fun Home", mediaType: "BOOK" });
+
+    const response = await GET(comicRequest("9780618871711"));
+
+    expect(requestedPath()).toBe("/api/v1/lookup/isbn/9780618871711");
+    expect(await response.json()).toEqual({ results: [{ title: "Fun Home", mediaType: "COMIC" }] });
+  });
+
+  it("explains when VerseDB's hourly limit is hit", async () => {
+    upcFetch.mockResolvedValue(new Response("{}", { status: 429 }));
+
+    const response = await GET(comicRequest("76194134174305011"));
+
+    expect(response.status).toBe(429);
+    expect((await response.json()).error).toMatch(/hourly limit/);
   });
 });

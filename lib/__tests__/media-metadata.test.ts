@@ -64,6 +64,47 @@ describe("metadataUpdateData", () => {
   });
 });
 
+const freshComic: UnifiedSearchResult = {
+  ...fresh,
+  source: "VERSEDB",
+  mediaType: "COMIC",
+  title: "Saga #1",
+  comic: { seriesName: "Saga", seriesStartYear: 2012, issueNumber: "1", publisher: "Image Comics" },
+};
+
+describe("comic metadata", () => {
+  it.each([
+    ["300", 300],
+    ["700.1", 700.1],
+    ["-1", -1],
+    ["1.MU", 1],
+    ["1/2", null],
+    ["Annual", null],
+    [null, null],
+  ])("sorts issue %j as %j", (issueNumber, issueOrder) => {
+    const comic = { seriesName: "Saga", seriesStartYear: 2012, publisher: null, issueNumber };
+
+    expect(metadataCreateData({ ...freshComic, comic }).comic?.create).toMatchObject({ issueNumber, issueOrder });
+  });
+
+  it("files a comic without details under its title", () => {
+    const data = metadataCreateData({ ...freshComic, title: "Fun Home", comic: undefined });
+
+    expect(data.comic?.create).toMatchObject({ seriesName: "Fun Home", issueNumber: null });
+  });
+
+  it("keeps stored key facts and creators when a refresh has none", () => {
+    const data = metadataUpdateData(existing, { ...freshComic, keyReasons: [], creators: [] });
+
+    expect(data).not.toHaveProperty("keyReasons");
+    expect(data).not.toHaveProperty("credits");
+  });
+
+  it("stores nothing extra for other types", () => {
+    expect(metadataCreateData(fresh)).not.toHaveProperty("comic");
+  });
+});
+
 describe("metadataCreateData", () => {
   it("maps a result to MediaItem columns", () => {
     expect(metadataCreateData({ ...fresh, releaseDate: "2005-06-21" })).toMatchObject({

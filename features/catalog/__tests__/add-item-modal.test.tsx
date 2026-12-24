@@ -59,12 +59,12 @@ describe("AddItemModal search with no results in the chosen type", () => {
     expect(await screen.findByText("No movies match “Celeste”.")).toBeInTheDocument();
     const games = await screen.findByRole("button", { name: "Games (1)" });
     expect(screen.queryByRole("button", { name: /TV shows|Books/ })).not.toBeInTheDocument();
-    expect(searchedTypes().sort()).toEqual(["book", "game", "movie", "tv"]);
+    expect(searchedTypes().sort()).toEqual(["book", "comic", "game", "movie", "tv"]);
 
     fireEvent.click(games);
     expect(await screen.findByRole("button", { name: /Celeste/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Game", pressed: true })).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
     expect(screen.getByLabelText("Search")).toHaveFocus();
   });
 
@@ -401,5 +401,28 @@ describe("AddItemModal copies", () => {
 
     expect(await screen.findByRole("button", { name: "Open it" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add as another copy" })).not.toBeInTheDocument();
+  });
+});
+
+describe("AddItemModal comic barcodes", () => {
+  it("offers a choice when several issues share a barcode", async () => {
+    responses = { comic: [result("Batman #428", "COMIC"), result("Batman #429", "COMIC")] };
+    render(
+      <AddItemModal
+        open
+        onOpenChange={() => {}}
+        returnFocusTo={{ current: null }}
+        onAdded={() => {}}
+        defaultMediaType="COMIC"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Scan barcode" }));
+    fireEvent.change(screen.getByLabelText("Barcode or ISBN number"), { target: { value: "07098930430728" } });
+    fireEvent.click(screen.getByRole("button", { name: "Look up" }));
+
+    fireEvent.click(await screen.findByRole("button", { name: /Batman #429/ }));
+
+    expect(screen.getByText("Batman #429")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to vault" })).toBeInTheDocument();
   });
 });

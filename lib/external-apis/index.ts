@@ -2,6 +2,7 @@ import type { MediaType, MetadataSource, UnifiedSearchResult } from "@/types/med
 import { isIsbn } from "@/lib/isbn";
 import { getTmdbDetails, searchTmdb } from "./tmdb";
 import { getRawgDetails, searchRawg } from "./rawg";
+import { getVerseDbIssue, searchVerseDb } from "./versedb";
 import { getOpenLibraryWork, lookupIsbn, searchOpenLibrary } from "./openlibrary";
 
 export type { UnifiedSearchResult };
@@ -9,8 +10,8 @@ export type { UnifiedSearchResult };
 /**
  * Unified entry point for the discovery search flow. Proxies to the
  * appropriate external provider based on media type and returns normalized
- * results, so the rest of the app never has to know TMDB, RAWG, or Open
- * Library exist.
+ * results, so the rest of the app never has to know TMDB, RAWG, Open
+ * Library, or VerseDB exist.
  */
 export async function searchMedia(
   query: string,
@@ -28,6 +29,8 @@ export async function searchMedia(
       return searchRawg(trimmed);
     case "BOOK":
       return searchOpenLibrary(trimmed);
+    case "COMIC":
+      return searchVerseDb(trimmed);
   }
 }
 
@@ -59,8 +62,13 @@ export async function lookupMediaDetails(item: {
       if (item.mediaType !== "GAME") return null;
       result = await getRawgDetails(item.externalId);
       break;
+    case "VERSEDB":
+      if (item.mediaType !== "COMIC") return null;
+      result = await getVerseDbIssue(item.externalId);
+      break;
     case "OPENLIBRARY": {
-      if (item.mediaType !== "BOOK") return null;
+      // A graphic novel VerseDB can't find by ISBN is an Open Library book.
+      if (item.mediaType !== "BOOK" && item.mediaType !== "COMIC") return null;
       if (OPEN_LIBRARY_WORK_ID.test(item.externalId)) {
         result = await getOpenLibraryWork(item.externalId);
         break;
@@ -71,7 +79,8 @@ export async function lookupMediaDetails(item: {
         .replace(/[^0-9Xx]/g, "")
         .toUpperCase();
       if (!isIsbn(isbn)) throw new Error(`No ISBN to look up Open Library edition ${item.externalId}`);
-      result = await lookupIsbn(isbn);
+      const book = await lookupIsbn(isbn);
+      result = book && { ...book, mediaType: item.mediaType };
       break;
     }
   }

@@ -1,13 +1,13 @@
 // Shared types for the unified media model. These are the shapes that cross
 // the boundary between external metadata providers (TMDB, RAWG, Open
-// Library), the database, and the UI.
+// Library, VerseDB), the database, and the UI.
 
-export type MediaType = "MOVIE" | "TV" | "GAME" | "BOOK";
+export type MediaType = "MOVIE" | "TV" | "GAME" | "BOOK" | "COMIC";
 
 /** Every media type, in the order the app lists them. */
-export const MEDIA_TYPES: readonly MediaType[] = ["MOVIE", "TV", "GAME", "BOOK"];
+export const MEDIA_TYPES: readonly MediaType[] = ["MOVIE", "TV", "GAME", "BOOK", "COMIC"];
 
-export type MetadataSource = "TMDB" | "RAWG" | "OPENLIBRARY";
+export type MetadataSource = "TMDB" | "RAWG" | "OPENLIBRARY" | "VERSEDB";
 
 export type WatchStatus =
   | "PLAN_TO_WATCH"
@@ -37,6 +37,7 @@ export const MEDIA_TYPE_LABELS: Record<MediaType, string> = {
   TV: "TV show",
   GAME: "Game",
   BOOK: "Book",
+  COMIC: "Comic",
 };
 
 /** Names of the vault and wishlist sections, one per media type. */
@@ -45,6 +46,7 @@ export const MEDIA_TYPE_SECTION_LABELS: Record<MediaType, string> = {
   TV: "TV shows",
   GAME: "Games",
   BOOK: "Books",
+  COMIC: "Comics",
 };
 
 // For use mid-sentence ("Search for a TV show", "No TV shows match"), where
@@ -54,6 +56,7 @@ export const MEDIA_TYPE_NOUNS: Record<MediaType, { one: string; many: string }> 
   TV: { one: "TV show", many: "TV shows" },
   GAME: { one: "game", many: "games" },
   BOOK: { one: "book", many: "books" },
+  COMIC: { one: "comic", many: "comics" },
 };
 
 /**
@@ -68,11 +71,11 @@ export function getStatusOptions(mediaType: MediaType): WatchStatus[] {
   return ["PLAN_TO_WATCH", "IN_PROGRESS", "COMPLETED", "ON_HOLD", "DROPPED"];
 }
 
-// Books use their own reading-specific words ("To read" reads more
+// Books and comics use reading-specific words ("To read" reads more
 // naturally than "In backlog" for a book); every other media type shares
 // the default WATCH_STATUS_LABELS wording, including "In backlog".
 export function getStatusLabel(status: WatchStatus, mediaType: MediaType): string {
-  if (mediaType === "BOOK") {
+  if (mediaType === "BOOK" || mediaType === "COMIC") {
     if (status === "PLAN_TO_WATCH") return "To read";
     if (status === "IN_PROGRESS") return "Reading";
     if (status === "COMPLETED") return "Read";
@@ -94,6 +97,47 @@ export const MAX_EDITION_LENGTH = 80;
 /** Physical book formats, stored in a copy's `format` like those above. */
 export const BOOK_FORMATS = ["Hardcover", "Paperback", "Mass Market Paperback", "Audiobook"] as const;
 
+/** Comic formats, stored in a copy's `format` like those above. */
+export const COMIC_FORMATS = ["Single issue", "Trade paperback", "Hardcover", "Omnibus"] as const;
+
+/** Where a comic sits in its series. */
+export interface ComicInfo {
+  seriesName: string;
+  // Tells apart series that share a name, like the 1963 and 2018 runs of
+  // The Amazing Spider-Man.
+  seriesStartYear: number | null;
+  // Text, since real issues are numbered "1/2", "700.1" and "1.MU".
+  issueNumber: string | null;
+  publisher: string | null;
+}
+
+export type KeyCategory = "FIRST_APPEARANCE" | "CAMEO" | "DEATH" | "ORIGIN" | "ICONIC_COVER" | "OTHER";
+
+/** Every kind of key fact, in the order the app lists them. */
+export const KEY_CATEGORIES: readonly KeyCategory[] = [
+  "FIRST_APPEARANCE",
+  "CAMEO",
+  "DEATH",
+  "ORIGIN",
+  "ICONIC_COVER",
+  "OTHER",
+];
+
+export const KEY_CATEGORY_LABELS: Record<KeyCategory, string> = {
+  FIRST_APPEARANCE: "First appearances",
+  CAMEO: "Cameos",
+  DEATH: "Deaths",
+  ORIGIN: "Origins",
+  ICONIC_COVER: "Iconic cover",
+  OTHER: "Also notable",
+};
+
+/** One reason collectors look for an issue. */
+export interface KeyReason {
+  category: KeyCategory;
+  description: string;
+}
+
 /**
  * A single search result, normalized from whichever external provider
  * produced it. This is the shape every provider adapter must return, and the
@@ -114,6 +158,11 @@ export interface UnifiedSearchResult {
   isbn?: string | null;
   // Movies and TV only, from the details lookup: links to IMDb's data.
   imdbId?: string | null;
+  // Comics only. The key facts and creators come from the details lookup;
+  // search results don't have them.
+  comic?: ComicInfo;
+  keyReasons?: KeyReason[];
+  creators?: Credit[];
   // Game only: the platforms it was released on, offered as choices when
   // adding it. Not stored (the catalog API ignores it).
   availablePlatforms?: string[];
@@ -179,12 +228,20 @@ export interface CatalogEntry {
     imdbId: string | null;
     imdbRating: number | null;
     imdbVotes: number | null;
+    // null and empty for everything but comics.
+    comic: ComicInfo | null;
+    keyReasons: KeyReason[];
   };
 }
 
 /** Movies and TV shows are the only types IMDb covers. */
 export function hasImdbData(mediaType: MediaType): boolean {
   return mediaType === "MOVIE" || mediaType === "TV";
+}
+
+/** Movies and TV shows list a cast and crew, comics their creators. */
+export function hasCredits(mediaType: MediaType): boolean {
+  return hasImdbData(mediaType) || mediaType === "COMIC";
 }
 
 /** One person in a title's cast or crew. */

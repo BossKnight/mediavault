@@ -7,9 +7,17 @@ import type {
   OwnershipStatus,
 } from "@/types/media";
 
+/** A title with what only comics have, which is empty for every other type. */
+export const mediaItemInclude = {
+  comic: { omit: { mediaItemId: true, issueOrder: true } },
+  keyReasons: { select: { category: true, description: true }, orderBy: { position: "asc" } },
+} satisfies Prisma.MediaItemInclude;
+
+export type MediaItemWithComic = Prisma.MediaItemGetPayload<{ include: typeof mediaItemInclude }>;
+
 /** Shared Prisma include so every route returns the same joined shape. */
 export const catalogEntryInclude = {
-  mediaItem: true,
+  mediaItem: { include: mediaItemInclude },
   copies: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
 } satisfies Prisma.UserMediaProgressInclude;
 
@@ -62,6 +70,8 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       imdbId: row.mediaItem.imdbId,
       imdbRating: row.mediaItem.imdbRating,
       imdbVotes: row.mediaItem.imdbVotes,
+      comic: row.mediaItem.comic,
+      keyReasons: row.mediaItem.keyReasons,
     },
   };
 }

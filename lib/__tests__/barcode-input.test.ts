@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { cleanBarcodeInput, isCompleteBarcodeLength, isFinishedBarcode, withRecentCode } from "@/lib/barcode-input";
+import {
+  cleanBarcodeInput,
+  isCompleteBarcodeLength,
+  isFinishedBarcode,
+  withoutEanZero,
+  withRecentCode,
+} from "@/lib/barcode-input";
 
 describe("cleanBarcodeInput", () => {
   it("strips hyphens and spaces, as often appear when copying a printed ISBN", () => {
@@ -18,27 +24,27 @@ describe("cleanBarcodeInput", () => {
 
 describe("isCompleteBarcodeLength", () => {
   it("accepts ISBN-10 (10 digits)", () => {
-    expect(isCompleteBarcodeLength("0345275608")).toBe(true);
+    expect(isCompleteBarcodeLength("0345275608", "MOVIE")).toBe(true);
   });
 
   it("accepts EAN-8", () => {
-    expect(isCompleteBarcodeLength("12345670")).toBe(true);
+    expect(isCompleteBarcodeLength("12345670", "MOVIE")).toBe(true);
   });
 
   it("accepts UPC-A (12 digits)", () => {
-    expect(isCompleteBarcodeLength("012345678905")).toBe(true);
+    expect(isCompleteBarcodeLength("012345678905", "MOVIE")).toBe(true);
   });
 
   it("accepts ISBN-13/EAN-13", () => {
-    expect(isCompleteBarcodeLength("9780345275608")).toBe(true);
+    expect(isCompleteBarcodeLength("9780345275608", "MOVIE")).toBe(true);
   });
 
   it("rejects a code still being typed", () => {
-    expect(isCompleteBarcodeLength("97803")).toBe(false);
+    expect(isCompleteBarcodeLength("97803", "MOVIE")).toBe(false);
   });
 
   it("rejects a length no real barcode uses", () => {
-    expect(isCompleteBarcodeLength("123456789")).toBe(false);
+    expect(isCompleteBarcodeLength("123456789", "MOVIE")).toBe(false);
   });
 });
 
@@ -50,18 +56,39 @@ describe("isFinishedBarcode", () => {
     ["UPC-A", "043396530218"],
     ["EAN-13", "9780261103573"],
   ])("accepts a full %s", (_name, code) => {
-    expect(isFinishedBarcode(code)).toBe(true);
+    expect(isFinishedBarcode(code, "MOVIE")).toBe(true);
   });
 
   it("rejects the start of a longer barcode, even at a real barcode's length", () => {
-    expect(isFinishedBarcode("04339653")).toBe(false);
-    expect(isFinishedBarcode("0433965302")).toBe(false);
+    expect(isFinishedBarcode("04339653", "MOVIE")).toBe(false);
+    expect(isFinishedBarcode("0433965302", "MOVIE")).toBe(false);
   });
 
   it("rejects a wrong check digit, a misplaced X, and an empty code", () => {
-    expect(isFinishedBarcode("043396530219")).toBe(false);
-    expect(isFinishedBarcode("04339653021X")).toBe(false);
-    expect(isFinishedBarcode("")).toBe(false);
+    expect(isFinishedBarcode("043396530219", "MOVIE")).toBe(false);
+    expect(isFinishedBarcode("04339653021X", "MOVIE")).toBe(false);
+    expect(isFinishedBarcode("", "MOVIE")).toBe(false);
+  });
+});
+
+describe("comic barcodes", () => {
+  it("accepts the lengths with an add-on only for comics", () => {
+    expect(isCompleteBarcodeLength("76194134174305011", "COMIC")).toBe(true);
+    expect(isCompleteBarcodeLength("07148602457605", "COMIC")).toBe(true);
+    expect(isCompleteBarcodeLength("76194134174305011", "MOVIE")).toBe(false);
+  });
+
+  it("waits for the add-on while a barcode is typed, but not after an ISBN", () => {
+    expect(isFinishedBarcode("761941341743", "COMIC")).toBe(false);
+    expect(isFinishedBarcode("76194134174305011", "COMIC")).toBe(true);
+    expect(isFinishedBarcode("9781607066019", "COMIC")).toBe(true);
+  });
+
+  it("drops the leading zero scanners add to a 12-digit barcode", () => {
+    expect(withoutEanZero("0761941341743")).toBe("761941341743");
+    expect(withoutEanZero("076194134174305011")).toBe("76194134174305011");
+    expect(withoutEanZero("071486024576")).toBe("071486024576");
+    expect(withoutEanZero("9781607066019")).toBe("9781607066019");
   });
 });
 

@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { ToggleChip } from "@/components/ui/toggle-chip";
 import { COMMON_GAME_PLATFORMS, MAX_PLATFORM_LENGTH, canonicalPlatform, normalizePlatforms } from "@/lib/platforms";
-import { BOOK_FORMATS, PHYSICAL_FORMATS, type MediaType } from "@/types/media";
+import { BOOK_FORMATS, COMIC_FORMATS, PHYSICAL_FORMATS, type MediaType } from "@/types/media";
 
 interface FormatPickerProps {
   mediaType: MediaType;
@@ -16,6 +16,7 @@ interface FormatPickerProps {
 
 function knownFormats(mediaType: MediaType, availablePlatforms: string[] | undefined): readonly string[] {
   if (mediaType === "BOOK") return BOOK_FORMATS;
+  if (mediaType === "COMIC") return COMIC_FORMATS;
   if (mediaType !== "GAME") return PHYSICAL_FORMATS;
   return availablePlatforms?.length ? availablePlatforms : COMMON_GAME_PLATFORMS;
 }

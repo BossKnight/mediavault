@@ -1,17 +1,19 @@
 import { NextResponse } from "next/server";
 import { getCurrentUserId } from "@/lib/session";
 import { searchMedia } from "@/lib/external-apis";
+import { VERSEDB_LIMIT_MESSAGE, VerseDbLimitError } from "@/lib/external-apis/versedb";
 import type { MediaType } from "@/types/media";
 
-const VALID_TYPES: MediaType[] = ["MOVIE", "TV", "GAME", "BOOK"];
+const VALID_TYPES: MediaType[] = ["MOVIE", "TV", "GAME", "BOOK", "COMIC"];
 
-// Accepts the lowercase `movie|tv|game|book` values of the `type` query
+// Accepts the lowercase `movie|tv|game|book|comic` values of the `type` query
 // param and maps them to the uppercase MediaType used internally.
 const TYPE_PARAM_MAP: Record<string, MediaType> = {
   movie: "MOVIE",
   tv: "TV",
   game: "GAME",
   book: "BOOK",
+  comic: "COMIC",
 };
 
 export async function GET(request: Request) {
@@ -30,7 +32,7 @@ export async function GET(request: Request) {
   }
   if (!mediaType || !VALID_TYPES.includes(mediaType)) {
     return NextResponse.json(
-      { error: "Query parameter 'type' must be one of movie, tv, game, book" },
+      { error: "Query parameter 'type' must be one of movie, tv, game, book, comic" },
       { status: 400 },
     );
   }
@@ -39,6 +41,9 @@ export async function GET(request: Request) {
     const results = await searchMedia(query, mediaType);
     return NextResponse.json({ results });
   } catch (error) {
+    if (error instanceof VerseDbLimitError) {
+      return NextResponse.json({ error: VERSEDB_LIMIT_MESSAGE }, { status: 429 });
+    }
     console.error("Search failed", error);
     return NextResponse.json(
       { error: "Search provider is temporarily unavailable" },

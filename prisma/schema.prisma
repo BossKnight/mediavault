@@ -2,7 +2,7 @@
 //
 // Three tables at the heart of the app:
 //   - MediaItem is global, shared metadata pulled from TMDB / RAWG / Open
-//     Library. It exists once per external title regardless of how many
+//     Library / VerseDB. It exists once per external title regardless of how many
 //     users have catalogued it.
 //   - UserMediaProgress is the per-user join row: status, rating, notes, and
 //     hours played for games.
@@ -26,12 +26,14 @@ enum MediaType {
   TV
   GAME
   BOOK
+  COMIC
 }
 
 enum MetadataSource {
   TMDB
   RAWG
   OPENLIBRARY
+  VERSEDB
 }
 
 enum WatchStatus {
@@ -70,9 +72,9 @@ model MediaItem {
   coverUrl    String?
   overview    String?
   genres      String[]
-  // Director (movie), showrunner/network (TV), or developer (game).
+  // Director (movie), showrunner/network (TV), developer (game), or writer (comic).
   creator     String?
-  // Book only: the barcode-lookup key. Never set for other media types.
+  // Books and comics only: the barcode-lookup key.
   isbn        String?
   // Movies and TV only. The id comes from TMDB; the rating and votes come
   // from IMDb's daily files (lib/imdb), which write them with raw SQL so
@@ -83,8 +85,10 @@ model MediaItem {
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
-  progress UserMediaProgress[]
-  credits  Credit[]
+  progress   UserMediaProgress[]
+  credits    Credit[]
+  comic      ComicDetail?
+  keyReasons KeyReason[]
 
   // The same external title should never be stored twice. mediaType is part
   // of the key because TMDB numbers movies and TV shows separately: movie 1399
@@ -98,8 +102,8 @@ enum CreditKind {
   CREW
 }
 
-// One person's part in a movie or TV show, from IMDb. Shared by every user,
-// like the title itself.
+// One person's part in a movie or TV show (from IMDb) or a comic (from
+// VerseDB). Shared by every user, like the title itself.
 model Credit {
   id          String     @id @default(cuid())
   mediaItemId String
@@ -108,8 +112,45 @@ model Credit {
   name        String
   // The character played (cast) or the job done (crew).
   role        String?
-  // IMDb's billing order. Unique per title, so two updates running at once
+  // The provider's billing order. Unique per title, so two updates running at once
   // can't store the credits twice.
+  position    Int
+
+  @@unique([mediaItemId, position])
+}
+
+// Where a comic sits in its series, so a run sorts #2 before #10.
+model ComicDetail {
+  mediaItemId     String    @id
+  mediaItem       MediaItem @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
+  seriesName      String
+  // Tells apart series that share a name.
+  seriesStartYear Int?
+  // Text, since real issues are numbered "1/2", "700.1" and "1.MU".
+  issueNumber     String?
+  // The number to sort by, read from issueNumber.
+  issueOrder      Float?
+  publisher       String?
+}
+
+enum KeyCategory {
+  FIRST_APPEARANCE
+  CAMEO
+  DEATH
+  ORIGIN
+  ICONIC_COVER
+  OTHER
+}
+
+// One reason collectors look for a comic, such as a first appearance.
+model KeyReason {
+  id          String      @id @default(cuid())
+  mediaItemId String
+  mediaItem   MediaItem   @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
+  category    KeyCategory
+  description String
+  // Display order. Unique per title, so two refreshes running at once can't
+  // store the reasons twice.
   position    Int
 
   @@unique([mediaItemId, position])

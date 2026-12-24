@@ -46,14 +46,27 @@ function buildWhere(userId: string, params: CatalogQueryParams): Prisma.UserMedi
   return where;
 }
 
+// A comic's title is text, where "#10" comes before "#2".
+const COMIC_RUN_ORDER: Prisma.UserMediaProgressOrderByWithRelationInput[] = [
+  { mediaItem: { comic: { seriesName: "asc" } } },
+  { mediaItem: { comic: { seriesStartYear: { sort: "asc", nulls: "last" } } } },
+  { mediaItem: { comic: { issueOrder: { sort: "asc", nulls: "last" } } } },
+  { mediaItem: { title: "asc" } },
+  { id: "asc" },
+];
+
 // Every branch ends with `id` as a tiebreaker, which is also what makes
 // cursor pagination correct here: Prisma's `cursor: { id }, skip: 1`
 // resumes "immediately after this row" according to whatever `orderBy` is
 // passed alongside it, so a single unique id is enough to page through
 // any of these orders correctly, without needing a compound cursor.
-function buildOrderBy(sort: CatalogSort = "recent"): Prisma.UserMediaProgressOrderByWithRelationInput[] {
+function buildOrderBy({
+  sort = "recent",
+  mediaType,
+}: CatalogQueryParams): Prisma.UserMediaProgressOrderByWithRelationInput[] {
   switch (sort) {
     case "title":
+      if (mediaType === "COMIC") return COMIC_RUN_ORDER;
       return [{ mediaItem: { title: "asc" } }, { id: "asc" }];
     case "imdb":
       return [{ mediaItem: { imdbRating: { sort: "desc", nulls: "last" } } }, { id: "desc" }];
@@ -85,7 +98,7 @@ export async function fetchCatalogPage(
   const rows = await prisma.userMediaProgress.findMany({
     where: buildWhere(userId, params),
     include: catalogEntryInclude,
-    orderBy: buildOrderBy(params.sort),
+    orderBy: buildOrderBy(params),
     take: CATALOG_PAGE_SIZE + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
   });

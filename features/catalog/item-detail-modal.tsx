@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { OwnedCopies } from "@/features/catalog/owned-copies";
 import { StarRating } from "@/components/ui/star-rating";
 import { CreditsSection } from "@/features/catalog/credits-section";
+import { KeyFacts } from "@/features/catalog/key-facts";
 import { ImdbSummary } from "@/features/catalog/imdb-summary";
 import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { Loader, Refresh } from "@/components/ui/icons";
@@ -27,6 +28,7 @@ import {
   getDisplayTitle,
   getStatusLabel,
   getStatusOptions,
+  hasCredits,
   hasImdbData,
   type CatalogEntry,
   type OwnershipStatus,
@@ -234,6 +236,7 @@ function ItemDetailForm({ entry, onClose, onUpdated, onDeleted }: ItemDetailForm
           </div>
 
           {hasImdbData(mediaItem.mediaType) && <ImdbSummary mediaItem={mediaItem} />}
+          <KeyFacts keyReasons={mediaItem.keyReasons} />
 
           <div className="flex flex-col gap-1.5 text-sm">
             <span id={ownershipLabelId} className="font-medium text-surface-foreground">
@@ -394,7 +397,9 @@ function ItemDetailForm({ entry, onClose, onUpdated, onDeleted }: ItemDetailForm
             </Button>
           </div>
 
-          {hasImdbData(mediaItem.mediaType) && <CreditsSection entryId={entryId} />}
+          {hasCredits(mediaItem.mediaType) && (
+            <CreditsSection entryId={entryId} mediaType={mediaItem.mediaType} />
+          )}
         </div>
       </DialogContent>
     </Dialog>

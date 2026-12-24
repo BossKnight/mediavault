@@ -34,7 +34,8 @@ export function CreditsFooter() {
       <p className="mt-3">
         Game data and images from <CreditLink href="https://rawg.io">RAWG</CreditLink>. Book data and
         covers from <CreditLink href="https://openlibrary.org">Open Library</CreditLink> and{" "}
-        <CreditLink href="https://books.google.com">Google Books</CreditLink>. Barcode lookups by{" "}
+        <CreditLink href="https://books.google.com">Google Books</CreditLink>. Comic data and covers from{" "}
+        <CreditLink href="https://versedb.com">VerseDB</CreditLink>. Barcode lookups by{" "}
         <CreditLink href="https://www.upcitemdb.com">UPCitemdb</CreditLink>.
       </p>
       <p className="mt-3">

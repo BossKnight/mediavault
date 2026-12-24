@@ -6,7 +6,7 @@ import type { CatalogSort, MediaType, OwnershipStatus } from "@/types/media";
 
 export interface CatalogFilters {
   q: string;
-  // The section on screen: movies, TV shows, games and books are kept apart.
+  // The section on screen: movies, TV shows, games, books and comics are kept apart.
   mediaType: MediaType;
   sort: CatalogSort;
 }
