@@ -286,3 +286,20 @@ model ScannedBarcode {
 
   @@unique([userId, mediaType, code])
 }
+
+// One run of a daily update (see lib/job-runs.ts). Added when the run starts,
+// so a run that was cut off is left with no finishedAt.
+model JobRun {
+  id         String    @id @default(cuid())
+  // The last part of its route: "imdb", "covers" or "details".
+  job        String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  // Null until it finishes.
+  succeeded  Boolean?
+  // What the update counted, such as titles checked and updated.
+  summary    Json?
+  error      String?
+
+  @@index([startedAt])
+}
