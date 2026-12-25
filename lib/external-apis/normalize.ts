@@ -179,12 +179,31 @@ export function normalizeOpenLibraryWork(
   };
 }
 
+const MAX_SUBTITLE_LENGTH = 40;
+const DESCRIBES_THE_BOOK =
+  /^((an?|the)\b.*\b)?(novel|novella|memoir|biography|autobiography|thriller|mystery|romance|stories|poems)$/i;
+
+/**
+ * A series often has its name as the title and the book's own name as the
+ * subtitle ("Batman", "Knightfall"), so both are kept. Subtitles that only
+ * describe the book ("A Novel") or run on like a tagline are left out.
+ */
+function bookTitle({ title, subtitle }: { title?: string; subtitle?: string }): string {
+  const mainTitle = title?.trim() || "Untitled";
+  const bookName = subtitle?.trim() ?? "";
+  const isUseful = bookName && bookName.length <= MAX_SUBTITLE_LENGTH && !DESCRIBES_THE_BOOK.test(bookName);
+  if (mainTitle === "Untitled" || !isUseful || mainTitle.toLowerCase().includes(bookName.toLowerCase())) {
+    return mainTitle;
+  }
+  return `${mainTitle}: ${bookName}`;
+}
+
 export function normalizeOpenLibraryBookData(isbn: string, data: OpenLibraryBookData): UnifiedSearchResult {
   return {
     source: "OPENLIBRARY",
     externalId: data.key?.replace(/^\/books\//, "") || `ISBN-${isbn}`,
     mediaType: "BOOK",
-    title: data.title?.trim() || "Untitled",
+    title: bookTitle(data),
     releaseDate: extractYear(data.publish_date),
     coverUrl: data.cover?.large ?? data.cover?.medium ?? data.cover?.small ?? null,
     overview: null,
@@ -203,7 +222,7 @@ export function normalizeGoogleBooksVolume(isbn: string, info: GoogleBooksVolume
     source: "OPENLIBRARY",
     externalId: `ISBN-${isbn}`,
     mediaType: "BOOK",
-    title: info.title?.trim() || "Untitled",
+    title: bookTitle(info),
     releaseDate: extractYear(info.publishedDate),
     coverUrl: bestCoverUrl(info.imageLinks?.thumbnail?.replace(/^http:/, "https:") ?? null),
     overview: info.description?.trim() || null,
