@@ -13,7 +13,6 @@ import { useBarcodeCamera } from "@/features/catalog/use-barcode-camera";
 import { usePrintedIsbn } from "@/features/catalog/use-printed-isbn";
 import { cleanBarcodeInput, isCompleteBarcodeLength, isFinishedBarcode, withRecentCode } from "@/lib/barcode-input";
 import { withSbnZero } from "@/lib/isbn";
-import { useMediaQuery } from "@/lib/use-media-query";
 import { hasPublisher, type MediaType, type UnifiedSearchResult } from "@/types/media";
 
 const RECENT_CODES_KEY = "mediavault-recent-barcodes";
@@ -64,9 +63,6 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [ownedCopies, setOwnedCopies] = useState<string[]>([]);
   const manualCodeId = useId();
-  // On a touch screen, focusing the field would open the keyboard over the
-  // camera. The dialog itself takes focus there instead.
-  const hasPrecisePointer = useMediaQuery("(pointer: fine)");
 
   useEffect(() => {
     setRecentCodes(loadRecentCodes());
@@ -189,7 +185,6 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
               placeholder="e.g. 9780261103573"
               inputMode="numeric"
               className="flex-1"
-              autoFocus={hasPrecisePointer}
             />
             <IsbnXButton code={manualCode} onAdd={handleWholeCode} />
             <Button type="submit" disabled={!manualCode || looking}>

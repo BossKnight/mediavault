@@ -7,6 +7,7 @@ import { Camera, Loader, Search } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { SearchResultList } from "@/features/catalog/search-result-list";
 import type { useMediaSearch } from "@/features/catalog/use-media-search";
+import { useIsDesktop } from "@/lib/use-media-query";
 import {
   MEDIA_TYPES,
   MEDIA_TYPE_LABELS,
@@ -38,6 +39,7 @@ export function AddItemSearchStep({
   onSelect,
 }: AddItemSearchStepProps) {
   const { trimmedQuery, visibleResults, searching, searchError, noResults, checkingOtherTypes, foundIn } = search;
+  const canScan = !useIsDesktop();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Coming back to a kept query ("Back"), select it, so typing replaces it,
@@ -81,15 +83,12 @@ export function AddItemSearchStep({
         />
       </div>
 
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={onScan}
-        className="justify-center gap-2"
-      >
-        <Camera className="h-4 w-4" />
-        Scan barcode
-      </Button>
+      {canScan && (
+        <Button type="button" variant="secondary" onClick={onScan} className="justify-center gap-2">
+          <Camera className="h-4 w-4" />
+          Scan barcode
+        </Button>
+      )}
 
       <div className="max-h-80 min-h-24 overflow-y-auto rounded-lg">
         {searching && (
@@ -137,7 +136,7 @@ export function AddItemSearchStep({
                 ))}
               </div>
             ) : (
-              <p>Nothing in other types either. Check the spelling, or scan the barcode.</p>
+              <p>Nothing in other types either. Check the spelling{canScan && ", or scan the barcode"}.</p>
             )}
           </div>
         )}
