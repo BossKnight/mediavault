@@ -13,6 +13,8 @@ export interface TitleSeries {
   isRemake?: boolean;
   // Its place in the story, for books, whose dates are only their edition's.
   order?: number;
+  // The name to alphabetize the group by, when it isn't its first title.
+  filedUnder?: string;
 }
 
 // Where TMDB's grouping splits a series up, by its collection name in lower case.

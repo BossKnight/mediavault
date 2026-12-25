@@ -265,7 +265,11 @@ series comes from TMDB's collections, with exceptions in `lib/movie-series.ts`. 
 film a remake is based on, so collections and films with the same name count as versions of one series,
 the earliest first. A remake with a new name needs its series typed in the Edit form, such as
 "Evil Dead (Reboot)". Books are grouped by the series typed in the Edit form. The Hobbit and The Lord of
-the Rings are grouped without that (`lib/book-series.ts`). Godzilla films run in
+the Rings are grouped without that (`lib/book-series.ts`).
+
+Stand-up shows sort under the comic's name in release order, with sets such as An Evening with Kevin
+Smith kept together (`lib/stand-up.ts`). They are recognized by genre and by IMDb's cast, where the
+comic plays "Self", so a new show may sort by its own title until the next daily update. Godzilla films run in
 release order, which is also era order, with the Japanese films before the American ones,
 Kong: Skull Island included (`lib/godzilla-series.ts`). An entry's Edit form
 can change its series and its place in it.
