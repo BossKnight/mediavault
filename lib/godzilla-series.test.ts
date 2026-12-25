@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { effectiveSeries } from "@/lib/movie-series";
+import { automaticSeries, effectiveSeries } from "@/lib/movie-series";
 import { sortBySeries } from "@/lib/series-order";
 
 type Film = [title: string, year: number, seriesName: string | null, typedSeries?: string, place?: number];
@@ -100,7 +100,7 @@ describe("Godzilla order", () => {
 
   it("leaves out films TMDB and the title don't tie to Godzilla", () => {
     const seriesOf = (title: string, seriesName: string) =>
-      effectiveSeries({ mediaType: "MOVIE", title, externalId: "1", seriesName }, null);
+      automaticSeries({ mediaType: "MOVIE", title, externalId: "1", seriesName });
 
     expect(seriesOf("King Kong", "")).toBeNull();
     expect(seriesOf("The Host", "")).toBeNull();
