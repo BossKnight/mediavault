@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { sortedUnique } from "@/lib/copies";
+import { sortedUnique } from "@/lib/number-runs";
 import { MAX_PLATFORM_LENGTH, canonicalPlatform } from "@/lib/platforms";
 import { MAX_VOLUME } from "@/lib/volumes";
 import { MAX_COPIES, MAX_EDITION_LENGTH } from "@/types/media";

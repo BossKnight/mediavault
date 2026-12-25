@@ -5,10 +5,7 @@ import { CoverArt } from "@/features/catalog/cover-art";
 import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { ImdbRating } from "@/features/catalog/imdb-rating";
 import { chunkEntries, useChunkReveal } from "@/features/catalog/use-entry-chunks";
-import { ownedVolumes } from "@/lib/copies";
-import { describeRuns } from "@/lib/number-runs";
 import { cn } from "@/lib/utils";
-import { describeVolumes } from "@/lib/volumes";
 import { getDisplayCoverUrl, getDisplayTitle, type CatalogEntry } from "@/types/media";
 
 // Books can carry six subjects, which would swamp the row.
@@ -159,12 +156,11 @@ function CatalogListRow({
   const genres = mediaItem.genres.slice(0, MAX_VISIBLE_GENRES).join(", ");
   const publisher = mediaItem.comic?.publisher;
   const platforms = entry.platforms.join(", ");
-  const volumes = showVolumes ? ownedVolumes(entry.copies) : [];
   // Phones have no room for every column, so these sit under the title.
   const subline = [
     year ?? "Unknown year",
     showPublisher && publisher,
-    showVolumes && describeVolumes(volumes),
+    showVolumes && entry.volumeRuns && `Vol. ${entry.volumeRuns}`,
     showPlatform && platforms,
   ]
     .filter(Boolean)
@@ -231,7 +227,7 @@ function CatalogListRow({
       )}
       {showVolumes && (
         <td className="hidden px-4 py-2 text-muted-foreground sm:table-cell">
-          {describeRuns(volumes) || <span className="sr-only">None recorded</span>}
+          {entry.volumeRuns || <span className="sr-only">None recorded</span>}
         </td>
       )}
       {showPlatform && (

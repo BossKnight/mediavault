@@ -1,4 +1,4 @@
-import { describeRuns } from "@/lib/number-runs";
+import { describeRuns, sortedUnique } from "@/lib/number-runs";
 
 /** The highest volume number a copy can hold. */
 export const MAX_VOLUME = 999;
@@ -23,6 +23,10 @@ export function volumeChoices(released: number[] | null, extra: number, chosen: 
   };
 }
 
+/** Every manga volume held by any copy. */
+export const ownedVolumes = (copies: { volumes?: number[] }[]) =>
+  sortedUnique(copies.flatMap((copy) => copy.volumes ?? []));
+
 /** Every offered volume between two, whichever was picked first. */
 export function volumesBetween(choices: number[], start: number, end: number): number[] {
   return choices.filter((volume) => volume >= Math.min(start, end) && volume <= Math.max(start, end));
@@ -46,7 +50,7 @@ export function parseVolumeList(input: string): number[] | null {
     if (last < first) return null;
     volumes.push(...numbersFrom(first, last));
   }
-  return [...new Set(volumes)].sort((a, b) => a - b);
+  return sortedUnique(volumes);
 }
 
 /** Splits "Naruto, Vol. 12: The Great Flight" into its series and volume. Null when it names no volume. */

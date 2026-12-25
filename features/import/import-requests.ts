@@ -1,5 +1,6 @@
 import { apiErrorMessage } from "@/lib/session-expired";
-import { mergeVolumes, ownedVolumes, type CopyFields } from "@/lib/copies";
+import { mergeVolumes, type CopyFields } from "@/lib/copies";
+import { ownedVolumes } from "@/lib/volumes";
 import type { CatalogEntry, MediaType, UnifiedSearchResult } from "@/types/media";
 
 /** A failure the rest of the import would run into too, such as an expired session. */

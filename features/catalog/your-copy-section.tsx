@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { StarRating } from "@/components/ui/star-rating";
 import { MissingVolumes } from "@/features/catalog/missing-volumes";
-import { ownedVolumes, type CopyFields } from "@/lib/copies";
+import type { CopyFields } from "@/lib/copies";
 import { describeSeasons } from "@/lib/seasons";
-import { describeVolumes } from "@/lib/volumes";
+import { describeVolumes, ownedVolumes } from "@/lib/volumes";
 import type { CatalogEntry } from "@/types/media";
 
 const describeCopy = ({ format, edition, seasons, completeSeries, volumes }: CopyFields) =>

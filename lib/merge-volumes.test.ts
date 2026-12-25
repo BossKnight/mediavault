@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cleanCopies, mergeVolumes, ownedVolumes, type CopyFields } from "@/lib/copies";
+import { cleanCopies, mergeVolumes, type CopyFields } from "@/lib/copies";
+import { ownedVolumes } from "@/lib/volumes";
 
 const volumes = (list: number[], fields: Partial<CopyFields> = {}): CopyFields => ({
   format: null,

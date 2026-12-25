@@ -1,6 +1,8 @@
 import type { Prisma } from "@prisma/client";
 import { bestCoverUrl } from "@/lib/covers";
 import { copiesSummary, legacyCopies } from "@/lib/copies";
+import { describeRuns } from "@/lib/number-runs";
+import { ownedVolumes } from "@/lib/volumes";
 import { automaticSeries } from "@/lib/movie-series";
 import type {
   CatalogEntry,
@@ -48,6 +50,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     reviewNotes: row.reviewNotes,
     ...copiesSummary(copies),
     copies,
+    ...(mediaType === "MANGA" && { volumeRuns: describeRuns(ownedVolumes(copies)) }),
     seasonsNeedReview: legacy?.seasonsGuessed ?? false,
     hoursPlayed: row.hoursPlayed,
     startedAt: row.startedAt?.toISOString() ?? null,

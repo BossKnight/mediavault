@@ -2,9 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { Check } from "@/components/ui/icons";
-import { ownedVolumes } from "@/lib/copies";
 import { describeSeasons } from "@/lib/seasons";
-import { describeVolumes } from "@/lib/volumes";
+import { describeVolumes, ownedVolumes } from "@/lib/volumes";
 import type { CatalogEntry } from "@/types/media";
 
 interface AddItemAddedStepProps {

@@ -53,4 +53,16 @@ describe("toCatalogEntry", () => {
     ]);
     expect(entry).toMatchObject({ platforms: ["Blu-Ray", "DVD"], ownedSeasons: [4, 5], seasonsNeedReview: true });
   });
+
+  it("writes out the volumes of a manga across its copies, and nothing for other types", () => {
+    const copies = [[1, 2, 3], [3, 6]].map((volumes, index) => ({
+      id: `c${index}`, progressId: "entry-1", format: null, edition: null, seasons: [], completeSeries: false, volumes, createdAt: new Date(),
+    }));
+
+    const manga = toCatalogEntry(row({ copies }, "MANGA"));
+    const comic = toCatalogEntry(row({ copies }, "COMIC"));
+
+    expect(manga.volumeRuns).toBe("1–3, 6");
+    expect(comic).not.toHaveProperty("volumeRuns");
+  });
 });

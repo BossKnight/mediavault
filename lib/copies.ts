@@ -1,4 +1,6 @@
+import { sortedUnique } from "@/lib/number-runs";
 import { normalizePlatforms, storedPlatforms } from "@/lib/platforms";
+import { ownedVolumes } from "@/lib/volumes";
 import type { MediaType } from "@/types/media";
 
 /** A copy's own fields, as stored (lib/catalog.ts adds the id). */
@@ -10,8 +12,6 @@ export interface CopyFields {
   // Manga only.
   volumes?: number[];
 }
-
-export const sortedUnique = (values: number[]) => [...new Set(values)].sort((a, b) => a - b);
 
 /**
  * Tidies copies for a title: volumes only apply to manga and seasons to TV ("complete series"
@@ -37,9 +37,6 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
         copy.format || copy.edition || copy.seasons.length > 0 || copy.completeSeries || copy.volumes?.length,
     );
 }
-
-/** Every manga volume held by any copy. */
-export const ownedVolumes = (copies: CopyFields[]) => sortedUnique(copies.flatMap((copy) => copy.volumes ?? []));
 
 const isSameKind = (a: CopyFields, b: CopyFields) =>
   a.format?.toLowerCase() === b.format?.toLowerCase() && a.edition?.toLowerCase() === b.edition?.toLowerCase();

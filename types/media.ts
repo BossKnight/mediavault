@@ -183,6 +183,9 @@ export interface CatalogEntry {
   // The copies owned. platforms, ownedSeasons and completeSeries are
   // worked out from them (lib/copies.ts).
   copies: CatalogCopy[];
+  // Manga only: the volumes held by any copy, e.g. "1–3, 6". Written on the
+  // server because sharing that code with the list grows the vault's first load.
+  volumeRuns?: string;
   // True when an older entry's seasons were put on its first copy without
   // knowing which copy holds them; the user should check.
   seasonsNeedReview: boolean;
