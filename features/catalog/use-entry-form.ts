@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { deleteEntry, saveEntry, type EntryChanges } from "@/features/catalog/entry-requests";
+import { usePhotoEdits } from "@/features/catalog/use-photo-edits";
 import type { CopyFields } from "@/lib/copies";
 import type { CatalogEntry } from "@/types/media";
 
@@ -33,6 +34,7 @@ function toChanges(
   { series, seriesPosition, ...fields }: EntryFields,
   copies: CopyFields[] | null,
   automaticSeries: string | null,
+  removedImageIds: string[],
 ): EntryChanges {
   const seriesName = series.trim();
   return {
@@ -45,6 +47,7 @@ function toChanges(
     titleOverride: fields.titleOverride.trim() || null,
     coverUrlOverride: fields.coverUrlOverride.trim() || null,
     ...(copies && { copies }),
+    removedImageIds,
   };
 }
 
@@ -53,11 +56,13 @@ export function useEntryForm({ entry, onSaved, onDeleted, onUnsavedChange }: Ent
   const [initialFields] = useState(() => readFields(entry));
   const [fields, setFields] = useState(initialFields);
   const [editedCopies, setEditedCopies] = useState<CopyFields[] | null>(null);
+  const photos = usePhotoEdits(entry.images);
   const [pending, setPending] = useState<"save" | "delete" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const unsaved =
     editedCopies !== null ||
+    photos.changed ||
     (Object.keys(fields) as (keyof EntryFields)[]).some((key) => fields[key] !== initialFields[key]);
 
   useEffect(() => {
@@ -65,10 +70,37 @@ export function useEntryForm({ entry, onSaved, onDeleted, onUnsavedChange }: Ent
     return () => onUnsavedChange?.(false);
   }, [unsaved, onUnsavedChange]);
 
+  function setField<Key extends keyof EntryFields>(key: Key, value: EntryFields[Key]) {
+    setFields((current) => ({ ...current, [key]: value }));
+  }
+
+  /** Uploads the new photos and returns the cover's lasting address, or null when an upload failed. */
+  async function uploadPhotos(): Promise<string | null> {
+    let cover = fields.coverUrlOverride;
+    const uploadError = await photos.upload(entry.id, (previewUrl, url) => {
+      if (cover !== previewUrl) return;
+      cover = url;
+      setField("coverUrlOverride", url);
+    });
+    if (uploadError) setError(uploadError);
+    return uploadError ? null : cover;
+  }
+
   async function save() {
     setPending("save");
     setError(null);
-    const result = await saveEntry(entry.id, toChanges(fields, editedCopies, entry.mediaItem.seriesName));
+    const coverUrlOverride = await uploadPhotos();
+    if (coverUrlOverride === null) {
+      setPending(null);
+      return;
+    }
+    const changes = toChanges(
+      { ...fields, coverUrlOverride },
+      editedCopies,
+      entry.mediaItem.seriesName,
+      photos.removedIds,
+    );
+    const result = await saveEntry(entry.id, changes);
     setPending(null);
     if (result.error !== undefined) setError(result.error);
     else onSaved(result.entry);
@@ -85,8 +117,8 @@ export function useEntryForm({ entry, onSaved, onDeleted, onUnsavedChange }: Ent
 
   return {
     fields,
-    setField: <Key extends keyof EntryFields>(key: Key, value: EntryFields[Key]) =>
-      setFields((current) => ({ ...current, [key]: value })),
+    setField,
+    photos,
     copies: editedCopies ?? entry.copies,
     setCopies: setEditedCopies,
     pending,

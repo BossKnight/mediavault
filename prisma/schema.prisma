@@ -206,6 +206,10 @@ model UserMediaProgress {
   // copies clears those, so each entry converts the first time it's saved.
   copies Copy[]
 
+  // The user's own photos, oldest first. One used as the cover is named in
+  // coverUrlOverride by its address (lib/photo-url.ts).
+  images EntryImage[]
+
   // Per-user corrections for when the shared MediaItem's title or cover is
   // missing or wrong: free-tier metadata providers (especially Open
   // Library for books) often don't have one. Null means "use MediaItem's
@@ -262,6 +266,21 @@ model Copy {
   barcode        String?
 
   createdAt DateTime @default(now())
+
+  @@index([progressId])
+}
+
+// A photo the user took or uploaded of an item. The file is in private Vercel
+// Blob storage and is only served to its owner (/api/images/[id]).
+model EntryImage {
+  id         String            @id @default(cuid())
+  progressId String
+  progress   UserMediaProgress @relation(fields: [progressId], references: [id], onDelete: Cascade)
+  // Where the file is in the Blob store.
+  pathname   String            @unique
+  // Added up to stay inside the free plan's storage.
+  sizeBytes  Int
+  createdAt  DateTime          @default(now())
 
   @@index([progressId])
 }

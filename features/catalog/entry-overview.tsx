@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CoverFrame } from "@/features/catalog/cover-frame";
+import { CoverGallery } from "@/features/catalog/cover-gallery";
 import { CreditsSection } from "@/features/catalog/credits-section";
 import { ImdbSummary } from "@/features/catalog/imdb-summary";
 import { KeyFacts } from "@/features/catalog/key-facts";
@@ -30,12 +30,7 @@ export function EntryOverview({ entry, headingLevel: Heading, actions }: EntryOv
   return (
     <div className="flex flex-col gap-6">
       <div className="flex gap-4 sm:gap-6">
-        <CoverFrame
-          entry={entry}
-          sizes="(min-width: 640px) 176px, 128px"
-          priority
-          className="w-32 shrink-0 self-start rounded-lg sm:w-44"
-        />
+        <CoverGallery entry={entry} />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <Heading className="break-words text-xl font-semibold text-foreground">{title}</Heading>
           <p className="text-sm text-muted-foreground">{facts.filter(Boolean).join(" · ")}</p>

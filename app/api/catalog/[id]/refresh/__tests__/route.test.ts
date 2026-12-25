@@ -49,6 +49,7 @@ const entry = {
   completeSeries: false,
   platforms: [],
   copies: [],
+  images: [],
   platform: null,
   hoursPlayed: null,
   startedAt: null,

@@ -22,6 +22,7 @@ function makeRow(id: string) {
     completeSeries: false,
     platforms: [],
     copies: [],
+    images: [],
     hoursPlayed: null,
     startedAt: null,
     completedAt: null,

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
+import { isPhotoUrl } from "@/lib/photo-url";
 import type { CatalogEntry } from "@/types/media";
 
 interface TitleCoverFieldsProps {
@@ -13,10 +14,12 @@ interface TitleCoverFieldsProps {
 /** The user's own title and cover, for when the provider's are wrong. */
 export function TitleCoverFields({ entry, title, coverUrl, onTitleChange, onCoverUrlChange }: TitleCoverFieldsProps) {
   const { mediaItem } = entry;
+  // A photo is chosen above this, and its address means nothing to the user.
+  const isLink = (url: string | null) => Boolean(url) && !isPhotoUrl(url!) && !url!.startsWith("blob:");
   // Most items' details are already right, so the fields start open only when
-  // there's a correction to manage or no cover at all.
+  // there's a correction to manage.
   const [open, setOpen] = useState(
-    () => Boolean(entry.titleOverride || entry.coverUrlOverride || !mediaItem.coverUrl),
+    () => Boolean(entry.titleOverride || isLink(entry.coverUrlOverride)),
   );
 
   return (
@@ -41,9 +44,9 @@ export function TitleCoverFields({ entry, title, coverUrl, onTitleChange, onCove
           />
           <OverrideField
             label="Cover image URL"
-            value={coverUrl}
+            value={isLink(coverUrl) ? coverUrl : ""}
             placeholder={mediaItem.coverUrl ?? "https://..."}
-            resetLabel={entry.coverUrlOverride ? "Reset to original cover" : null}
+            resetLabel={isLink(entry.coverUrlOverride) ? "Reset to original cover" : null}
             onChange={onCoverUrlChange}
           />
         </div>

@@ -40,6 +40,7 @@ export function entryRow({
     titleOverride: null,
     coverUrlOverride: null,
     wantedFormat: null,
+    images: [],
     ...fields,
     copies: copies.map(storedCopy),
     mediaItem: {

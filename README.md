@@ -51,6 +51,8 @@ Open Library, and VerseDB to add titles — or scan a barcode — then record yo
      key, which fills in covers, plots and other details Open Library is missing for an ISBN. Google
      refuses requests without one. Books themselves need no key (Open Library), and neither does
      UPCitemdb's free trial tier that powers movie/TV/game barcode lookups.
+   - `BLOB_READ_WRITE_TOKEN` *(optional)* — the token of a private [Vercel Blob](https://vercel.com/docs/vercel-blob)
+     store, for your own photos. Without it, saving a photo says storage isn't set up
 
 3. Apply the database schema:
 
@@ -189,6 +191,7 @@ Set these for the Production environment:
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | Optional, as in development |
 | `VERSEDB_API_KEY` | As in development. Without it, comics and manga can't be searched or scanned |
 | `GOOGLE_BOOKS_API_KEY` | Optional, as in development |
+| `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` | Added by Vercel when a Blob store is connected (see [Your own photos](#your-own-photos)) |
 | `CRON_SECRET` | A new random value. Without it, the daily updates are refused |
 
 Leave `NEXTAUTH_URL` unset on Vercel: NextAuth uses the address of each request instead, and
@@ -304,6 +307,17 @@ without a box cover.
 RAWG lists Pokémon versions sold separately as one game, such as "Pokémon X, Y".
 `lib/external-apis/game-versions.ts` separates them, so each version is its own title with its own box
 cover. When a new pair comes out, add RAWG's title for it there.
+
+## Your own photos
+
+Photos added in Edit are cropped and shrunk in the browser, then kept in a **private** Vercel Blob store.
+Create the store from the Vercel project's Storage tab with access set to Private, which can't be changed
+later, and connect it to the project before deploying. `/api/images/[id]` serves a photo to its owner only.
+
+Location and camera details never reach the store: cropping redraws the picture, and the server removes
+any left (`lib/jpeg.ts`). Going over Blob's free limits locks the store for 30 days, so uploads stop at
+900 MB in total (`lib/photo-storage.ts`) and 900 every 30 days (`lib/rate-limit.ts`). The weekly database
+export doesn't include the picture files.
 
 ## Missing details
 

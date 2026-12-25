@@ -171,6 +171,16 @@ export interface CatalogCopy {
   barcode?: string | null;
 }
 
+/** The most photos one entry can hold. */
+export const MAX_PHOTOS = 10;
+
+/** A photo the user added to an entry. */
+export interface CatalogPhoto {
+  id: string;
+  // Only opens for the photo's owner.
+  url: string;
+}
+
 /**
  * A catalog entry as the frontend consumes it: the global media metadata
  * joined with the current user's personal progress on it.
@@ -188,6 +198,8 @@ export interface CatalogEntry {
   // Manga only: the volumes held by any copy, e.g. "1–3, 6". Written on the
   // server because sharing that code with the list grows the vault's first load.
   volumeRuns?: string;
+  // The user's own photos of the item, oldest first.
+  images: CatalogPhoto[];
   // True when an older entry's seasons were put on its first copy without
   // knowing which copy holds them; the user should check.
   seasonsNeedReview: boolean;
