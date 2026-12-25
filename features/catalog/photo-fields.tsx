@@ -1,8 +1,7 @@
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import { X } from "@/components/ui/icons";
 import { AddPhotoButtons } from "@/features/catalog/add-photo-buttons";
-import { CoverFrame } from "@/features/catalog/cover-frame";
 import type { PhotoEdits } from "@/features/catalog/use-photo-edits";
 import { cn } from "@/lib/utils";
 import { MAX_PHOTOS, type CatalogEntry } from "@/types/media";
@@ -24,6 +23,7 @@ interface PhotoFieldsProps {
 /** Adds the user's own photos and picks which picture is the cover. */
 export function PhotoFields({ entry, photos: edits, coverUrl, disabled, onCoverUrlChange }: PhotoFieldsProps) {
   const [picked, setPicked] = useState<File | null>(null);
+  const shape = entry.mediaItem.mediaType === "GAME" ? 3 / 4 : 2 / 3;
   const full = edits.photos.length >= MAX_PHOTOS;
   const choices = [
     { url: "", label: "Original" },
@@ -39,6 +39,8 @@ export function PhotoFields({ entry, photos: edits, coverUrl, disabled, onCoverU
             <CoverChoice
               key={url}
               label={label}
+              pictureUrl={url || entry.mediaItem.coverUrl}
+              shape={shape}
               checked={coverUrl === url}
               onSelect={() => onCoverUrlChange(url)}
               onRemove={
@@ -49,9 +51,7 @@ export function PhotoFields({ entry, photos: edits, coverUrl, disabled, onCoverU
                     }
                   : undefined
               }
-            >
-              <CoverFrame entry={{ ...entry, coverUrlOverride: url || null }} sizes="128px" />
-            </CoverChoice>
+            />
           ))}
         </div>
       )}
@@ -62,7 +62,7 @@ export function PhotoFields({ entry, photos: edits, coverUrl, disabled, onCoverU
       {picked && (
         <PhotoCropDialog
           file={picked}
-          shape={entry.mediaItem.mediaType === "GAME" ? 3 / 4 : 2 / 3}
+          shape={shape}
           onCropped={(jpeg) => {
             onCoverUrlChange(edits.add(jpeg));
             setPicked(null);
@@ -76,24 +76,34 @@ export function PhotoFields({ entry, photos: edits, coverUrl, disabled, onCoverU
 
 interface CoverChoiceProps {
   label: string;
+  // null when the title has no cover of its own.
+  pictureUrl: string | null;
+  // The frame's width over its height.
+  shape: number;
   checked: boolean;
   onSelect: () => void;
   // Left out for the original cover, which can't be removed.
   onRemove?: () => void;
-  children: ReactNode;
 }
 
-function CoverChoice({ label, checked, onSelect, onRemove, children }: CoverChoiceProps) {
+function CoverChoice({ label, pictureUrl, shape, checked, onSelect, onRemove }: CoverChoiceProps) {
   return (
     <div className="relative">
       <label className="flex cursor-pointer flex-col gap-1.5">
         <span
+          style={{ aspectRatio: shape }}
           className={cn(
-            "overflow-hidden rounded-lg border-2 hover:border-muted-foreground has-[+span>input:focus-visible]:ring-2 has-[+span>input:focus-visible]:ring-accent",
+            "flex items-center justify-center overflow-hidden bg-surface-raised text-xs text-muted-foreground rounded-lg border-2 hover:border-muted-foreground has-[+span>input:focus-visible]:ring-2 has-[+span>input:focus-visible]:ring-accent",
             checked ? "border-accent hover:border-accent" : "border-border",
           )}
         >
-          {children}
+          {pictureUrl ? (
+            // CoverFrame would pull a second copy of next/image into the vault's first load.
+            // eslint-disable-next-line @next/next/no-img-element -- a small preview, already at its address
+            <img src={pictureUrl} alt="" className="h-full w-full object-contain" />
+          ) : (
+            <span aria-hidden="true">No cover</span>
+          )}
         </span>
         <span className="flex items-center gap-1.5 text-xs text-surface-foreground">
           <input

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "@/components/ui/icons";
+import { ChevronDown } from "@/components/ui/icons";
 import { CoverFrame } from "@/features/catalog/cover-frame";
 import { getDisplayTitle, type CatalogEntry } from "@/types/media";
 
@@ -55,7 +55,7 @@ export function CoverGallery({ entry }: { entry: CatalogEntry }) {
           onClick={() => show(shown - 1)}
           className={ARROW_CLASS}
         >
-          <ChevronLeft className="h-5 w-5" />
+          <ChevronDown className="h-5 w-5 rotate-90" />
         </button>
         <span aria-live="polite" className="text-xs tabular-nums text-muted-foreground">
           {shown + 1} of {slides.length}
@@ -67,7 +67,7 @@ export function CoverGallery({ entry }: { entry: CatalogEntry }) {
           onClick={() => show(shown + 1)}
           className={ARROW_CLASS}
         >
-          <ChevronRight className="h-5 w-5" />
+          <ChevronDown className="h-5 w-5 -rotate-90" />
         </button>
       </div>
     </div>
