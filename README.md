@@ -297,7 +297,7 @@ curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/imdb
 
 RAWG only has promo art, so a game's cover comes from [IGDB](https://www.igdb.com) when it's added or
 refreshed. Games are matched by title, and by release year when several share one. A game that can't
-be matched keeps RAWG's art. `/api/cron/covers` looks again once a day (12:00 UTC) for up to 500 games
+be matched keeps RAWG's art. `/api/cron/covers` looks again once a day (12:00 UTC) for up to 400 games
 without a box cover.
 
 RAWG lists Pokémon versions sold separately as one game, such as "Pokémon X, Y".
@@ -306,10 +306,16 @@ cover. When a new pair comes out, add RAWG's title for it there.
 
 ## Missing details
 
-Some books, comics and manga are added without a cover, plot, date, genre or author. `/api/cron/details`
-looks for them once a day (13:00 UTC): from the title's own provider first, then by ISBN from VerseDB (comics),
-Open Library and Google Books. It only fills blanks, and never matches by title. A title without an ISBN
-uses the one on a scanned copy. Each title is tried on its first three days, then every 30 days.
+Some titles are added without a cover, plot or genre. `/api/cron/details` looks for them once a day
+(13:00 UTC), from the title's own provider first, and only fills blanks:
+
+- **Books, comics and manga:** dates and authors too. Books and comics are then looked up by ISBN from
+  VerseDB (comics), Open Library and Google Books, never by title. One without an ISBN uses the one on a
+  scanned copy.
+- **Games:** then from IGDB, matched like box covers. Separate versions of one RAWG game skip this.
+- **Movies and TV shows:** only from TMDB.
+
+Each title is tried on its first three days, then every 30 days.
 
 ## Rate limiting
 

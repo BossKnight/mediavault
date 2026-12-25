@@ -1,11 +1,13 @@
 import type { Prisma } from "@prisma/client";
 import { type FillableDetails, fillBlanks, hasBlanks } from "@/lib/blank-details";
 import { lookupMediaDetails } from "@/lib/external-apis";
+import { isVersionId } from "@/lib/external-apis/game-versions";
+import { findGameDetails, isIgdbConfigured } from "@/lib/external-apis/igdb";
 import { lookupIsbn } from "@/lib/external-apis/openlibrary";
 import { VerseDbLimitError, lookupVerseDbCode } from "@/lib/external-apis/versedb";
 import { isIsbn } from "@/lib/isbn";
 import { prisma } from "@/lib/prisma";
-import type { MediaType, UnifiedSearchResult } from "@/types/media";
+import type { MediaType } from "@/types/media";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // A provider that has nothing today rarely has it tomorrow.
@@ -14,6 +16,8 @@ const RETRY_EVERY_DAYS = 30;
 // VerseDB allows 300 requests an hour, shared with searches, and a comic takes up to two.
 const MAX_TITLES = 60;
 const TITLE_INTERVAL_MS = 1000;
+const PRINTED_TYPES: string[] = ["BOOK", "COMIC", "MANGA"];
+const VERSEDB_TYPES: string[] = ["COMIC", "MANGA"];
 
 const titleInclude = {
   progress: { where: { ownership: "OWNED" }, select: { copies: { select: { barcode: true } } } },
@@ -43,19 +47,30 @@ const detailsOf = ({ releaseDate, coverUrl, overview, genres, creator }: Title):
   creator,
 });
 
+/** Whether a title lacks something worth looking for. Movies and TV shows are all stored without a creator. */
+function isIncomplete(title: Title): boolean {
+  const isPrinted = PRINTED_TYPES.includes(title.mediaType);
+  return hasBlanks(detailsOf(title), isPrinted ? undefined : ["coverUrl", "overview", "genres"]);
+}
+
 /** The ISBN stored with a title, or scanned on a copy of it. */
 function findIsbn({ isbn, progress }: Title): string | null {
   const scanned = progress.flatMap(({ copies }) => copies.map(({ barcode }) => barcode));
   return [isbn, ...scanned].find((code) => code && isIsbn(code)) ?? null;
 }
 
-/** Where to look, in order: the title's own provider, then whatever else knows its ISBN. */
-function lookupsFor(title: Title): (() => Promise<UnifiedSearchResult | null>)[] {
+/** Where to look, in order: the title's own provider, then whatever else knows it. */
+function lookupsFor(title: Title): (() => Promise<FillableDetails | null>)[] {
   const mediaType = title.mediaType as MediaType;
   const ownProvider = () => lookupMediaDetails({ ...title, mediaType });
+  if (mediaType === "GAME") {
+    const igdb = () => findGameDetails({ ...title, releaseDate: title.releaseDate?.toISOString() ?? null });
+    // RAWG describes versions sold together as one, and what was left out of that for one version stays out.
+    return isIgdbConfigured() && !isVersionId(title.externalId) ? [ownProvider, igdb] : [ownProvider];
+  }
   const isbn = findIsbn(title);
   // A manga is a whole series, and an ISBN names one volume of it.
-  if (!isbn || mediaType === "MANGA") return [ownProvider];
+  if (!isbn || (mediaType !== "BOOK" && mediaType !== "COMIC")) return [ownProvider];
 
   const verseDb = async () => {
     const issues = await lookupVerseDbCode("isbn", isbn);
@@ -82,24 +97,37 @@ async function findMissing(title: Title): Promise<Partial<FillableDetails>> {
   return found;
 }
 
-/** Fills blank details of the books, comics and manga someone owns or wants. Never changes a value that's there. */
+/** Returns whether anything was found. */
+async function fillTitle(title: Title): Promise<boolean> {
+  const { releaseDate, ...found } = await findMissing(title);
+  if (!releaseDate && Object.keys(found).length === 0) return false;
+
+  const data = { ...found, ...(releaseDate && { releaseDate: new Date(releaseDate) }) };
+  // updatedAt says how old the title's own details are, and those haven't been replaced.
+  await prisma.mediaItem.updateMany({ where: { id: title.id }, data: { ...data, updatedAt: title.updatedAt } });
+  return true;
+}
+
+/** Fills blank details of the titles someone owns or wants. Never changes a value that's there. */
 export async function fillMissingDetails(now = new Date()): Promise<MissingDetailsSummary> {
   const titles = await prisma.mediaItem.findMany({
-    where: { mediaType: { in: ["BOOK", "COMIC", "MANGA"] }, progress: { some: {} } },
+    where: { progress: { some: {} } },
     include: titleInclude,
     orderBy: { createdAt: "desc" },
   });
-  const due = titles.filter((title) => hasBlanks(detailsOf(title)) && isDueToday(title.createdAt, now));
+  const due = titles.filter((title) => isIncomplete(title) && isDueToday(title.createdAt, now));
 
   const summary: MissingDetailsSummary = { checked: 0, updated: 0 };
+  let isVerseDbUsedUp = false;
   for (const title of due.slice(0, MAX_TITLES)) {
-    const { releaseDate, ...found } = await findMissing(title);
-    summary.checked += 1;
-    if (releaseDate || Object.keys(found).length > 0) {
-      const data = { ...found, ...(releaseDate && { releaseDate: new Date(releaseDate) }) };
-      // updatedAt says how old the title's own details are, and those haven't been replaced.
-      await prisma.mediaItem.updateMany({ where: { id: title.id }, data: { ...data, updatedAt: title.updatedAt } });
-      summary.updated += 1;
+    if (isVerseDbUsedUp && VERSEDB_TYPES.includes(title.mediaType)) continue;
+    try {
+      if (await fillTitle(title)) summary.updated += 1;
+      summary.checked += 1;
+    } catch (error) {
+      if (!(error instanceof VerseDbLimitError)) throw error;
+      console.warn("VerseDB's hourly limit is used up, so the remaining comics and manga were skipped", error);
+      isVerseDbUsedUp = true;
     }
     await new Promise((resolve) => setTimeout(resolve, TITLE_INTERVAL_MS));
   }

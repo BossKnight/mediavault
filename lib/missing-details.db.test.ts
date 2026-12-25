@@ -5,9 +5,18 @@ import { prisma } from "@/lib/prisma";
 
 const ISBN = "9780345275608";
 const ADDED = new Date("2026-01-01T22:00:00Z");
+const GAME = { source: "RAWG", mediaType: "GAME", externalId: "7613", title: "Rare Replay" } as const;
 
 let verseDbStatus: number;
 let asked: string[];
+let rawgGame: { name: string; description_raw: string };
+
+const igdbGame = {
+  name: "Rare Replay",
+  cover: { image_id: "rare" },
+  summary: "Thirty games in one.",
+  genres: [{ name: "Platform" }, { name: "Role-playing (RPG)" }],
+};
 
 const answers: Record<string, () => Response> = {
   "openlibrary.org": () =>
@@ -21,6 +30,17 @@ const answers: Record<string, () => Response> = {
       { data: { id: 9, issue_number: "2", cover_url: "https://media.versedb.com/cover.webp", series: { name: "x" } } },
       { status: verseDbStatus },
     ),
+  "api.rawg.io": () => Response.json({ id: 7613, ...rawgGame }),
+  "id.twitch.tv": () => Response.json({ access_token: "token", expires_in: 5_000_000 }),
+  "api.igdb.com": () => Response.json([igdbGame]),
+  "api.themoviedb.org": () =>
+    Response.json({
+      id: 603,
+      title: "The Matrix",
+      poster_path: "/matrix.jpg",
+      overview: "Wake up.",
+      genres: [{ id: 1, name: "Action" }],
+    }),
 };
 
 async function addTitle(fields: Partial<Prisma.MediaItemCreateInput>, barcode: string | null = null) {
@@ -48,6 +68,11 @@ const stored = (id: string) => prisma.mediaItem.findUnique({ where: { id } });
 beforeEach(() => {
   verseDbStatus = 200;
   asked = [];
+  rawgGame = { name: "Rare Replay", description_raw: "" };
+  vi.stubEnv("RAWG_API_KEY", "rawg-key");
+  vi.stubEnv("TMDB_API_KEY", "tmdb-key");
+  vi.stubEnv("IGDB_CLIENT_ID", "id");
+  vi.stubEnv("IGDB_CLIENT_SECRET", "secret");
   vi.stubEnv("GOOGLE_BOOKS_API_KEY", "google-key");
   vi.stubEnv("VERSEDB_API_KEY", "versedb-key");
   vi.stubGlobal("fetch", async (input: string | URL) => {
@@ -101,11 +126,56 @@ describe("fillMissingDetails", () => {
     expect(asked).toEqual([]);
   });
 
-  it("stops when VerseDB's hourly limit is used up", async () => {
-    verseDbStatus = 429;
-    await addTitle({ isbn: ISBN });
+  it("fills a game's plot and genres from IGDB when RAWG has none, under RAWG's genre names", async () => {
+    const id = await addTitle({ ...GAME, coverUrl: "https://example.com/box.jpg" });
 
-    await expect(fillMissingDetails(ADDED)).rejects.toThrow("limit");
+    await fillMissingDetails(ADDED);
+
+    expect(await stored(id)).toMatchObject({
+      overview: "Thirty games in one.",
+      genres: ["Platformer", "RPG"],
+      coverUrl: "https://example.com/box.jpg",
+    });
+  });
+
+  it("doesn't give one version of a game the plot it shares with another", async () => {
+    rawgGame = { name: "Pokémon Sword and Shield", description_raw: "Choose Sword or Shield." };
+    const id = await addTitle({ ...GAME, externalId: "7613:sword", title: "Pokémon Sword", genres: ["RPG"] });
+
+    await fillMissingDetails(ADDED);
+
+    expect(await stored(id)).toMatchObject({ title: "Pokémon Sword", overview: null, genres: ["RPG"] });
+  });
+
+  it("fills a movie's cover, plot and genres from TMDB", async () => {
+    const id = await addTitle({ source: "TMDB", mediaType: "MOVIE", externalId: "603", title: "The Matrix" });
+
+    await fillMissingDetails(ADDED);
+
+    expect(await stored(id)).toMatchObject({
+      coverUrl: expect.stringContaining("/matrix.jpg"),
+      overview: "Wake up.",
+      genres: ["Action"],
+    });
+  });
+
+  it("leaves a movie alone when only its creator is missing", async () => {
+    const details = { coverUrl: "x", overview: "x", genres: ["x"] };
+    await addTitle({ source: "TMDB", mediaType: "MOVIE", externalId: "603", ...details });
+
+    expect(await fillMissingDetails(ADDED)).toEqual({ checked: 0, updated: 0 });
+  });
+
+  it("skips the other comics, but not other titles, once VerseDB's hourly limit is used up", async () => {
+    verseDbStatus = 429;
+    const minutesLater = (minutes: number) => new Date(ADDED.getTime() + minutes * 60_000);
+    await addTitle({ isbn: ISBN, createdAt: minutesLater(2) });
+    await addTitle({ isbn: ISBN, externalId: "OL2M", createdAt: minutesLater(1) });
+    const gameId = await addTitle(GAME);
+
+    expect(await fillMissingDetails(ADDED)).toEqual({ checked: 1, updated: 1 });
+    expect(asked.filter((host) => host === "versedb.com")).toHaveLength(1);
+    expect(await stored(gameId)).toMatchObject({ overview: "Thirty games in one." });
   });
 });
 
