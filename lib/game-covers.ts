@@ -2,10 +2,10 @@ import { isBoxCover } from "@/lib/covers";
 import { findBoxCover, isIgdbConfigured } from "@/lib/external-apis/igdb";
 import { prisma } from "@/lib/prisma";
 
-// About three minutes of requests, within a scheduled run's five.
-const MAX_GAMES = 500;
-// IGDB allows 4 requests a second.
-const REQUEST_INTERVAL_MS = 300;
+// Over three minutes of requests, within a scheduled run's five.
+const MAX_GAMES = 400;
+// IGDB allows 4 requests a second, and a game can take two.
+const REQUEST_INTERVAL_MS = 500;
 
 export interface CoverUpdateSummary {
   checked: number;

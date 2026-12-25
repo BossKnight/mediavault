@@ -79,6 +79,47 @@ describe("a game's box cover", () => {
     expect(await findCover()).toBe(PROMO_ART);
   });
 
+  it.each([
+    ["Live A Live Remaster", 2022, [game("Live A Live", 1994, "old"), game("Live A Live", 2022, "right")]],
+    [
+      "Super Smash Bros. Wii U",
+      2014,
+      [game("Super Smash Bros. for Nintendo 3DS", 2014, "3ds"), game("Super Smash Bros. for Wii U", 2014, "right")],
+    ],
+    ["You Don't Know Jack HD", 2011, [game("You Don't Know Jack", 2011, "right")]],
+    ["PocketBike Racer", 2006, [game("Pocket Bike Racer", 2006, "right")]],
+    ["Hasbro Game Night", 2018, [game("Hasbro Game Night for Nintendo Switch", 2018, "right")]],
+    [
+      "Monster Garage: The Game",
+      2004,
+      [{ ...game("Monster Garage", 2004, "right"), first_release_date: undefined }],
+    ],
+  ])("matches %s when IGDB writes it a little differently", async (name, year, games) => {
+    rawgGame = { name, released: `${year}-06-01` };
+    answerIgdb = () => Response.json(games);
+
+    expect(await findCover()).toBe(coverOf("right"));
+  });
+
+  it.each([
+    ["is from another year", [game("Okami", 2006, "a")]],
+    ["isn't the only one that fits", [game("Okami", 2017, "a"), game("Okami Remastered", 2017, "b")]],
+  ])("stays RAWG's art when a similar title %s", async (_case, games) => {
+    rawgGame = { name: "Okami HD", released: "2017-12-12" };
+    answerIgdb = () => Response.json(games);
+
+    expect(await findCover()).toBe(PROMO_ART);
+  });
+
+  it("is found by the title's beginning when IGDB's search misses the game", async () => {
+    rawgGame = { name: "PocketBike Racer", released: "2006-11-19" };
+    const answers = [Response.json([]), Response.json([game("Pocket Bike Racer", 2006, "bike")])];
+    answerIgdb = () => answers.shift() ?? new Response(null, { status: 500 });
+
+    expect(await findCover()).toBe(coverOf("bike"));
+    expect(queries[1]).toContain('name ~ "Pocket Bike Racer"*');
+  });
+
   it("stays RAWG's art when IGDB is down", async () => {
     answerIgdb = () => new Response(null, { status: 503 });
 
@@ -120,6 +161,6 @@ describe("a game's box cover", () => {
 
     await findCover();
 
-    expect(queries[0]).toMatch(/^search "The {2}Best {2}Game "; fields/);
+    expect(queries[0]).toMatch(/^search "The {2}Best {2}Game"; where/);
   });
 });
