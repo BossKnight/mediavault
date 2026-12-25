@@ -244,7 +244,8 @@ one without asking.
 
 ## Title sort and movie series
 
-Sorting by title skips a leading "The", "A" or "An". Movies in a series stay together, at the place
+Sorting by title skips a leading "The", "A" or "An", and compares numbers by value, so 3 Ninjas comes
+before 10 Things I Hate About You. Movies in a series stay together, at the place
 of the series' first film in the list: main films by release date, then spin-offs and crossovers. The
 series comes from TMDB's collections, with exceptions in `lib/movie-series.ts`. Godzilla films run in
 release order, which is also era order, with the Japanese films before the American ones,
