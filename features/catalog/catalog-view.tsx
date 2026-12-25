@@ -10,7 +10,6 @@ import { EmptyState } from "@/features/catalog/empty-state";
 import { PlatformFilter } from "@/features/catalog/platform-filter";
 import { MediaTypeTabs } from "@/features/catalog/media-type-tabs";
 import { ListNoticeBar } from "@/features/catalog/list-notice";
-import { TryNext } from "@/features/catalog/try-next";
 import { useCatalogList } from "@/features/catalog/use-catalog-list";
 import { useEntrySelection } from "@/features/catalog/use-entry-selection";
 import { cn } from "@/lib/utils";
@@ -133,8 +132,6 @@ export function CatalogView({
               onClearFilters={filters.clearFilters}
             />
           )}
-
-          {ownership === "OWNED" && <TryNext entries={entries} onSelect={openEntry} />}
 
           {hasAnyItems ? (
             <SectionResults

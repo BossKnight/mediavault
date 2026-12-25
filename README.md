@@ -11,8 +11,6 @@ Open Library, and VerseDB to add titles — or scan a barcode — then record yo
   page; move an item to your vault from its detail view whenever you pick it up.
 - **Comics** — single issues and graphic novels in one section, with creators and key facts
   (first appearances, cameos, deaths, origins, iconic covers).
-- **Recommendations** — a "try next" strip on the vault page suggests titles you own but haven't
-  rated, in the genres you rate highest.
 - **Barcode / ISBN scanning** — scan a book's ISBN, or a movie/TV/game/comic's barcode, with your
   phone or webcam (or just type the number in) to add it without searching by title.
 

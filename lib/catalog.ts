@@ -78,38 +78,3 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     },
   };
 }
-
-/**
- * A lightweight "what to try next" heuristic: surfaces owned titles the
- * user hasn't rated, in the genres they rate highest. It only looks at the
- * user's own rated entries, not a real recommendation engine, just enough to
- * point at something worth trying next.
- *
- * Note: this only sees whatever page(s) of the catalog are currently
- * loaded in the client (see catalog-view.tsx), not the whole collection.
- */
-export function recommendNext(entries: CatalogEntry[]): CatalogEntry[] {
-  const genreScore = new Map<string, { sum: number; count: number }>();
-  for (const entry of entries) {
-    if (entry.rating == null) continue;
-    for (const genre of entry.mediaItem.genres) {
-      const current = genreScore.get(genre) ?? { sum: 0, count: 0 };
-      current.sum += entry.rating;
-      current.count += 1;
-      genreScore.set(genre, current);
-    }
-  }
-
-  const favoredGenres = new Set(
-    [...genreScore.entries()]
-      .sort((a, b) => b[1].sum / b[1].count - a[1].sum / a[1].count)
-      .slice(0, 3)
-      .map(([genre]) => genre),
-  );
-
-  return entries
-    .filter((entry) => entry.ownership === "OWNED")
-    .filter((entry) => entry.rating === null)
-    .filter((entry) => entry.mediaItem.genres.some((genre) => favoredGenres.has(genre)))
-    .slice(0, 4);
-}
