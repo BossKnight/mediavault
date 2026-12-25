@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { ToggleChip } from "@/components/ui/toggle-chip";
 import { COMMON_GAME_PLATFORMS, MAX_PLATFORM_LENGTH, canonicalPlatform, normalizePlatforms } from "@/lib/platforms";
-import { BOOK_FORMATS, COMIC_FORMATS, PHYSICAL_FORMATS, type MediaType } from "@/types/media";
+import { BOOK_FORMATS, COMIC_FORMATS, PHYSICAL_FORMATS, formatLabel, type MediaType } from "@/types/media";
 
 interface FormatPickerProps {
   mediaType: MediaType;
@@ -36,7 +36,7 @@ export function FormatPicker({ mediaType, value, onChange, availablePlatforms }:
 
   return (
     <div className="flex flex-col gap-3">
-      <div role="group" aria-label={mediaType === "GAME" ? "Platform" : "Format"} className="flex flex-wrap gap-1.5">
+      <div role="group" aria-label={formatLabel(mediaType)} className="flex flex-wrap gap-1.5">
         {choices.map((choice) => {
           const pressed = value !== null && isSameFormat(choice, value);
           return (

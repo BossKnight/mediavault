@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { ChevronDown, Search } from "@/components/ui/icons";
 import { CATALOG_SORT_LABELS, type CatalogSort } from "@/types/media";
@@ -11,6 +12,8 @@ interface FilterBarProps {
   onSortChange: (value: CatalogSort) => void;
   // The sorts this section offers.
   sortOptions: CatalogSort[];
+  // More filters, after the sort.
+  children?: ReactNode;
 }
 
 /** Search and sort for the section on screen. */
@@ -20,6 +23,7 @@ export function FilterBar({
   sort,
   onSortChange,
   sortOptions,
+  children,
 }: FilterBarProps) {
   return (
     <div className="flex flex-col gap-3">
@@ -34,7 +38,7 @@ export function FilterBar({
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 xl:flex-col xl:items-stretch xl:gap-5">
         <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <span id="catalog-sort-label">Sort</span>
           {/* A native select instead of Radix here: this is the one Select
@@ -57,6 +61,7 @@ export function FilterBar({
             <ChevronDown className="pointer-events-none absolute right-1.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           </div>
         </div>
+        {children}
       </div>
     </div>
   );

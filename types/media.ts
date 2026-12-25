@@ -89,6 +89,11 @@ export function getStatusLabel(status: WatchStatus, mediaType: MediaType): strin
  */
 export const PHYSICAL_FORMATS = ["VHS", "DVD", "Blu-Ray", "4K UHD"] as const;
 
+/** What a copy's `format` is called: games come on platforms, everything else in formats. */
+export function formatLabel(mediaType: MediaType): "Platform" | "Format" {
+  return mediaType === "GAME" ? "Platform" : "Format";
+}
+
 /** Most copies one entry can hold. */
 export const MAX_COPIES = 20;
 /** Longest edition name. */
@@ -280,8 +285,15 @@ export function getDisplayCoverUrl(entry: DisplayCoverSource): string | null {
 }
 
 /** How many titles each section of the vault or wishlist holds. */
+export interface PlatformCount {
+  platform: string;
+  count: number;
+}
+
 export interface CatalogStats {
   byMediaType: Record<MediaType, number>;
+  // The vault sections that can be filtered by game platform or disc format.
+  platforms: Partial<Record<MediaType, PlatformCount[]>>;
 }
 
 /** How the vault is laid out: cover thumbnails or a text list. */

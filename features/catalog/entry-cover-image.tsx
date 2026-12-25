@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { CoverImage } from "@/features/catalog/cover-image";
 import { getDisplayCoverUrl, type CatalogEntry } from "@/types/media";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +11,7 @@ interface EntryCoverImageProps {
   sizes: string;
   className?: string;
   priority?: boolean;
+  onError?: () => void;
 }
 
 /**
@@ -22,16 +23,30 @@ interface EntryCoverImageProps {
  * anywhere, so it's rendered directly instead of asking the optimizer to
  * fetch an arbitrary URL server-side.
  */
-export function EntryCoverImage({ entry, sizes, className, priority }: EntryCoverImageProps) {
+export function EntryCoverImage({ entry, sizes, className, priority, onError }: EntryCoverImageProps) {
   const coverUrl = getDisplayCoverUrl(entry);
   if (!coverUrl) return null;
 
   if (entry.coverUrlOverride) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- arbitrary user URL, can't go through next/image's allowlist
-      <img src={coverUrl} alt="" className={cn("absolute inset-0 h-full w-full object-cover", className)} />
+      <img
+        src={coverUrl}
+        alt=""
+        onError={onError}
+        className={cn("absolute inset-0 h-full w-full object-cover", className)}
+      />
     );
   }
 
-  return <Image src={coverUrl} alt="" fill sizes={sizes} className={className} priority={priority} />;
+  return (
+    <CoverImage
+      src={coverUrl}
+      sizes={sizes}
+      className={className}
+      priority={priority}
+      quality={90}
+      onError={onError}
+    />
+  );
 }

@@ -9,6 +9,8 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
+import { hasPlatformFilter } from "@/lib/catalog-params";
+import { countPlatforms, isOnPlatform, loadEntryPlatforms } from "@/lib/platform-counts";
 import {
   MEDIA_TYPES,
   type CatalogSort,
@@ -25,6 +27,8 @@ export interface CatalogQueryParams {
   ownership: OwnershipStatus;
   status?: WatchStatus;
   mediaType?: MediaType;
+  // A game platform or disc format; only sections with a platform filter use it.
+  platform?: string;
   q?: string;
   sort?: CatalogSort;
 }
@@ -95,8 +99,15 @@ export async function fetchCatalogPage(
   params: CatalogQueryParams,
   cursor?: string,
 ): Promise<CatalogPage> {
+  const where = buildWhere(userId, params);
+  const { platform, mediaType, ownership } = params;
+  if (platform && mediaType && hasPlatformFilter(ownership, mediaType)) {
+    const owned = await loadEntryPlatforms(userId, mediaType);
+    where.id = { in: owned.filter((entry) => isOnPlatform(entry, platform)).map(({ id }) => id) };
+  }
+
   const rows = await prisma.userMediaProgress.findMany({
-    where: buildWhere(userId, params),
+    where,
     include: catalogEntryInclude,
     orderBy: buildOrderBy(params),
     take: CATALOG_PAGE_SIZE + 1,
@@ -113,16 +124,26 @@ export async function fetchCatalogPage(
 }
 
 /**
- * How many titles each section holds, independent of pagination, search and
- * sort, so the counts are always the true totals and switching sections
+ * How many titles each section and platform holds, independent of pagination,
+ * search and sort, so the counts are always the true totals and switching sections
  * needs no new request.
  */
 export async function fetchCatalogStats(userId: string, ownership: OwnershipStatus): Promise<CatalogStats> {
-  const counts = await Promise.all(
-    MEDIA_TYPES.map(async (mediaType) => [
-      mediaType,
-      await prisma.userMediaProgress.count({ where: { userId, ownership, mediaItem: { mediaType } } }),
-    ]),
-  );
-  return { byMediaType: Object.fromEntries(counts) as CatalogStats["byMediaType"] };
+  const countSection = (mediaType: MediaType) =>
+    prisma.userMediaProgress.count({ where: { userId, ownership, mediaItem: { mediaType } } });
+  const filterable = MEDIA_TYPES.filter((mediaType) => hasPlatformFilter(ownership, mediaType));
+
+  const [counts, platforms] = await Promise.all([
+    Promise.all(MEDIA_TYPES.map(async (mediaType) => [mediaType, await countSection(mediaType)])),
+    Promise.all(
+      filterable.map(async (mediaType) => [
+        mediaType,
+        countPlatforms(await loadEntryPlatforms(userId, mediaType), mediaType),
+      ]),
+    ),
+  ]);
+  return {
+    byMediaType: Object.fromEntries(counts) as CatalogStats["byMediaType"],
+    platforms: Object.fromEntries(platforms) as CatalogStats["platforms"],
+  };
 }

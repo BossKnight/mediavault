@@ -20,6 +20,8 @@ interface CatalogListProps {
   variant?: "vault" | "wishlist";
   // Off for the wishlist, where nothing is owned yet, and for comics.
   showPlatform?: boolean;
+  // That column's heading: games have platforms, the rest have formats.
+  platformLabel?: string;
   // Comics only.
   showPublisher?: boolean;
   // Movies and TV shows only.
@@ -40,6 +42,7 @@ export function CatalogList({
   onSelect,
   variant = "vault",
   showPlatform = false,
+  platformLabel = "Format",
   showPublisher = false,
   showImdbRating = false,
   highlightedIds,
@@ -75,7 +78,7 @@ export function CatalogList({
             )}
             {showPlatform && (
               <th scope="col" className={cn(HEADER_CELL, "hidden sm:table-cell")}>
-                Platform
+                {platformLabel}
               </th>
             )}
           </tr>

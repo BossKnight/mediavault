@@ -5,13 +5,13 @@ import { MEDIA_TYPE_NOUNS, type MediaType, type OwnershipStatus } from "@/types/
 interface EmptyStateProps {
   ownership: OwnershipStatus;
   mediaType: MediaType;
-  // Whether the section holds titles that the search is hiding.
+  // Whether the section holds titles that the filters are hiding.
   hasAnyEntries: boolean;
-  onClearSearch: () => void;
+  onClearFilters: () => void;
 }
 
 /** Shown in place of a section's titles when there are none, or none match. */
-export function EmptyState({ ownership, mediaType, hasAnyEntries, onClearSearch }: EmptyStateProps) {
+export function EmptyState({ ownership, mediaType, hasAnyEntries, onClearFilters }: EmptyStateProps) {
   const noun = MEDIA_TYPE_NOUNS[mediaType];
 
   return (
@@ -19,18 +19,18 @@ export function EmptyState({ ownership, mediaType, hasAnyEntries, onClearSearch 
       <div className="flex flex-col items-center gap-1">
         <p className="text-sm font-medium text-foreground">
           {hasAnyEntries
-            ? `No ${noun.many} match your search`
+            ? `No ${noun.many} match your filters`
             : `No ${noun.many} in your ${LIST_NAMES[ownership]} yet`}
         </p>
         <p className="text-sm text-muted-foreground">
           {hasAnyEntries
-            ? "Try another title, or clear the search."
+            ? "Try another title, or clear the filters."
             : `Use “Add item” to find a ${noun.one} you ${ownership === "OWNED" ? "own" : "want"}.`}
         </p>
       </div>
       {hasAnyEntries && (
-        <Button variant="secondary" size="sm" onClick={onClearSearch}>
-          Clear search
+        <Button variant="secondary" size="sm" onClick={onClearFilters}>
+          Clear filters
         </Button>
       )}
     </div>

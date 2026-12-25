@@ -21,6 +21,7 @@ export function addedNoticeMessage(titles: NoticeTitle[], ownership: OwnershipSt
 export interface ListFilters {
   q?: string;
   mediaType?: MediaType;
+  platform?: string | null;
 }
 
 /**
@@ -30,12 +31,13 @@ export interface ListFilters {
  */
 export function entryMatchesFilters(
   entry: CatalogEntry,
-  { q, mediaType }: ListFilters,
+  { q, mediaType, platform }: ListFilters,
 ): boolean {
   const query = q?.trim().toLowerCase();
   const titles = [entry.mediaItem.title, entry.titleOverride ?? ""];
   if (query && !titles.some((title) => title.toLowerCase().includes(query))) return false;
   if (mediaType && entry.mediaItem.mediaType !== mediaType) return false;
+  if (platform && !entry.platforms.some((name) => name.toLowerCase() === platform.toLowerCase())) return false;
   return true;
 }
 

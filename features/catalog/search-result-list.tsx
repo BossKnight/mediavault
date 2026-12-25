@@ -1,6 +1,6 @@
-import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Check } from "@/components/ui/icons";
+import { CoverImage } from "@/features/catalog/cover-image";
 import { resultKey, resultMeta } from "@/features/catalog/search-result";
 import type { OwnershipStatus, UnifiedSearchResult } from "@/types/media";
 
@@ -24,7 +24,7 @@ export function SearchResultList({ results, addedLists, onSelect }: SearchResult
           >
             <div className="relative h-16 w-11 shrink-0 overflow-hidden rounded bg-surface-raised">
               {result.coverUrl && (
-                <Image src={result.coverUrl} alt="" fill sizes="44px" className="object-cover" />
+                <CoverImage src={result.coverUrl} sizes="44px" className="object-cover" />
               )}
             </div>
             <div className="min-w-0 flex-1">

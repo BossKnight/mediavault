@@ -19,13 +19,13 @@ interface ListNoticeBarProps {
   filters: ListFilters & { mediaType: MediaType };
   onSectionChange: (section: MediaType) => void;
   onDismiss: () => void;
-  onClearSearch: () => void;
+  onClearFilters: () => void;
 }
 
 /**
  * Confirms adds and moves above a list. Links to the other list when the
  * item went there, offers the right section when an item was added to a
- * different one, and says so when the search hides an added item.
+ * different one, and says so when the filters hide an added item.
  */
 export function ListNoticeBar({
   notice,
@@ -33,7 +33,7 @@ export function ListNoticeBar({
   filters,
   onSectionChange,
   onDismiss,
-  onClearSearch,
+  onClearFilters,
 }: ListNoticeBarProps) {
   const other: OwnershipStatus = list === "OWNED" ? "WISHLIST" : "OWNED";
   const elsewhere = notice.kind === "added" ? notice.ownership !== list : notice.elsewhere;
@@ -47,10 +47,10 @@ export function ListNoticeBar({
     hidden === 0
       ? null
       : addedHere.length === 1
-        ? "Your search hides it."
+        ? "Your filters hide it."
         : hidden === addedHere.length
-          ? "Your search hides them."
-          : "Your search hides some of them.";
+          ? "Your filters hide them."
+          : "Your filters hide some of them.";
 
   const movedTo =
     (notice.kind === "added" ? notice.entries.at(-1)?.mediaItem.mediaType : notice.mediaType) ??
@@ -80,8 +80,8 @@ export function ListNoticeBar({
           </Button>
         ))}
         {hiddenNote && (
-          <Button variant="ghost" size="sm" onClick={onClearSearch}>
-            Clear search
+          <Button variant="ghost" size="sm" onClick={onClearFilters}>
+            Clear filters
           </Button>
         )}
         <Button variant="ghost" size="sm" onClick={onDismiss}>

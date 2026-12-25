@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CatalogView } from "@/features/catalog/catalog-view";
 import { makeEntry } from "@/features/catalog/__tests__/entry-fixtures";
@@ -17,9 +17,14 @@ function entry(title: string, mediaType: MediaType): CatalogEntry {
   return { ...base, mediaItem: { ...base.mediaItem, id: title, title, overview: `The plot of ${title}` } };
 }
 
-// jsdom has no layout, so a test says whether the screen is wide.
-function setScreen(wide: boolean) {
-  vi.stubGlobal("matchMedia", () => ({ matches: wide, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+// jsdom has no layout, so a test says what kind of screen it's on.
+function setScreen(screen: "wide window" | "narrow window" | "phone") {
+  const matches = (query: string) => (query.includes("min-width") ? screen === "wide window" : screen !== "phone");
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: matches(query),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
 }
 
 function renderVault(entries = [entry("Alien", "MOVIE")]) {
@@ -28,7 +33,7 @@ function renderVault(entries = [entry("Alien", "MOVIE")]) {
       ownership="OWNED"
       initialEntries={entries}
       initialNextCursor={null}
-      initialStats={{ byMediaType: { MOVIE: 1, TV: 0, GAME: 0, BOOK: 1, COMIC: 0 } }}
+      initialStats={{ byMediaType: { MOVIE: 1, TV: 0, GAME: 0, BOOK: 1, COMIC: 0 }, platforms: { MOVIE: [{ platform: "VHS", count: 0 }, { platform: "DVD", count: 1 }] } }}
       initialLayout="list"
     />,
   );
@@ -39,7 +44,7 @@ const sections = () => within(screen.getByRole("group", { name: "Media type" }))
 let respond: (response: Response) => void;
 beforeEach(() => {
   router.push.mockClear();
-  setScreen(false);
+  setScreen("phone");
   vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (respond = resolve)));
 });
 afterEach(() => {
@@ -86,11 +91,24 @@ describe("CatalogView sections", () => {
   });
 });
 
+describe("CatalogView format filter", () => {
+  it("loads one format and offers all of them again when it has none", async () => {
+    renderVault();
+    const format = within(screen.getByRole("group", { name: "Format", hidden: true }));
+
+    fireEvent.click(format.getByRole("button", { name: /^VHS/, hidden: true }));
+    respond(new Response(JSON.stringify({ entries: [], nextCursor: null })));
+    fireEvent.click(await screen.findByRole("button", { name: "Clear filters" }));
+
+    expect(format.getByRole("button", { name: /^All movies/, hidden: true })).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
 describe("CatalogView opening a title", () => {
   const twoMovies = () => [entry("Alien", "MOVIE"), entry("Heat", "MOVIE")];
   const pane = () => within(screen.getByRole("complementary", { name: "Details" }));
 
-  it("goes to the title's own page on a small screen", () => {
+  it("goes to the title's own page on a phone", () => {
     renderVault();
 
     fireEvent.click(screen.getByRole("button", { name: "Alien" }));
@@ -99,8 +117,8 @@ describe("CatalogView opening a title", () => {
     expect(screen.queryByText("The plot of Alien")).not.toBeInTheDocument();
   });
 
-  it("shows the first title beside the list on a wide screen, then the one picked", async () => {
-    setScreen(true);
+  it("shows the first title beside the list in a wide window, then the one picked", async () => {
+    setScreen("wide window");
     renderVault(twoMovies());
     expect(await pane().findByText("The plot of Alien")).toBeInTheDocument();
 
@@ -111,8 +129,26 @@ describe("CatalogView opening a title", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it("slides the title's details over the list in a narrow window", async () => {
+    setScreen("narrow window");
+    renderVault(twoMovies());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    const title = screen.getByRole("button", { name: "Heat" });
+    title.focus();
+    fireEvent.click(title);
+
+    const drawer = within(await screen.findByRole("dialog", { name: "Details" }));
+    expect(await drawer.findByText("The plot of Heat")).toBeInTheDocument();
+    expect(router.push).not.toHaveBeenCalled();
+
+    fireEvent.click(drawer.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() => expect(title).toHaveFocus());
+  });
+
   it("asks before another title replaces unsaved edits", async () => {
-    setScreen(true);
+    setScreen("wide window");
     const confirm = vi.fn(() => false);
     vi.stubGlobal("confirm", confirm);
     renderVault(twoMovies());

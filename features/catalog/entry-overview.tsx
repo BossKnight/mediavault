@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
-import { CoverArt } from "@/features/catalog/cover-art";
+import { CoverFrame } from "@/features/catalog/cover-frame";
 import { CreditsSection } from "@/features/catalog/credits-section";
-import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { ImdbSummary } from "@/features/catalog/imdb-summary";
 import { KeyFacts } from "@/features/catalog/key-facts";
 import { YourCopySection } from "@/features/catalog/your-copy-section";
 import {
-  getDisplayCoverUrl,
   getDisplayTitle,
   hasCredits,
   hasImdbData,
@@ -31,13 +29,12 @@ export function EntryOverview({ entry, headingLevel: Heading, actions }: EntryOv
   return (
     <div className="flex flex-col gap-6">
       <div className="flex gap-4 sm:gap-6">
-        <div className="relative aspect-[2/3] w-28 shrink-0 self-start overflow-hidden rounded-lg bg-surface-raised sm:w-36">
-          {getDisplayCoverUrl(entry) ? (
-            <EntryCoverImage entry={entry} sizes="(min-width: 640px) 144px, 112px" className="object-cover" priority />
-          ) : (
-            <CoverArt id={mediaItem.id} title={title} mediaType={mediaType} className="h-full w-full" />
-          )}
-        </div>
+        <CoverFrame
+          entry={entry}
+          sizes="(min-width: 640px) 176px, 128px"
+          priority
+          className="w-32 shrink-0 self-start rounded-lg sm:w-44"
+        />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <Heading className="break-words text-xl font-semibold text-foreground">{title}</Heading>
           <p className="text-sm text-muted-foreground">{facts.filter(Boolean).join(" · ")}</p>

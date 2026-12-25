@@ -106,6 +106,7 @@ export function useCatalogList({
     filters,
     pages,
     entries,
+    selectedEntry,
     shownEntry,
     setSelectedEntry,
     notice,

@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { CatalogItemCard } from "@/features/catalog/catalog-item-card";
 import { CatalogList } from "@/features/catalog/catalog-list";
+import { COVER_GRID, CoverTile } from "@/features/catalog/cover-tile";
 import type { useCatalogPages } from "@/features/catalog/use-catalog-pages";
 import { Button } from "@/components/ui/button";
 import { Loader } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import {
+  formatLabel,
   hasImdbData,
   listsPlatforms,
   type CatalogEntry,
@@ -14,8 +15,7 @@ import {
   type OwnershipStatus,
 } from "@/types/media";
 
-// One row at the widest grid breakpoint (6 columns); see CatalogItemCard's
-// `priority` prop.
+// One row where the grid is widest; see CoverTile's `priority` prop.
 const PRIORITY_ROW_SIZE = 6;
 
 interface SectionResultsProps {
@@ -77,7 +77,7 @@ export function SectionResults({
           aria-busy={loadingPage}
           className={cn(
             "transition-opacity",
-            layout === "grid" && "grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-4 2xl:grid-cols-5",
+            layout === "grid" && COVER_GRID,
             (loadingPage || loadError) && "opacity-50",
           )}
         >
@@ -86,6 +86,7 @@ export function SectionResults({
               entries={entries}
               showImdbRating={hasImdbData(mediaType)}
               showPlatform={ownership === "OWNED" && listsPlatforms(mediaType)}
+              platformLabel={formatLabel(mediaType)}
               showPublisher={mediaType === "COMIC"}
               onSelect={onSelect}
               highlightedIds={highlightedIds}
@@ -94,7 +95,7 @@ export function SectionResults({
             />
           ) : (
             entries.map((entry, index) => (
-              <CatalogItemCard
+              <CoverTile
                 key={entry.id}
                 entry={entry}
                 onSelect={onSelect}

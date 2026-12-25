@@ -1,11 +1,11 @@
 "use client";
 
 import { useId } from "react";
-import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { CopiesEditor } from "@/features/catalog/copies-editor";
+import { CoverImage } from "@/features/catalog/cover-image";
 import type { useItemSave } from "@/features/catalog/use-item-save";
 import { useSeasonCount } from "@/features/catalog/use-season-count";
 import type { CopyFields } from "@/lib/copies";
@@ -45,13 +45,7 @@ export function AddItemConfirmStep({
       <div className="flex gap-4">
         <div className="relative h-32 w-[88px] shrink-0 overflow-hidden rounded-lg bg-surface-raised">
           {selected.coverUrl && (
-            <Image
-              src={selected.coverUrl}
-              alt=""
-              fill
-              sizes="88px"
-              className="object-cover"
-            />
+            <CoverImage src={selected.coverUrl} sizes="88px" className="object-cover" />
           )}
         </div>
         <div className="min-w-0 flex-1">

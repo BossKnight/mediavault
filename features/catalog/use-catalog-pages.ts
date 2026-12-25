@@ -10,12 +10,13 @@ interface CatalogPageResponse {
 
 async function fetchPage(
   ownership: OwnershipStatus,
-  { q, mediaType, sort }: CatalogFilters,
+  { q, mediaType, platform, sort }: CatalogFilters,
   cursor: string | null,
   signal: AbortSignal,
 ): Promise<CatalogPageResponse> {
   const params = new URLSearchParams({ ownership, mediaType, sort });
   if (q) params.set("q", q);
+  if (platform) params.set("format", platform);
   if (cursor) params.set("cursor", cursor);
 
   const response = await fetch(`/api/catalog?${params}`, { signal });
@@ -104,7 +105,7 @@ export function useCatalogPages({
     void reload();
     // Only a filter change reloads; `reload` itself is new on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters.q, filters.mediaType, filters.sort]);
+  }, [filters.q, filters.mediaType, filters.platform, filters.sort]);
 
   useEffect(() => () => latestRequest.current?.abort(), []);
 
