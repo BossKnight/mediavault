@@ -2,7 +2,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCatalogList } from "@/features/catalog/use-catalog-list";
-import { isListOutdated, markListCurrent, markListsOutdated } from "@/lib/list-return";
+import { clearSavedPages, isListOutdated, markListCurrent, markListsOutdated } from "@/lib/list-return";
 import type { CatalogEntry, OwnershipStatus } from "@/types/media";
 
 const navigation = vi.hoisted(() => ({ query: "", replace: vi.fn() }));
@@ -57,6 +57,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchStub);
 });
 afterEach(() => {
+  clearSavedPages();
   markListCurrent("OWNED");
   markListCurrent("WISHLIST");
   vi.useRealTimers();
@@ -94,6 +95,50 @@ describe("useCatalogList loading", () => {
     expect(requests[0]!.url.searchParams.get("cursor")).toBe("first");
     expect(ids(result.current.pages.entries)).toEqual(["first", "second"]);
     expect(result.current.pages.nextCursor).toBeNull();
+  });
+
+  it("returns to every page it had loaded, once", async () => {
+    const opened = renderList();
+    act(() => void opened.result.current.pages.loadMore());
+    requests[0]!.respond({ entries: [entry("second")], nextCursor: "second" });
+    await settle();
+    act(() => opened.result.current.pages.saveForReturn());
+
+    const returned = renderList();
+    const later = renderList();
+
+    expect(ids(returned.result.current.pages.entries)).toEqual(["first", "second"]);
+    expect(returned.result.current.pages.nextCursor).toBe("second");
+    expect(ids(later.result.current.pages.entries)).toEqual(["first"]);
+  });
+
+  it("doesn't return to pages loaded with other filters", () => {
+    const opened = renderList("WISHLIST");
+    act(() => opened.result.current.pages.saveForReturn());
+    navigation.query = "sort=title";
+
+    const { result } = renderHook(() =>
+      useCatalogList({
+        ownership: "WISHLIST",
+        initialEntries: [entry("by-title")],
+        initialNextCursor: null,
+        onStatsChange: vi.fn(),
+      }),
+    );
+
+    expect(ids(result.current.pages.entries)).toEqual(["by-title"]);
+  });
+
+  it("keeps its length when an item changes", async () => {
+    const { result } = renderList();
+    act(() => void result.current.pages.loadMore());
+    requests[0]!.respond({ entries: [entry("second")], nextCursor: null });
+    await settle();
+
+    act(() => result.current.handleDeleted());
+
+    const refresh = requests.find(({ url }) => url.searchParams.has("limit"));
+    expect(refresh?.url.searchParams.get("limit")).toBe("2");
   });
 
   it("drops a slow next page once the search has changed", async () => {

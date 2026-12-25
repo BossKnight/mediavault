@@ -23,6 +23,9 @@ import {
 /** One grid's worth at the widest breakpoint (6 columns) times 10 rows. */
 export const CATALOG_PAGE_SIZE = 60;
 
+/** The most entries one request returns, when a list refreshes all it has loaded. */
+const MAX_PAGE_SIZE = 2000;
+
 export interface CatalogQueryParams {
   ownership: OwnershipStatus;
   status?: WatchStatus;
@@ -92,13 +95,16 @@ export interface CatalogPage {
 
 /**
  * Fetches one page of catalog/wishlist entries. Pass the previous page's
- * `nextCursor` to continue; omit it for the first page.
+ * `nextCursor` to continue; omit it for the first page. `limit` asks for more
+ * than one page at once.
  */
 export async function fetchCatalogPage(
   userId: string,
   params: CatalogQueryParams,
   cursor?: string,
+  limit = CATALOG_PAGE_SIZE,
 ): Promise<CatalogPage> {
+  const pageSize = Math.min(Math.max(limit, CATALOG_PAGE_SIZE), MAX_PAGE_SIZE);
   const where = buildWhere(userId, params);
   const { platform, mediaType, ownership } = params;
   if (platform && mediaType && hasPlatformFilter(ownership, mediaType)) {
@@ -110,12 +116,12 @@ export async function fetchCatalogPage(
     where,
     include: catalogEntryInclude,
     orderBy: buildOrderBy(params),
-    take: CATALOG_PAGE_SIZE + 1,
+    take: pageSize + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
   });
 
-  const hasMore = rows.length > CATALOG_PAGE_SIZE;
-  const pageRows = hasMore ? rows.slice(0, CATALOG_PAGE_SIZE) : rows;
+  const hasMore = rows.length > pageSize;
+  const pageRows = hasMore ? rows.slice(0, pageSize) : rows;
 
   return {
     entries: pageRows.map(toCatalogEntry),

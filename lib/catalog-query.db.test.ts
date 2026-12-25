@@ -127,6 +127,18 @@ describe("fetchCatalogPage", () => {
     ]);
   });
 
+  it("returns more than one page when a list refreshes all it has loaded", async () => {
+    const count = CATALOG_PAGE_SIZE + 5;
+    for (let index = 0; index < count; index += 1) await addEntry(userId, `Title ${index}`);
+
+    const all = await fetchCatalogPage(userId, { ownership: "OWNED" }, undefined, count);
+    const tooFew = await fetchCatalogPage(userId, { ownership: "OWNED" }, undefined, 1);
+
+    expect(all.entries).toHaveLength(count);
+    expect(all.nextCursor).toBeNull();
+    expect(tooFew.entries).toHaveLength(CATALOG_PAGE_SIZE);
+  });
+
   it("pages through tied entries without repeating or skipping any", async () => {
     const createdAt = new Date("2026-01-01T00:00:00Z");
     const total = CATALOG_PAGE_SIZE + 5;

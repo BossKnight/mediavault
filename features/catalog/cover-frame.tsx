@@ -2,7 +2,12 @@ import { useState } from "react";
 import { CoverArt } from "@/features/catalog/cover-art";
 import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { cn } from "@/lib/utils";
-import { getDisplayCoverUrl, getDisplayTitle, type CatalogEntry } from "@/types/media";
+import { getDisplayCoverUrl, getDisplayTitle, type CatalogEntry, type MediaType } from "@/types/media";
+
+/** The frame's shape, the same for every title of a type. */
+export function coverAspect(mediaType: MediaType): string {
+  return mediaType === "GAME" ? "aspect-[3/4]" : "aspect-[2/3]";
+}
 
 interface CoverFrameProps {
   entry: CatalogEntry;
@@ -29,7 +34,7 @@ export function CoverFrame({ entry, sizes, className, priority }: CoverFrameProp
     <div
       className={cn(
         "relative w-full overflow-hidden bg-surface-raised",
-        mediaItem.mediaType === "GAME" ? "aspect-[3/4]" : "aspect-[2/3]",
+        coverAspect(mediaItem.mediaType),
         className,
       )}
     >

@@ -59,7 +59,7 @@ export function useCatalogList({
   }
 
   function refresh() {
-    void pages.reload();
+    void pages.refreshLoaded();
     void refreshStats();
     // Also replaces the router's cached page, which "Back" from an item shows.
     router.refresh();

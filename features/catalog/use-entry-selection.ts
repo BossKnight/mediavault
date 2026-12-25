@@ -35,6 +35,7 @@ export function useEntrySelection(ownership: OwnershipStatus, list: ReturnType<t
   function openEntry(entry: CatalogEntry) {
     if (display === "page") {
       rememberListOrigin(ownership);
+      list.pages.saveForReturn();
       router.push(itemHref(entry.id));
       return;
     }
