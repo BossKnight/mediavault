@@ -5,7 +5,7 @@ import { fillMissingDetails } from "@/lib/missing-details";
 // The most Vercel's free plan allows.
 export const maxDuration = 300;
 
-/** Fills blank book, comic and manga details once a day (see vercel.json for its schedule). */
+/** Fills blank covers, plots and genres once a day (see vercel.json for its schedule). */
 export async function GET(request: Request) {
   if (!isScheduler(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

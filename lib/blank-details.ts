@@ -7,8 +7,8 @@ const FILLABLE = ["releaseDate", "coverUrl", "overview", "genres", "creator"] as
 
 const isBlank = (value: FillableDetails[keyof FillableDetails]) => !value || value.length === 0;
 
-export function hasBlanks(details: FillableDetails): boolean {
-  return FILLABLE.some((field) => isBlank(details[field]));
+export function hasBlanks(details: FillableDetails, fields: readonly (keyof FillableDetails)[] = FILLABLE): boolean {
+  return fields.some((field) => isBlank(details[field]));
 }
 
 /** The values `other` has for the fields `details` leaves blank, and nothing else. */

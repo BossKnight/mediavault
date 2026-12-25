@@ -1,4 +1,6 @@
+import type { FillableDetails } from "@/lib/blank-details";
 import { comparableTitle } from "@/lib/comparable-title";
+import { toGameGenres } from "./igdb-genres";
 
 const TOKEN_URL = "https://id.twitch.tv/oauth2/token";
 const GAMES_URL = "https://api.igdb.com/v4/games";
@@ -14,6 +16,8 @@ interface IgdbGame {
   first_release_date?: number;
   alternative_names?: { name: string }[];
   cover: { image_id: string };
+  summary?: string;
+  genres?: { name: string }[];
 }
 
 class IgdbError extends Error {
@@ -69,7 +73,7 @@ async function requestGames(query: string): Promise<Response> {
 }
 
 async function findGames(selection: string): Promise<IgdbGame[]> {
-  const query = `${selection} fields name,first_release_date,alternative_names.name,cover.image_id; limit 50;`;
+  const query = `${selection} fields name,first_release_date,alternative_names.name,cover.image_id,summary,genres.name; limit 50;`;
 
   let response = await requestGames(query);
   if (response.status === 429) {
@@ -132,24 +136,49 @@ function pickSimilarGame(games: IgdbGame[], title: string, year: number | null):
   return sameYear.length > 0 || releaseYear(only) === null ? only : null;
 }
 
-/** The address of a game's box cover, or null when IGDB has none or it isn't clear which game is meant. */
-export async function findBoxCover(game: { title: string; releaseDate: string | null }): Promise<string | null> {
+interface WantedGame {
+  title: string;
+  releaseDate: string | null;
+}
+
+const coverUrlOf = ({ cover }: IgdbGame) => `${COVER_BASE_URL}/${cover.image_id}.jpg`;
+
+/** IGDB's game with a cover for this one, or null when it has none or it isn't clear which game is meant. */
+async function findGame(game: WantedGame): Promise<IgdbGame | null> {
   const title = withoutYear(game.title);
   const year = game.releaseDate ? Number(game.releaseDate.slice(0, 4)) : null;
   const pick = (games: IgdbGame[]) => pickGame(games, title, year) ?? pickSimilarGame(games, title, year);
 
   // Titles that run two words together, such as "PocketBike", are listed apart.
   const beginning = title.replace(EDITION_ENDING, "").replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2");
-  const match = pick(await searchGames(title)) ?? pick(await gamesStartingWith(beginning));
-  return match && `${COVER_BASE_URL}/${match.cover.image_id}.jpg`;
+  return pick(await searchGames(title)) ?? pick(await gamesStartingWith(beginning));
+}
+
+export async function findBoxCover(game: WantedGame): Promise<string | null> {
+  const match = await findGame(game);
+  return match && coverUrlOf(match);
+}
+
+/** What IGDB can add to a game that RAWG describes only in part. */
+export async function findGameDetails(game: WantedGame): Promise<FillableDetails | null> {
+  const match = await findGame(game);
+  return (
+    match && {
+      coverUrl: coverUrlOf(match),
+      overview: match.summary ?? null,
+      genres: toGameGenres((match.genres ?? []).map(({ name }) => name)),
+      releaseDate: null,
+      creator: null,
+    }
+  );
 }
 
 /** Box covers for games titled as IGDB titles them, in one request. */
-export async function findBoxCoversByName(games: { title: string; releaseDate: string | null }[]): Promise<(string | null)[]> {
+export async function findBoxCoversByName(games: WantedGame[]): Promise<(string | null)[]> {
   const names = games.map(({ title }) => `name ~ "${quotable(title)}"`).join(" | ");
   const found = await findGames(`where cover != null & (${names});`);
   return games.map(({ title, releaseDate }) => {
     const match = pickGame(found, title, releaseDate ? Number(releaseDate.slice(0, 4)) : null);
-    return match && `${COVER_BASE_URL}/${match.cover.image_id}.jpg`;
+    return match && coverUrlOf(match);
   });
 }
