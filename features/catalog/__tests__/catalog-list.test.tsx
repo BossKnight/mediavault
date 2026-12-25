@@ -7,7 +7,6 @@ import type { CatalogEntry } from "@/types/media";
 function entry(fields: Partial<CatalogEntry> = {}, media: Partial<CatalogEntry["mediaItem"]> = {}) {
   return {
     id: "entry",
-    status: "COMPLETED",
     platforms: ["Blu-Ray"],
     titleOverride: null,
     coverUrlOverride: null,

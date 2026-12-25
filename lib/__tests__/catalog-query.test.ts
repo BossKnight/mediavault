@@ -68,10 +68,9 @@ describe("fetchCatalogPage filtering", () => {
     expect(lastQuery().where).toEqual({ userId: "user-1", ownership: "WISHLIST" });
   });
 
-  it("combines status, media type, and a case-insensitive search of both titles", async () => {
+  it("combines media type and a case-insensitive search of both titles", async () => {
     await fetchCatalogPage("user-1", {
       ownership: "OWNED",
-      status: "COMPLETED",
       mediaType: "BOOK",
       q: "dune",
     });
@@ -79,7 +78,6 @@ describe("fetchCatalogPage filtering", () => {
     expect(lastQuery().where).toEqual({
       userId: "user-1",
       ownership: "OWNED",
-      status: "COMPLETED",
       mediaItem: { mediaType: "BOOK" },
       OR: [
         { titleOverride: { contains: "dune", mode: "insensitive" } },

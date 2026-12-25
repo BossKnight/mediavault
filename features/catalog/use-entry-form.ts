@@ -14,7 +14,6 @@ interface EntryFormOptions {
 function readFields(entry: CatalogEntry) {
   return {
     ownership: entry.ownership,
-    status: entry.status,
     rating: entry.rating,
     reviewNotes: entry.reviewNotes ?? "",
     titleOverride: entry.titleOverride ?? "",

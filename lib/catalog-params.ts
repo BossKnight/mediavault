@@ -13,16 +13,8 @@ import {
   type CatalogSort,
   type MediaType,
   type OwnershipStatus,
-  type WatchStatus,
 } from "@/types/media";
 
-const WATCH_STATUSES: WatchStatus[] = [
-  "PLAN_TO_WATCH",
-  "IN_PROGRESS",
-  "COMPLETED",
-  "ON_HOLD",
-  "DROPPED",
-];
 const SORTS: CatalogSort[] = ["recent", "title", "imdb", "rating"];
 
 export function readMediaTypeParam(value: string | null | undefined): MediaType | undefined {
@@ -69,10 +61,6 @@ export function readLimitParam(value: string | null): number | undefined {
 /** A link to an entry's own page. */
 export function itemHref(entryId: string): string {
   return `/item/${entryId}`;
-}
-
-export function readStatusParam(value: string | null | undefined): WatchStatus | undefined {
-  return WATCH_STATUSES.includes(value as WatchStatus) ? (value as WatchStatus) : undefined;
 }
 
 // Thumbnails vs. list, shared by the vault and wishlist. Kept in a cookie

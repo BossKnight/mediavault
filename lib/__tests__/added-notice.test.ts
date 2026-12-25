@@ -5,7 +5,6 @@ import type { CatalogEntry } from "@/types/media";
 function entry(title: string, mediaType: CatalogEntry["mediaItem"]["mediaType"] = "MOVIE"): CatalogEntry {
   return {
     id: title,
-    status: "PLAN_TO_WATCH",
     ownership: "OWNED",
     platforms: [],
     mediaItem: { title, mediaType },

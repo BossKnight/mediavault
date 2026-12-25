@@ -8,7 +8,6 @@ const router = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const movie = makeEntry("MOVIE", {
-  status: "COMPLETED",
   copies: [copy({ format: "4K UHD", edition: "Steelbook" })],
   reviewNotes: "Lent to Sam",
 });
@@ -38,13 +37,13 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("EntryPageContent details", () => {
-  it("shows the plot, cast, status, copies and notes", async () => {
+  it("shows the plot, cast, copies and notes", async () => {
     await renderPage(movie);
 
     expect(screen.getByRole("heading", { level: 1, name: "Example" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Plot" })).toHaveTextContent("A long plot.");
     const vault = screen.getByRole("region", { name: "In your vault" });
-    expect(vault).toHaveTextContent("Completed");
+    expect(vault).not.toHaveTextContent("Status");
     expect(vault).toHaveTextContent("4K UHD · Steelbook");
     expect(vault).toHaveTextContent("Lent to Sam");
     expect(await screen.findByRole("region", { name: "Cast" })).toHaveTextContent("Al Pacino");
