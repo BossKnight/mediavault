@@ -126,6 +126,14 @@ describe("a version's details", () => {
     });
   });
 
+  it("leave out whole sentences that run over several lines", async () => {
+    const description_raw =
+      "Set out in a new\nregion. All Pokémon X and Pokémon Y players\nshould install this update. Trade\nPokémon.\r\n\r\nPokémon X\nhas its own code.";
+    rawgResults = [rawgGame(1, "Pokémon X, Y", { description_raw })];
+
+    expect((await lookUp("1:y"))?.overview).toBe("Set out in a new\nregion. Trade\nPokémon.");
+  });
+
   it("are empty where every sentence names the other version", async () => {
     rawgResults = [rawgGame(1, "Pokémon X, Y", { description_raw: "Pokémon X and Pokémon Y are games." })];
 

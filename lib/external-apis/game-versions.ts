@@ -50,15 +50,18 @@ const versionsByTitle = new Map(SHARED_LISTINGS.map(([title, versions]) => [comp
 
 const mentions = (text: string, { word }: GameVersion) => new RegExp(`\\b${word}\\b`).test(text);
 
-/** The shared description, without the sentences that name a version other than this one. */
+/**
+ * The shared description, without the sentences that name a version other than
+ * this one. Many of RAWG's break lines in the middle of a sentence.
+ */
 function describeVersion(overview: string | null, others: GameVersion[]): string | null {
-  const paragraphs = (overview ?? "").split("\n").map((paragraph) =>
+  const paragraphs = (overview ?? "").split(/\r?\n\s*\n/).map((paragraph) =>
     paragraph
       .split(/(?<=[.!?])\s+(?=[\p{Lu}"“])/u)
       .filter((sentence) => !others.some((other) => mentions(sentence, other)))
       .join(" "),
   );
-  return paragraphs.join("\n").replace(/\n{3,}/g, "\n\n").trim() || null;
+  return paragraphs.filter(Boolean).join("\n\n") || null;
 }
 
 /** Each version RAWG lists under this game, or none when it's a single game. */
