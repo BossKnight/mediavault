@@ -66,11 +66,16 @@ describe("PUT /api/catalog/[id]", () => {
   });
 
   it("leaves copies alone when the edit doesn't touch them", async () => {
-    await put({ status: "COMPLETED" });
-    const data = update.mock.calls[0]![0].data;
-    expect(data).not.toHaveProperty("copies");
-    expect(data.status).toBe("COMPLETED");
-    expect(data.completedAt).toBeInstanceOf(Date);
+    await put({ rating: 4 });
+
+    expect(update.mock.calls[0]![0].data).toEqual({ rating: 4 });
+  });
+
+  it("ignores a status sent by a page loaded before it was removed", async () => {
+    const response = await put({ status: "COMPLETED", rating: 4 });
+
+    expect(response.status).toBe(200);
+    expect(update.mock.calls[0]![0].data).toEqual({ rating: 4 });
   });
 
   it("saves a title override without touching the copies", async () => {
@@ -83,6 +88,6 @@ describe("PUT /api/catalog/[id]", () => {
 
   it("finds only the user's own entries", async () => {
     findUnique.mockResolvedValue(entryRow({ userId: "someone-else" }));
-    expect((await put({ status: "COMPLETED" })).status).toBe(404);
+    expect((await put({ rating: 4 })).status).toBe(404);
   });
 });

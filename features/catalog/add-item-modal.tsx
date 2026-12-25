@@ -57,8 +57,7 @@ interface AddItemModalProps {
  * "Add another", so adding several items doesn't mean reopening the dialog. Keeping the scan
  * step inside the same Dialog instance, rather than opening a second,
  * nested one, avoids stacking two Radix dialog overlays on top of each
- * other. New items default to "In backlog" (or "To read" for books and comics); the
- * initial status isn't asked here.
+ * other.
  */
 export function AddItemModal({
   open,

@@ -1,10 +1,9 @@
 import { apiErrorMessage } from "@/lib/session-expired";
 import type { CopyFields } from "@/lib/copies";
-import type { CatalogEntry, OwnershipStatus, WatchStatus } from "@/types/media";
+import type { CatalogEntry, OwnershipStatus } from "@/types/media";
 
 export interface EntryChanges {
   ownership: OwnershipStatus;
-  status: WatchStatus;
   rating: number | null;
   reviewNotes: string | null;
   titleOverride: string | null;

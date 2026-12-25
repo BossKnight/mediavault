@@ -5,7 +5,6 @@ import {
   readSectionParam,
   readSectionSort,
   readSortParam,
-  readStatusParam,
   sectionHref,
 } from "@/lib/catalog-params";
 
@@ -46,16 +45,6 @@ describe("readSectionSort", () => {
   it("offers the user's own rating in the vault only", () => {
     expect(readSectionSort("rating", "OWNED", "BOOK")).toBe("rating");
     expect(readSectionSort("rating", "WISHLIST", "BOOK")).toBe("recent");
-  });
-});
-
-describe("readStatusParam", () => {
-  it.each(["PLAN_TO_WATCH", "IN_PROGRESS", "COMPLETED", "ON_HOLD", "DROPPED"])("accepts %s", (value) => {
-    expect(readStatusParam(value)).toBe(value);
-  });
-
-  it.each([null, undefined, "", "ALL", "completed", "WATCHING"])("rejects %s", (value) => {
-    expect(readStatusParam(value)).toBeUndefined();
   });
 });
 

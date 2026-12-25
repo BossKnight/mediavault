@@ -9,7 +9,7 @@ interface TryNextProps {
   onSelect: (entry: CatalogEntry) => void;
 }
 
-/** Suggests backlog titles in the user's best-rated genres, once there's enough rating data. */
+/** Suggests owned, unrated titles in the user's best-rated genres, once there's enough rating data. */
 export function TryNext({ entries, onSelect }: TryNextProps) {
   const recommended = recommendNext(entries);
   if (recommended.length === 0) return null;

@@ -2,18 +2,17 @@ import type { ReactNode } from "react";
 import { StarRating } from "@/components/ui/star-rating";
 import type { CopyFields } from "@/lib/copies";
 import { describeSeasons } from "@/lib/seasons";
-import { getStatusLabel, type CatalogEntry } from "@/types/media";
+import type { CatalogEntry } from "@/types/media";
 
 const describeCopy = ({ format, edition, seasons, completeSeries }: CopyFields) =>
   [format, edition, describeSeasons(seasons, completeSeries)].filter(Boolean).join(" · ");
 
-/** What the user recorded about an item they own: status, rating, copies and notes. */
+/** What the user recorded about an item they own: rating, copies and notes. */
 export function YourCopySection({ entry }: { entry: CatalogEntry }) {
   return (
     <section aria-label="In your vault" className="flex flex-col gap-3 text-sm">
       <h3 className="font-medium text-surface-foreground">In your vault</h3>
       <dl className="flex flex-col divide-y divide-border rounded-lg border border-border">
-        <Fact label="Status">{getStatusLabel(entry.status, entry.mediaItem.mediaType)}</Fact>
         <Fact label="Your rating">
           {entry.rating === null ? "Not rated" : <StarRating value={entry.rating} readOnly />}
         </Fact>

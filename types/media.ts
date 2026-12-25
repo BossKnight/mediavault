@@ -9,22 +9,7 @@ export const MEDIA_TYPES: readonly MediaType[] = ["MOVIE", "TV", "GAME", "BOOK",
 
 export type MetadataSource = "TMDB" | "RAWG" | "OPENLIBRARY" | "VERSEDB";
 
-export type WatchStatus =
-  | "PLAN_TO_WATCH"
-  | "IN_PROGRESS"
-  | "COMPLETED"
-  | "ON_HOLD"
-  | "DROPPED";
-
-export const WATCH_STATUS_LABELS: Record<WatchStatus, string> = {
-  PLAN_TO_WATCH: "In backlog",
-  IN_PROGRESS: "In progress",
-  COMPLETED: "Completed",
-  ON_HOLD: "On hold",
-  DROPPED: "Dropped",
-};
-
-/** Whether the user owns a title or just wants to: a separate axis from WatchStatus. */
+/** Whether the user owns a title or just wants to. */
 export type OwnershipStatus = "OWNED" | "WISHLIST";
 
 export const OWNERSHIP_STATUS_LABELS: Record<OwnershipStatus, string> = {
@@ -58,30 +43,6 @@ export const MEDIA_TYPE_NOUNS: Record<MediaType, { one: string; many: string }> 
   BOOK: { one: "book", many: "books" },
   COMIC: { one: "comic", many: "comics" },
 };
-
-/**
- * Games don't offer "On hold" at all. The underlying WatchStatus values
- * are shared across media types (no schema difference); only the label
- * and the set of choices offered in the UI vary.
- */
-export function getStatusOptions(mediaType: MediaType): WatchStatus[] {
-  if (mediaType === "GAME") {
-    return ["PLAN_TO_WATCH", "IN_PROGRESS", "COMPLETED", "DROPPED"];
-  }
-  return ["PLAN_TO_WATCH", "IN_PROGRESS", "COMPLETED", "ON_HOLD", "DROPPED"];
-}
-
-// Books and comics use reading-specific words ("To read" reads more
-// naturally than "In backlog" for a book); every other media type shares
-// the default WATCH_STATUS_LABELS wording, including "In backlog".
-export function getStatusLabel(status: WatchStatus, mediaType: MediaType): string {
-  if (mediaType === "BOOK" || mediaType === "COMIC") {
-    if (status === "PLAN_TO_WATCH") return "To read";
-    if (status === "IN_PROGRESS") return "Reading";
-    if (status === "COMPLETED") return "Read";
-  }
-  return WATCH_STATUS_LABELS[status];
-}
 
 /**
  * Physical media formats for movies and TV shows, stored in a
@@ -196,7 +157,6 @@ export interface CatalogCopy {
  */
 export interface CatalogEntry {
   id: string; // UserMediaProgress id
-  status: WatchStatus;
   ownership: OwnershipStatus;
   rating: number | null;
   reviewNotes: string | null;

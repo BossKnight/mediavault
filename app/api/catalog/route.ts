@@ -7,7 +7,7 @@ import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { cleanCopies } from "@/lib/copies";
 import { copiesInputSchema } from "@/lib/copies-schema";
 import { fetchCatalogPage, type CatalogQueryParams } from "@/lib/catalog-query";
-import { readLimitParam, readMediaTypeParam, readSortParam, readStatusParam } from "@/lib/catalog-params";
+import { readLimitParam, readMediaTypeParam, readSortParam } from "@/lib/catalog-params";
 import { lookupMediaDetails } from "@/lib/external-apis";
 import {
   isMetadataStale,
@@ -28,9 +28,6 @@ const createCatalogSchema = z.object({
   genres: z.array(z.string()).optional(),
   creator: z.string().nullable().optional(),
   isbn: z.string().max(20).nullable().optional(),
-  status: z
-    .enum(["PLAN_TO_WATCH", "IN_PROGRESS", "COMPLETED", "ON_HOLD", "DROPPED"])
-    .optional(),
   ownership: z.enum(["OWNED", "WISHLIST"]).optional(),
   // The copies owned (vault only).
   copies: copiesInputSchema.optional(),
@@ -39,8 +36,8 @@ const createCatalogSchema = z.object({
 const VALID_OWNERSHIP = ["OWNED", "WISHLIST"];
 
 /**
- * Lists one page of the current user's catalog, with optional status /
- * ownership / mediaType / format / q filters and a choice of sort, all applied in
+ * Lists one page of the current user's catalog, with optional ownership /
+ * mediaType / format / q filters and a choice of sort, all applied in
  * the database (see lib/catalog-query.ts). Pass the previous response's
  * `nextCursor` back as `cursor` to fetch the next page; a null
  * `nextCursor` means there isn't one. `limit` returns more than one page.
@@ -57,7 +54,6 @@ export async function GET(request: Request) {
 
   const params: CatalogQueryParams = {
     ownership: ownershipParam && VALID_OWNERSHIP.includes(ownershipParam) ? (ownershipParam as CatalogQueryParams["ownership"]) : "OWNED",
-    status: readStatusParam(searchParams.get("status")),
     mediaType: readMediaTypeParam(searchParams.get("mediaType")),
     platform: searchParams.get("format")?.trim() || undefined,
     q: searchParams.get("q")?.trim() || undefined,
@@ -146,7 +142,6 @@ export async function POST(request: Request) {
       data: {
         userId,
         mediaItemId: mediaItem.id,
-        status: data.status ?? "PLAN_TO_WATCH",
         ownership,
         copies: { create: copies },
       },
