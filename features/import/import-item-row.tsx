@@ -10,6 +10,7 @@ const OUTCOME_LABELS: Record<SaveOutcome, string> = {
   "copy-added": "Added as another copy",
   "volumes-added": "Added to the volumes you have",
   moved: "Moved from your wishlist",
+  "barcode-saved": "Barcode saved to the copy you have",
   "already-there": "Already in your vault",
 };
 
@@ -17,6 +18,8 @@ interface ImportItemRowProps {
   item: ImportItem;
   // What the title was found from, to compare with it.
   source: string;
+  // What to know before adding it.
+  note?: string | null;
   dismissLabel: "Skip" | "Remove";
   // While titles are being added.
   isLocked: boolean;
@@ -29,6 +32,7 @@ interface ImportItemRowProps {
 export function ImportItemRow({
   item,
   source,
+  note,
   dismissLabel,
   isLocked,
   onConfirm,
@@ -47,6 +51,7 @@ export function ImportItemRow({
           <p className="font-medium text-foreground">{result ? result.title : "No match found"}</p>
           {result && <p className="text-sm text-muted-foreground">{resultMeta(result)}</p>}
           <p className="break-words text-sm text-muted-foreground">{source}</p>
+          {note && <p className="text-sm font-medium text-foreground">{note}</p>}
           {outcome && <p className="text-sm text-success">{OUTCOME_LABELS[outcome]}</p>}
           {error && <p className="text-sm text-danger">{error}</p>}
         </div>

@@ -29,7 +29,7 @@ const scanSchema = z
   )
   .transform((scan) => ({ ...scan, code: withoutEanZero(scan.code) }));
 
-/** Saves a scanned barcode, to be looked up later. */
+/** Saves a scanned barcode, to be looked up later, or says which copies in the vault carry it. */
 export async function POST(request: Request) {
   const userId = await getCurrentUserId();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -46,5 +46,5 @@ export async function POST(request: Request) {
       { status: 409 },
     );
   }
-  return NextResponse.json(saved, { status: saved.isNew ? 201 : 200 });
+  return NextResponse.json(saved, { status: "isNew" in saved && saved.isNew ? 201 : 200 });
 }

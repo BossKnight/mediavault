@@ -9,6 +9,7 @@ import { OwnedCopies } from "@/features/catalog/owned-copies";
 import { OwnershipField } from "@/features/catalog/ownership-field";
 import { SeriesFields } from "@/features/catalog/series-fields";
 import { TitleCoverFields } from "@/features/catalog/title-cover-fields";
+import { WantedFormatField } from "@/features/catalog/wanted-format-field";
 import { useEntryForm } from "@/features/catalog/use-entry-form";
 import { LIST_NAMES } from "@/lib/added-notice";
 import { getDisplayTitle, type CatalogEntry } from "@/types/media";
@@ -45,6 +46,14 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
         disabled={pending !== null}
         onChange={(ownership) => setField("ownership", ownership)}
       />
+
+      {fields.ownership === "WISHLIST" && (
+        <WantedFormatField
+          mediaType={entry.mediaItem.mediaType}
+          value={fields.wantedFormat}
+          onChange={(format) => setField("wantedFormat", format)}
+        />
+      )}
 
       {fields.ownership === "OWNED" && (
         <>

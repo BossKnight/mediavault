@@ -23,7 +23,7 @@ interface CatalogListProps {
   entries: CatalogEntry[];
   onSelect: (entry: CatalogEntry) => void;
   variant?: "vault" | "wishlist";
-  // Off for the wishlist, where nothing is owned yet, and for comics.
+  // The formats owned, or the one wanted on the wishlist. Off for comics.
   showPlatform?: boolean;
   // That column's heading: games have platforms, the rest have formats.
   platformLabel?: string;
@@ -155,13 +155,13 @@ function CatalogListRow({
   const year = mediaItem.releaseDate?.slice(0, 4) ?? null;
   const genres = mediaItem.genres.slice(0, MAX_VISIBLE_GENRES).join(", ");
   const publisher = mediaItem.comic?.publisher;
-  const platforms = entry.platforms.join(", ");
+  const platforms = entry.ownership === "WISHLIST" ? entry.wantedFormat : entry.platforms.join(", ");
   // Phones have no room for every column, so these sit under the title.
   const subline = [
     year ?? "Unknown year",
     showPublisher && publisher,
     showVolumes && entry.volumeRuns && `Vol. ${entry.volumeRuns}`,
-    showPlatform && platforms,
+    showPlatform && (entry.ownership === "WISHLIST" && platforms ? `Want ${platforms}` : platforms),
   ]
     .filter(Boolean)
     .join(" · ");

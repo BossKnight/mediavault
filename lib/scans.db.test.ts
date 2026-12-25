@@ -91,6 +91,51 @@ describe("saving a scan", () => {
   });
 });
 
+describe("scanning a barcode that's on a copy in the vault", () => {
+  async function addFilm(title: string, copy: object, entry: object = {}) {
+    await prisma.userMediaProgress.create({
+      data: {
+        user: { connect: { id: userId } },
+        mediaItem: { create: { source: "TMDB", mediaType: "MOVIE", externalId: title, title } },
+        copies: { create: copy },
+        ...entry,
+      },
+    });
+  }
+
+  it("names every film in the box set, and saves and looks up nothing", async () => {
+    await addFilm("Alien", { format: "DVD", barcode: DISC });
+    await addFilm("Aliens", { format: "DVD", edition: "Quadrilogy", barcode: DISC });
+
+    const response = await saveCode({ code: `0${DISC}`, mediaType: "MOVIE" });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ownedCopies: ["Alien (DVD)", "Aliens (DVD · Quadrilogy)"] });
+    expect(await prisma.scannedBarcode.count()).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("ignores wishlist titles and other people's copies", async () => {
+    await addFilm("Alien", { barcode: DISC }, { ownership: "WISHLIST" });
+    const other = await prisma.user.create({ data: { email: "other@example.com", passwordHash: "unused" } });
+    await addFilm("Aliens", { barcode: DISC }, { user: { connect: { id: other.id } } });
+
+    const response = await saveCode({ code: DISC, mediaType: "MOVIE" });
+
+    expect(response.status).toBe(201);
+  });
+
+  it("says which titles found for a scan are in the vault", async () => {
+    await addFilm("348", { format: "DVD" });
+    answerWith(alienDisc);
+    const { id } = await savedDisc();
+
+    const { scan } = (await (await lookUpId(id)).json()) as { scan: Scan };
+
+    expect(scan.owned).toMatchObject([{ source: "TMDB", externalId: "348", copies: ["DVD"] }]);
+  });
+});
+
 describe("looking up a scan", () => {
   it("keeps the titles it could be", async () => {
     answerWith(alienDisc);

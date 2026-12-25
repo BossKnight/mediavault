@@ -37,7 +37,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const { id } = await params;
   const row = await prisma.scannedBarcode.findFirst({ where: { id, userId } });
   if (!row) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const scan = toScan(row);
+  const scan = await toScan(row);
   if (scan.results) return NextResponse.json({ scan });
 
   const limit = await overRateLimit(scan, userId);

@@ -10,6 +10,7 @@ export interface EntryChanges {
   coverUrlOverride: string | null;
   seriesOverride: string | null;
   seriesPosition: number | null;
+  wantedFormat: string | null;
   // Left out unless edited: saving them stores an older entry's guessed
   // seasons as fact.
   copies?: CopyFields[];

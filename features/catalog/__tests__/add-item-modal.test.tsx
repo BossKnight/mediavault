@@ -360,6 +360,14 @@ describe("AddItemModal seasons", () => {
     expect(posted).toMatchObject({ copies: [copyOf(null, { seasons: [4, 12] })] });
   });
 
+  it("sends the chosen format to the wishlist as the one wanted", async () => {
+    renderShow(() => new Response(JSON.stringify({ result: { ...show, seasonCount: 6 } })));
+    fireEvent.click(await screen.findByRole("button", { name: "Blu-Ray" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to wishlist" }));
+    await act(() => vi.advanceTimersByTimeAsync(400));
+    expect(posted).toMatchObject({ ownership: "WISHLIST", copies: [], wantedFormat: "Blu-Ray" });
+  });
+
   it("sends no copies to the wishlist", async () => {
     renderShow(() => new Response(JSON.stringify({ result: { ...show, seasonCount: 6 } })));
     fireEvent.click(await screen.findByRole("button", { name: "Season 4" }));

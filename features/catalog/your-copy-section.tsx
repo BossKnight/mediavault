@@ -1,13 +1,9 @@
 import type { ReactNode } from "react";
 import { StarRating } from "@/components/ui/star-rating";
 import { MissingVolumes } from "@/features/catalog/missing-volumes";
-import type { CopyFields } from "@/lib/copies";
-import { describeSeasons } from "@/lib/seasons";
-import { describeVolumes, ownedVolumes } from "@/lib/volumes";
+import { describeCopy } from "@/lib/describe-copy";
+import { ownedVolumes } from "@/lib/volumes";
 import type { CatalogEntry } from "@/types/media";
-
-const describeCopy = ({ format, edition, seasons, completeSeries, volumes }: CopyFields) =>
-  [format, edition, describeSeasons(seasons, completeSeries), describeVolumes(volumes)].filter(Boolean).join(" · ");
 
 /** What the user recorded about an item they own: rating, copies and notes. */
 export function YourCopySection({ entry }: { entry: CatalogEntry }) {
@@ -21,7 +17,12 @@ export function YourCopySection({ entry }: { entry: CatalogEntry }) {
         <Fact label={entry.copies.length > 1 ? "Copies" : "Copy"}>
           {entry.copies.length === 0
             ? "No details yet"
-            : entry.copies.map((copy, index) => <span key={index}>{describeCopy(copy)}</span>)}
+            : entry.copies.map((copy, index) => (
+                <span key={index}>
+                  {describeCopy(copy)}
+                  {copy.barcode && <span className="block text-xs text-muted-foreground">Barcode {copy.barcode}</span>}
+                </span>
+              ))}
           {entry.seasonsNeedReview && (
             <span className="text-xs text-muted-foreground">
               Edit to confirm which copy holds which seasons.

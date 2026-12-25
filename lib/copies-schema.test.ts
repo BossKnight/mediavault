@@ -10,9 +10,15 @@ describe("copiesInputSchema", () => {
         { format: "", edition: "   " },
       ]),
     ).toEqual([
-      { format: "PS2", edition: "Greatest Hits", seasons: [4, 5], completeSeries: false },
-      { format: null, edition: null, seasons: [], completeSeries: false },
+      { format: "PS2", edition: "Greatest Hits", seasons: [4, 5], completeSeries: false, barcode: null },
+      { format: null, edition: null, seasons: [], completeSeries: false, barcode: null },
     ]);
+  });
+
+  it("spells a barcode the way scans do", () => {
+    const [copy] = copiesInputSchema.parse([{ barcode: "0-043396-530218" }]);
+
+    expect(copy?.barcode).toBe("043396530218");
   });
 
   it("limits copies and edition length", () => {

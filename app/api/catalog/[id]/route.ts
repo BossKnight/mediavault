@@ -5,7 +5,7 @@ import { getCurrentUserId } from "@/lib/session";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { loadOwnedEntry } from "@/lib/owned-entry";
 import { cleanCopies, replaceCopiesData } from "@/lib/copies";
-import { copiesInputSchema } from "@/lib/copies-schema";
+import { copiesInputSchema, formatInputSchema } from "@/lib/copies-schema";
 
 const updateCatalogSchema = z.object({
   ownership: z.enum(["OWNED", "WISHLIST"]).optional(),
@@ -14,6 +14,8 @@ const updateCatalogSchema = z.object({
   hoursPlayed: z.number().min(0).nullable().optional(),
   // Replaces every copy.
   copies: copiesInputSchema.optional(),
+  // Wishlist only: the format to look for. Kept through a move to the vault and back.
+  wantedFormat: formatInputSchema.optional(),
   // null clears the override and falls back to the shared MediaItem value;
   // the client is responsible for sending null rather than "" (see
   // features/catalog/use-entry-form.ts), so a URL can be validated here without also

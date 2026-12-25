@@ -83,8 +83,8 @@ export function SectionResults({
             <CatalogList
               entries={entries}
               showImdbRating={hasImdbData(mediaType)}
-              showPlatform={ownership === "OWNED" && listsPlatforms(mediaType)}
-              platformLabel={formatLabel(mediaType)}
+              showPlatform={listsPlatforms(mediaType)}
+              platformLabel={ownership === "WISHLIST" ? "Wanted" : formatLabel(mediaType)}
               showPublisher={hasPublisher(mediaType)}
               showVolumes={ownership === "OWNED" && mediaType === "MANGA"}
               onSelect={onSelect}

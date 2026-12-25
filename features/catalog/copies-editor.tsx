@@ -9,7 +9,7 @@ import { VolumePicker } from "@/features/catalog/volume-picker";
 import type { CopyFields } from "@/lib/copies";
 import { MAX_COPIES, MAX_EDITION_LENGTH, type MediaType } from "@/types/media";
 
-const BLANK_COPY: CopyFields = { format: null, edition: null, seasons: [], completeSeries: false };
+export const BLANK_COPY: CopyFields = { format: null, edition: null, seasons: [], completeSeries: false };
 
 interface CopiesEditorProps {
   mediaType: MediaType;

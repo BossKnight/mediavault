@@ -27,6 +27,7 @@ export function useScans(initialScans: Scan[]) {
 
   async function save(scan: { code: string; mediaType: MediaType; format: string | null }) {
     const saved = await saveScan(scan);
+    if ("ownedCopies" in saved) return saved;
     setItems((current) =>
       current.some((item) => item.scan.id === saved.scan.id) ? current : [...current, toScanItem(saved.scan)],
     );

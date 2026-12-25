@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { lookupLimit, searchByProductName, searchByIsbn, searchComicByCode, searchMangaByCode } from "@/lib/barcode-lookup";
 import { getCurrentUserId } from "@/lib/session";
 import { consumeRateLimit, RATE_LIMITS, type RateLimitRule } from "@/lib/rate-limit";
+import { cleanBarcodeInput, withoutEanZero } from "@/lib/barcode-input";
 import { isIsbn } from "@/lib/isbn";
+import { copiesWithBarcode } from "@/lib/owned-copies";
 import { lookupUpc } from "@/lib/external-apis/upcitemdb";
 import type { MediaType, UnifiedSearchResult } from "@/types/media";
 
@@ -51,6 +53,9 @@ function lookupErrorResponse(error: unknown): NextResponse {
  * `type` is required: comics are looked up by the code itself, and the rest
  * by the product name it resolves to. A comic's code can return several
  * issues to choose from.
+ *
+ * A barcode that's on a copy in the vault isn't looked up: `ownedCopies` names
+ * those copies instead.
  */
 export async function GET(request: Request) {
   const userId = await getCurrentUserId();
@@ -65,6 +70,9 @@ export async function GET(request: Request) {
   }
 
   const mediaType = TYPE_PARAM_MAP[searchParams.get("type")?.toLowerCase() ?? ""];
+
+  const ownedCopies = await copiesWithBarcode(userId, withoutEanZero(cleanBarcodeInput(code)));
+  if (ownedCopies.length > 0) return NextResponse.json({ results: [], ownedCopies });
 
   try {
     if (isIsbn(code)) {

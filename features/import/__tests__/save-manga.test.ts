@@ -27,6 +27,7 @@ const scan = (volumeNumber: number, results: UnifiedSearchResult[] = [{ ...narut
     format: "Paperback",
     productName: null,
     results,
+    owned: [],
   });
 
 const alreadyThere = (entry = makeEntry("MANGA")) => Response.json({ error: "Already there", entry }, { status: 409 });

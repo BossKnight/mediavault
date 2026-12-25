@@ -2,18 +2,37 @@ import { Prisma, type ScannedBarcode } from "@prisma/client";
 import { barcodeKind } from "@/lib/barcode-input";
 import { searchByProductName, searchByIsbn, searchComicByCode, searchMangaByCode } from "@/lib/barcode-lookup";
 import { lookupUpc } from "@/lib/external-apis/upcitemdb";
+import { copiesWithBarcode, findOwnedTitles } from "@/lib/owned-copies";
 import { prisma } from "@/lib/prisma";
 import type { UnifiedSearchResult } from "@/types/media";
-import type { Scan } from "@/types/scan";
+import type { Scan, ScanOutcome } from "@/types/scan";
 
 /** Most scans one user can have waiting, so the page listing them stays usable. */
 export const MAX_SCANS = 3000;
 // Enough to choose from; the review can search for others.
 const MAX_STORED_RESULTS = 5;
 
-export function toScan({ id, code, mediaType, format, productName, results }: ScannedBarcode): Scan {
-  // Only lookUpScan writes this column.
-  return { id, code, mediaType, format, productName, results: results as unknown as UnifiedSearchResult[] | null };
+// Only lookUpScan writes this column.
+const storedResults = ({ results }: ScannedBarcode) => results as unknown as UnifiedSearchResult[] | null;
+
+/** Scans as the page shows them, each with the titles it could be that are in the vault already. */
+async function toScans(rows: ScannedBarcode[], userId: string): Promise<Scan[]> {
+  const ownedTitles = await findOwnedTitles(userId, rows.flatMap((row) => storedResults(row) ?? []));
+  return rows.map((row) => {
+    const { id, code, mediaType, format, productName } = row;
+    const results = storedResults(row);
+    const owned = ownedTitles.filter(
+      (title) =>
+        title.mediaType === mediaType &&
+        results?.some(({ source, externalId }) => source === title.source && externalId === title.externalId),
+    );
+    return { id, code, mediaType, format, productName, results, owned };
+  });
+}
+
+export async function toScan(row: ScannedBarcode): Promise<Scan> {
+  const [scan] = await toScans([row], row.userId);
+  return scan!;
 }
 
 /** The user's scans, oldest first, which is the order they're looked up in. */
@@ -22,17 +41,23 @@ export async function listScans(userId: string): Promise<Scan[]> {
     where: { userId },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
-  return rows.map(toScan);
+  return toScans(rows, userId);
 }
 
-/** Saves a scan, or finds it when the same barcode is already waiting. Null when the user has too many. */
+/**
+ * Saves a scan, unless the same barcode is on a copy in the vault or already
+ * waiting. Null when the user has too many waiting.
+ */
 export async function saveScan(
   userId: string,
   scan: Pick<Scan, "code" | "mediaType" | "format">,
-): Promise<{ scan: Scan; isNew: boolean } | null> {
+): Promise<ScanOutcome | null> {
+  const ownedCopies = await copiesWithBarcode(userId, scan.code);
+  if (ownedCopies.length > 0) return { ownedCopies };
+
   const key = { userId, mediaType: scan.mediaType, code: scan.code };
   const existing = await prisma.scannedBarcode.findUnique({ where: { userId_mediaType_code: key } });
-  if (existing) return { scan: toScan(existing), isNew: false };
+  if (existing) return { scan: await toScan(existing), isNew: false };
   if ((await prisma.scannedBarcode.count({ where: { userId } })) >= MAX_SCANS) return null;
 
   // An upsert, since a retry can arrive while the first request is still saving.
@@ -41,7 +66,7 @@ export async function saveScan(
     create: { ...key, format: scan.format },
     update: {},
   });
-  return { scan: toScan(saved), isNew: true };
+  return { scan: await toScan(saved), isNew: true };
 }
 
 async function searchForProduct({ id, code, mediaType, productName }: Scan): Promise<UnifiedSearchResult[]> {

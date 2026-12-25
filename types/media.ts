@@ -167,6 +167,8 @@ export interface CatalogCopy {
   completeSeries: boolean;
   // Manga only.
   volumes?: number[];
+  // What it was scanned by. null for a copy added another way.
+  barcode?: string | null;
 }
 
 /**
@@ -206,6 +208,8 @@ export interface CatalogEntry {
   // not in one. The position counts from 1; null means release order.
   seriesOverride: string | null;
   seriesPosition: number | null;
+  // Wishlist only: the format or platform to look for.
+  wantedFormat: string | null;
   mediaItem: {
     id: string;
     source: MetadataSource;

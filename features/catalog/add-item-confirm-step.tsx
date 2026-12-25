@@ -4,11 +4,12 @@ import { useId } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
-import { CopiesEditor } from "@/features/catalog/copies-editor";
+import { BLANK_COPY, CopiesEditor } from "@/features/catalog/copies-editor";
 import { CoverImage } from "@/features/catalog/cover-image";
 import type { useItemSave } from "@/features/catalog/use-item-save";
 import { useReleasedVolumes } from "@/features/catalog/use-released-volumes";
 import { useSeasonCount } from "@/features/catalog/use-season-count";
+import { WantedFormatField } from "@/features/catalog/wanted-format-field";
 import type { CopyFields } from "@/lib/copies";
 import type { CatalogEntry, OwnershipStatus, UnifiedSearchResult } from "@/types/media";
 
@@ -69,22 +70,28 @@ export function AddItemConfirmStep({
         </div>
       </div>
 
-      <section aria-labelledby={copiesHeadingId} className="flex flex-col gap-3">
-        <h3 id={copiesHeadingId} className="text-sm font-medium text-surface-foreground">
-          Copies you own
-        </h3>
-        {primaryOwnership === "WISHLIST" && (
-          <p className="text-xs text-muted-foreground">Only saved if you add this to your vault.</p>
-        )}
-        <CopiesEditor
+      {primaryOwnership === "WISHLIST" ? (
+        <WantedFormatField
           mediaType={selected.mediaType}
-          initialCopies={copies}
+          value={copies[0]?.format ?? null}
           availablePlatforms={selected.availablePlatforms}
-          seasonCount={seasonCount}
-          releasedVolumes={releasedVolumes}
-          onChange={onCopiesChange}
+          onChange={(format) => onCopiesChange([{ ...(copies[0] ?? BLANK_COPY), format }])}
         />
-      </section>
+      ) : (
+        <section aria-labelledby={copiesHeadingId} className="flex flex-col gap-3">
+          <h3 id={copiesHeadingId} className="text-sm font-medium text-surface-foreground">
+            Copies you own
+          </h3>
+          <CopiesEditor
+            mediaType={selected.mediaType}
+            initialCopies={copies}
+            availablePlatforms={selected.availablePlatforms}
+            seasonCount={seasonCount}
+            releasedVolumes={releasedVolumes}
+            onChange={onCopiesChange}
+          />
+        </section>
+      )}
 
       {save.error && (
         <ErrorMessage message={save.error} className="motion-safe:animate-rise">
