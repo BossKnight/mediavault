@@ -45,6 +45,7 @@ Rules:
 - Use concise, confident language
 - Prefer short paragraphs and scannable structure
 - Avoid jargon
+- When a change is visible to users, add it to `lib/changelog-entries.ts` in the same pull request, dated in Pacific time. Leave out internal work
 
 ## Testing and Quality
 While working, run the tests relevant to the modified logic. Before pushing:
