@@ -75,3 +75,23 @@ describe("BarcodeScannerPanel typed codes", () => {
     expect(lookedUp()).toEqual([UPC]);
   });
 });
+
+describe("BarcodeScannerPanel ISBNs from a copyright page", () => {
+  it("offers the X a number keyboard lacks", async () => {
+    fireEvent.change(input(), { target: { value: "0-439-65548" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add X to the end of the ISBN" }));
+    });
+
+    expect(lookedUp()).toEqual(["043965548X"]);
+  });
+
+  it("completes a 9-digit SBN", async () => {
+    fireEvent.change(input(), { target: { value: "425-01560-2" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Look up" }));
+    });
+
+    expect(lookedUp()).toEqual(["0425015602"]);
+  });
+});

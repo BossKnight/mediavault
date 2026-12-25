@@ -14,6 +14,7 @@ import { useMediaSearch } from "@/features/catalog/use-media-search";
 import { type AddDraft, clearAddDraft, saveAddDraft } from "@/lib/add-draft";
 import { LIST_NAMES } from "@/lib/added-notice";
 import type { CopyFields } from "@/lib/copies";
+import { isIsbn } from "@/lib/isbn";
 import { hasPublisher, type CatalogEntry, type MediaType, type OwnershipStatus, type UnifiedSearchResult } from "@/types/media";
 
 type Step = "search" | "scan" | "choose" | "confirm" | "added";
@@ -138,8 +139,8 @@ export function AddItemModal({
     setStep("confirm");
   }
 
-  // A comic's barcode can be shared by several issues, and a manga's title by
-  // several editions, which the user picks from. Any other resolved barcode is treated as an unambiguous pick: it jumps straight
+  // A comic's barcode can be shared by several issues, a manga's title by several
+  // editions, and an older paperback's barcode by several books, which the user picks from. Any other resolved barcode is treated as an unambiguous pick: it jumps straight
   // to the confirm step instead of dropping the user into a results list,
   // matching the "scan it and it's in your collection" point of scanning in
   // the first place. If the code turned out to be a book's ISBN, the media
@@ -149,7 +150,7 @@ export function AddItemModal({
     if (!first) return;
     setScannedCode(code);
     setMediaType(first.mediaType);
-    if (hasPublisher(first.mediaType) && results.length > 1) {
+    if ((hasPublisher(first.mediaType) || first.mediaType === "BOOK") && results.length > 1) {
       setBarcodeMatches(results);
       setStep("choose");
       return;
@@ -213,6 +214,11 @@ export function AddItemModal({
           </div>
         )}
 
+        {step === "confirm" && selected?.mediaType === "BOOK" && scannedCode && !isIsbn(scannedCode) && (
+          <p className="text-sm text-surface-foreground">
+            Is this your book? Older barcodes don&apos;t carry the full ISBN, so check the title before you add it.
+          </p>
+        )}
         {step === "confirm" && selected && (
           <AddItemConfirmStep
             key={resultKey(selected)}

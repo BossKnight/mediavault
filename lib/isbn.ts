@@ -41,6 +41,23 @@ export function toIsbn13(code: string): string {
 }
 
 /**
+ * Books from before 1970 or so carry a 9-digit SBN, which is an ISBN-10
+ * without its leading zero. Any other code comes back as it was.
+ */
+export function withSbnZero(code: string): string {
+  return code.length === 9 && isValidIsbn10(`0${code}`) ? `0${code}` : code;
+}
+
+/** Both numbers a book can carry, in either order. Only a 978 ISBN has a 10-digit form. */
+export function isbnForms(code: string): string[] {
+  const isbn13 = toIsbn13(code);
+  if (!isbn13.startsWith("978")) return [isbn13];
+  const digits = isbn13.slice(3, 12);
+  const checkCharacter = [..."0123456789X"].find((character) => isValidIsbn10(digits + character));
+  return [isbn13, `${digits}${checkCharacter}`];
+}
+
+/**
  * Whether a scanned barcode is a book's ISBN rather than a general product
  * UPC/EAN. An ISBN-13 is itself an EAN-13 with a 978/979 "Bookland" prefix,
  * so it's what actually reaches a barcode scanner in practice; ISBN-10 is

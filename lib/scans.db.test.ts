@@ -194,6 +194,40 @@ describe("looking up a scan", () => {
   });
 });
 
+describe("older books", () => {
+  it("saves an older paperback's barcode, then finds the book its ISBN names", async () => {
+    fetchMock.mockImplementation(async (input) => {
+      const key = new URL(String(input)).searchParams.get("bibkeys") ?? "";
+      return Response.json(key === "ISBN:9780553286281" ? { [key]: { key: "/books/OL1M", title: "Nemesis" } } : {});
+    });
+
+    const saved = await saveCode({ code: "007678300595228628", mediaType: "BOOK" });
+    const { scan } = (await saved.json()) as { scan: Scan };
+    const response = await lookUpId(scan.id);
+
+    expect(scan.code).toBe("07678300595228628");
+    expect((await response.json()).scan.results).toMatchObject([{ title: "Nemesis", mediaType: "BOOK" }]);
+  });
+
+  it("says what to do with a barcode that can't name the book", async () => {
+    const response = await saveCode({ code: "076783005952", mediaType: "BOOK" });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toMatch(/5 small digits.*copyright page/);
+  });
+
+  it("knows a book it has by either form of its ISBN", async () => {
+    const mediaItem = { create: { source: "OPENLIBRARY" as const, externalId: "OL1M", mediaType: "BOOK" as const, title: "Troopers" } };
+    await prisma.userMediaProgress.create({
+      data: { user: { connect: { id: userId } }, mediaItem, copies: { create: { barcode: "9780425015605" } } },
+    });
+
+    const response = await saveCode({ code: "425-01560-2", mediaType: "BOOK" });
+
+    expect(await response.json()).toMatchObject({ ownedCopies: [expect.stringContaining("Troopers")] });
+  });
+});
+
 describe("someone else's scan", () => {
   it("can't be looked up or removed", async () => {
     const { id } = await savedDisc();

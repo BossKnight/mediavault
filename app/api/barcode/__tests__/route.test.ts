@@ -175,3 +175,40 @@ describe("GET /api/barcode comic lookups", () => {
     expect((await response.json()).error).toMatch(/hourly limit/);
   });
 });
+
+describe("GET /api/barcode for older books", () => {
+  const bookRequest = (code: string) =>
+    new Request(`http://localhost/api/barcode?code=${encodeURIComponent(code)}&type=book`);
+
+  it("looks up the ISBN an older paperback's barcode stands for", async () => {
+    lookupIsbn.mockResolvedValue({ title: "Nemesis" });
+
+    const response = await GET(bookRequest("007678300595228628"));
+
+    expect(lookupIsbn.mock.calls.map(([isbn]) => isbn)).toEqual(["9780553286281"]);
+    expect(await response.json()).toEqual({ results: [{ title: "Nemesis" }] });
+  });
+
+  it("returns every book found when a publisher has several prefixes", async () => {
+    lookupIsbn.mockImplementation(async (isbn: string) => ({ title: isbn }));
+
+    const response = await GET(bookRequest("03714500799134500"));
+
+    expect((await response.json()).results).toHaveLength(2);
+  });
+
+  it.each(["425-01560-2", "0-425-01560-2"])("accepts the number printed inside a book, %s", async (printed) => {
+    await GET(bookRequest(printed));
+
+    expect(lookupIsbn.mock.calls.map(([isbn]) => isbn)).toEqual(["0425015602"]);
+  });
+
+  it("says what to do with a barcode that can't name a book, without a lookup", async () => {
+    const response = await GET(bookRequest("076783005990"));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toMatch(/5 small digits/);
+    expect(consumeRateLimit).not.toHaveBeenCalled();
+    expect(upcFetch).not.toHaveBeenCalled();
+  });
+});

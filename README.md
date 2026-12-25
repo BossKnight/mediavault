@@ -230,6 +230,12 @@ UPCitemdb's free tier allows 6 disc and game lookups a minute and 100 a day, so 
 several days: the scans wait until the page is next opened. A scan is deleted once its title is in
 the vault.
 
+Older paperbacks often have a UPC on the back instead of an ISBN. It names the publisher and price, and
+the 5-digit add-on beside it is part of the ISBN. `lib/book-barcode.ts` joins the two using a table of
+publishers, and the title found always has to be confirmed. The browser's own barcode reader leaves add-ons
+out, so [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) reads them. It's about 0.4 MB, and only
+downloads when a book's UPC is in view.
+
 ## Title details
 
 A title's shared details (name, cover, overview, genres, creator) come from its provider (TMDB,

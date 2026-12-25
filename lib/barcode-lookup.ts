@@ -1,4 +1,5 @@
 import { withoutEanZero } from "@/lib/barcode-input";
+import { paperbackIsbns } from "@/lib/book-barcode";
 import { searchMedia } from "@/lib/external-apis";
 import { lookupIsbn } from "@/lib/external-apis/openlibrary";
 import { UpcLimitError } from "@/lib/external-apis/upcitemdb";
@@ -9,6 +10,7 @@ import {
   lookupVerseDbVolume,
 } from "@/lib/external-apis/versedb";
 import { comparableTitle } from "@/lib/comparable-title";
+import { isIsbn } from "@/lib/isbn";
 import { readProductName } from "@/lib/product-name";
 import { parseVolumeTitle } from "@/lib/volumes";
 import type { MediaType, UnifiedSearchResult } from "@/types/media";
@@ -79,10 +81,20 @@ async function searchMangaByIsbn(isbn: string): Promise<UnifiedSearchResult[]> {
     .map((result) => ({ ...result, volumeNumber: named.volume }));
 }
 
-/** Finds what an ISBN names: a book, unless it's being filed as a comic or manga. */
+/** Finds the books an older paperback's barcode could be. */
+async function searchByPaperbackCode(code: string): Promise<UnifiedSearchResult[]> {
+  const books = await Promise.all(paperbackIsbns(code).map(lookupIsbn));
+  return books.filter((book) => book !== null);
+}
+
+/**
+ * Finds what an ISBN names: a book, unless it's being filed as a comic or
+ * manga. An older paperback's barcode can stand for several.
+ */
 export async function searchByIsbn(isbn: string, mediaType?: MediaType): Promise<UnifiedSearchResult[]> {
   if (mediaType === "COMIC") return searchComicByIsbn(isbn);
   if (mediaType === "MANGA") return searchMangaByIsbn(isbn);
+  if (!isIsbn(isbn)) return searchByPaperbackCode(isbn);
   const book = await lookupIsbn(isbn);
   return book ? [book] : [];
 }

@@ -6,9 +6,13 @@
 import { isIsbn, isValidIsbn10 } from "@/lib/isbn";
 import { hasPublisher, type MediaType } from "@/types/media";
 
-/** Strips everything but digits and the ISBN-10 check character "X". */
+// An ISBN's barcode with a 5-digit price beside it.
+const ISBN_WITH_PRICE = /^97[89]\d{15}$/;
+
+/** Strips everything but digits and the ISBN-10 check character "X", and the price beside an ISBN. */
 export function cleanBarcodeInput(raw: string): string {
-  return raw.replace(/[^0-9Xx]/g, "").toUpperCase();
+  const code = raw.replace(/[^0-9Xx]/g, "").toUpperCase();
+  return ISBN_WITH_PRICE.test(code) ? code.slice(0, 13) : code;
 }
 
 // The lengths a real, complete barcode actually comes in: ISBN-10, EAN-8,
@@ -17,13 +21,15 @@ export function cleanBarcodeInput(raw: string): string {
 // manual entry fast enough to be the primary path rather than a fallback.
 const COMPLETE_LENGTHS = new Set([8, 10, 12, 13]);
 
-// A comic's barcode (and an older manga's) carries a second, smaller one that names the issue: 5
-// digits, or 2 on older comics. A UPC-A is 12 digits, an EAN-13 is 13.
-const COMIC_COMPLETE_LENGTHS = new Set([...COMPLETE_LENGTHS, 14, 15, 17, 18]);
-const COMIC_FULL_LENGTHS = new Set([17, 18]);
+// A comic's barcode (and an older manga's or paperback's) carries a second, smaller one that names
+// the issue or book: 5 digits, or 2 on older comics. A UPC-A is 12 digits, an EAN-13 is 13.
+const ADD_ON_COMPLETE_LENGTHS = new Set([...COMPLETE_LENGTHS, 14, 15, 17, 18]);
+const ADD_ON_FULL_LENGTHS = new Set([17, 18]);
+
+const canHaveAddOn = (mediaType: MediaType) => hasPublisher(mediaType) || mediaType === "BOOK";
 
 export function isCompleteBarcodeLength(code: string, mediaType: MediaType): boolean {
-  return (hasPublisher(mediaType) ? COMIC_COMPLETE_LENGTHS : COMPLETE_LENGTHS).has(code.length);
+  return (canHaveAddOn(mediaType) ? ADD_ON_COMPLETE_LENGTHS : COMPLETE_LENGTHS).has(code.length);
 }
 
 /**
@@ -38,11 +44,11 @@ export function withoutEanZero(code: string): string {
  * Whether a code still being typed looks finished. Length isn't enough: the
  * first 8 digits of a 12-digit barcode are as long as an EAN-8, and looking
  * those up wastes one of UPCitemdb's 100 free lookups a day. The check digit
- * rules out about nine in ten of those partial codes. A comic's 12 digits
+ * rules out about nine in ten of those partial codes. A comic's or book's 12 digits
  * may still have the add-on to come, so only the full code counts.
  */
 export function isFinishedBarcode(code: string, mediaType: MediaType): boolean {
-  if (hasPublisher(mediaType)) return COMIC_FULL_LENGTHS.has(code.length) || isIsbn(code);
+  if (canHaveAddOn(mediaType)) return ADD_ON_FULL_LENGTHS.has(code.length) || isIsbn(code);
   if (code.length === 10) return isValidIsbn10(code);
   return isCompleteBarcodeLength(code, mediaType) && hasValidEanCheckDigit(code);
 }
@@ -61,7 +67,8 @@ function hasValidEanCheckDigit(code: string): boolean {
 export type BarcodeKind = "isbn" | "comic" | "product";
 
 export function barcodeKind(code: string, mediaType: MediaType): BarcodeKind {
-  if (isIsbn(code)) return "isbn";
+  // An older paperback's barcode is turned into its ISBN.
+  if (isIsbn(code) || mediaType === "BOOK") return "isbn";
   return hasPublisher(mediaType) ? "comic" : "product";
 }
 

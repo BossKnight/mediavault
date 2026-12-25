@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isIsbn, isValidIsbn10, isValidIsbn13, toIsbn13 } from "@/lib/isbn";
+import { isIsbn, isValidIsbn10, isValidIsbn13, isbnForms, toIsbn13, withSbnZero } from "@/lib/isbn";
 
 // Synthetic but checksum-correct ISBNs, not real published books: what
 // matters here is that the check digit actually validates.
@@ -68,5 +68,27 @@ describe("toIsbn13", () => {
   it("gives both forms of an ISBN the same digits", () => {
     expect(toIsbn13("0-345-27560-8")).toBe("9780345275608");
     expect(toIsbn13("9780345275608")).toBe("9780345275608");
+  });
+});
+
+describe("withSbnZero", () => {
+  it("completes a 9-digit SBN, as printed in Starship Troopers", () => {
+    expect(withSbnZero("425015602")).toBe("0425015602");
+  });
+
+  it("leaves other codes alone", () => {
+    const codes = ["425015603", "0425015602", "9780425015605", ""];
+    expect(codes.map(withSbnZero)).toEqual(codes);
+  });
+});
+
+describe("isbnForms", () => {
+  it("gives both numbers of a book, from either one", () => {
+    expect(isbnForms("043965548X")).toEqual(["9780439655484", "043965548X"]);
+    expect(isbnForms("9780439655484")).toEqual(["9780439655484", "043965548X"]);
+  });
+
+  it("gives a 979 ISBN alone, since it has no 10-digit form", () => {
+    expect(isbnForms("9791032305690")).toEqual(["9791032305690"]);
   });
 });

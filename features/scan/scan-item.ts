@@ -1,5 +1,6 @@
 import type { ImportItem } from "@/features/import/use-import";
 import { barcodeKind, identifiesCopy } from "@/lib/barcode-input";
+import { isIsbn } from "@/lib/isbn";
 import type { CopyFields } from "@/lib/copies";
 import { matchTitle, type TitleMatch } from "@/lib/import/match-title";
 import type { ImportRow } from "@/lib/import/parse-list";
@@ -32,8 +33,10 @@ function readRow({ code, mediaType, format, productName, results }: Scan): Impor
 function matchScan({ code, mediaType, results }: Scan, row: ImportRow): TitleMatch | null {
   if (!results?.[0]) return null;
   if (barcodeKind(code, mediaType) === "product") return matchTitle(row, results);
-  // The number itself names a book, a comic or a manga volume, unless several share it.
-  return { result: results[0], isCertain: results.length === 1 && !results[0].isAdult };
+  // The number itself names a book, a comic or a manga volume, unless several share it. An older
+  // paperback's ISBN is worked out from its publisher, so its title needs a look.
+  const isWorkedOut = mediaType === "BOOK" && !isIsbn(code);
+  return { result: results[0], isCertain: results.length === 1 && !results[0].isAdult && !isWorkedOut };
 }
 
 /** What the vault holds of the title a scan matched, when only the title says so. */

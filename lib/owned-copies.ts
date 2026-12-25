@@ -1,6 +1,7 @@
 import type { MediaType as DbMediaType } from "@prisma/client";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { describeCopy } from "@/lib/describe-copy";
+import { isIsbn, isbnForms } from "@/lib/isbn";
 import { prisma } from "@/lib/prisma";
 import { getDisplayTitle, type MediaType, type UnifiedSearchResult } from "@/types/media";
 import type { OwnedTitle } from "@/types/scan";
@@ -8,7 +9,7 @@ import type { OwnedTitle } from "@/types/scan";
 /** The user's copies carrying a barcode, as "Alien (Blu-Ray)". A box set's barcode can be on several. */
 export async function copiesWithBarcode(userId: string, barcode: string): Promise<string[]> {
   const copies = await prisma.copy.findMany({
-    where: { barcode, progress: { userId, ownership: "OWNED" } },
+    where: { barcode: { in: isIsbn(barcode) ? isbnForms(barcode) : [barcode] }, progress: { userId, ownership: "OWNED" } },
     include: { progress: { select: { titleOverride: true, mediaItem: { select: { title: true } } } } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
