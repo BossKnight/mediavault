@@ -7,6 +7,14 @@ import type { ChangelogEntry } from "@/lib/changelog";
  */
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "add-item-scan-on-phones",
+    date: "2026-12-25",
+    title: "Simpler Add item on computers",
+    changed: [
+      "“Scan barcode” in Add item now shows only on phones and tablets. On a computer, use “Scan barcodes” in your vault.",
+    ],
+  },
+  {
     id: "book-years",
     date: "2026-12-25",
     title: "Years for books added by title",

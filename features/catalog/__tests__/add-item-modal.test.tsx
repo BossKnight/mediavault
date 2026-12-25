@@ -467,23 +467,34 @@ describe("AddItemModal comic barcodes", () => {
 });
 
 describe("AddItemModal scan step", () => {
-  const openScanStep = (hasPrecisePointer: boolean) => {
-    stubPointer(hasPrecisePointer);
+  const renderModal = () =>
     render(<AddItemModal open onOpenChange={() => {}} returnFocusTo={{ current: null }} onAdded={() => {}} />);
+
+  it("focuses the dialog, not the number field, so a phone's keyboard stays closed", async () => {
+    renderModal();
     const scanButton = screen.getByRole("button", { name: "Scan barcode" });
     scanButton.focus();
-    fireEvent.click(scanButton);
-  };
 
-  it("focuses the dialog, not the number field, on a touch screen", async () => {
-    openScanStep(false);
+    fireEvent.click(scanButton);
 
     await waitFor(() => expect(screen.getByRole("dialog", { name: "Scan a barcode" })).toHaveFocus());
   });
 
-  it("focuses the number field with a mouse, ready for typing or a handheld scanner", () => {
-    openScanStep(true);
+  it("isn't offered on a computer", () => {
+    stubPointer(true);
 
-    expect(screen.getByLabelText("Barcode or ISBN number")).toHaveFocus();
+    renderModal();
+
+    expect(screen.getByLabelText("Search")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Scan barcode" })).not.toBeInTheDocument();
+  });
+
+  it("isn't suggested on a computer when a search finds nothing", async () => {
+    stubPointer(true);
+    responses = {};
+
+    await search("zzzz");
+
+    expect(await screen.findByText("Nothing in other types either. Check the spelling.")).toBeInTheDocument();
   });
 });

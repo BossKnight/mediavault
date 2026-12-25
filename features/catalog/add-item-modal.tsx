@@ -54,7 +54,7 @@ interface AddItemModalProps {
 
 /**
  * The full "Add Item" discovery flow, as steps of one dialog: search (with a
- * "Scan barcode" entry point), scan, confirm, and a confirmation that offers
+ * "Scan barcode" entry point on phones and tablets), scan, confirm, and a confirmation that offers
  * "Add another", so adding several items doesn't mean reopening the dialog. Keeping the scan
  * step inside the same Dialog instance, rather than opening a second,
  * nested one, avoids stacking two Radix dialog overlays on top of each

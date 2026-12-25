@@ -12,7 +12,8 @@ Open Library, and VerseDB to add titles — or scan a barcode — then record yo
 - **Comics** — single issues and graphic novels in one section, with creators and key facts
   (first appearances, cameos, deaths, origins, iconic covers).
 - **Barcode / ISBN scanning** — scan a book's ISBN, or a movie/TV/game/comic's barcode, with your
-  phone or webcam (or just type the number in) to add it without searching by title.
+  phone or webcam (or just type the number in) to add it without searching by title. **Add item** offers
+  this on phones and tablets only; on a computer, use **Scan barcodes** in the vault.
 
 ## Stack
 

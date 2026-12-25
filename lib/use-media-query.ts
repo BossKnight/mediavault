@@ -16,3 +16,11 @@ export function useMediaQuery(query: string): boolean {
     () => false,
   );
 }
+
+/**
+ * Whether this is a computer: a mouse or trackpad, however narrow the window.
+ * Phones and tablets match neither part of the query.
+ */
+export function useIsDesktop(): boolean {
+  return useMediaQuery("(hover: hover) and (pointer: fine)");
+}
