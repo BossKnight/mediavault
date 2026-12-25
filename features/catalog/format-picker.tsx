@@ -3,7 +3,13 @@
 import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { ToggleChip } from "@/components/ui/toggle-chip";
-import { COMMON_GAME_PLATFORMS, MAX_PLATFORM_LENGTH, canonicalPlatform, normalizePlatforms } from "@/lib/platforms";
+import {
+  COMMON_GAME_PLATFORMS,
+  MAX_PLATFORM_LENGTH,
+  canonicalPlatform,
+  normalizePlatforms,
+  withJapanesePlatforms,
+} from "@/lib/platforms";
 import { BOOK_FORMATS, COMIC_FORMATS, MANGA_FORMATS, PHYSICAL_FORMATS, formatLabel, type MediaType } from "@/types/media";
 
 interface FormatPickerProps {
@@ -19,7 +25,7 @@ function knownFormats(mediaType: MediaType, availablePlatforms: string[] | undef
   if (mediaType === "COMIC") return COMIC_FORMATS;
   if (mediaType === "MANGA") return MANGA_FORMATS;
   if (mediaType !== "GAME") return PHYSICAL_FORMATS;
-  return availablePlatforms?.length ? availablePlatforms : COMMON_GAME_PLATFORMS;
+  return availablePlatforms?.length ? withJapanesePlatforms(availablePlatforms) : COMMON_GAME_PLATFORMS;
 }
 
 const isSameFormat = (a: string, b: string) =>

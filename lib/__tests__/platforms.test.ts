@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { canonicalPlatform, normalizePlatforms, storedPlatforms, summarizePlatforms } from "@/lib/platforms";
+import {
+  canonicalPlatform,
+  normalizePlatforms,
+  storedPlatforms,
+  summarizePlatforms,
+  withJapanesePlatforms,
+} from "@/lib/platforms";
 import { BOOK_FORMATS, PHYSICAL_FORMATS } from "@/types/media";
 
 describe("normalizePlatforms", () => {
@@ -34,6 +40,12 @@ describe("canonicalPlatform", () => {
     expect(canonicalPlatform("macOS")).toBe("Mac");
   });
 
+  it("keeps the Famicom consoles apart from the NES and SNES", () => {
+    expect(canonicalPlatform("Family Computer")).toBe("Famicom");
+    expect(canonicalPlatform("nintendo super famicom")).toBe("Super Famicom");
+    expect(canonicalPlatform("Super Nintendo")).toBe("SNES");
+  });
+
   it("passes other names and formats through, trimmed", () => {
     expect(canonicalPlatform(" Atari 2600 ")).toBe("Atari 2600");
     for (const format of [...PHYSICAL_FORMATS, ...BOOK_FORMATS]) {
@@ -49,6 +61,24 @@ describe("normalizePlatforms with game platform names", () => {
       "PC",
       "Switch",
     ]);
+  });
+});
+
+describe("withJapanesePlatforms", () => {
+  it("adds Famicom after NES and Super Famicom after SNES", () => {
+    expect(withJapanesePlatforms(["NES", "GBA", "super nintendo"])).toEqual([
+      "NES",
+      "Famicom",
+      "GBA",
+      "SNES",
+      "Super Famicom",
+    ]);
+  });
+
+  it("leaves other lists alone and never repeats a platform", () => {
+    expect(withJapanesePlatforms(["PS5"])).toEqual(["PS5"]);
+    expect(withJapanesePlatforms(["NES", "Famicom"])).toEqual(["NES", "Famicom"]);
+    expect(withJapanesePlatforms([])).toEqual([]);
   });
 });
 

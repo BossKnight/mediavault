@@ -44,6 +44,7 @@ describe("readProductName for games", () => {
     ["Red Dead Redemption Xbox 360", "Red Dead Redemption", ["Xbox 360"]],
     ["Activision Deadpool (Xbox 360)", "Deadpool", ["Xbox 360"]],
     ["Capcom vs. SNK 2 - PlayStation 2", "Capcom vs. SNK 2", ["PS2"]],
+    ["Final Fantasy V (Nintendo Super Famicom)", "Final Fantasy V", ["Super Famicom"]],
     ["Evil Genesis", "Evil Genesis", []],
     ["Skyrim Special Edition - PlayStation 4", "Skyrim Special Edition", ["PS4"]],
   ])("reads %s", (name, title, formats) => {
