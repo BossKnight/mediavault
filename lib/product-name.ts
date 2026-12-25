@@ -20,11 +20,17 @@ const DISC_NAMES: [RegExp, string][] = [
 ];
 
 const DISC_NOISE =
-  /\b(?:4k|uhd|ultra hd|blu-?\s?ray|dvd|vhs|wide\s?screen|full\s?screen|digital (?:hd|copy|code)|steelbook|(?:\d+(?:st|nd|rd|th) )?(?:special|collector'?s|limited|anniversary|ultimate|deluxe|extended|unrated)\b.*\bedition)\b/i;
+  /\b(?:4k|uhd|ultra hd|blu-?\s?ray|dvd|vhs|wide\s?screen|full\s?screen|digital (?:hd|copy|code)|steelbook|(?:\d+(?:st|nd|rd|th) )?(?:special|collector'?s|limited|anniversary|ultimate|deluxe|extended|unrated)\b.*\bedition|\d+(?:st|nd|rd|th) anniversary)\b/i;
+
+const GAME_NOISE = /\b(?:(?:standard|day one|launch) edition|platinum hits|greatest hits|player'?s choice)\b/i;
+
+// Some sellers put the publisher first. A few titles start with one too, such as "Capcom vs. SNK".
+const PUBLISHER =
+  /^(?:warner home video|warner bros\.?|universal studios|20th century fox|activision|bethesda|capcom|electronic arts|konami|square enix|ubisoft) (?!vs\b|anthology|arcade|classics?\b|collection|fighting)/i;
 
 const SEASON_WORDS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
 const SEASON_NOISE = new RegExp(
-  `(?:\\bthe )?(?:\\bcomplete )?\\b(?:(?:${SEASON_WORDS.join("|")}) season|seasons? \\d|series \\d|complete series)\\b`,
+  `(?:\\bthe )?(?:\\bcomplete )?\\b(?:(?:${SEASON_WORDS.join("|")}) season|seasons? \\d|series \\d|complete (?:tv )?series)\\b`,
   "i",
 );
 
@@ -55,16 +61,21 @@ function readDiscs(name: string): string[] {
 }
 
 function readSeasons(name: string): Pick<CopyFields, "seasons" | "completeSeries"> {
-  if (/\bcomplete series\b/i.test(name)) return { seasons: [], completeSeries: true };
-  const number = Number(name.match(/\b(?:season|series) (\d{1,2})\b/i)?.[1] ?? 0);
-  const word = SEASON_WORDS.findIndex((ordinal) => new RegExp(`\\b${ordinal} season\\b`, "i").test(name)) + 1;
-  const season = number || word;
+  if (/\bcomplete (?:tv )?series\b/i.test(name)) return { seasons: [], completeSeries: true };
+  const [, first, last] = name.match(/\b(?:seasons?|series) (\d{1,2})(?:\s?[-–]\s?(\d{1,2}))?\b/i) ?? [];
+  if (first) {
+    const count = Math.max(1, Number(last ?? first) - Number(first) + 1);
+    return { seasons: Array.from({ length: count }, (_, index) => Number(first) + index), completeSeries: false };
+  }
+  const season = SEASON_WORDS.findIndex((ordinal) => new RegExp(`\\b${ordinal} season\\b`, "i").test(name)) + 1;
   return { seasons: season ? [season] : [], completeSeries: false };
 }
 
+const withoutBrackets = (name: string) => name.replace(/\([^)]*\)|\[[^\]]*\]/g, " ").trim();
+
 function tidyTitle(title: string): string {
-  return title
-    .replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
+  return withoutBrackets(title)
+    .replace(PUBLISHER, "")
     .replace(/\s+/g, " ")
     .replace(/[\s\-–:,+&/|([]+$/, "")
     .trim();
@@ -87,12 +98,13 @@ export function readProductName(name: string, mediaType: MediaType): ProductDeta
     const pattern = GAME_PLATFORM.test(name) ? GAME_PLATFORM : ENDING_PLATFORM;
     const platform = name.match(pattern)?.[1];
     if (platform) details.formats = [canonicalPlatform(platform)];
-    return { ...details, title: tidyTitle(cutAt(name, pattern)) || name };
+    return { ...details, title: tidyTitle(cutAt(cutAt(name, pattern), GAME_NOISE)) || name };
   }
 
   if (mediaType === "MOVIE" || mediaType === "TV") {
     details.formats = readDiscs(name);
-    const withoutSeason = mediaType === "TV" ? cutAt(name, SEASON_NOISE) : name;
+    const plainName = withoutBrackets(name);
+    const withoutSeason = mediaType === "TV" ? cutAt(plainName, SEASON_NOISE) : plainName;
     if (mediaType === "TV") Object.assign(details, readSeasons(name));
     return { ...details, title: tidyTitle(cutAt(withoutSeason, DISC_NOISE)) || name };
   }
