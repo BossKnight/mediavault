@@ -1,5 +1,5 @@
 import { canonicalPlatform } from "@/lib/platforms";
-import { parseSeasonInput } from "@/lib/seasons";
+import { parseSeasonList } from "@/lib/seasons";
 import { PHYSICAL_FORMATS, type MediaType } from "@/types/media";
 import { parseTable } from "./parse-table";
 import type { CopyFields } from "@/lib/copies";
@@ -88,7 +88,7 @@ function readSeasons(value: string): Pick<CopyFields, "seasons" | "completeSerie
   const spelledOut = value.replace(/(\d{1,2})\s*[-–]\s*(\d{1,2})/g, (_, first: string, last: string) =>
     Array.from({ length: Math.max(0, Number(last) - Number(first) + 1) }, (_unused, index) => Number(first) + index).join(","),
   );
-  return { seasons: parseSeasonInput(spelledOut).seasons, completeSeries: false };
+  return { seasons: parseSeasonList(spelledOut), completeSeries: false };
 }
 
 /** A combo pack ("Blu-Ray + DVD") counts as a copy in each format. */

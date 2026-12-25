@@ -3,11 +3,12 @@
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CopiesEditor } from "@/features/catalog/copies-editor";
+import { useSeasonCount } from "@/features/catalog/use-season-count";
 import type { CopyFields } from "@/lib/copies";
-import type { MediaType } from "@/types/media";
+import type { CatalogEntry } from "@/types/media";
 
 interface OwnedCopiesProps {
-  mediaType: MediaType;
+  mediaItem: CatalogEntry["mediaItem"];
   copies: CopyFields[];
   // An older entry whose seasons were put on its first copy as a guess.
   seasonsNeedReview: boolean;
@@ -15,8 +16,9 @@ interface OwnedCopiesProps {
 }
 
 /** The copies section of Item Detail. */
-export function OwnedCopies({ mediaType, copies, seasonsNeedReview, onChange }: OwnedCopiesProps) {
+export function OwnedCopies({ mediaItem, copies, seasonsNeedReview, onChange }: OwnedCopiesProps) {
   const headingId = useId();
+  const seasonCount = useSeasonCount(mediaItem);
   const [seasonsConfirmed, setSeasonsConfirmed] = useState(false);
 
   function confirmSeasons() {
@@ -44,7 +46,12 @@ export function OwnedCopies({ mediaType, copies, seasonsNeedReview, onChange }: 
           )}
         </div>
       )}
-      <CopiesEditor mediaType={mediaType} initialCopies={copies} seasonCount={null} onChange={onChange} />
+      <CopiesEditor
+        mediaType={mediaItem.mediaType}
+        initialCopies={copies}
+        seasonCount={seasonCount}
+        onChange={onChange}
+      />
     </section>
   );
 }

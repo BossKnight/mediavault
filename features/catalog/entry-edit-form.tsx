@@ -71,7 +71,7 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
             </div>
           </div>
           <OwnedCopies
-            mediaType={mediaType}
+            mediaItem={entry.mediaItem}
             copies={form.copies}
             seasonsNeedReview={entry.seasonsNeedReview}
             onChange={form.setCopies}

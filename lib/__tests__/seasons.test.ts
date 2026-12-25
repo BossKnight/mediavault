@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeSeasons, formatSeasonList, parseSeasonInput, parseSeasonList } from "@/lib/seasons";
+import { describeSeasons, parseSeasonList, seasonChoices } from "@/lib/seasons";
 
 describe("parseSeasonList", () => {
   it("parses comma-separated season numbers", () => {
@@ -24,30 +24,31 @@ describe("parseSeasonList", () => {
   });
 });
 
-describe("parseSeasonInput", () => {
-  it("reports parsed seasons and invalid tokens separately", () => {
-    expect(parseSeasonInput("1, season two, -3, 0, 4")).toEqual({
-      seasons: [1, 4],
-      invalidTokens: ["season", "two", "-3", "0"],
-    });
+describe("seasonChoices", () => {
+  const upTo = (last: number) => Array.from({ length: last }, (_, index) => index + 1);
+
+  it("offers every season of a show with a known count", () => {
+    expect(seasonChoices(6, 0, []).choices).toEqual(upTo(6));
   });
 
-  it("returns no invalid tokens for clean input", () => {
-    expect(parseSeasonInput("1, 2, 6")).toEqual({ seasons: [1, 2, 6], invalidTokens: [] });
+  it("starts with a first few when the count is unknown or very long", () => {
+    expect(seasonChoices(null, 0, []).choices).toEqual(upTo(10));
+    expect(seasonChoices(56, 0, []).choices).toEqual(upTo(40));
   });
 
-  it("returns empty results for blank input", () => {
-    expect(parseSeasonInput("")).toEqual({ seasons: [], invalidTokens: [] });
-  });
-});
-
-describe("formatSeasonList", () => {
-  it("joins season numbers with a comma and space", () => {
-    expect(formatSeasonList([1, 2, 6])).toBe("1, 2, 6");
+  it("offers more on request, even past the known count", () => {
+    expect(seasonChoices(6, 10, []).choices).toEqual(upTo(16));
   });
 
-  it("returns an empty string for an empty list", () => {
-    expect(formatSeasonList([])).toBe("");
+  it("always offers seasons already chosen", () => {
+    expect(seasonChoices(2, 0, [2, 30]).choices).toEqual([1, 2, 30]);
+  });
+
+  it("stops at the highest season the API accepts", () => {
+    expect(seasonChoices(null, 480, []).hasMore).toBe(true);
+    const last = seasonChoices(null, 490, []);
+    expect(last.choices).toHaveLength(500);
+    expect(last.hasMore).toBe(false);
   });
 });
 

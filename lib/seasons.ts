@@ -1,50 +1,35 @@
-export interface ParsedSeasonInput {
-  /** Sorted, deduplicated season numbers that parsed successfully. */
-  seasons: number[];
-  /** Tokens that did not parse as a positive whole number, in input order. */
-  invalidTokens: string[];
-}
+// The most the copies API accepts as a season number.
+const MAX_SEASON = 500;
+const UNKNOWN_COUNT_CHOICES = 10;
+const MAX_FIRST_CHOICES = 40;
 
 /**
- * Parses a free-text list of season numbers (e.g. "1, 2, 6" or "1 2 6"),
- * reporting both the numbers that parsed and the tokens that did not, so
- * the UI can show what was understood and flag anything it dropped instead
- * of silently ignoring it.
+ * The season numbers to offer for a show: all of them when the count is known,
+ * a first few when it's `null` or very long. `extra` offers that many more,
+ * even past the count, since box sets don't always number seasons the way TMDB
+ * does. Seasons in `chosen` are always offered.
  */
-export function parseSeasonInput(input: string): ParsedSeasonInput {
-  const tokens = input
-    .split(/[,\s]+/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-
-  const seasons: number[] = [];
-  const invalidTokens: string[] = [];
-
-  for (const token of tokens) {
-    const value = Number(token);
-    if (Number.isInteger(value) && value > 0) {
-      seasons.push(value);
-    } else {
-      invalidTokens.push(token);
-    }
-  }
-
-  return { seasons: [...new Set(seasons)].sort((a, b) => a - b), invalidTokens };
+export function seasonChoices(seasonCount: number | null, extra: number, chosen: number[]) {
+  const firstChoices = seasonCount === null ? UNKNOWN_COUNT_CHOICES : Math.min(seasonCount, MAX_FIRST_CHOICES);
+  const lastInRun = Math.min(firstChoices + extra, MAX_SEASON);
+  const run = Array.from({ length: lastInRun }, (_, index) => index + 1);
+  return {
+    choices: [...new Set([...run, ...chosen])].sort((a, b) => a - b),
+    hasMore: lastInRun < MAX_SEASON,
+  };
 }
 
 /**
- * Parses a free-text list of season numbers into a sorted, deduplicated
- * array of positive integers. Used for recording a mismatched collection,
- * owning some seasons of a show but not others, rather than a single
- * "caught up through" season number.
+ * Parses a list of season numbers (e.g. "1, 2, 6" or "1 2 6") into a sorted,
+ * deduplicated array, leaving out anything that isn't a positive whole number.
  */
 export function parseSeasonList(input: string): number[] {
-  return parseSeasonInput(input).seasons;
-}
-
-/** Formats a season list back into the editable display string, e.g. "1, 2, 6". */
-export function formatSeasonList(seasons: number[]): string {
-  return seasons.join(", ");
+  const seasons = input
+    .split(/[,\s]+/)
+    .filter(Boolean)
+    .map(Number)
+    .filter((value) => Number.isInteger(value) && value > 0);
+  return [...new Set(seasons)].sort((a, b) => a - b);
 }
 
 /**

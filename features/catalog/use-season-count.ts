@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 import type { UnifiedSearchResult } from "@/types/media";
 
+type ShowReference = Pick<UnifiedSearchResult, "source" | "externalId" | "mediaType" | "seasonCount">;
+
 /**
- * How many seasons a picked show has, looked up because search results don't
- * say. `undefined` while looking, `null` when the lookup failed.
+ * How many seasons a show has, looked up because neither search results nor
+ * saved entries say. `undefined` while looking, `null` when the lookup failed.
  */
-export function useSeasonCount(selected: UnifiedSearchResult): number | null | undefined {
-  const [count, setCount] = useState<number | null | undefined>(selected.seasonCount);
-  const needsLookup = selected.mediaType === "TV" && selected.seasonCount === undefined;
-  const { source, externalId } = selected;
+export function useSeasonCount(show: ShowReference): number | null | undefined {
+  const [count, setCount] = useState<number | null | undefined>(show.seasonCount);
+  const needsLookup = show.mediaType === "TV" && show.seasonCount === undefined;
+  const { source, externalId } = show;
 
   useEffect(() => {
     if (!needsLookup) return;
@@ -22,7 +24,7 @@ export function useSeasonCount(selected: UnifiedSearchResult): number | null | u
         const data = (await response.json()) as { result: UnifiedSearchResult | null };
         if (!controller.signal.aborted) setCount(data.result?.seasonCount ?? null);
       } catch {
-        // The picker takes typed season numbers instead.
+        // The picker offers a first few seasons, and more on request.
         if (!controller.signal.aborted) setCount(null);
       }
     }
