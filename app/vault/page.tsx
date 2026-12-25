@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUserId } from "@/lib/session";
@@ -49,6 +50,13 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
               Movies, TV shows, games, books, and comics you own.
             </p>
           </div>
+          <Link
+            href="/import"
+            prefetch={false}
+            className="focus-ring shrink-0 rounded text-sm font-medium text-accent hover:text-accent-hover"
+          >
+            Import a list
+          </Link>
         </div>
 
         <Suspense fallback={null}>
