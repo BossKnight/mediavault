@@ -1,5 +1,5 @@
 // Server-only catalog/wishlist list queries: pagination, filtering, and
-// sorting all happen here in Prisma, not in the client. The alternative
+// sorting all happen here on the server, not in the client. The alternative
 // (fetch everything, filter/sort in the browser) doesn't hold up once a
 // collection reaches the hundreds or thousands of items this product's own
 // "collectors" audience is expected to reach. Shared between the API route
@@ -11,7 +11,9 @@ import { prisma } from "@/lib/prisma";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { hasPlatformFilter } from "@/lib/catalog-params";
 import { countPlatforms, isOnPlatform, loadEntryPlatforms } from "@/lib/platform-counts";
+import { sortByTitle } from "@/lib/title-order";
 import {
+  getDisplayTitle,
   MEDIA_TYPES,
   type CatalogSort,
   type CatalogStats,
@@ -48,28 +50,15 @@ function buildWhere(userId: string, params: CatalogQueryParams): Prisma.UserMedi
   return where;
 }
 
-// A comic's title is text, where "#10" comes before "#2".
-const COMIC_RUN_ORDER: Prisma.UserMediaProgressOrderByWithRelationInput[] = [
-  { mediaItem: { comic: { seriesName: "asc" } } },
-  { mediaItem: { comic: { seriesStartYear: { sort: "asc", nulls: "last" } } } },
-  { mediaItem: { comic: { issueOrder: { sort: "asc", nulls: "last" } } } },
-  { mediaItem: { title: "asc" } },
-  { id: "asc" },
-];
-
 // Every branch ends with `id` as a tiebreaker, which is also what makes
 // cursor pagination correct here: Prisma's `cursor: { id }, skip: 1`
 // resumes "immediately after this row" according to whatever `orderBy` is
 // passed alongside it, so a single unique id is enough to page through
 // any of these orders correctly, without needing a compound cursor.
-function buildOrderBy({
-  sort = "recent",
-  mediaType,
-}: CatalogQueryParams): Prisma.UserMediaProgressOrderByWithRelationInput[] {
+function buildOrderBy(
+  sort: Exclude<CatalogSort, "title"> = "recent",
+): Prisma.UserMediaProgressOrderByWithRelationInput[] {
   switch (sort) {
-    case "title":
-      if (mediaType === "COMIC") return COMIC_RUN_ORDER;
-      return [{ mediaItem: { title: "asc" } }, { id: "asc" }];
     case "imdb":
       return [{ mediaItem: { imdbRating: { sort: "desc", nulls: "last" } } }, { id: "desc" }];
     case "rating":
@@ -81,6 +70,49 @@ function buildOrderBy({
       // notes were edited.
       return [{ createdAt: "desc" }, { id: "desc" }];
   }
+}
+
+type ListRow = Prisma.UserMediaProgressGetPayload<{ include: typeof catalogEntryInclude }>;
+
+/**
+ * Up to `take` rows from A to Z, after the cursor's. The database can't skip
+ * a leading "The" or "A", so every matching title is sorted here, and only the
+ * rows on the page are loaded in full.
+ */
+async function findRowsByTitle(
+  userId: string,
+  where: Prisma.UserMediaProgressWhereInput,
+  take: number,
+  cursor?: string,
+): Promise<ListRow[]> {
+  const candidates = await prisma.userMediaProgress.findMany({
+    // The cursor's own row may have left the list since, but still marks the place.
+    where: cursor ? { OR: [where, { id: cursor, userId }] } : where,
+    select: {
+      id: true,
+      titleOverride: true,
+      mediaItem: {
+        select: {
+          title: true,
+          comic: { select: { seriesName: true, seriesStartYear: true, issueOrder: true } },
+        },
+      },
+    },
+  });
+  const sortedIds = sortByTitle(
+    candidates.map((row) => ({ id: row.id, title: getDisplayTitle(row), comic: row.mediaItem.comic })),
+  ).map(({ id }) => id);
+
+  const cursorIndex = cursor ? sortedIds.indexOf(cursor) : -1;
+  if (cursor && cursorIndex === -1) return [];
+  const pageIds = sortedIds.slice(cursorIndex + 1, cursorIndex + 1 + take);
+
+  const rows = await prisma.userMediaProgress.findMany({
+    where: { id: { in: pageIds } },
+    include: catalogEntryInclude,
+  });
+  const rowsById = new Map(rows.map((row) => [row.id, row]));
+  return pageIds.flatMap((id) => rowsById.get(id) ?? []);
 }
 
 export interface CatalogPage {
@@ -101,19 +133,22 @@ export async function fetchCatalogPage(
 ): Promise<CatalogPage> {
   const pageSize = Math.min(Math.max(limit, CATALOG_PAGE_SIZE), MAX_PAGE_SIZE);
   const where = buildWhere(userId, params);
-  const { platform, mediaType, ownership } = params;
+  const { platform, mediaType, ownership, sort } = params;
   if (platform && mediaType && hasPlatformFilter(ownership, mediaType)) {
     const owned = await loadEntryPlatforms(userId, mediaType);
     where.id = { in: owned.filter((entry) => isOnPlatform(entry, platform)).map(({ id }) => id) };
   }
 
-  const rows = await prisma.userMediaProgress.findMany({
-    where,
-    include: catalogEntryInclude,
-    orderBy: buildOrderBy(params),
-    take: pageSize + 1,
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-  });
+  const rows =
+    sort === "title"
+      ? await findRowsByTitle(userId, where, pageSize + 1, cursor)
+      : await prisma.userMediaProgress.findMany({
+          where,
+          include: catalogEntryInclude,
+          orderBy: buildOrderBy(sort),
+          take: pageSize + 1,
+          ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+        });
 
   const hasMore = rows.length > pageSize;
   const pageRows = hasMore ? rows.slice(0, pageSize) : rows;

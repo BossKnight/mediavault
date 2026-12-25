@@ -91,7 +91,6 @@ describe("fetchCatalogPage sorting", () => {
   it.each([
     [undefined, [{ createdAt: "desc" }, { id: "desc" }]],
     ["recent", [{ createdAt: "desc" }, { id: "desc" }]],
-    ["title", [{ mediaItem: { title: "asc" } }, { id: "asc" }]],
     ["rating", [{ rating: { sort: "desc", nulls: "last" } }, { id: "desc" }]],
   ] as const)("orders %s with an id tiebreaker", async (sort, expected) => {
     await fetchCatalogPage("user-1", { ownership: "OWNED", sort });
