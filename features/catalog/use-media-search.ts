@@ -51,8 +51,10 @@ function describeSearch(mediaType: MediaType, outcome: SearchOutcome): string {
 
 /** Title search for the Add Item dialog, one media type at a time. */
 export function useMediaSearch(mediaType: MediaType) {
-  const [query, setQuery] = useState("");
-  const debouncedQuery = useDebouncedValue(query, mediaType === "COMIC" ? COMIC_TYPING_PAUSE_MS : TYPING_PAUSE_MS);
+  // Clearing starts a new round, so the typing pause can't carry the old
+  // query over and search for it again.
+  const [input, setInput] = useState({ query: "", round: 0 });
+  const settledInput = useDebouncedValue(input, mediaType === "COMIC" ? COMIC_TYPING_PAUSE_MS : TYPING_PAUSE_MS);
   // Search results this dialog has fetched, by `${type}:${query}`: switching
   // tabs back and forth, or to a type the "Found in" hint already searched,
   // doesn't search again. `null`: that type couldn't be searched when
@@ -64,7 +66,7 @@ export function useMediaSearch(mediaType: MediaType) {
   const [searchFailure, setSearchFailure] = useState<{ key: string; message: string } | null>(null);
   const [retryToken, setRetryToken] = useState(0);
 
-  const trimmedQuery = debouncedQuery.trim();
+  const trimmedQuery = settledInput.round === input.round ? settledInput.query.trim() : "";
   const resultsKey = `${mediaType}:${trimmedQuery}`;
   // Identifies one attempt at that search; retryToken makes a retry (or a
   // reopened dialog) a new attempt.
@@ -134,9 +136,18 @@ export function useMediaSearch(mediaType: MediaType) {
     setRetryToken((token) => token + 1);
   }
 
+  function setQuery(query: string) {
+    setInput(({ round }) => ({ query, round }));
+  }
+
+  /** Empties the search at once, keeping fetched results in case it's typed again. */
+  function clearQuery() {
+    setInput(({ round }) => ({ query: "", round: round + 1 }));
+  }
+
   /** Forgets everything, so reopening the dialog searches afresh. */
   function reset() {
-    setQuery("");
+    clearQuery();
     resultsCacheRef.current = {};
     setResultsCache({});
     setSearchFailure(null);
@@ -146,8 +157,9 @@ export function useMediaSearch(mediaType: MediaType) {
   const outcome = { searching, noResults, checkingOtherTypes, foundIn, resultCount: visibleResults.length };
   return {
     ...outcome,
-    query,
+    query: input.query,
     setQuery,
+    clearQuery,
     trimmedQuery,
     visibleResults,
     searchError,
