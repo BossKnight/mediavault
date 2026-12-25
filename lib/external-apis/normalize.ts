@@ -3,6 +3,7 @@
 // access) so they are trivial to unit test.
 
 import { bestCoverUrl } from "@/lib/covers";
+import { americanGodzillaName } from "@/lib/godzilla-series";
 import { collectionSeriesName } from "@/lib/movie-series";
 import { normalizePlatforms } from "@/lib/platforms";
 import type { UnifiedSearchResult } from "@/types/media";
@@ -81,6 +82,10 @@ export function normalizeTmdbResult(
 // TMDB sends an empty string for some titles it has no IMDb id for.
 const IMDB_ID = /^tt\d+$/;
 
+function movieSeriesName({ title, original_language, belongs_to_collection }: TmdbDetails): string {
+  return americanGodzillaName(title, original_language) ?? collectionSeriesName(belongs_to_collection?.name);
+}
+
 /** A TMDB details response, normalized like a search result. */
 export function normalizeTmdbDetails(
   details: TmdbDetails,
@@ -92,7 +97,7 @@ export function normalizeTmdbDetails(
     ...normalizeTmdbResult({ ...details, genre_ids: [] }, mediaType),
     genres: (details.genres ?? []).map((genre) => genre.name),
     imdbId: IMDB_ID.test(imdbId) ? imdbId : null,
-    ...(mediaType === "MOVIE" ? { seriesName: collectionSeriesName(details.belongs_to_collection?.name) } : {}),
+    ...(mediaType === "MOVIE" ? { seriesName: movieSeriesName(details) } : {}),
     ...(mediaType === "TV" && Number.isInteger(seasons) && seasons > 0 ? { seasonCount: seasons } : {}),
   };
 }

@@ -6,13 +6,13 @@ function film(title: string, year: number | null, series?: string, fields: Parti
     id: title,
     title,
     releaseDate: year ? new Date(Date.UTC(year, 0)) : null,
-    series: series ? { name: series, isSpinOff: false } : null,
+    series: series ? { name: series, followsMainFilms: false } : null,
     seriesPosition: null,
     ...fields,
   };
 }
 const spinOff = (title: string, year: number, name: string) =>
-  film(title, year, undefined, { series: { name, isSpinOff: true } });
+  film(title, year, undefined, { series: { name, followsMainFilms: true } });
 const sortedTitles = (films: SeriesSortable[]) => sortBySeries(films).map(({ title }) => title);
 
 describe("sortBySeries", () => {
