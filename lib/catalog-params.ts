@@ -60,6 +60,12 @@ export function readPlatformParam(
   return (hasPlatformFilter(ownership, section) && value?.trim()) || null;
 }
 
+/** How many entries to return, or undefined for the usual page. */
+export function readLimitParam(value: string | null): number | undefined {
+  const limit = Number(value);
+  return Number.isInteger(limit) && limit > 0 ? limit : undefined;
+}
+
 /** A link to an entry's own page. */
 export function itemHref(entryId: string): string {
   return `/item/${entryId}`;

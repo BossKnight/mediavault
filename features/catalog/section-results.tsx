@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
+import { CatalogGrid } from "@/features/catalog/catalog-grid";
 import { CatalogList } from "@/features/catalog/catalog-list";
-import { COVER_GRID, CoverTile } from "@/features/catalog/cover-tile";
+import { LoadMore } from "@/features/catalog/load-more";
 import type { useCatalogPages } from "@/features/catalog/use-catalog-pages";
 import { Button } from "@/components/ui/button";
 import { Loader } from "@/components/ui/icons";
@@ -14,9 +15,6 @@ import {
   type MediaType,
   type OwnershipStatus,
 } from "@/types/media";
-
-// One row where the grid is widest; see CoverTile's `priority` prop.
-const PRIORITY_ROW_SIZE = 6;
 
 interface SectionResultsProps {
   ownership: OwnershipStatus;
@@ -44,7 +42,7 @@ export function SectionResults({
   onSelect,
   emptyState,
 }: SectionResultsProps) {
-  const { nextCursor, loadingPage, loadingMore, loadError, loadMoreError } = pages;
+  const { nextCursor, loadingPage, loadError } = pages;
 
   return (
     <>
@@ -77,7 +75,6 @@ export function SectionResults({
           aria-busy={loadingPage}
           className={cn(
             "transition-opacity",
-            layout === "grid" && COVER_GRID,
             (loadingPage || loadError) && "opacity-50",
           )}
         >
@@ -94,32 +91,17 @@ export function SectionResults({
               variant={ownership === "WISHLIST" ? "wishlist" : "vault"}
             />
           ) : (
-            entries.map((entry, index) => (
-              <CoverTile
-                key={entry.id}
-                entry={entry}
-                onSelect={onSelect}
-                priority={index < PRIORITY_ROW_SIZE}
-                highlighted={highlightedIds.has(entry.id)}
-                selected={entry.id === selectedId}
-              />
-            ))
+            <CatalogGrid
+              entries={entries}
+              highlightedIds={highlightedIds}
+              selectedId={selectedId}
+              onSelect={onSelect}
+            />
           )}
         </div>
       )}
 
-      {nextCursor && entries.length > 0 && (
-        <div className="flex flex-col items-center gap-2">
-          {loadMoreError && (
-            <p role="alert" className="text-sm text-danger">
-              {loadMoreError}
-            </p>
-          )}
-          <Button variant="secondary" onClick={pages.loadMore} disabled={!pages.canLoadMore}>
-            {loadingMore ? "Loading..." : loadMoreError ? "Try again" : "Load more"}
-          </Button>
-        </div>
-      )}
+      {nextCursor && entries.length > 0 && <LoadMore pages={pages} />}
     </>
   );
 }

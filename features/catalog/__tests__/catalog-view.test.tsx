@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within, waitFor } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CatalogView } from "@/features/catalog/catalog-view";
 import { makeEntry } from "@/features/catalog/__tests__/entry-fixtures";
+import { clearSavedPages } from "@/lib/list-return";
 import type { CatalogEntry, MediaType } from "@/types/media";
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
@@ -48,6 +49,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (respond = resolve)));
 });
 afterEach(() => {
+  clearSavedPages();
   vi.unstubAllGlobals();
 });
 

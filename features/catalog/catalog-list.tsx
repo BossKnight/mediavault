@@ -1,8 +1,10 @@
 "use client";
 
+import type { ReactElement } from "react";
 import { CoverArt } from "@/features/catalog/cover-art";
 import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { ImdbRating } from "@/features/catalog/imdb-rating";
+import { chunkEntries, useChunkReveal } from "@/features/catalog/use-entry-chunks";
 import { cn } from "@/lib/utils";
 import { getDisplayCoverUrl, getDisplayTitle, type CatalogEntry } from "@/types/media";
 
@@ -11,6 +13,9 @@ const MAX_VISIBLE_GENRES = 3;
 
 // Under the title instead on phones, and where the details pane narrows the list.
 const GENRE_COLUMN = "hidden md:table-cell xl:hidden 2xl:table-cell";
+
+// A row whose title fits on one line, in pixels.
+const ROW_HEIGHT = 77;
 
 const HEADER_CELL = "px-4 py-2.5 font-medium";
 
@@ -83,22 +88,35 @@ export function CatalogList({
             )}
           </tr>
         </thead>
-        <tbody>
-          {entries.map((entry) => (
-            <CatalogListRow
-              key={entry.id}
-              entry={entry}
-              onSelect={onSelect}
-              showPlatform={showPlatform}
-              showPublisher={showPublisher}
-              showImdbRating={showImdbRating}
-              highlighted={highlightedIds?.has(entry.id) ?? false}
-              selected={entry.id === selectedId}
-            />
-          ))}
-        </tbody>
+        {chunkEntries(entries).map((chunk, index) => (
+          <ListChunk key={index} isFirst={index === 0}>
+            {chunk.map((entry) => (
+              <CatalogListRow
+                key={entry.id}
+                entry={entry}
+                onSelect={onSelect}
+                showPlatform={showPlatform}
+                showPublisher={showPublisher}
+                showImdbRating={showImdbRating}
+                highlighted={highlightedIds?.has(entry.id) ?? false}
+                selected={entry.id === selectedId}
+              />
+            ))}
+          </ListChunk>
+        ))}
       </table>
     </div>
+  );
+}
+
+/** Rows that hold their space until they're near the screen. */
+function ListChunk({ isFirst, children }: { isFirst: boolean; children: ReactElement[] }) {
+  const { chunkRef, revealed } = useChunkReveal<HTMLTableSectionElement>(isFirst);
+
+  return (
+    <tbody ref={chunkRef} className="border-b border-border last:border-0">
+      {revealed ? children : <tr aria-hidden="true" style={{ height: children.length * ROW_HEIGHT }} />}
+    </tbody>
   );
 }
 

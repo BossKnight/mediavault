@@ -1,27 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { LIST_NAMES } from "@/lib/added-notice";
+import { clearSavedPages, readSavedPages, savePages, type LoadedPages } from "@/lib/list-return";
 import type { CatalogFilters } from "@/features/catalog/use-catalog-filters";
 import type { CatalogEntry, OwnershipStatus } from "@/types/media";
 
-interface CatalogPageResponse {
-  entries: CatalogEntry[];
-  nextCursor: string | null;
-}
-
-async function fetchPage(
-  ownership: OwnershipStatus,
-  { q, mediaType, platform, sort }: CatalogFilters,
-  cursor: string | null,
-  signal: AbortSignal,
-): Promise<CatalogPageResponse> {
+function listParams(ownership: OwnershipStatus, { q, mediaType, platform, sort }: CatalogFilters): URLSearchParams {
   const params = new URLSearchParams({ ownership, mediaType, sort });
   if (q) params.set("q", q);
   if (platform) params.set("format", platform);
-  if (cursor) params.set("cursor", cursor);
+  return params;
+}
 
+async function fetchPage(params: URLSearchParams, signal: AbortSignal): Promise<LoadedPages> {
   const response = await fetch(`/api/catalog?${params}`, { signal });
-  if (!response.ok) throw new Error(`Failed to load ${LIST_NAMES[ownership]}`);
-  return (await response.json()) as CatalogPageResponse;
+  if (!response.ok) throw new Error(`The catalog answered with status ${response.status}`);
+  return (await response.json()) as LoadedPages;
 }
 
 interface CatalogPagesOptions {
@@ -41,8 +34,12 @@ export function useCatalogPages({
   initialEntries,
   initialNextCursor,
 }: CatalogPagesOptions) {
-  const [entries, setEntries] = useState(initialEntries);
-  const [nextCursor, setNextCursor] = useState(initialNextCursor);
+  const listKey = listParams(ownership, filters).toString();
+  const [initialPages] = useState(
+    () => readSavedPages(listKey) ?? { entries: initialEntries, nextCursor: initialNextCursor },
+  );
+  const [entries, setEntries] = useState(initialPages.entries);
+  const [nextCursor, setNextCursor] = useState(initialPages.nextCursor);
   const [loadingPage, setLoadingPage] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -58,14 +55,14 @@ export function useCatalogPages({
     return latestRequest.current.signal;
   }
 
-  async function reload() {
+  async function loadFromStart(params: URLSearchParams) {
     const signal = startRequest();
     setLoadingPage(true);
     setLoadingMore(false);
     setLoadError(null);
     setLoadMoreError(null);
     try {
-      const page = await fetchPage(ownership, filters, null, signal);
+      const page = await fetchPage(params, signal);
       if (signal.aborted) return;
       setEntries(page.entries);
       setNextCursor(page.nextCursor);
@@ -76,16 +73,27 @@ export function useCatalogPages({
     }
   }
 
+  const reload = () => loadFromStart(listParams(ownership, filters));
+
+  /** Fetches everything loaded so far again, so the list keeps its length and place. */
+  function refreshLoaded() {
+    const params = listParams(ownership, filters);
+    params.set("limit", String(entries.length));
+    return loadFromStart(params);
+  }
+
   // While page one is loading or failed, the cursor belongs to the old filters.
   const canLoadMore = !loadingMore && !loadingPage && !loadError;
 
   async function loadMore() {
     if (!nextCursor || !canLoadMore) return;
     const signal = startRequest();
+    const params = listParams(ownership, filters);
+    params.set("cursor", nextCursor);
     setLoadingMore(true);
     setLoadMoreError(null);
     try {
-      const page = await fetchPage(ownership, filters, nextCursor, signal);
+      const page = await fetchPage(params, signal);
       if (signal.aborted) return;
       setEntries((current) => [...current, ...page.entries]);
       setNextCursor(page.nextCursor);
@@ -107,7 +115,22 @@ export function useCatalogPages({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters.q, filters.mediaType, filters.platform, filters.sort]);
 
+  // Used once: later visits should show the list as it is by then.
+  useEffect(clearSavedPages, []);
+
   useEffect(() => () => latestRequest.current?.abort(), []);
 
-  return { entries, nextCursor, loadingPage, loadingMore, canLoadMore, loadError, loadMoreError, reload, loadMore };
+  return {
+    entries,
+    nextCursor,
+    loadingPage,
+    loadingMore,
+    canLoadMore,
+    loadError,
+    loadMoreError,
+    reload,
+    refreshLoaded,
+    loadMore,
+    saveForReturn: () => savePages(listKey, { entries, nextCursor }),
+  };
 }

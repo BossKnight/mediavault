@@ -7,7 +7,7 @@ import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { cleanCopies } from "@/lib/copies";
 import { copiesInputSchema } from "@/lib/copies-schema";
 import { fetchCatalogPage, type CatalogQueryParams } from "@/lib/catalog-query";
-import { readMediaTypeParam, readSortParam, readStatusParam } from "@/lib/catalog-params";
+import { readLimitParam, readMediaTypeParam, readSortParam, readStatusParam } from "@/lib/catalog-params";
 import { lookupMediaDetails } from "@/lib/external-apis";
 import {
   isMetadataStale,
@@ -43,7 +43,7 @@ const VALID_OWNERSHIP = ["OWNED", "WISHLIST"];
  * ownership / mediaType / format / q filters and a choice of sort, all applied in
  * the database (see lib/catalog-query.ts). Pass the previous response's
  * `nextCursor` back as `cursor` to fetch the next page; a null
- * `nextCursor` means there isn't one.
+ * `nextCursor` means there isn't one. `limit` returns more than one page.
  */
 export async function GET(request: Request) {
   const userId = await getCurrentUserId();
@@ -64,7 +64,7 @@ export async function GET(request: Request) {
     sort: readSortParam(searchParams.get("sort")),
   };
 
-  const page = await fetchCatalogPage(userId, params, cursor);
+  const page = await fetchCatalogPage(userId, params, cursor, readLimitParam(searchParams.get("limit")));
   return NextResponse.json(page);
 }
 
