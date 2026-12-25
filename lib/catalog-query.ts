@@ -76,7 +76,7 @@ function buildOrderBy(
 type ListRow = Prisma.UserMediaProgressGetPayload<{ include: typeof catalogEntryInclude }>;
 
 /**
- * Up to `take` rows from A to Z, after the cursor's, with movie series kept
+ * Up to `take` rows from A to Z, after the cursor's, with each series kept
  * together. The database can't skip a leading "The" or place a series by its first
  * film, so every matching title is sorted here, and only the rows on the page
  * are loaded in full.
@@ -102,6 +102,7 @@ async function findRowsByTitle(
           externalId: true,
           releaseDate: true,
           seriesName: true,
+          creator: true,
           comic: { select: { seriesName: true, seriesStartYear: true, issueOrder: true } },
         },
       },

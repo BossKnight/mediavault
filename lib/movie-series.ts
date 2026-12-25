@@ -1,7 +1,8 @@
+import { automaticBookSeries } from "@/lib/book-series";
 import { automaticGodzillaSeries, typedGodzillaSeries } from "@/lib/godzilla-series";
 import type { MediaType } from "@/types/media";
 
-export interface MovieSeries {
+export interface TitleSeries {
   name: string;
   // True for spin-offs and crossovers, and for American Godzilla films.
   followsMainFilms: boolean;
@@ -10,10 +11,12 @@ export interface MovieSeries {
   version?: string;
   // True for remakes and reboots, which go last even if the originals on the list are newer.
   isRemake?: boolean;
+  // Its place in the story, for books, whose dates are only their edition's.
+  order?: number;
 }
 
 // Where TMDB's grouping splits a series up, by its collection name in lower case.
-const JOINED_COLLECTIONS: Record<string, MovieSeries> = {
+const JOINED_COLLECTIONS: Record<string, TitleSeries> = {
   avp: { name: "Alien", followsMainFilms: true },
   prometheus: { name: "Alien", followsMainFilms: false },
   "alien: romulus": { name: "Alien", followsMainFilms: false },
@@ -23,8 +26,8 @@ const JOINED_COLLECTIONS: Record<string, MovieSeries> = {
 };
 
 // Films TMDB leaves out of their series' collection, by TMDB id.
-const CLOVERFIELD: MovieSeries = { name: "Cloverfield", followsMainFilms: false };
-const UNLISTED_FILMS: Record<string, MovieSeries> = {
+const CLOVERFIELD: TitleSeries = { name: "Cloverfield", followsMainFilms: false };
+const UNLISTED_FILMS: Record<string, TitleSeries> = {
   "7191": CLOVERFIELD, // Cloverfield
   "333371": CLOVERFIELD, // 10 Cloverfield Lane
   "384521": CLOVERFIELD, // The Cloverfield Paradox
@@ -43,7 +46,7 @@ export function collectionSeriesName(collectionName: string | null | undefined):
 }
 
 /** Reads a collection's name, or a series typed by hand in the same form. */
-function readSeriesName(seriesName: string): MovieSeries {
+function readSeriesName(seriesName: string): TitleSeries {
   const version = seriesName.trim().toLowerCase();
   const joined = JOINED_COLLECTIONS[version];
   if (joined) return joined;
@@ -54,13 +57,15 @@ function readSeriesName(seriesName: string): MovieSeries {
   return { name, followsMainFilms: false, version, isRemake: REMAKE_LABEL.test(label) };
 }
 
-/** The series a movie belongs to by itself, before any correction by the user. */
+/** The series a movie or book belongs to by itself, before any correction by the user. */
 export function automaticSeries(item: {
   mediaType: MediaType;
   title: string;
   externalId: string;
   seriesName: string | null;
-}): MovieSeries | null {
+  creator?: string | null;
+}): TitleSeries | null {
+  if (item.mediaType === "BOOK") return automaticBookSeries(item);
   if (item.mediaType !== "MOVIE") return null;
   const unlisted = UNLISTED_FILMS[item.externalId];
   if (unlisted) return unlisted;
@@ -70,14 +75,18 @@ export function automaticSeries(item: {
 }
 
 /**
- * The series to sort a movie under. A movie without one counts as a series of
+ * The series to sort a movie or book under. A movie without one counts as a series of
  * its own title, so an original and its remake meet. An empty override keeps it apart.
  */
 export function effectiveSeries(
   item: Parameters<typeof automaticSeries>[0],
   seriesOverride: string | null,
-): MovieSeries | null {
-  if (item.mediaType !== "MOVIE" || seriesOverride === "") return null;
+): TitleSeries | null {
+  if (seriesOverride === "") return null;
+  if (item.mediaType === "BOOK") {
+    return seriesOverride ? { name: seriesOverride, followsMainFilms: false } : automaticSeries(item);
+  }
+  if (item.mediaType !== "MOVIE") return null;
   if (seriesOverride) return typedGodzillaSeries(seriesOverride) ?? readSeriesName(seriesOverride);
   return automaticSeries(item) ?? { name: item.title, followsMainFilms: false, version: `film ${item.externalId}` };
 }

@@ -264,7 +264,8 @@ of the series' first film in the list: main films by release date, then spin-off
 series comes from TMDB's collections, with exceptions in `lib/movie-series.ts`. TMDB doesn't say which
 film a remake is based on, so collections and films with the same name count as versions of one series,
 the earliest first. A remake with a new name needs its series typed in the Edit form, such as
-"Evil Dead (Reboot)". Godzilla films run in
+"Evil Dead (Reboot)". Books are grouped by the series typed in the Edit form. The Hobbit and The Lord of
+the Rings are grouped without that (`lib/book-series.ts`). Godzilla films run in
 release order, which is also era order, with the Japanese films before the American ones,
 Kong: Skull Island included (`lib/godzilla-series.ts`). An entry's Edit form
 can change its series and its place in it.

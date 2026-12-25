@@ -64,7 +64,7 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
             onTitleChange={(title) => setField("titleOverride", title)}
             onCoverUrlChange={(coverUrl) => setField("coverUrlOverride", coverUrl)}
           />
-          {entry.mediaItem.mediaType === "MOVIE" && (
+          {(entry.mediaItem.mediaType === "MOVIE" || entry.mediaItem.mediaType === "BOOK") && (
             <SeriesFields
               entry={entry}
               series={fields.series}

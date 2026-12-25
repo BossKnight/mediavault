@@ -12,8 +12,9 @@ interface SeriesFieldsProps {
 
 const onlyDigits = (value: string) => value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 3);
 
-/** The series a movie sorts with and its place there, for when the automatic ones are wrong. */
+/** The series a movie or book sorts with and its place there, for when the automatic ones are wrong. */
 export function SeriesFields({ entry, series, position, onSeriesChange, onPositionChange }: SeriesFieldsProps) {
+  const isMovie = entry.mediaItem.mediaType === "MOVIE";
   const automatic = entry.mediaItem.seriesName ?? "";
   // Like the title and cover, open only when there's a correction to manage.
   const [open, setOpen] = useState(() => entry.seriesOverride !== null || entry.seriesPosition !== null);
@@ -39,12 +40,14 @@ export function SeriesFields({ entry, series, position, onSeriesChange, onPositi
                 onChange={(event) => onSeriesChange(event.target.value)}
                 placeholder="Not in a series"
                 maxLength={200}
-                aria-describedby="series-name-hint"
+                aria-describedby={isMovie ? "series-name-hint" : undefined}
               />
             </label>
-            <span id="series-name-hint" className="text-xs text-muted-foreground">
-              End it with (Reboot) or (Remake) to list the movie after the originals.
-            </span>
+            {isMovie && (
+              <span id="series-name-hint" className="text-xs text-muted-foreground">
+                End it with (Reboot) or (Remake) to list the movie after the originals.
+              </span>
+            )}
             {series.trim() !== automatic && (
               <button
                 type="button"
@@ -62,13 +65,13 @@ export function SeriesFields({ entry, series, position, onSeriesChange, onPositi
                 inputMode="numeric"
                 value={position}
                 onChange={(event) => onPositionChange(onlyDigits(event.target.value))}
-                placeholder="Release order"
+                placeholder={isMovie ? "Release order" : "Automatic"}
                 disabled={!series.trim()}
                 aria-describedby="series-place-hint"
               />
             </label>
             <span id="series-place-hint" className="text-xs text-muted-foreground">
-              Counts the movies on this list. 1 is first.
+              Counts the {isMovie ? "movies" : "books"} on this list. 1 is first.
             </span>
           </div>
         </div>

@@ -146,7 +146,16 @@ describe("EntryEditForm series", () => {
     expect(await savedBody()).toMatchObject({ seriesOverride: null });
   });
 
-  it("is offered for movies only", () => {
+  it("groups a book with its series, without the hint about remakes", async () => {
+    renderForm(makeEntry("BOOK"));
+    openSeries();
+    expect(screen.queryByText(/Reboot/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Series"), { target: { value: "The Dark Tower" } });
+
+    expect(await savedBody()).toMatchObject({ seriesOverride: "The Dark Tower", seriesPosition: null });
+  });
+
+  it("is offered for movies and books only", () => {
     renderForm(makeEntry("GAME"));
 
     expect(screen.queryByRole("button", { name: /wrong series/ })).not.toBeInTheDocument();
