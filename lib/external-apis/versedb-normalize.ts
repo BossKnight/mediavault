@@ -3,7 +3,7 @@
 import type { Credit, KeyCategory, KeyReason, UnifiedSearchResult } from "@/types/media";
 import type { VerseDbBarcodeMatch, VerseDbIssue, VerseDbIssueDetails, VerseDbSeries } from "./types";
 
-const COLLECTED_TYPES = ["collected_edition", "graphic_novel_series"];
+const COLLECTED_TYPES = ["collected_edition", "graphic_novel", "graphic_novel_series"];
 const ISSUE_TYPES = ["regular_series", "limited_series", "one_shot"];
 
 /** Creator jobs worth listing, in credit order. VerseDB also credits editors and production staff. */
@@ -53,12 +53,26 @@ export function pickIssues(issues: VerseDbIssue[], query: ComicQuery): VerseDbIs
     .sort((a, b) => score(b) - score(a));
 }
 
-/** Keeps the series in VerseDB's order, but each one's issues in number order. */
-export function sortWithinSeries(issues: VerseDbIssue[]): VerseDbIssue[] {
+/** 2 when the series name starts or ends with the query, 1 when it's elsewhere in the name, 0 when it isn't there. */
+function titleMatch(issue: VerseDbIssue, comparableQuery: string): number {
+  const name = comparableName(issue.series?.name ?? "");
+  if (name.startsWith(comparableQuery) || name.endsWith(comparableQuery)) return 2;
+  return name.includes(comparableQuery) ? 1 : 0;
+}
+
+/**
+ * Puts series named like the query first, since VerseDB ranks a match on one
+ * issue's story title just as high: "The Last Ronin" is also an Old Man Logan
+ * story. Otherwise keeps VerseDB's order, with each series' issues in number
+ * order.
+ */
+export function sortByTitle(issues: VerseDbIssue[], query: string): VerseDbIssue[] {
+  const comparableQuery = comparableName(query);
   const seriesKey = ({ series }: VerseDbIssue) => `${series?.name}:${series?.start_year}`;
   const seriesOrder = [...new Set(issues.map(seriesKey))];
   return [...issues].sort(
     (a, b) =>
+      titleMatch(b, comparableQuery) - titleMatch(a, comparableQuery) ||
       seriesOrder.indexOf(seriesKey(a)) - seriesOrder.indexOf(seriesKey(b)) ||
       (a.issue_number ?? "").localeCompare(b.issue_number ?? "", "en", { numeric: true }),
   );
@@ -102,6 +116,7 @@ export function normalizeVerseDbIssue(issue: VerseDbIssue): UnifiedSearchResult 
       issueNumber,
       publisher: series.publisher_name ?? null,
     },
+    isGraphicNovel: COLLECTED_TYPES.includes(series.publication_type ?? ""),
   };
 }
 

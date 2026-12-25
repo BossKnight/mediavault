@@ -8,10 +8,14 @@ export const resultKey = (result: Pick<UnifiedSearchResult, "source" | "mediaTyp
 /** "1963 series": runs that share a name are told apart by when they started. */
 const comicSeries = ({ seriesStartYear }: ComicInfo) => (seriesStartYear ? `${seriesStartYear} series` : null);
 
-/** "2004 · GameCube": the year, plus a game's platforms or a comic's series and publisher to tell releases apart. */
+/** "2004 · GameCube": the year, plus a game's platforms or a comic's kind or series and publisher to tell releases apart. */
 export function resultMeta(result: UnifiedSearchResult): string {
   const year = result.releaseDate?.slice(0, 4) ?? "Unknown year";
-  if (result.comic) return [year, comicSeries(result.comic), result.comic.publisher].filter(Boolean).join(" · ");
+  if (result.comic) {
+    // A graphic novel can share its name with the series it collects.
+    const kind = result.isGraphicNovel ? "Graphic novel" : comicSeries(result.comic);
+    return [year, kind, result.comic.publisher].filter(Boolean).join(" · ");
+  }
   const platforms = summarizePlatforms(result.availablePlatforms);
   return platforms ? `${year} · ${platforms}` : year;
 }
