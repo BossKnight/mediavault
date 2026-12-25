@@ -22,6 +22,7 @@ describe("CreditsFooter", () => {
   it.each([
     ["IMDb", "https://www.imdb.com"],
     ["RAWG", "https://rawg.io"],
+    ["IGDB", "https://www.igdb.com"],
     ["Open Library", "https://openlibrary.org"],
     ["Google Books", "https://books.google.com"],
     ["UPCitemdb", "https://www.upcitemdb.com"],

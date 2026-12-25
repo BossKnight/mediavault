@@ -1,5 +1,6 @@
 import type { MediaType, MetadataSource, UnifiedSearchResult } from "@/types/media";
 import { isIsbn } from "@/lib/isbn";
+import { findBoxCover, isIgdbConfigured } from "./igdb";
 import { getTmdbDetails, searchTmdb } from "./tmdb";
 import { getRawgDetails, searchRawg } from "./rawg";
 import { getVerseDbIssue, getVerseDbSeries, searchVerseDb, searchVerseDbManga } from "./versedb";
@@ -41,6 +42,18 @@ export async function searchMedia(
 // both looked up by ISBN.
 const OPEN_LIBRARY_WORK_ID = /^OL\d+W$/;
 
+/** RAWG's art is wide promo art, so a game's cover comes from IGDB when it has one. */
+async function withBoxCover(game: UnifiedSearchResult | null): Promise<UnifiedSearchResult | null> {
+  if (!game || !isIgdbConfigured()) return game;
+  try {
+    return { ...game, coverUrl: (await findBoxCover(game)) ?? game.coverUrl };
+  } catch (error) {
+    // A missing cover isn't worth failing over. The daily update tries again.
+    console.warn(`Couldn't find a box cover for RAWG ${game.externalId}`, error);
+    return game;
+  }
+}
+
 /**
  * The provider's current metadata for one stored title, used to create and
  * refresh the shared MediaItem from the provider rather than from whatever
@@ -62,7 +75,7 @@ export async function lookupMediaDetails(item: {
       break;
     case "RAWG":
       if (item.mediaType !== "GAME") return null;
-      result = await getRawgDetails(item.externalId);
+      result = await withBoxCover(await getRawgDetails(item.externalId));
       break;
     case "VERSEDB":
       // A comic is one issue there, and a manga a whole series.

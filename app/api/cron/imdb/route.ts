@@ -1,22 +1,10 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { isScheduler } from "@/lib/cron-auth";
 import { updateImdbData } from "@/lib/imdb/update";
 
 // The most Vercel's free plan allows. The slowest run, with credits, takes
 // under a minute.
 export const maxDuration = 300;
-
-function sha256(value: string): Buffer {
-  return createHash("sha256").update(value).digest();
-}
-
-/** Vercel's scheduler sends CRON_SECRET as a bearer token. */
-function isScheduler(request: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return false;
-  const sent = request.headers.get("authorization") ?? "";
-  return timingSafeEqual(sha256(sent), sha256(`Bearer ${secret}`));
-}
 
 /** Runs the daily IMDb update (see vercel.json for its schedule). */
 export async function GET(request: Request) {

@@ -43,6 +43,8 @@ Open Library, and VerseDB to add titles — or scan a barcode — then record yo
    - `NEXTAUTH_SECRET` — generate with `openssl rand -base64 32`
    - `TMDB_API_KEY` — a free v3 API key from [TMDB](https://www.themoviedb.org/settings/api)
    - `RAWG_API_KEY` — a free key from [RAWG](https://rawg.io/apidocs)
+   - `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` *(optional)* — a free [Twitch app](https://dev.twitch.tv/console/apps),
+     for game box covers. Without it, games show RAWG's promo art
    - `VERSEDB_API_KEY` — a free key from a [VerseDB](https://versedb.com) account, for comics and manga
    - `GOOGLE_BOOKS_API_KEY` *(optional)* — raises Google Books' unauthenticated rate limit; it's
      only used to back-fill a cover or description Open Library is missing for a scanned book.
@@ -183,9 +185,10 @@ Set these for the Production environment:
 | `SIGNUP_ALLOWED_EMAILS` | Emails allowed to create an account, separated by commas |
 | `RESEND_API_KEY` | Sends password reset emails (see [Password reset](#password-reset)). Without it, resets are unavailable |
 | `TMDB_API_KEY`, `RAWG_API_KEY` | As in development |
+| `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | Optional, as in development |
 | `VERSEDB_API_KEY` | As in development. Without it, comics and manga can't be searched or scanned |
 | `GOOGLE_BOOKS_API_KEY` | Optional |
-| `CRON_SECRET` | A new random value. Without it, the daily IMDb update is refused |
+| `CRON_SECRET` | A new random value. Without it, the daily updates are refused |
 
 Leave `NEXTAUTH_URL` unset on Vercel: NextAuth uses the address of each request instead, and
 reset links use Vercel's production address (`VERCEL_PROJECT_PRODUCTION_URL`). On any other host, set it to the site's full `https://` address.
@@ -270,6 +273,13 @@ To run it locally, set `CRON_SECRET` in `.env`, start the app, then:
 ```bash
 curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/imdb
 ```
+
+## Game box covers
+
+RAWG only has promo art, so a game's cover comes from [IGDB](https://www.igdb.com) when it's added or
+refreshed. Games are matched by title, and by release year when several share one. A game that can't
+be matched keeps RAWG's art. `/api/cron/covers` looks again once a day (12:00 UTC) for up to 500 games
+without a box cover.
 
 ## Rate limiting
 
