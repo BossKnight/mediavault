@@ -4,7 +4,6 @@ import { copiesSummary, legacyCopies } from "@/lib/copies";
 import { automaticSeries } from "@/lib/movie-series";
 import type {
   CatalogEntry,
-  WatchStatus,
   MediaType,
   OwnershipStatus,
 } from "@/types/media";
@@ -43,7 +42,6 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       }));
   return {
     id: row.id,
-    status: row.status as WatchStatus,
     ownership: row.ownership as OwnershipStatus,
     rating: row.rating,
     reviewNotes: row.reviewNotes,
@@ -82,10 +80,10 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
 }
 
 /**
- * A lightweight "what to try next" heuristic: surfaces plan-to-watch titles
- * in the genres the user rates highest. It only looks at the user's own
- * rated entries, not a real recommendation engine, just enough to point at
- * something worth trying next.
+ * A lightweight "what to try next" heuristic: surfaces owned titles the
+ * user hasn't rated, in the genres they rate highest. It only looks at the
+ * user's own rated entries, not a real recommendation engine, just enough to
+ * point at something worth trying next.
  *
  * Note: this only sees whatever page(s) of the catalog are currently
  * loaded in the client (see catalog-view.tsx), not the whole collection.
@@ -111,7 +109,7 @@ export function recommendNext(entries: CatalogEntry[]): CatalogEntry[] {
 
   return entries
     .filter((entry) => entry.ownership === "OWNED")
-    .filter((entry) => entry.status === "PLAN_TO_WATCH")
+    .filter((entry) => entry.rating === null)
     .filter((entry) => entry.mediaItem.genres.some((genre) => favoredGenres.has(genre)))
     .slice(0, 4);
 }

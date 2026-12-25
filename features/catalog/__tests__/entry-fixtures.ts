@@ -12,7 +12,6 @@ export const copy = (fields: Partial<CatalogCopy>): CatalogCopy => ({
 export function makeEntry(mediaType: MediaType, fields: Partial<CatalogEntry> = {}): CatalogEntry {
   return {
     id: "entry-1",
-    status: "PLAN_TO_WATCH",
     ownership: "OWNED",
     rating: null,
     reviewNotes: null,

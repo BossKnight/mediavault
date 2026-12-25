@@ -20,7 +20,6 @@ import {
   type CatalogStats,
   type MediaType,
   type OwnershipStatus,
-  type WatchStatus,
 } from "@/types/media";
 
 /** One grid's worth at the widest breakpoint (6 columns) times 10 rows. */
@@ -31,7 +30,6 @@ const MAX_PAGE_SIZE = 2000;
 
 export interface CatalogQueryParams {
   ownership: OwnershipStatus;
-  status?: WatchStatus;
   mediaType?: MediaType;
   // A game platform or disc format; only sections with a platform filter use it.
   platform?: string;
@@ -41,9 +39,6 @@ export interface CatalogQueryParams {
 
 function buildWhere(userId: string, params: CatalogQueryParams): Prisma.UserMediaProgressWhereInput {
   const where: Prisma.UserMediaProgressWhereInput = { userId, ownership: params.ownership };
-  if (params.status) {
-    where.status = params.status;
-  }
   if (params.mediaType) {
     where.mediaItem = { mediaType: params.mediaType };
   }
@@ -73,7 +68,7 @@ function buildOrderBy(
     default:
       // createdAt, not updatedAt: "recent" means "recently added," and
       // shouldn't reorder just because an existing item's rating or
-      // status was edited.
+      // notes were edited.
       return [{ createdAt: "desc" }, { id: "desc" }];
   }
 }

@@ -1,18 +1,18 @@
 # MediaVault
 
 Keep your movies, TV shows, games, books, and comics in one vault. Search TMDB, RAWG,
-Open Library, and VerseDB to add titles — or scan a barcode — then track status, rating, and progress per user.
+Open Library, and VerseDB to add titles — or scan a barcode — then record your copies, rating, and notes.
 
 ## Features
 
-- **Vault** — movies, TV shows, games, books, and comics, each with per-user status, rating, notes,
-  and progress (seasons owned, hours played, and so on).
+- **Vault** — movies, TV shows, games, books, and comics, each with your rating, notes,
+  and copies (format or platform, edition, seasons owned).
 - **Wishlist** — track what you want to own separately from what you already do, on its own
   page; move an item to your vault from its detail view whenever you pick it up.
 - **Comics** — single issues and graphic novels in one section, with creators and key facts
   (first appearances, cameos, deaths, origins, iconic covers).
-- **Recommendations** — a "try next" strip on the vault page suggests plan-to-watch titles in
-  the genres you rate highest.
+- **Recommendations** — a "try next" strip on the vault page suggests titles you own but haven't
+  rated, in the genres you rate highest.
 - **Barcode / ISBN scanning** — scan a book's ISBN, or a movie/TV/game/comic's barcode, with your
   phone or webcam (or just type the number in) to add it without searching by title.
 

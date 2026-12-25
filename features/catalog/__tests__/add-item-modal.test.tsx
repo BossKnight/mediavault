@@ -141,7 +141,7 @@ describe("AddItemModal drafts", () => {
         status === 401
           ? new Response(JSON.stringify({ error: "Unauthorized" }), { status })
           : new Response(JSON.stringify({
-              entry: { id: "e1", status: "PLAN_TO_WATCH", ownership: "OWNED", platforms: ["PC"], mediaItem: celeste },
+              entry: { id: "e1", ownership: "OWNED", platforms: ["PC"], mediaItem: celeste },
             }), {
               status,
             }),
@@ -170,7 +170,7 @@ function shakeEnds(element: HTMLElement) {
 
 describe("AddItemModal save button", () => {
   const celeste = result("Celeste", "GAME");
-  const entry = { id: "e1", status: "PLAN_TO_WATCH", ownership: "OWNED", platforms: [], mediaItem: celeste };
+  const entry = { id: "e1", ownership: "OWNED", platforms: [], mediaItem: celeste };
 
   function renderConfirm(respond: () => Response | Promise<Response>) {
     vi.stubGlobal("fetch", vi.fn(async () => respond()));
@@ -238,7 +238,7 @@ describe("AddItemModal repeat adds", () => {
         if (init?.method === "POST") {
           const body = JSON.parse(String(init.body));
           return new Response(
-            JSON.stringify({ entry: { id: body.externalId, status: "PLAN_TO_WATCH", ownership: body.ownership, platforms: [], mediaItem: body } }),
+            JSON.stringify({ entry: { id: body.externalId, ownership: body.ownership, platforms: [], mediaItem: body } }),
             { status: 201 },
           );
         }
@@ -320,7 +320,7 @@ describe("AddItemModal seasons", () => {
       vi.fn(async (url: string, init?: RequestInit) => {
         if (init?.method === "POST") {
           posted = JSON.parse(String(init.body));
-          const entry = { id: "e1", status: "PLAN_TO_WATCH", ownership: "OWNED", platforms: ["Blu-Ray"], ownedSeasons: [4, 5], completeSeries: false, mediaItem: show };
+          const entry = { id: "e1", ownership: "OWNED", platforms: ["Blu-Ray"], ownedSeasons: [4, 5], completeSeries: false, mediaItem: show };
           return new Response(JSON.stringify({ entry }), { status: 201 });
         }
         return details();
@@ -345,7 +345,7 @@ describe("AddItemModal seasons", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add to vault" }));
     await act(() => vi.advanceTimersByTimeAsync(400));
     expect(posted).toMatchObject({ copies: [copyOf("Blu-Ray", { seasons: [4, 5] })] });
-    expect(screen.getByText("In backlog · Seasons 4–5 · Blu-Ray")).toBeInTheDocument();
+    expect(screen.getByText("Seasons 4–5 · Blu-Ray")).toBeInTheDocument();
   });
 
   it("offers more seasons on request when the count can't be looked up", async () => {
@@ -371,7 +371,7 @@ describe("AddItemModal seasons", () => {
 
 describe("AddItemModal copies", () => {
   const alien = result("Alien", "MOVIE");
-  const entry = { id: "e1", status: "PLAN_TO_WATCH", ownership: "OWNED", platforms: ["DVD"], mediaItem: alien };
+  const entry = { id: "e1", ownership: "OWNED", platforms: ["DVD"], mediaItem: alien };
   let posts: { url: string; body: Record<string, unknown> }[];
 
   function renderAlien(respond: (url: string) => Response) {

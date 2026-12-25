@@ -8,9 +8,6 @@ import { cleanCopies, replaceCopiesData } from "@/lib/copies";
 import { copiesInputSchema } from "@/lib/copies-schema";
 
 const updateCatalogSchema = z.object({
-  status: z
-    .enum(["PLAN_TO_WATCH", "IN_PROGRESS", "COMPLETED", "ON_HOLD", "DROPPED"])
-    .optional(),
   ownership: z.enum(["OWNED", "WISHLIST"]).optional(),
   rating: z.number().int().min(1).max(5).nullable().optional(),
   reviewNotes: z.string().max(4000).nullable().optional(),
@@ -54,21 +51,11 @@ export async function PUT(
 
   const { copies, ...data } = parsed.data;
 
-  // Stamp start/completion times the first time a status implies them, so
-  // the user isn't required to set these manually.
-  const timestamps: { startedAt?: Date; completedAt?: Date } = {};
-  if (data.status === "IN_PROGRESS" && !existing.startedAt) {
-    timestamps.startedAt = new Date();
-  }
-  if (data.status === "COMPLETED" && !existing.completedAt) {
-    timestamps.completedAt = new Date();
-  }
-
   const copiesData = copies ? replaceCopiesData(cleanCopies(copies, existing.mediaItem.mediaType)) : {};
 
   const updated = await prisma.userMediaProgress.update({
     where: { id },
-    data: { ...data, ...copiesData, ...timestamps },
+    data: { ...data, ...copiesData },
     include: catalogEntryInclude,
   });
 

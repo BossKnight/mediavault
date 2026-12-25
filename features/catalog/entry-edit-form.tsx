@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StarRating } from "@/components/ui/star-rating";
 import { Textarea } from "@/components/ui/textarea";
 import { OwnedCopies } from "@/features/catalog/owned-copies";
@@ -12,14 +11,7 @@ import { SeriesFields } from "@/features/catalog/series-fields";
 import { TitleCoverFields } from "@/features/catalog/title-cover-fields";
 import { useEntryForm } from "@/features/catalog/use-entry-form";
 import { LIST_NAMES } from "@/lib/added-notice";
-import {
-  getDisplayTitle,
-  getStatusLabel,
-  getStatusOptions,
-  type CatalogEntry,
-  type MediaType,
-  type WatchStatus,
-} from "@/types/media";
+import { getDisplayTitle, type CatalogEntry } from "@/types/media";
 
 interface EntryEditFormProps {
   entry: CatalogEntry;
@@ -29,9 +21,8 @@ interface EntryEditFormProps {
   onUnsavedChange?: (unsaved: boolean) => void;
 }
 
-/** Edits the user's own side of an entry: which list it's on, status, rating, copies and notes. */
+/** Edits the user's own side of an entry: which list it's on, rating, copies and notes. */
 export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedChange }: EntryEditFormProps) {
-  const { mediaType } = entry.mediaItem;
   const form = useEntryForm({ entry, onSaved, onDeleted, onUnsavedChange });
   const { fields, setField, pending, error } = form;
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -64,7 +55,7 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
             onTitleChange={(title) => setField("titleOverride", title)}
             onCoverUrlChange={(coverUrl) => setField("coverUrlOverride", coverUrl)}
           />
-          {mediaType === "MOVIE" && (
+          {entry.mediaItem.mediaType === "MOVIE" && (
             <SeriesFields
               entry={entry}
               series={fields.series}
@@ -73,12 +64,9 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
               onPositionChange={(position) => setField("seriesPosition", position)}
             />
           )}
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-4">
-            <StatusField mediaType={mediaType} value={fields.status} onChange={(status) => setField("status", status)} />
-            <div className="flex flex-col gap-1.5 text-sm">
-              <span className="font-medium text-surface-foreground">Your rating</span>
-              <StarRating value={fields.rating} onChange={(rating) => setField("rating", rating)} />
-            </div>
+          <div className="flex flex-col gap-1.5 text-sm">
+            <span className="font-medium text-surface-foreground">Your rating</span>
+            <StarRating value={fields.rating} onChange={(rating) => setField("rating", rating)} />
           </div>
           <OwnedCopies
             mediaItem={entry.mediaItem}
@@ -111,32 +99,6 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
         </div>
       </div>
     </div>
-  );
-}
-
-interface StatusFieldProps {
-  mediaType: MediaType;
-  value: WatchStatus;
-  onChange: (status: WatchStatus) => void;
-}
-
-function StatusField({ mediaType, value, onChange }: StatusFieldProps) {
-  return (
-    <label className="flex flex-col gap-1.5 text-sm">
-      <span className="font-medium text-surface-foreground">Status</span>
-      <Select value={value} onValueChange={(status) => onChange(status as WatchStatus)}>
-        <SelectTrigger>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {getStatusOptions(mediaType).map((option) => (
-            <SelectItem key={option} value={option}>
-              {getStatusLabel(option, mediaType)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </label>
   );
 }
 

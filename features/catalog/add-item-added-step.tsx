@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Check } from "@/components/ui/icons";
 import { describeSeasons } from "@/lib/seasons";
-import { getStatusLabel, type CatalogEntry } from "@/types/media";
+import type { CatalogEntry } from "@/types/media";
 
 interface AddItemAddedStepProps {
   entry: CatalogEntry;
@@ -14,6 +14,10 @@ interface AddItemAddedStepProps {
 
 /** The Add Item dialog's last step: what was saved, and the way to add more. */
 export function AddItemAddedStep({ entry, message, onDone, onAddAnother }: AddItemAddedStepProps) {
+  const details = [describeSeasons(entry.ownedSeasons ?? [], entry.completeSeries), entry.platforms.join(", ")]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-start gap-3">
@@ -22,19 +26,8 @@ export function AddItemAddedStep({ entry, message, onDone, onAddAnother }: AddIt
         </span>
         <div className="min-w-0">
           <p className="font-medium text-surface-foreground">{message}</p>
-          {/* The status it starts in, and what was recorded with it.
-              Wishlist items show neither, here or elsewhere. */}
-          {entry.ownership === "OWNED" && (
-            <p className="text-sm text-muted-foreground">
-              {[
-                getStatusLabel(entry.status, entry.mediaItem.mediaType),
-                describeSeasons(entry.ownedSeasons ?? [], entry.completeSeries),
-                entry.platforms.join(", "),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          )}
+          {/* Wishlist items show no seasons or formats, here or elsewhere. */}
+          {entry.ownership === "OWNED" && details && <p className="text-sm text-muted-foreground">{details}</p>}
         </div>
       </div>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

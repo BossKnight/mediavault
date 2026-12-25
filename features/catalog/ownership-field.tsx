@@ -46,7 +46,7 @@ export function OwnershipField({ value, saved, disabled, onChange }: OwnershipFi
       {value !== saved && (
         <p className="text-xs text-muted-foreground">
           {value === "OWNED"
-            ? "Saving moves this to your vault. Set its status and copies below first if you like."
+            ? "Saving moves this to your vault. Set its rating and copies below first if you like."
             : "Saving moves this to your wishlist."}
         </p>
       )}
