@@ -143,3 +143,13 @@ export async function findBoxCover(game: { title: string; releaseDate: string | 
   const match = pick(await searchGames(title)) ?? pick(await gamesStartingWith(beginning));
   return match && `${COVER_BASE_URL}/${match.cover.image_id}.jpg`;
 }
+
+/** Box covers for games titled as IGDB titles them, in one request. */
+export async function findBoxCoversByName(games: { title: string; releaseDate: string | null }[]): Promise<(string | null)[]> {
+  const names = games.map(({ title }) => `name ~ "${quotable(title)}"`).join(" | ");
+  const found = await findGames(`where cover != null & (${names});`);
+  return games.map(({ title, releaseDate }) => {
+    const match = pickGame(found, title, releaseDate ? Number(releaseDate.slice(0, 4)) : null);
+    return match && `${COVER_BASE_URL}/${match.cover.image_id}.jpg`;
+  });
+}
