@@ -81,7 +81,7 @@ type ListRow = Prisma.UserMediaProgressGetPayload<{ include: typeof catalogEntry
 
 /**
  * Up to `take` rows from A to Z, after the cursor's. The database can't skip
- * a leading "The", so every matching title is sorted here, and only the
+ * a leading "The" or "A", so every matching title is sorted here, and only the
  * rows on the page are loaded in full.
  */
 async function findRowsByTitle(

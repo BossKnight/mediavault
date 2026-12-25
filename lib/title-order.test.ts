@@ -13,7 +13,10 @@ describe("titleSortKey", () => {
     ["Theater Camp", "Theater Camp"],
     ["Them!", "Them!"],
     ["The", "The"],
-    ["A Goofy Movie", "A Goofy Movie"],
+    ["A Goofy Movie", "Goofy Movie"],
+    ["An American Werewolf in London", "American Werewolf in London"],
+    ["Anaconda", "Anaconda"],
+    ["A.I. Artificial Intelligence", "A.I. Artificial Intelligence"],
     ["10 Cloverfield Lane", "10 Cloverfield Lane"],
     ["???", "???"],
     ["", ""],
@@ -23,7 +26,7 @@ describe("titleSortKey", () => {
 });
 
 describe("sortByTitle", () => {
-  it("places titles as if a leading The weren't there", () => {
+  it("places titles as if a leading article weren't there", () => {
     const titles = ["The Thing", "Tenacious D", "The 'Burbs", "Aladdin", "The Amityville Horror", "Batman"];
 
     expect(sortedTitles(titles)).toEqual([

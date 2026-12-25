@@ -5,7 +5,7 @@ export interface TitleSortable {
   comic?: { seriesName: string; seriesStartYear: number | null; issueOrder: number | null } | null;
 }
 
-const LEADING_ARTICLE = /^the\s+/i;
+const LEADING_ARTICLE = /^(?:the|an?)\s+/i;
 const LEADING_PUNCTUATION = /^[^\p{L}\p{N}]+/u;
 
 const collator = new Intl.Collator("en");
