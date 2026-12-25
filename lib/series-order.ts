@@ -1,15 +1,16 @@
 import { comparableTitle } from "@/lib/comparable-title";
-import type { MovieSeries } from "@/lib/movie-series";
+import type { TitleSeries } from "@/lib/movie-series";
 import { sortByTitle, type TitleSortable } from "@/lib/title-order";
 
 export interface SeriesSortable extends TitleSortable {
   releaseDate: Date | null;
-  series: MovieSeries | null;
+  series: TitleSeries | null;
   // The place the user gave it among the series' films on the list, from 1.
   seriesPosition: number | null;
 }
 
 const releasedAt = ({ releaseDate }: SeriesSortable) => releaseDate?.getTime() ?? Number.MAX_SAFE_INTEGER;
+const storyOrder = ({ series }: SeriesSortable) => series?.order ?? Number.MAX_SAFE_INTEGER;
 const versionOf = ({ series }: SeriesSortable) => series?.version ?? "";
 
 /**
@@ -28,6 +29,7 @@ function orderSeries<Entry extends SeriesSortable>(films: Entry[]): Entry[] {
     versionStarts.get(versionOf(a))! - versionStarts.get(versionOf(b))! ||
     versionOf(a).localeCompare(versionOf(b)) ||
     Number(a.series?.followsMainFilms) - Number(b.series?.followsMainFilms) ||
+    storyOrder(a) - storyOrder(b) ||
     releasedAt(a) - releasedAt(b);
 
   const titled = sortByTitle(films);
@@ -45,7 +47,7 @@ function seriesKey({ id, series }: SeriesSortable): string {
 }
 
 /**
- * Sorts movies from A to Z with each series kept together, in series order, at
+ * Sorts titles from A to Z with each series kept together, in series order, at
  * the place of its first film. A film alone from its series keeps its own place.
  */
 export function sortBySeries<Entry extends SeriesSortable>(entries: Entry[]): Entry[] {

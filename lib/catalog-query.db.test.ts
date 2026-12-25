@@ -177,6 +177,15 @@ describe("fetchCatalogPage", () => {
     expect(titles(page)).toEqual(["Alien", "Prey", "Aliens", "Alien Resurrection", "Alien Nation"]);
   });
 
+  it("keeps The Lord of the Rings after The Hobbit in the books", async () => {
+    for (const title of ["The Lord of the Rings", "Horns", "The Hobbit"]) await addEntry(userId, title, {}, "BOOK");
+    await prisma.mediaItem.updateMany({ where: { title: { not: "Horns" } }, data: { creator: "J.R.R. Tolkien" } });
+
+    const page = await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "BOOK", sort: "title" });
+
+    expect(titles(page)).toEqual(["The Hobbit", "The Lord of the Rings", "Horns"]);
+  });
+
   it("pages through the title sort in order, even after the cursor's entry leaves the list", async () => {
     const padded = (index: number) => String(index).padStart(3, "0");
     const total = CATALOG_PAGE_SIZE + 5;

@@ -1,10 +1,10 @@
-import type { MovieSeries } from "@/lib/movie-series";
+import type { TitleSeries } from "@/lib/movie-series";
 
 // TMDB splits Godzilla into a collection per era and leaves some films out.
 // Release order already puts the Japanese eras in order, so the films only
 // need splitting by region.
-const JAPANESE: MovieSeries = { name: "Godzilla", followsMainFilms: false };
-const AMERICAN: MovieSeries = { name: "Godzilla", followsMainFilms: true };
+const JAPANESE: TitleSeries = { name: "Godzilla", followsMainFilms: false };
+const AMERICAN: TitleSeries = { name: "Godzilla", followsMainFilms: true };
 
 /** Stored as the series of an American film, in place of TMDB's collection. */
 const AMERICAN_NAME = "Godzilla (American)";
@@ -31,7 +31,7 @@ export function automaticGodzillaSeries(item: {
   title: string;
   externalId: string;
   seriesName: string | null;
-}): MovieSeries | null {
+}): TitleSeries | null {
   const seriesName = item.seriesName ?? "";
   if (AMERICAN_COLLECTIONS.includes(seriesName.toLowerCase()) || AMERICAN_FILM_IDS.includes(item.externalId)) {
     return AMERICAN;
@@ -41,7 +41,7 @@ export function automaticGodzillaSeries(item: {
 }
 
 /** Reads a series the user typed, such as "Godzilla (US)" or "Godzilla (Reiwa)". */
-export function typedGodzillaSeries(seriesName: string): MovieSeries | null {
+export function typedGodzillaSeries(seriesName: string): TitleSeries | null {
   const label = seriesName.trim().match(REGION_OR_ERA)?.[1];
   if (!label) return null;
   return AMERICAN_LABEL.test(label.trim()) ? AMERICAN : JAPANESE;
