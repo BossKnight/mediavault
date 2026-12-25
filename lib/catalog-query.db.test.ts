@@ -127,6 +127,46 @@ describe("fetchCatalogPage", () => {
     ]);
   });
 
+  it("sorts titles without a leading The, using the name the user gave them", async () => {
+    await addEntry(userId, "The Thing");
+    await addEntry(userId, "Aladdin");
+    await addEntry(userId, "The Amityville Horror");
+    await addEntry(userId, "Zodiac", { titleOverride: "The Blob" });
+    await addEntry(otherUserId, "Alien");
+
+    const page = await fetchCatalogPage(userId, { ownership: "OWNED", sort: "title" });
+
+    expect(titles(page)).toEqual(["Aladdin", "The Amityville Horror", "Zodiac", "The Thing"]);
+  });
+
+  it("pages through the title sort in order, even after the cursor's entry leaves the list", async () => {
+    const padded = (index: number) => String(index).padStart(3, "0");
+    const total = CATALOG_PAGE_SIZE + 5;
+    for (let index = 0; index < total; index += 1) {
+      await addEntry(userId, `${index % 2 ? "The " : ""}Title ${padded(index)}`);
+    }
+
+    const first = await fetchCatalogPage(userId, { ownership: "OWNED", sort: "title" });
+    const cursor = first.nextCursor!;
+    await prisma.userMediaProgress.update({ where: { id: cursor }, data: { ownership: "WISHLIST" } });
+    const second = await fetchCatalogPage(userId, { ownership: "OWNED", sort: "title" }, cursor);
+
+    const numbers = [...titles(first), ...titles(second)].map((title) => title.slice(-3));
+    expect(numbers).toEqual(Array.from({ length: total }, (_, index) => padded(index)));
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it("returns nothing for a title sort cursor that is deleted or another user's", async () => {
+    await addEntry(userId, "Dune");
+    await addEntry(otherUserId, "Alien");
+    const { id: othersId } = await prisma.userMediaProgress.findFirstOrThrow({ where: { userId: otherUserId } });
+
+    for (const cursor of ["deleted", othersId]) {
+      const page = await fetchCatalogPage(userId, { ownership: "OWNED", sort: "title" }, cursor);
+      expect(page).toEqual({ entries: [], nextCursor: null });
+    }
+  });
+
   it("returns more than one page when a list refreshes all it has loaded", async () => {
     const count = CATALOG_PAGE_SIZE + 5;
     for (let index = 0; index < count; index += 1) await addEntry(userId, `Title ${index}`);

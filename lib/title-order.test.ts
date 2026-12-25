@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { sortByTitle, titleSortKey } from "@/lib/title-order";
+
+function sortedTitles(titles: string[]) {
+  return sortByTitle(titles.map((title, index) => ({ id: `${index}`, title }))).map(({ title }) => title);
+}
+
+describe("titleSortKey", () => {
+  it.each([
+    ["The Amityville Horror", "Amityville Horror"],
+    ["the blob", "blob"],
+    ["The 'Burbs", "Burbs"],
+    ["Theater Camp", "Theater Camp"],
+    ["Them!", "Them!"],
+    ["The", "The"],
+    ["A Goofy Movie", "A Goofy Movie"],
+    ["10 Cloverfield Lane", "10 Cloverfield Lane"],
+    ["???", "???"],
+    ["", ""],
+  ])("files %j as %j", (title, expected) => {
+    expect(titleSortKey(title)).toBe(expected);
+  });
+});
+
+describe("sortByTitle", () => {
+  it("places titles as if a leading The weren't there", () => {
+    const titles = ["The Thing", "Tenacious D", "The 'Burbs", "Aladdin", "The Amityville Horror", "Batman"];
+
+    expect(sortedTitles(titles)).toEqual([
+      "Aladdin",
+      "The Amityville Horror",
+      "Batman",
+      "The 'Burbs",
+      "Tenacious D",
+      "The Thing",
+    ]);
+  });
+
+  it("orders entries with the same title by id, whatever order they arrive in", () => {
+    const first = { id: "a", title: "The Fly" };
+    const second = { id: "b", title: "The Fly" };
+
+    expect(sortByTitle([second, first])).toEqual([first, second]);
+  });
+
+  it("sorts comics by series, then run, then issue, with unknown issues last", () => {
+    const comic = (id: string, seriesName: string, seriesStartYear: number | null, issueOrder: number | null) => ({
+      id,
+      title: `${seriesName} ${id}`,
+      comic: { seriesName, seriesStartYear, issueOrder },
+    });
+    const entries = [
+      comic("unknown", "The Amazing Spider-Man", 1963, null),
+      comic("ten", "The Amazing Spider-Man", 1963, 10),
+      comic("batman", "Batman", 1940, 1),
+      comic("later", "The Amazing Spider-Man", 2018, 1),
+      comic("two", "The Amazing Spider-Man", 1963, 2),
+    ];
+
+    expect(sortByTitle(entries).map(({ id }) => id)).toEqual(["two", "ten", "unknown", "later", "batman"]);
+  });
+});
