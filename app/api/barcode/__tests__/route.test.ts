@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getCurrentUserId, consumeRateLimit, lookupIsbn, searchMedia } = vi.hoisted(() => ({
+const { getCurrentUserId, consumeRateLimit, lookupIsbn, searchMedia, findCopies } = vi.hoisted(() => ({
   getCurrentUserId: vi.fn(),
   consumeRateLimit: vi.fn(),
   lookupIsbn: vi.fn(),
   searchMedia: vi.fn(),
+  findCopies: vi.fn(),
 }));
+vi.mock("@/lib/prisma", () => ({ prisma: { copy: { findMany: findCopies } } }));
 vi.mock("@/lib/session", () => ({ getCurrentUserId }));
 vi.mock("@/lib/rate-limit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
@@ -27,6 +29,7 @@ beforeEach(() => {
   consumeRateLimit.mockReset().mockResolvedValue({ allowed: true, retryAfterSeconds: 0 });
   lookupIsbn.mockReset().mockResolvedValue(null);
   searchMedia.mockReset().mockResolvedValue([]);
+  findCopies.mockReset().mockResolvedValue([]);
   upcFetch.mockReset();
   vi.stubGlobal("fetch", upcFetch);
   vi.stubEnv("VERSEDB_API_KEY", "versedb-key");
@@ -34,6 +37,19 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+});
+
+describe("GET /api/barcode for a barcode in the vault", () => {
+  it("names the copies without spending a lookup", async () => {
+    const alien = { format: "DVD", edition: null, seasons: [], completeSeries: false, volumes: [] };
+    findCopies.mockResolvedValue([{ ...alien, progress: { titleOverride: null, mediaItem: { title: "Alien" } } }]);
+
+    const response = await GET(upcRequest());
+
+    expect(await response.json()).toEqual({ results: [], ownedCopies: ["Alien (DVD)"] });
+    expect(consumeRateLimit).not.toHaveBeenCalled();
+    expect(upcFetch).not.toHaveBeenCalled();
+  });
 });
 
 describe("GET /api/barcode rate limiting", () => {

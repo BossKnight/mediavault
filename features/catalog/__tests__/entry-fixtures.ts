@@ -29,6 +29,7 @@ export function makeEntry(mediaType: MediaType, fields: Partial<CatalogEntry> = 
     coverUrlOverride: null,
     seriesOverride: null,
     seriesPosition: null,
+    wantedFormat: null,
     mediaItem: {
       id: "media-1",
       source: "TMDB",

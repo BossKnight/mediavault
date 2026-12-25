@@ -6,7 +6,7 @@ import type { CatalogEntry, MediaType, UnifiedSearchResult } from "@/types/media
 /** A failure the rest of the import would run into too, such as an expired session. */
 export class ImportStoppedError extends Error {}
 
-export type SaveOutcome = "added" | "copy-added" | "volumes-added" | "moved" | "already-there";
+export type SaveOutcome = "added" | "copy-added" | "volumes-added" | "moved" | "barcode-saved" | "already-there";
 
 async function request(url: string, failure: string, init?: { method: string; body: unknown }) {
   const response = await fetch(url, init && {
@@ -32,11 +32,16 @@ export async function searchTitles(query: string, mediaType: MediaType): Promise
 const copyKey = ({ format, edition, seasons, completeSeries }: CopyFields) =>
   JSON.stringify([format?.toLowerCase(), edition?.toLowerCase(), seasons, completeSeries]);
 
-/** Copies not in `existing`, each once: overlapping shelf photos list the same disc twice. */
+/**
+ * Copies not in `existing`, each once: overlapping shelf photos list the same
+ * disc twice. Two barcodes are two copies, however alike the rest is.
+ */
 export function newCopies(copies: CopyFields[], existing: CopyFields[] = []): CopyFields[] {
+  const ownedBarcodes = new Set(existing.map(({ barcode }) => barcode));
   const seen = new Set(existing.map(copyKey));
   return copies.filter((copy) => {
-    const key = copyKey(copy);
+    if (copy.barcode && ownedBarcodes.has(copy.barcode)) return false;
+    const key = copyKey(copy) + (copy.barcode ?? "");
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -50,6 +55,12 @@ function newVolumeCopies(copies: CopyFields[], existing: CopyFields[] = []): Cop
     merged.length === existing.length &&
     merged.every((copy, index) => ownedVolumes([copy]).length === ownedVolumes(existing.slice(index, index + 1)).length);
   return addsNothing ? [] : mergeVolumes([], copies);
+}
+
+function describeChange(before: CopyFields[], after: CopyFields[]): SaveOutcome {
+  if (after.length > before.length) return "copy-added";
+  const countBarcodes = (copies: CopyFields[]) => copies.filter(({ barcode }) => barcode).length;
+  return countBarcodes(after) > countBarcodes(before) ? "barcode-saved" : "already-there";
 }
 
 /**
@@ -78,10 +89,13 @@ export async function saveTitle(result: UnifiedSearchResult, copies: CopyFields[
 
   const missing = toAdd(copies, existing.copies);
   if (missing.length === 0) return "already-there";
-  const { error } = await request(`/api/catalog/${existing.id}/copies`, failure, {
+  const matchScans = missing.some(({ barcode }) => barcode);
+  const { data, error } = await request(`/api/catalog/${existing.id}/copies`, failure, {
     method: "POST",
-    body: { copies: missing },
+    body: { copies: missing, matchScans },
   });
   if (error) throw new Error(error);
-  return isManga ? "volumes-added" : "copy-added";
+  if (isManga) return "volumes-added";
+  if (!matchScans) return "copy-added";
+  return describeChange(existing.copies, (data as { entry: CatalogEntry }).entry.copies);
 }

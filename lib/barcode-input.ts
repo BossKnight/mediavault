@@ -65,6 +65,16 @@ export function barcodeKind(code: string, mediaType: MediaType): BarcodeKind {
   return hasPublisher(mediaType) ? "comic" : "product";
 }
 
+/**
+ * Whether a barcode tells one copy apart from others, so it's worth keeping on
+ * it. A comic's main barcode is the same on every issue, and only its add-on
+ * names one. A manga copy holds many volumes, each with its own barcode.
+ */
+export function identifiesCopy(code: string, mediaType: MediaType): boolean {
+  if (mediaType === "MANGA") return false;
+  return mediaType !== "COMIC" || isIsbn(code) || code.length > 13;
+}
+
 /** Whether a scanned code was read whole. A UPC-E's 8 digits can't be checked the way the others can. */
 export function isReadableBarcode(code: string, mediaType: MediaType): boolean {
   if (code.length === 10) return isValidIsbn10(code);

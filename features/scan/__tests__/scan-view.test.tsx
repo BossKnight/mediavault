@@ -25,6 +25,7 @@ const scanOf = (code: string, fields: Partial<Scan> = {}): Scan => ({
   format: null,
   productName: null,
   results: null,
+  owned: [],
   ...fields,
 });
 const found = (code: string, title: string) =>
@@ -34,6 +35,7 @@ let sent: string[];
 let savedCodes: string[];
 let answerLookup: (id: string) => Response;
 let codeInView: string | null;
+let ownedCopies: string[];
 const stopTrack = vi.fn();
 
 async function fetchStub(url: string, init?: RequestInit): Promise<Response> {
@@ -43,6 +45,7 @@ async function fetchStub(url: string, init?: RequestInit): Promise<Response> {
   if (url === "/api/scans") {
     const { code } = JSON.parse(String(init?.body)) as { code: string };
     savedCodes.push(code);
+    if (ownedCopies.length > 0) return Response.json({ ownedCopies });
     return Response.json({ scan: scanOf(code), isNew: true }, { status: 201 });
   }
   return Response.json({ entry: {} }, { status: method === "DELETE" ? 200 : 201 });
@@ -55,6 +58,7 @@ beforeEach(() => {
   sent = [];
   savedCodes = [];
   codeInView = null;
+  ownedCopies = [];
   answerLookup = () => Response.json({ error: "Later", retryAfterSeconds: 86400 }, { status: 429 });
   stopTrack.mockClear();
   vi.stubGlobal("fetch", fetchStub);
@@ -93,6 +97,21 @@ describe("ScanView camera", () => {
     expect(screen.getByText(`Already scanned ${ALIEN}`)).toBeInTheDocument();
   });
 
+  it("names the copies already in the vault and saves nothing", async () => {
+    ownedCopies = ["Alien (DVD)", "Aliens (DVD)"];
+    render(<ScanView initialScans={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
+
+    codeInView = ALIEN;
+    await wait(2000);
+
+    expect(savedCodes).toEqual([ALIEN]);
+    expect(screen.getByText("You own this")).toBeInTheDocument();
+    expect(screen.getByText("Aliens (DVD)")).toBeInTheDocument();
+    expect(screen.getByText("Matched by barcode.")).toBeInTheDocument();
+    expect(screen.getByText("Nothing scanned yet. Your barcodes will be listed here.")).toBeInTheDocument();
+  });
+
   it("ignores a barcode read in a single frame", async () => {
     render(<ScanView initialScans={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
@@ -121,6 +140,15 @@ describe("ScanView camera", () => {
 });
 
 describe("ScanView lookups", () => {
+  it("says when a title is in the vault, and that only the title matched", () => {
+    const owned = [{ source: "TMDB" as const, externalId: "Alien", copies: ["DVD"] }];
+    render(<ScanView initialScans={[{ ...found(ALIEN, "Alien"), owned }]} />);
+
+    expect(
+      screen.getByText("You have this title: DVD. Matched by title, so it may be a different copy."),
+    ).toBeInTheDocument();
+  });
+
   it("finds waiting titles one after another, then adds them and clears the scans", async () => {
     answerLookup = (id) =>
       Response.json({ scan: id.endsWith(ALIEN) ? found(ALIEN, "Alien") : found(HEAT, "Heat") });

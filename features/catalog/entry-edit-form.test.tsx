@@ -45,6 +45,15 @@ describe("EntryEditForm saving", () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(makeEntry("MOVIE")));
   });
 
+  it("changes the format wanted for a wishlist title", async () => {
+    renderForm(makeEntry("MOVIE", { ownership: "WISHLIST", wantedFormat: "DVD" }));
+    clickButton("4K UHD");
+
+    const body = await savedBody();
+
+    expect(body).toMatchObject({ ownership: "WISHLIST", wantedFormat: "4K UHD" });
+  });
+
   it("stays open and shows the server's error when a save is rejected", async () => {
     const { onSaved } = renderForm(makeEntry("MOVIE"));
     fetchMock.mockResolvedValue(Response.json({ error: "Invalid cover URL" }, { status: 400 }));

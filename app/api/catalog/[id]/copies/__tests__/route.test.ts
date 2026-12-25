@@ -37,6 +37,13 @@ describe("POST /api/catalog/[id]/copies", () => {
     ]);
   });
 
+  it("saves a scan's barcode on the copy it matches instead of adding a second", async () => {
+    const response = await add({ copies: [{ format: "Blu-Ray", barcode: "043396530218" }], matchScans: true });
+
+    const { entry } = await response.json();
+    expect(entry.copies).toMatchObject([{ edition: "Collector's Edition", barcode: "043396530218" }]);
+  });
+
   it("saves an older entry's formats as copies first, so they aren't hidden", async () => {
     findUnique.mockResolvedValue(entryRow({ platforms: ["Blu-Ray"] }));
     await add({ copies: [{ format: "4K UHD" }] });

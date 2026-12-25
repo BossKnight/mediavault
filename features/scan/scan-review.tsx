@@ -5,7 +5,7 @@ import { ChooseTitleDialog } from "@/features/import/choose-title-dialog";
 import { ImportItemRow } from "@/features/import/import-item-row";
 import { countOf } from "@/features/import/import-review";
 import { CollapsedSection, ReviewSection } from "@/features/import/review-section";
-import type { ScanItem } from "@/features/scan/scan-item";
+import { type ScanItem, describeOwnedTitle } from "@/features/scan/scan-item";
 import type { useScans } from "@/features/scan/use-scans";
 import { WaitingScans } from "@/features/scan/waiting-scans";
 import { MEDIA_TYPE_LABELS } from "@/types/media";
@@ -51,6 +51,7 @@ export function ScanReview({ scans }: ScanReviewProps) {
         key={item.scan.id}
         item={item}
         source={describeScan(item)}
+        note={item.status === "saved" ? null : describeOwnedTitle(item)}
         dismissLabel="Remove"
         isLocked={isAdding}
         onConfirm={(result) => scans.choose(item.scan.id, result)}

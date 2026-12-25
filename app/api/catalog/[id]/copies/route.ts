@@ -4,20 +4,29 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUserId } from "@/lib/session";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { cleanCopies, mergeVolumes, replaceCopiesData, type CopyFields } from "@/lib/copies";
+import { placeScannedCopies } from "@/lib/scanned-copies";
 import type { loadOwnedEntry } from "@/lib/owned-entry";
 import { copiesInputSchema } from "@/lib/copies-schema";
 import { MAX_COPIES } from "@/types/media";
 
-const addCopiesSchema = z.object({ copies: copiesInputSchema.min(1, "Add at least one copy") });
+const addCopiesSchema = z.object({
+  copies: copiesInputSchema.min(1, "Add at least one copy"),
+  // Saves a scan's barcode on the copy it matches, rather than adding a second.
+  matchScans: z.boolean().optional(),
+});
 
 type StoredEntry = NonNullable<Awaited<ReturnType<typeof loadOwnedEntry>>>;
 
 /** An entry's copies once `added` joins them, and the update that stores them. */
-function withAddedCopies(entry: StoredEntry, added: CopyFields[]) {
+function withAddedCopies(entry: StoredEntry, added: CopyFields[], matchScans = false) {
   const { mediaType } = entry.mediaItem;
   const current = cleanCopies(toCatalogEntry(entry).copies, mediaType);
   if (mediaType === "MANGA") {
     const copies = mergeVolumes(current, added);
+    return { copies, data: replaceCopiesData(copies) };
+  }
+  if (matchScans) {
+    const copies = placeScannedCopies(current, added);
     return { copies, data: replaceCopiesData(copies) };
   }
   const copies = [...current, ...added];
@@ -57,7 +66,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (added.length === 0) {
     return NextResponse.json({ error: "Choose a format, edition, season or volume for this copy first" }, { status: 400 });
   }
-  const { copies, data } = withAddedCopies(entry, added);
+  const { copies, data } = withAddedCopies(entry, added, parsed.data.matchScans);
   if (copies.length > MAX_COPIES) {
     return NextResponse.json({ error: `An entry can hold at most ${MAX_COPIES} copies` }, { status: 400 });
   }

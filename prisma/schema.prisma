@@ -221,6 +221,9 @@ model UserMediaProgress {
   // release order.
   seriesPosition Int?
 
+  // Wishlist only: the format or platform to look for, such as "4K UHD".
+  wantedFormat String?
+
   // One progress row per user per title.
   @@unique([userId, mediaItemId])
   @@index([userId, status])
@@ -254,6 +257,9 @@ model Copy {
   completeSeries Boolean @default(false)
   // Manga only. Some series start at volume 0.
   volumes        Int[]   @default([])
+  // The barcode it was scanned by, as lib/barcode-input.ts spells it. Not
+  // unique: a box set's films can share one.
+  barcode        String?
 
   createdAt DateTime @default(now())
 

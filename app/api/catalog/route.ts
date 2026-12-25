@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUserId } from "@/lib/session";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { cleanCopies } from "@/lib/copies";
-import { copiesInputSchema } from "@/lib/copies-schema";
+import { copiesInputSchema, formatInputSchema } from "@/lib/copies-schema";
 import { fetchCatalogPage, type CatalogQueryParams } from "@/lib/catalog-query";
 import { readLimitParam, readMediaTypeParam, readSortParam } from "@/lib/catalog-params";
 import { lookupMediaDetails } from "@/lib/external-apis";
@@ -31,6 +31,8 @@ const createCatalogSchema = z.object({
   ownership: z.enum(["OWNED", "WISHLIST"]).optional(),
   // The copies owned (vault only).
   copies: copiesInputSchema.optional(),
+  // The format to look for (wishlist only).
+  wantedFormat: formatInputSchema.optional(),
 });
 
 const VALID_OWNERSHIP = ["OWNED", "WISHLIST"];
@@ -143,6 +145,7 @@ export async function POST(request: Request) {
         userId,
         mediaItemId: mediaItem.id,
         ownership,
+        wantedFormat: ownership === "WISHLIST" ? data.wantedFormat : null,
         copies: { create: copies },
       },
       include: catalogEntryInclude,

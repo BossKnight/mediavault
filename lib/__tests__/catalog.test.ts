@@ -33,14 +33,14 @@ describe("toCatalogEntry", () => {
       row({
         platforms: ["VHS"], // stale older value, ignored once copies exist
         copies: [
-          { id: "c1", progressId: "entry-1", format: "Blu-Ray", edition: null, seasons: [4], completeSeries: false, volumes: [], createdAt: new Date() },
-          { id: "c2", progressId: "entry-1", format: "DVD", edition: "Box set", seasons: [5], completeSeries: false, volumes: [], createdAt: new Date() },
+          { id: "c1", progressId: "entry-1", format: "Blu-Ray", edition: null, seasons: [4], completeSeries: false, volumes: [], barcode: "043396530218", createdAt: new Date() },
+          { id: "c2", progressId: "entry-1", format: "DVD", edition: "Box set", seasons: [5], completeSeries: false, volumes: [], barcode: null, createdAt: new Date() },
         ],
       }),
     );
     expect(entry.copies).toEqual([
-      { id: "c1", format: "Blu-Ray", edition: null, seasons: [4], completeSeries: false },
-      { id: "c2", format: "DVD", edition: "Box set", seasons: [5], completeSeries: false },
+      { id: "c1", format: "Blu-Ray", edition: null, seasons: [4], completeSeries: false, barcode: "043396530218" },
+      { id: "c2", format: "DVD", edition: "Box set", seasons: [5], completeSeries: false, barcode: null },
     ]);
     expect(entry).toMatchObject({ platforms: ["Blu-Ray", "DVD"], ownedSeasons: [4, 5], completeSeries: false, seasonsNeedReview: false });
   });
@@ -56,7 +56,7 @@ describe("toCatalogEntry", () => {
 
   it("writes out the volumes of a manga across its copies, and nothing for other types", () => {
     const copies = [[1, 2, 3], [3, 6]].map((volumes, index) => ({
-      id: `c${index}`, progressId: "entry-1", format: null, edition: null, seasons: [], completeSeries: false, volumes, createdAt: new Date(),
+      id: `c${index}`, progressId: "entry-1", format: null, edition: null, seasons: [], completeSeries: false, volumes, barcode: null, createdAt: new Date(),
     }));
 
     const manga = toCatalogEntry(row({ copies }, "MANGA"));

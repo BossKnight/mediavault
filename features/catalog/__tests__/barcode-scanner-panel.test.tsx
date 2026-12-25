@@ -54,6 +54,17 @@ describe("BarcodeScannerPanel typed codes", () => {
     expect(lookedUp()).toEqual([UPC]);
   });
 
+  it("names the copies in the vault that have the barcode", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ results: [], ownedCopies: ["Alien (Blu-Ray)"] }));
+
+    await act(async () => {
+      fireEvent.paste(input(), { clipboardData: { getData: () => UPC } });
+    });
+
+    expect(screen.getByRole("status")).toHaveTextContent("You own thisAlien (Blu-Ray)Matched by barcode.");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("doesn't look a code up twice when it's submitted during the pause", async () => {
     await typeDigits(UPC, 0);
     await act(async () => {

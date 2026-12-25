@@ -35,12 +35,13 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
   const legacy = row.copies.length === 0 ? legacyCopies(row, mediaType) : null;
   const copies = legacy
     ? legacy.copies.map((copy) => ({ id: null, ...copy }))
-    : row.copies.map(({ id, format, edition, seasons, completeSeries, volumes }) => ({
+    : row.copies.map(({ id, format, edition, seasons, completeSeries, volumes, barcode }) => ({
         id,
         format,
         edition,
         seasons,
         completeSeries,
+        barcode,
         ...(mediaType === "MANGA" ? { volumes } : {}),
       }));
   return {
@@ -61,6 +62,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     coverUrlOverride: row.coverUrlOverride,
     seriesOverride: row.seriesOverride,
     seriesPosition: row.seriesPosition,
+    wantedFormat: row.wantedFormat,
     mediaItem: {
       id: row.mediaItem.id,
       source: row.mediaItem.source,

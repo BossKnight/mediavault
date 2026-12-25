@@ -1,6 +1,6 @@
 import { apiErrorMessage } from "@/lib/session-expired";
 import type { MediaType } from "@/types/media";
-import type { Scan } from "@/types/scan";
+import type { Scan, ScanOutcome } from "@/types/scan";
 
 /** A failed request. `retryAfterSeconds` is set when a lookup limit was reached. */
 export class ScanRequestError extends Error {
@@ -30,7 +30,7 @@ export function saveScan(scan: {
   code: string;
   mediaType: MediaType;
   format: string | null;
-}): Promise<{ scan: Scan; isNew: boolean }> {
+}): Promise<ScanOutcome> {
   const init = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(scan) };
   return request("/api/scans", init, "Couldn't save this barcode. Scan it again.");
 }

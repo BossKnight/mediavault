@@ -1,7 +1,7 @@
 // A stand-in for the Prisma rows the catalog routes read and write, with
 // copies, for route tests that mock Prisma.
 
-type CopyInput = { format?: string | null; edition?: string | null; seasons?: number[]; completeSeries?: boolean; volumes?: number[] };
+type CopyInput = { format?: string | null; edition?: string | null; seasons?: number[]; completeSeries?: boolean; volumes?: number[]; barcode?: string | null };
 
 const storedCopy = (copy: CopyInput, index: number) => ({
   id: `copy-${index + 1}`,
@@ -11,6 +11,7 @@ const storedCopy = (copy: CopyInput, index: number) => ({
   seasons: copy.seasons ?? [],
   completeSeries: copy.completeSeries ?? false,
   volumes: copy.volumes ?? [],
+  barcode: copy.barcode ?? null,
   createdAt: new Date("2026-01-01"),
 });
 
@@ -38,6 +39,7 @@ export function entryRow({
     updatedAt: new Date("2026-01-01"),
     titleOverride: null,
     coverUrlOverride: null,
+    wantedFormat: null,
     ...fields,
     copies: copies.map(storedCopy),
     mediaItem: {

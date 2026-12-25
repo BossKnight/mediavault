@@ -5,6 +5,7 @@ import { ImdbSummary } from "@/features/catalog/imdb-summary";
 import { KeyFacts } from "@/features/catalog/key-facts";
 import { YourCopySection } from "@/features/catalog/your-copy-section";
 import {
+  formatLabel,
   getDisplayTitle,
   hasCredits,
   hasImdbData,
@@ -54,6 +55,11 @@ export function EntryOverview({ entry, headingLevel: Heading, actions }: EntryOv
       )}
       <KeyFacts keyReasons={mediaItem.keyReasons} />
       {hasCredits(mediaType) && <CreditsSection entryId={entry.id} mediaType={mediaType} />}
+      {entry.ownership === "WISHLIST" && entry.wantedFormat && (
+        <p className="text-sm text-surface-foreground">
+          <span className="font-medium">{formatLabel(mediaType)} you want:</span> {entry.wantedFormat}
+        </p>
+      )}
       {entry.ownership === "OWNED" && <YourCopySection entry={entry} />}
     </div>
   );

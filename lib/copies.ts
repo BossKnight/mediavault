@@ -1,3 +1,4 @@
+import { identifiesCopy } from "@/lib/barcode-input";
 import { sortedUnique } from "@/lib/number-runs";
 import { normalizePlatforms, storedPlatforms } from "@/lib/platforms";
 import { ownedVolumes } from "@/lib/volumes";
@@ -11,6 +12,8 @@ export interface CopyFields {
   completeSeries: boolean;
   // Manga only.
   volumes?: number[];
+  // What it was scanned by, if it was.
+  barcode?: string | null;
 }
 
 /**
@@ -24,17 +27,24 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
       const isTv = mediaType === "TV";
       const volumes = mediaType === "MANGA" ? { volumes: sortedUnique(copy.volumes ?? []) } : {};
       const completeSeries = isTv && copy.completeSeries;
+      const barcode = copy.barcode && identifiesCopy(copy.barcode, mediaType) ? { barcode: copy.barcode } : {};
       return {
         format: copy.format,
         edition: copy.edition,
         seasons: isTv && !completeSeries ? sortedUnique(copy.seasons) : [],
         completeSeries,
         ...volumes,
+        ...barcode,
       };
     })
     .filter(
       (copy) =>
-        copy.format || copy.edition || copy.seasons.length > 0 || copy.completeSeries || copy.volumes?.length,
+        copy.format ||
+        copy.edition ||
+        copy.seasons.length > 0 ||
+        copy.completeSeries ||
+        copy.volumes?.length ||
+        copy.barcode,
     );
 }
 

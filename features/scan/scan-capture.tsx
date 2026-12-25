@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Camera } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { FormatPicker } from "@/features/catalog/format-picker";
+import { OwnedCopiesNote } from "@/features/catalog/owned-copies-note";
 import { MediaTypeSelect } from "@/features/catalog/media-type-select";
 import { useBarcodeCamera } from "@/features/catalog/use-barcode-camera";
 import { type CaptureMessage, useCodeCapture } from "@/features/scan/use-code-capture";
@@ -15,6 +16,7 @@ const FRAME_INTERVAL_MS = 200;
 const MESSAGE_TONES: Record<CaptureMessage["tone"], string> = {
   saved: "text-success",
   known: "text-muted-foreground",
+  owned: "text-foreground",
   error: "text-danger",
 };
 
@@ -72,12 +74,15 @@ export function ScanCapture({ onSave }: ScanCaptureProps) {
           <Camera className="h-4 w-4" />
           {isCameraOn ? "Stop camera" : "Start camera"}
         </Button>
-        <p role="status" className={cn("text-sm font-medium", capture.message && MESSAGE_TONES[capture.message.tone])}>
-          {capture.message?.text}
-          {capture.savedCount > 0 && (
-            <span className="font-normal text-muted-foreground"> ({capture.savedCount} saved this visit)</span>
-          )}
-        </p>
+        <div role="status">
+          <p className={cn("text-sm font-medium", capture.message && MESSAGE_TONES[capture.message.tone])}>
+            {capture.message?.text}
+            {capture.savedCount > 0 && (
+              <span className="font-normal text-muted-foreground"> ({capture.savedCount} saved this visit)</span>
+            )}
+          </p>
+          {capture.message?.ownedCopies && <OwnedCopiesNote copies={capture.message.ownedCopies} />}
+        </div>
       </div>
       {state === "failed" && (
         <p role="alert" className="text-sm text-danger">

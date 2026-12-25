@@ -1,5 +1,5 @@
 import type { ImportItem } from "@/features/import/use-import";
-import { barcodeKind } from "@/lib/barcode-input";
+import { barcodeKind, identifiesCopy } from "@/lib/barcode-input";
 import type { CopyFields } from "@/lib/copies";
 import { matchTitle, type TitleMatch } from "@/lib/import/match-title";
 import type { ImportRow } from "@/lib/import/parse-list";
@@ -21,9 +21,10 @@ function readRow({ code, mediaType, format, productName, results }: Scan): Impor
   const product = productName ? readProductName(productName, mediaType) : null;
   const formats = format ? [format] : (product?.formats ?? []);
   const seasons = { seasons: product?.seasons ?? [], completeSeries: product?.completeSeries ?? false };
-  const copies: CopyFields[] = formats.map((name) => ({ format: name, edition: null, ...seasons }));
-  if (copies.length === 0 && (seasons.completeSeries || seasons.seasons.length > 0)) {
-    copies.push({ format: null, edition: null, ...seasons });
+  const barcode = identifiesCopy(code, mediaType) ? code : null;
+  const copies: CopyFields[] = formats.map((name) => ({ format: name, edition: null, ...seasons, barcode }));
+  if (copies.length === 0 && (barcode || seasons.completeSeries || seasons.seasons.length > 0)) {
+    copies.push({ format: null, edition: null, ...seasons, barcode });
   }
   return { line: 0, title: product?.title ?? code, mediaType, year: product?.year ?? null, copies, isUnsure: false };
 }
@@ -33,6 +34,14 @@ function matchScan({ code, mediaType, results }: Scan, row: ImportRow): TitleMat
   if (barcodeKind(code, mediaType) === "product") return matchTitle(row, results);
   // The number itself names a book, a comic or a manga volume, unless several share it.
   return { result: results[0], isCertain: results.length === 1 && !results[0].isAdult };
+}
+
+/** What the vault holds of the title a scan matched, when only the title says so. */
+export function describeOwnedTitle({ scan, result }: ScanItem): string | null {
+  const owned = scan.owned.find(({ source, externalId }) => source === result?.source && externalId === result.externalId);
+  if (!owned) return null;
+  const copies = owned.copies.length > 0 ? `: ${owned.copies.join(", ")}` : "";
+  return `You have this title${copies}. Matched by title, so it may be a different copy.`;
 }
 
 export function toScanItem(scan: Scan): ScanItem {

@@ -6,6 +6,7 @@ import { ErrorMessage } from "@/components/ui/error-message";
 import { apiErrorMessage } from "@/lib/session-expired";
 import { Input } from "@/components/ui/input";
 import { Loader } from "@/components/ui/icons";
+import { OwnedCopiesNote } from "@/features/catalog/owned-copies-note";
 import { useBarcodeCamera } from "@/features/catalog/use-barcode-camera";
 import { cleanBarcodeInput, isCompleteBarcodeLength, isFinishedBarcode, withRecentCode } from "@/lib/barcode-input";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -27,7 +28,7 @@ function loadRecentCodes(): string[] {
 
 interface BarcodeScannerPanelProps {
   mediaType: MediaType;
-  onResults: (results: UnifiedSearchResult[]) => void;
+  onResults: (results: UnifiedSearchResult[], code: string) => void;
   onBack: () => void;
 }
 
@@ -57,6 +58,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
   const [recentCodes, setRecentCodes] = useState<string[]>([]);
   const [looking, setLooking] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
+  const [ownedCopies, setOwnedCopies] = useState<string[]>([]);
   const manualCodeId = useId();
   // On a touch screen, focusing the field would open the keyboard over the
   // camera. The dialog itself takes focus there instead.
@@ -87,6 +89,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
     clearTimeout(typingTimerRef.current);
     setLooking(true);
     setLookupError(null);
+    setOwnedCopies([]);
     setRecentCodes((current) => {
       const next = withRecentCode(current, code);
       try {
@@ -109,12 +112,16 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
         setLookupError(apiErrorMessage(response, data, "Couldn't look up that barcode."));
         return;
       }
+      if (data.ownedCopies) {
+        setOwnedCopies(data.ownedCopies as string[]);
+        return;
+      }
       if (!data.results || data.results.length === 0) {
         setLookupError("No match found for that barcode. Try searching by title instead.");
         return;
       }
 
-      onResults(data.results as UnifiedSearchResult[]);
+      onResults(data.results as UnifiedSearchResult[], code);
     } catch {
       setLookupError("Couldn't look up that barcode. Check your connection and try again.");
     } finally {
@@ -205,6 +212,14 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
       </form>
 
       {lookupError && <ErrorMessage message={lookupError} />}
+      <div role="status">
+        {ownedCopies.length > 0 && (
+          <div className="rounded-lg border border-border bg-surface-raised p-4">
+            <p className="text-sm font-medium text-surface-foreground">You own this</p>
+            <OwnedCopiesNote copies={ownedCopies} />
+          </div>
+        )}
+      </div>
 
       {cameraState === "failed" && (
         <p role="alert" className="text-sm text-danger">

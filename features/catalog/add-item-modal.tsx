@@ -77,6 +77,7 @@ export function AddItemModal({
   const [addedLists, setAddedLists] = useState<Map<string, OwnershipStatus>>(() => new Map());
   // The issues sharing a comic's barcode, for the user to choose from.
   const [barcodeMatches, setBarcodeMatches] = useState<UnifiedSearchResult[]>([]);
+  const [scannedCode, setScannedCode] = useState<string | null>(null);
   const [selected, setSelected] = useState<UnifiedSearchResult | null>(draft?.result ?? null);
   const [copies, setCopies] = useState<CopyFields[]>(draft?.copies ?? []);
   // The entry just saved, shown on the confirmation step.
@@ -113,6 +114,7 @@ export function AddItemModal({
     setSelected(null);
     setAdded(null);
     setCopies([]);
+    setScannedCode(null);
   }
 
   function startNewSearch() {
@@ -128,11 +130,10 @@ export function AddItemModal({
     setAddedLists(new Map());
   }
 
-  function pick(result: UnifiedSearchResult) {
+  function pick(result: UnifiedSearchResult, barcode = scannedCode) {
     // A manga's barcode says which volume it's on.
-    if (result.volumeNumber !== undefined) {
-      setCopies([{ format: null, edition: null, seasons: [], completeSeries: false, volumes: [result.volumeNumber] }]);
-    }
+    const volumes = result.volumeNumber === undefined ? {} : { volumes: [result.volumeNumber] };
+    if (barcode) setCopies([{ format: null, edition: null, seasons: [], completeSeries: false, barcode, ...volumes }]);
     setSelected(result);
     setStep("confirm");
   }
@@ -143,16 +144,17 @@ export function AddItemModal({
   // matching the "scan it and it's in your collection" point of scanning in
   // the first place. If the code turned out to be a book's ISBN, the media
   // type tab switches to match even if a different tab was active.
-  function handleBarcodeResults(results: UnifiedSearchResult[]) {
+  function handleBarcodeResults(results: UnifiedSearchResult[], code: string) {
     const [first] = results;
     if (!first) return;
+    setScannedCode(code);
     setMediaType(first.mediaType);
     if (hasPublisher(first.mediaType) && results.length > 1) {
       setBarcodeMatches(results);
       setStep("choose");
       return;
     }
-    pick(first);
+    pick(first, code);
   }
 
   const addedMessage = added
@@ -188,7 +190,7 @@ export function AddItemModal({
             search={search}
             addedLists={addedLists}
             onScan={() => setStep("scan")}
-            onSelect={pick}
+            onSelect={(result) => pick(result, null)}
           />
         )}
 
