@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AddItemModal } from "@/features/catalog/add-item-modal";
 import { parseAddDraft } from "@/lib/add-draft";
@@ -32,8 +32,12 @@ const fetchMock = vi.fn(async (url: string) => {
 const searchedTypes = () =>
   fetchMock.mock.calls.map(([url]) => new URL(url, "http://test").searchParams.get("type"));
 
+const stubPointer = (precise: boolean) =>
+  vi.stubGlobal("matchMedia", () => ({ matches: precise, addEventListener: () => {}, removeEventListener: () => {} }));
+
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
+  stubPointer(false);
   fetchMock.mockClear();
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -344,14 +348,16 @@ describe("AddItemModal seasons", () => {
     expect(screen.getByText("In backlog · Seasons 4–5 · Blu-Ray")).toBeInTheDocument();
   });
 
-  it("takes typed season numbers when the count can't be looked up", async () => {
+  it("offers more seasons on request when the count can't be looked up", async () => {
     renderShow(() => new Response(JSON.stringify({ error: "down" }), { status: 502 }));
 
-    const input = await screen.findByLabelText("Season numbers");
-    fireEvent.change(input, { target: { value: "4, 5" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Season 4" }));
+    fireEvent.click(screen.getByRole("button", { name: "More seasons" }));
+    expect(screen.getByRole("button", { name: "Season 11" })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Season 12" }));
     fireEvent.click(screen.getByRole("button", { name: "Add to vault" }));
     await act(() => vi.advanceTimersByTimeAsync(400));
-    expect(posted).toMatchObject({ copies: [copyOf(null, { seasons: [4, 5] })] });
+    expect(posted).toMatchObject({ copies: [copyOf(null, { seasons: [4, 12] })] });
   });
 
   it("sends no copies to the wishlist", async () => {
@@ -449,5 +455,27 @@ describe("AddItemModal comic barcodes", () => {
 
     expect(screen.getByText("Batman #429")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add to vault" })).toBeInTheDocument();
+  });
+});
+
+describe("AddItemModal scan step", () => {
+  const openScanStep = (hasPrecisePointer: boolean) => {
+    stubPointer(hasPrecisePointer);
+    render(<AddItemModal open onOpenChange={() => {}} returnFocusTo={{ current: null }} onAdded={() => {}} />);
+    const scanButton = screen.getByRole("button", { name: "Scan barcode" });
+    scanButton.focus();
+    fireEvent.click(scanButton);
+  };
+
+  it("focuses the dialog, not the number field, on a touch screen", async () => {
+    openScanStep(false);
+
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Scan a barcode" })).toHaveFocus());
+  });
+
+  it("focuses the number field with a mouse, ready for typing or a handheld scanner", () => {
+    openScanStep(true);
+
+    expect(screen.getByLabelText("Barcode or ISBN number")).toHaveFocus();
   });
 });

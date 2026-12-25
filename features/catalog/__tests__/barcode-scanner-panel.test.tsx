@@ -22,6 +22,7 @@ beforeEach(() => {
   localStorage.clear();
   fetchMock.mockClear();
   vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
   render(<BarcodeScannerPanel mediaType="MOVIE" onResults={() => {}} onBack={() => {}} />);
 });
 afterEach(() => {

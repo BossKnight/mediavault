@@ -22,8 +22,9 @@ const clickButton = (name: string) => fireEvent.click(screen.getByRole("button",
 
 async function savedBody(): Promise<Record<string, unknown>> {
   clickButton("Save changes");
-  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-  return JSON.parse(String(fetchMock.mock.calls[0]![1]!.body));
+  const findSave = () => fetchMock.mock.calls.find(([, init]) => init?.body);
+  await waitFor(() => expect(findSave()).toBeDefined());
+  return JSON.parse(String(findSave()![1]!.body));
 }
 
 beforeEach(() => {
@@ -162,10 +163,22 @@ describe("EntryEditForm guessed seasons", () => {
 
   it("saves corrected seasons", async () => {
     renderForm(guessedShow);
-    const [dvdSeasons, bluRaySeasons] = screen.getAllByLabelText("Season numbers");
-    fireEvent.change(dvdSeasons!, { target: { value: "4" } });
-    fireEvent.change(bluRaySeasons!, { target: { value: "5" } });
+    const [dvdSeason5, bluRaySeason5] = await screen.findAllByRole("button", { name: "Season 5" });
+
+    fireEvent.click(dvdSeason5!);
+    fireEvent.click(bluRaySeason5!);
 
     expect((await savedBody()).copies).toMatchObject([{ seasons: [4] }, { seasons: [5] }]);
+  });
+});
+
+describe("EntryEditForm seasons", () => {
+  it("looks up the show and offers its seasons", async () => {
+    fetchMock.mockImplementation(async () => Response.json({ result: { seasonCount: 3 } }));
+
+    renderForm(makeEntry("TV"));
+
+    expect(await screen.findAllByRole("button", { name: /^Season \d+$/ })).toHaveLength(3);
+    expect(String(fetchMock.mock.calls[0]![0])).toBe("/api/search/details?source=TMDB&type=tv&id=1");
   });
 });
