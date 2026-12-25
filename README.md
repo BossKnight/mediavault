@@ -190,7 +190,7 @@ Set these for the Production environment:
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | Optional, as in development |
 | `VERSEDB_API_KEY` | As in development. Without it, comics and manga can't be searched or scanned |
 | `GOOGLE_BOOKS_API_KEY` | Optional, as in development |
-| `BLOB_STORE_ID` | Added by Vercel when a Blob store is connected (see [Your own photos](#your-own-photos)) |
+| `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` | Added by Vercel when a Blob store is connected (see [Your own photos](#your-own-photos)) |
 | `CRON_SECRET` | A new random value. Without it, the daily updates are refused |
 
 Leave `NEXTAUTH_URL` unset on Vercel: NextAuth uses the address of each request instead, and
