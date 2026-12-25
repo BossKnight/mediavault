@@ -260,7 +260,7 @@ describe("AddItemModal repeat adds", () => {
     expect(screen.getByRole("button", { name: /2024 · Switch/ })).toBeInTheDocument();
   });
 
-  it("keeps the search after Add another, selected, and marks what was added", async () => {
+  it("clears the search after Add another, keeps the type, and marks what was added", async () => {
     renderGames();
     await act(() => vi.advanceTimersByTimeAsync(350));
     fireEvent.click(await screen.findByRole("button", { name: /2004 · GameCube/ }));
@@ -269,14 +269,39 @@ describe("AddItemModal repeat adds", () => {
     await act(() => vi.advanceTimersByTimeAsync(400));
 
     fireEvent.click(screen.getByRole("button", { name: "Add another" }));
-    const input = screen.getByLabelText("Search") as HTMLInputElement;
-    expect(input.value).toBe("Paper Mario");
+
+    const input = screen.getByLabelText("Search");
+    expect(input).toHaveValue("");
     expect(input).toHaveFocus();
-    expect([input.selectionStart, input.selectionEnd]).toEqual([0, "Paper Mario".length]);
-    // The kept results are back at once, without searching again.
-    expect(screen.getByRole("button", { name: /2004 · GameCube.*In your vault/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Paper Mario/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Game", pressed: true })).toBeInTheDocument();
+
+    // Typing right away doesn't bring the old search back.
+    fireEvent.change(input, { target: { value: "P" } });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(screen.queryByRole("button", { name: /Paper Mario/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Searching...")).not.toBeInTheDocument();
+
+    // The same title again shows which one was just added, without a new request.
+    fireEvent.change(input, { target: { value: "Paper Mario" } });
+    await act(() => vi.advanceTimersByTimeAsync(350));
+    expect(await screen.findByRole("button", { name: /2004 · GameCube.*In your vault/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /2024 · Switch/ })).not.toHaveTextContent("In your vault");
-    expect(vi.mocked(fetch).mock.calls.filter(([, init]) => !init?.method).length).toBe(1);
+    expect(vi.mocked(fetch).mock.calls.filter(([, init]) => !init?.method)).toHaveLength(1);
+  });
+
+  it("keeps the search after Back, selected, without searching again", async () => {
+    renderGames();
+    await act(() => vi.advanceTimersByTimeAsync(350));
+    fireEvent.click(await screen.findByRole("button", { name: /2004 · GameCube/ }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    const input = screen.getByLabelText<HTMLInputElement>("Search");
+    expect(input).toHaveValue("Paper Mario");
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, "Paper Mario".length]);
+    expect(screen.getByRole("button", { name: /2024 · Switch/ })).toBeInTheDocument();
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
   });
 });
 
