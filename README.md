@@ -238,6 +238,10 @@ or on demand with **Refresh details** in its dialog (rate limited per user).
 TMDB numbers movies and TV shows separately, so a title is identified by source, media type
 and id (`@@unique([source, mediaType, externalId])`).
 
+TMDB leaves adult movies and shows out of ordinary searches. MediaVault looks for them only when no
+ordinary result has the title searched for, and labels them "Adult". An import or a scan never adds
+one without asking.
+
 ## Title sort and movie series
 
 Sorting by title skips a leading "The", "A" or "An". Movies in a series stay together, at the place

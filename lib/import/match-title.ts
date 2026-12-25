@@ -1,3 +1,4 @@
+import { comparableTitle } from "@/lib/comparable-title";
 import { canonicalPlatform } from "@/lib/platforms";
 import type { UnifiedSearchResult } from "@/types/media";
 import type { ImportRow } from "./parse-list";
@@ -6,20 +7,6 @@ export interface TitleMatch {
   result: UnifiedSearchResult;
   // Whether it's safe to add without the user looking at it.
   isCertain: boolean;
-}
-
-/** Ignores what spines and catalogs write differently: case, accents, punctuation and articles. */
-function comparableTitle(title: string): string {
-  return title
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/^(.*), (the|a|an)$/, "$2 $1")
-    .replace(/&/g, " and ")
-    .replace(/['’]/g, "")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim()
-    .replace(/^(the|a|an) (?=.)/, "");
 }
 
 const releaseYear = ({ releaseDate }: UnifiedSearchResult) => (releaseDate ? Number(releaseDate.slice(0, 4)) : null);
@@ -34,6 +21,7 @@ function isOnRowPlatform(result: UnifiedSearchResult, row: ImportRow): boolean {
  * Picks the search result a row means. It's only certain when exactly one
  * result has the same title and fits the row's year and platform: a remake
  * shares its title with the original, and a spine doesn't say which it is.
+ * An adult title is never certain, in case it only shares its name.
  */
 export function matchTitle(row: ImportRow, results: UnifiedSearchResult[]): TitleMatch | null {
   const wanted = comparableTitle(row.title);
@@ -46,5 +34,5 @@ export function matchTitle(row: ImportRow, results: UnifiedSearchResult[]): Titl
   });
 
   const result = fitting[0] ?? sameTitle[0] ?? results[0];
-  return result ? { result, isCertain: fitting.length === 1 && !row.isUnsure } : null;
+  return result ? { result, isCertain: fitting.length === 1 && !row.isUnsure && !result.isAdult } : null;
 }
