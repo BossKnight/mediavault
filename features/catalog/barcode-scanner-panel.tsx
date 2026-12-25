@@ -9,7 +9,7 @@ import { Loader } from "@/components/ui/icons";
 import { useBarcodeCamera } from "@/features/catalog/use-barcode-camera";
 import { cleanBarcodeInput, isCompleteBarcodeLength, isFinishedBarcode, withRecentCode } from "@/lib/barcode-input";
 import { useMediaQuery } from "@/lib/use-media-query";
-import type { MediaType, UnifiedSearchResult } from "@/types/media";
+import { hasPublisher, type MediaType, type UnifiedSearchResult } from "@/types/media";
 
 const RECENT_CODES_KEY = "mediavault-recent-barcodes";
 // How long typing must pause before a finished-looking code is looked up.
@@ -178,9 +178,11 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
             </Button>
           </div>
           <span className="text-xs text-muted-foreground">
-            {mediaType === "COMIC"
-              ? "Include the small digits to the right of the barcode: they say which issue it is. No small digits? Press Look up."
-              : "Type it, paste it, or scan it with a handheld scanner. The lookup starts once the number is complete."}
+            {mediaType === "MANGA" && "Use the barcode that starts with 978 or 979: it says which volume it is."}
+            {mediaType === "COMIC" &&
+              "Include the small digits to the right of the barcode: they say which issue it is. No small digits? Press Look up."}
+            {!hasPublisher(mediaType) &&
+              "Type it, paste it, or scan it with a handheld scanner. The lookup starts once the number is complete."}
           </span>
         </div>
 

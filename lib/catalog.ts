@@ -1,6 +1,8 @@
 import type { Prisma } from "@prisma/client";
 import { bestCoverUrl } from "@/lib/covers";
 import { copiesSummary, legacyCopies } from "@/lib/copies";
+import { describeRuns } from "@/lib/number-runs";
+import { ownedVolumes } from "@/lib/volumes";
 import { automaticSeries } from "@/lib/movie-series";
 import type {
   CatalogEntry,
@@ -8,7 +10,7 @@ import type {
   OwnershipStatus,
 } from "@/types/media";
 
-/** A title with what only comics have, which is empty for every other type. */
+/** A title with what only comics and manga have, which is empty for every other type. */
 export const mediaItemInclude = {
   comic: { omit: { mediaItemId: true, issueOrder: true } },
   keyReasons: { select: { category: true, description: true }, orderBy: { position: "asc" } },
@@ -33,12 +35,13 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
   const legacy = row.copies.length === 0 ? legacyCopies(row, mediaType) : null;
   const copies = legacy
     ? legacy.copies.map((copy) => ({ id: null, ...copy }))
-    : row.copies.map(({ id, format, edition, seasons, completeSeries }) => ({
+    : row.copies.map(({ id, format, edition, seasons, completeSeries, volumes }) => ({
         id,
         format,
         edition,
         seasons,
         completeSeries,
+        ...(mediaType === "MANGA" ? { volumes } : {}),
       }));
   return {
     id: row.id,
@@ -47,6 +50,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     reviewNotes: row.reviewNotes,
     ...copiesSummary(copies),
     copies,
+    ...(mediaType === "MANGA" && { volumeRuns: describeRuns(ownedVolumes(copies)) }),
     seasonsNeedReview: legacy?.seasonsGuessed ?? false,
     hoursPlayed: row.hoursPlayed,
     startedAt: row.startedAt?.toISOString() ?? null,

@@ -152,8 +152,8 @@ describe("fetchCatalogStats", () => {
 
     const stats = await fetchCatalogStats("user-1", "WISHLIST");
 
-    expect(stats).toEqual({ byMediaType: { MOVIE: 1, TV: 0, GAME: 0, BOOK: 2, COMIC: 0 }, platforms: {} });
-    for (const mediaType of ["MOVIE", "TV", "GAME", "BOOK", "COMIC"]) {
+    expect(stats).toEqual({ byMediaType: { MOVIE: 1, TV: 0, GAME: 0, BOOK: 2, COMIC: 0, MANGA: 0 }, platforms: {} });
+    for (const mediaType of ["MOVIE", "TV", "GAME", "BOOK", "COMIC", "MANGA"]) {
       expect(count).toHaveBeenCalledWith({
         where: { userId: "user-1", ownership: "WISHLIST", mediaItem: { mediaType } },
       });

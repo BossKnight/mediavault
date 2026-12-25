@@ -3,11 +3,28 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserId } from "@/lib/session";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
-import { cleanCopies, replaceCopiesData } from "@/lib/copies";
+import { cleanCopies, mergeVolumes, replaceCopiesData, type CopyFields } from "@/lib/copies";
+import type { loadOwnedEntry } from "@/lib/owned-entry";
 import { copiesInputSchema } from "@/lib/copies-schema";
 import { MAX_COPIES } from "@/types/media";
 
 const addCopiesSchema = z.object({ copies: copiesInputSchema.min(1, "Add at least one copy") });
+
+type StoredEntry = NonNullable<Awaited<ReturnType<typeof loadOwnedEntry>>>;
+
+/** An entry's copies once `added` joins them, and the update that stores them. */
+function withAddedCopies(entry: StoredEntry, added: CopyFields[]) {
+  const { mediaType } = entry.mediaItem;
+  const current = cleanCopies(toCatalogEntry(entry).copies, mediaType);
+  if (mediaType === "MANGA") {
+    const copies = mergeVolumes(current, added);
+    return { copies, data: replaceCopiesData(copies) };
+  }
+  const copies = [...current, ...added];
+  // Stored copies stay as they are. An entry with none stored yet has its
+  // older fields saved as copies first, so adding one doesn't hide them.
+  return { copies, data: entry.copies.length > 0 ? { copies: { create: added } } : replaceCopiesData(copies) };
+}
 
 /**
  * Adds copies to an entry the user already has: "Add another copy" when
@@ -38,19 +55,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const added = cleanCopies(parsed.data.copies, entry.mediaItem.mediaType);
   if (added.length === 0) {
-    return NextResponse.json({ error: "Choose a format, edition or season for this copy first" }, { status: 400 });
+    return NextResponse.json({ error: "Choose a format, edition, season or volume for this copy first" }, { status: 400 });
   }
-  const current = toCatalogEntry(entry).copies;
-  if (current.length + added.length > MAX_COPIES) {
+  const { copies, data } = withAddedCopies(entry, added);
+  if (copies.length > MAX_COPIES) {
     return NextResponse.json({ error: `An entry can hold at most ${MAX_COPIES} copies` }, { status: 400 });
   }
-
-  // Stored copies stay as they are. An entry with none stored yet has its
-  // older fields saved as copies first, so adding one doesn't hide them.
-  const data =
-    entry.copies.length > 0
-      ? { copies: { create: added } }
-      : replaceCopiesData([...cleanCopies(current, entry.mediaItem.mediaType), ...added]);
 
   const updated = await prisma.userMediaProgress.update({ where: { id }, data, include: catalogEntryInclude });
   return NextResponse.json({ entry: toCatalogEntry(updated) }, { status: 201 });

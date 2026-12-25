@@ -92,7 +92,7 @@ export function ImportListForm({ onStart }: ImportListFormProps) {
         />
         <p id={hintId} className="text-sm text-muted-foreground">
           Put one title on each line. To include more, start with a heading line. It can name these columns: Title, Type,
-          Format (or Platform), Year, Edition, Seasons and Check.
+          Format (or Platform), Year, Edition, Seasons, Volumes (like 1-12, 14) and Check.
         </p>
       </div>
 

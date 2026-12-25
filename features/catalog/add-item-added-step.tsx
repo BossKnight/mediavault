@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Check } from "@/components/ui/icons";
 import { describeSeasons } from "@/lib/seasons";
+import { describeVolumes, ownedVolumes } from "@/lib/volumes";
 import type { CatalogEntry } from "@/types/media";
 
 interface AddItemAddedStepProps {
@@ -14,7 +15,11 @@ interface AddItemAddedStepProps {
 
 /** The Add Item dialog's last step: what was saved, and the way to add more. */
 export function AddItemAddedStep({ entry, message, onDone, onAddAnother }: AddItemAddedStepProps) {
-  const details = [describeSeasons(entry.ownedSeasons ?? [], entry.completeSeries), entry.platforms.join(", ")]
+  const details = [
+    describeSeasons(entry.ownedSeasons ?? [], entry.completeSeries),
+    describeVolumes(ownedVolumes(entry.copies ?? [])),
+    entry.platforms.join(", "),
+  ]
     .filter(Boolean)
     .join(" · ");
 
@@ -26,7 +31,7 @@ export function AddItemAddedStep({ entry, message, onDone, onAddAnother }: AddIt
         </span>
         <div className="min-w-0">
           <p className="font-medium text-surface-foreground">{message}</p>
-          {/* Wishlist items show no seasons or formats, here or elsewhere. */}
+          {/* Wishlist items show no seasons, volumes or formats, here or elsewhere. */}
           {entry.ownership === "OWNED" && details && <p className="text-sm text-muted-foreground">{details}</p>}
         </div>
       </div>

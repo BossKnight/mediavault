@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/session-expired";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
-import { MEDIA_TYPES, MEDIA_TYPE_NOUNS, type MediaType, type UnifiedSearchResult } from "@/types/media";
+import { MEDIA_TYPES, MEDIA_TYPE_NOUNS, hasPublisher, type MediaType, type UnifiedSearchResult } from "@/types/media";
 
 const TYPING_PAUSE_MS = 300;
 // Each search counts against VerseDB's hourly limit, so wait for a longer
 // pause than the other providers need.
-const COMIC_TYPING_PAUSE_MS = 600;
+const VERSEDB_TYPING_PAUSE_MS = 600;
 
 type ResultsCache = Record<string, UnifiedSearchResult[] | null>;
 
@@ -54,7 +54,7 @@ export function useMediaSearch(mediaType: MediaType) {
   // Clearing starts a new round, so the typing pause can't carry the old
   // query over and search for it again.
   const [input, setInput] = useState({ query: "", round: 0 });
-  const settledInput = useDebouncedValue(input, mediaType === "COMIC" ? COMIC_TYPING_PAUSE_MS : TYPING_PAUSE_MS);
+  const settledInput = useDebouncedValue(input, hasPublisher(mediaType) ? VERSEDB_TYPING_PAUSE_MS : TYPING_PAUSE_MS);
   // Search results this dialog has fetched, by `${type}:${query}`: switching
   // tabs back and forth, or to a type the "Found in" hint already searched,
   // doesn't search again. `null`: that type couldn't be searched when

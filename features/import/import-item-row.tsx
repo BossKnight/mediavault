@@ -8,6 +8,7 @@ import type { UnifiedSearchResult } from "@/types/media";
 const OUTCOME_LABELS: Record<SaveOutcome, string> = {
   added: "Added",
   "copy-added": "Added as another copy",
+  "volumes-added": "Added to the volumes you have",
   moved: "Moved from your wishlist",
   "already-there": "Already in your vault",
 };

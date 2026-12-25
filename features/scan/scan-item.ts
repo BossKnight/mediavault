@@ -11,7 +11,13 @@ export interface ScanItem extends ImportItem {
   scan: Scan;
 }
 
-function readRow({ code, mediaType, format, productName }: Scan): ImportRow {
+function readRow({ code, mediaType, format, productName, results }: Scan): ImportRow {
+  if (mediaType === "MANGA") {
+    const volume = results?.[0]?.volumeNumber;
+    const volumes = volume === undefined ? [] : [volume];
+    const copies = [{ format, edition: null, seasons: [], completeSeries: false, volumes }];
+    return { line: 0, title: results?.[0]?.title ?? code, mediaType, year: null, copies, isUnsure: false };
+  }
   const product = productName ? readProductName(productName, mediaType) : null;
   const formats = format ? [format] : (product?.formats ?? []);
   const seasons = { seasons: product?.seasons ?? [], completeSeries: product?.completeSeries ?? false };
@@ -25,8 +31,8 @@ function readRow({ code, mediaType, format, productName }: Scan): ImportRow {
 function matchScan({ code, mediaType, results }: Scan, row: ImportRow): TitleMatch | null {
   if (!results?.[0]) return null;
   if (barcodeKind(code, mediaType) === "product") return matchTitle(row, results);
-  // The number itself names a book or a comic, unless several issues share it.
-  return { result: results[0], isCertain: results.length === 1 };
+  // The number itself names a book, a comic or a manga volume, unless several share it.
+  return { result: results[0], isCertain: results.length === 1 && !results[0].isAdult };
 }
 
 export function toScanItem(scan: Scan): ScanItem {

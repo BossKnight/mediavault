@@ -205,3 +205,75 @@ export function normalizeVerseDbDetails(issue: VerseDbIssueDetails): UnifiedSear
     creators,
   };
 }
+
+/** "12" is volume 12. Special numbers, such as "10.5", aren't volumes the app can list. */
+function volumeNumber(issueNumber: string | null | undefined): number | null {
+  const number = issueNumber?.trim() ?? "";
+  return /^\d{1,3}$/.test(number) ? Number(number) : null;
+}
+
+/** A manga series, which is one title in the app however many volumes it has. */
+export function normalizeVerseDbSeries(series: VerseDbSeries & { id: number }): UnifiedSearchResult {
+  const startYear = series.start_year ?? null;
+  return {
+    source: "VERSEDB",
+    externalId: String(series.id),
+    mediaType: "MANGA",
+    title: series.name,
+    releaseDate: startYear ? `${startYear}-01-01` : null,
+    coverUrl: series.cover_url || null,
+    overview: null,
+    genres: mainGenres(series.genres),
+    creator: null,
+    comic: {
+      seriesName: series.name,
+      seriesStartYear: startYear,
+      issueNumber: null,
+      publisher: series.publisher?.name ?? series.publisher_name ?? null,
+    },
+    ...(series.cached_issues_count ? { volumeCount: series.cached_issues_count } : {}),
+    ...(series.is_nsfw ? { isAdult: true } : {}),
+  };
+}
+
+/** The series a volume belongs to, and which volume it is. Null when VerseDB doesn't name the series. */
+export function normalizeVerseDbVolume(volume: VerseDbIssueDetails): UnifiedSearchResult | null {
+  const { series } = volume;
+  if (!series?.id) return null;
+  const number = volumeNumber(volume.issue_number);
+  return {
+    ...normalizeVerseDbSeries({
+      ...series,
+      id: series.id,
+      publisher: volume.publisher ?? series.publisher,
+      // Barcode lookups give this count as text, and the volume number matters more.
+      cached_issues_count: null,
+    }),
+    coverUrl: volume.cover_url || null,
+    ...(number === null ? {} : { volumeNumber: number }),
+  };
+}
+
+/**
+ * A series with its released volumes. VerseDB rarely describes the series
+ * itself, so the plot and creators come from its first volume.
+ */
+export function normalizeVerseDbSeriesDetails(
+  series: VerseDbSeries & { id: number },
+  volumes: VerseDbIssue[],
+  firstVolume: VerseDbIssueDetails | null,
+): UnifiedSearchResult {
+  const first = firstVolume && normalizeVerseDbDetails(firstVolume);
+  const result = normalizeVerseDbSeries(series);
+  const released = volumes
+    .filter((volume) => !volume.is_unreleased)
+    .flatMap((volume) => volumeNumber(volume.issue_number) ?? []);
+  return {
+    ...result,
+    coverUrl: result.coverUrl ?? first?.coverUrl ?? null,
+    overview: first?.overview ?? null,
+    creator: first?.creator ?? null,
+    creators: first?.creators ?? [],
+    volumes: [...new Set(released)].sort((a, b) => a - b),
+  };
+}

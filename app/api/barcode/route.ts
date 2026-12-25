@@ -1,19 +1,19 @@
 import { NextResponse } from "next/server";
-import { lookupLimit, searchByProductName, searchComicByCode, searchComicByIsbn } from "@/lib/barcode-lookup";
+import { lookupLimit, searchByProductName, searchByIsbn, searchComicByCode, searchMangaByCode } from "@/lib/barcode-lookup";
 import { getCurrentUserId } from "@/lib/session";
 import { consumeRateLimit, RATE_LIMITS, type RateLimitRule } from "@/lib/rate-limit";
 import { isIsbn } from "@/lib/isbn";
-import { lookupIsbn } from "@/lib/external-apis/openlibrary";
 import { lookupUpc } from "@/lib/external-apis/upcitemdb";
 import type { MediaType, UnifiedSearchResult } from "@/types/media";
 
-// Accepts the same lowercase `movie|tv|game|book|comic` values as /api/search.
+// Accepts the same lowercase `movie|tv|game|book|comic|manga` values as /api/search.
 const TYPE_PARAM_MAP: Record<string, MediaType> = {
   movie: "MOVIE",
   tv: "TV",
   game: "GAME",
   book: "BOOK",
   comic: "COMIC",
+  manga: "MANGA",
 };
 
 /** A 429 once the user is over `rule`, or null while they're within it. */
@@ -45,7 +45,8 @@ function lookupErrorResponse(error: unknown): NextResponse {
  * confirm/save flow, no separate save path needed.
  *
  * An ISBN-13/10 code (`code`) is a book barcode and resolves directly, no
- * `type` needed, unless `type=comic` files it as a graphic novel. Any other
+ * `type` needed, unless `type=comic` files it as a graphic
+ * novel or `type=manga` as a volume of a series. Any other
  * code is a general UPC/EAN, which doesn't encode a media type on its own, so
  * `type` is required: comics are looked up by the code itself, and the rest
  * by the product name it resolves to. A comic's code can return several
@@ -69,21 +70,19 @@ export async function GET(request: Request) {
     if (isIsbn(code)) {
       const limited = await rateLimitResponse(`isbn:${userId}`, RATE_LIMITS.isbn);
       if (limited) return limited;
-      if (mediaType === "COMIC") return NextResponse.json({ results: await searchComicByIsbn(code) });
-      const result = await lookupIsbn(code);
-      return NextResponse.json({ results: result ? [result] : [] });
+      return NextResponse.json({ results: await searchByIsbn(code, mediaType) });
     }
 
     if (!mediaType) {
       return NextResponse.json(
-        { error: "That doesn't look like a book barcode. Pick a type (movie, TV, game, or comic) and try again." },
+        { error: "That doesn't look like a book barcode. Pick a type (movie, TV, game, comic, or manga) and try again." },
         { status: 400 },
       );
     }
 
-    if (mediaType === "COMIC") {
+    if (mediaType === "COMIC" || mediaType === "MANGA") {
       const limited = await rateLimitResponse(`comic:${userId}`, RATE_LIMITS.comic);
-      return limited ?? NextResponse.json({ results: await searchComicByCode(code) });
+      return limited ?? NextResponse.json({ results: await (mediaType === "COMIC" ? searchComicByCode : searchMangaByCode)(code) });
     }
 
     const limited = await rateLimitResponse(`barcode:${userId}`, RATE_LIMITS.barcode);

@@ -1,11 +1,11 @@
 # MediaVault
 
-Keep your movies, TV shows, games, books, and comics in one vault. Search TMDB, RAWG,
+Keep your movies, TV shows, games, books, comics, and manga in one vault. Search TMDB, RAWG,
 Open Library, and VerseDB to add titles — or scan a barcode — then record your copies, rating, and notes.
 
 ## Features
 
-- **Vault** — movies, TV shows, games, books, and comics, each with your rating, notes,
+- **Vault** — movies, TV shows, games, books, comics, and manga, each with your rating, notes,
   and copies (format or platform, edition, seasons owned).
 - **Wishlist** — track what you want to own separately from what you already do, on its own
   page; move an item to your vault from its detail view whenever you pick it up.
@@ -21,7 +21,7 @@ Open Library, and VerseDB to add titles — or scan a barcode — then record yo
 - **Auth:** NextAuth (Auth.js) with email/password credentials
 - **External metadata:** [TMDB](https://www.themoviedb.org/documentation/api) (movies & TV),
   [RAWG](https://rawg.io/apidocs) (games), [Open Library](https://openlibrary.org/developers/api)
-  (books), [VerseDB](https://versedb.com) (comics). Barcode scanning also draws on [UPCitemdb](https://www.upcitemdb.com/wp/docs/main/)
+  (books), [VerseDB](https://versedb.com) (comics and manga). Barcode scanning also draws on [UPCitemdb](https://www.upcitemdb.com/wp/docs/main/)
   (movie/TV/game UPCs) and [Google Books](https://developers.google.com/books) (backfills a
   book's cover or description when Open Library is missing one).
 
@@ -43,7 +43,7 @@ Open Library, and VerseDB to add titles — or scan a barcode — then record yo
    - `NEXTAUTH_SECRET` — generate with `openssl rand -base64 32`
    - `TMDB_API_KEY` — a free v3 API key from [TMDB](https://www.themoviedb.org/settings/api)
    - `RAWG_API_KEY` — a free key from [RAWG](https://rawg.io/apidocs)
-   - `VERSEDB_API_KEY` — a free key from a [VerseDB](https://versedb.com) account, for comics
+   - `VERSEDB_API_KEY` — a free key from a [VerseDB](https://versedb.com) account, for comics and manga
    - `GOOGLE_BOOKS_API_KEY` *(optional)* — raises Google Books' unauthenticated rate limit; it's
      only used to back-fill a cover or description Open Library is missing for a scanned book.
      Books themselves need no key (Open Library), and neither does UPCitemdb's free trial tier
@@ -183,7 +183,7 @@ Set these for the Production environment:
 | `SIGNUP_ALLOWED_EMAILS` | Emails allowed to create an account, separated by commas |
 | `RESEND_API_KEY` | Sends password reset emails (see [Password reset](#password-reset)). Without it, resets are unavailable |
 | `TMDB_API_KEY`, `RAWG_API_KEY` | As in development |
-| `VERSEDB_API_KEY` | As in development. Without it, comics can't be searched or scanned |
+| `VERSEDB_API_KEY` | As in development. Without it, comics and manga can't be searched or scanned |
 | `GOOGLE_BOOKS_API_KEY` | Optional |
 | `CRON_SECRET` | A new random value. Without it, the daily IMDb update is refused |
 

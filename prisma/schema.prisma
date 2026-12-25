@@ -7,7 +7,7 @@
 //   - UserMediaProgress is the per-user join row: status, rating, notes, and
 //     hours played for games.
 //   - Copy is one physical copy of a title in a user's vault: its format or
-//     platform, edition, and (for TV) the seasons it holds.
+//     platform, edition, and the TV seasons or manga volumes it holds.
 //
 // This keeps external metadata de-duplicated and lets user-specific data (a
 // rating, a review) live independently of the shared title record.
@@ -27,6 +27,7 @@ enum MediaType {
   GAME
   BOOK
   COMIC
+  MANGA
 }
 
 enum MetadataSource {
@@ -123,7 +124,8 @@ model Credit {
   @@unique([mediaItemId, position])
 }
 
-// Where a comic sits in its series, so a run sorts #2 before #10.
+// Where a comic sits in its series, so a run sorts #2 before #10. A manga title is a
+// whole series, so it has no issue number.
 model ComicDetail {
   mediaItemId     String    @id
   mediaItem       MediaItem @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
@@ -236,7 +238,7 @@ model RateLimit {
 }
 
 // One physical copy of a title: a format or platform, an optional edition,
-// and for a TV show, the seasons it holds. An entry's platforms and
+// and the TV seasons or manga volumes it holds. An entry's platforms and
 // seasons owned are worked out from its copies.
 model Copy {
   id         String            @id @default(cuid())
@@ -250,6 +252,8 @@ model Copy {
   // TV only.
   seasons        Int[]   @default([])
   completeSeries Boolean @default(false)
+  // Manga only. Some series start at volume 0.
+  volumes        Int[]   @default([])
 
   createdAt DateTime @default(now())
 

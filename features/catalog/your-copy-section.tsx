@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { StarRating } from "@/components/ui/star-rating";
+import { MissingVolumes } from "@/features/catalog/missing-volumes";
 import type { CopyFields } from "@/lib/copies";
 import { describeSeasons } from "@/lib/seasons";
+import { describeVolumes, ownedVolumes } from "@/lib/volumes";
 import type { CatalogEntry } from "@/types/media";
 
-const describeCopy = ({ format, edition, seasons, completeSeries }: CopyFields) =>
-  [format, edition, describeSeasons(seasons, completeSeries)].filter(Boolean).join(" · ");
+const describeCopy = ({ format, edition, seasons, completeSeries, volumes }: CopyFields) =>
+  [format, edition, describeSeasons(seasons, completeSeries), describeVolumes(volumes)].filter(Boolean).join(" · ");
 
 /** What the user recorded about an item they own: rating, copies and notes. */
 export function YourCopySection({ entry }: { entry: CatalogEntry }) {
@@ -26,6 +28,11 @@ export function YourCopySection({ entry }: { entry: CatalogEntry }) {
             </span>
           )}
         </Fact>
+        {entry.mediaItem.mediaType === "MANGA" && (
+          <Fact label="Missing">
+            <MissingVolumes mediaItem={entry.mediaItem} owned={ownedVolumes(entry.copies)} />
+          </Fact>
+        )}
         {entry.reviewNotes && (
           <Fact label="Notes">
             <span className="whitespace-pre-line">{entry.reviewNotes}</span>

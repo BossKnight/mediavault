@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { sortedUnique } from "@/lib/copies";
+import { sortedUnique } from "@/lib/number-runs";
 import { MAX_PLATFORM_LENGTH, canonicalPlatform } from "@/lib/platforms";
+import { MAX_VOLUME } from "@/lib/volumes";
 import { MAX_COPIES, MAX_EDITION_LENGTH } from "@/types/media";
 
 // Separate from lib/copies.ts because browser code imports that file, and
@@ -29,6 +30,7 @@ const copyInputSchema = z.object({
     .boolean()
     .optional()
     .transform((value) => value ?? false),
+  volumes: z.array(z.number().int().min(0).max(MAX_VOLUME)).max(MAX_VOLUME + 1).optional(),
 });
 
 export const copiesInputSchema = z

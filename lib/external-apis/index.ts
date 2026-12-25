@@ -2,7 +2,7 @@ import type { MediaType, MetadataSource, UnifiedSearchResult } from "@/types/med
 import { isIsbn } from "@/lib/isbn";
 import { getTmdbDetails, searchTmdb } from "./tmdb";
 import { getRawgDetails, searchRawg } from "./rawg";
-import { getVerseDbIssue, searchVerseDb } from "./versedb";
+import { getVerseDbIssue, getVerseDbSeries, searchVerseDb, searchVerseDbManga } from "./versedb";
 import { getOpenLibraryWork, lookupIsbn, searchOpenLibrary } from "./openlibrary";
 
 export type { UnifiedSearchResult };
@@ -31,6 +31,8 @@ export async function searchMedia(
       return searchOpenLibrary(trimmed);
     case "COMIC":
       return searchVerseDb(trimmed);
+    case "MANGA":
+      return searchVerseDbManga(trimmed);
   }
 }
 
@@ -63,8 +65,10 @@ export async function lookupMediaDetails(item: {
       result = await getRawgDetails(item.externalId);
       break;
     case "VERSEDB":
-      if (item.mediaType !== "COMIC") return null;
-      result = await getVerseDbIssue(item.externalId);
+      // A comic is one issue there, and a manga a whole series.
+      if (item.mediaType === "COMIC") result = await getVerseDbIssue(item.externalId);
+      else if (item.mediaType === "MANGA") result = await getVerseDbSeries(item.externalId);
+      else return null;
       break;
     case "OPENLIBRARY": {
       // A graphic novel VerseDB can't find by ISBN is an Open Library book.

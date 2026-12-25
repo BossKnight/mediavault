@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormatPicker } from "@/features/catalog/format-picker";
 import { SeasonPicker } from "@/features/catalog/season-picker";
+import { VolumePicker } from "@/features/catalog/volume-picker";
 import type { CopyFields } from "@/lib/copies";
 import { MAX_COPIES, MAX_EDITION_LENGTH, type MediaType } from "@/types/media";
 
@@ -18,10 +19,12 @@ interface CopiesEditorProps {
   availablePlatforms?: string[];
   // TV only; see SeasonPicker.
   seasonCount?: number | null;
+  // Manga only; see VolumePicker.
+  releasedVolumes?: number[] | null;
 }
 
 /**
- * The physical copies of a title: each one's format, edition and seasons. A
+ * The physical copies of a title: each one's format, edition, and seasons or volumes. A
  * copy left blank isn't saved, so an empty list starts with a blank one
  * ready to fill in.
  */
@@ -31,6 +34,7 @@ export function CopiesEditor({
   onChange,
   availablePlatforms,
   seasonCount,
+  releasedVolumes,
 }: CopiesEditorProps) {
   const [rows, setRows] = useState(() =>
     (initialCopies.length > 0 ? initialCopies : [BLANK_COPY]).map((copy, index) => ({ key: index, copy })),
@@ -59,6 +63,7 @@ export function CopiesEditor({
           copy={copy}
           availablePlatforms={availablePlatforms}
           seasonCount={seasonCount}
+          releasedVolumes={releasedVolumes}
           onChange={(changed) => update(rows.map((row) => (row.key === key ? { key, copy: changed } : row)))}
           onRemove={() => removeRow(key)}
         />
@@ -84,11 +89,21 @@ interface CopyRowProps {
   copy: CopyFields;
   availablePlatforms?: string[];
   seasonCount?: number | null;
+  releasedVolumes?: number[] | null;
   onChange: (copy: CopyFields) => void;
   onRemove: () => void;
 }
 
-function CopyRow({ label, mediaType, copy, availablePlatforms, seasonCount, onChange, onRemove }: CopyRowProps) {
+function CopyRow({
+  label,
+  mediaType,
+  copy,
+  availablePlatforms,
+  seasonCount,
+  releasedVolumes,
+  onChange,
+  onRemove,
+}: CopyRowProps) {
   const labelId = useId();
   const editionId = useId();
 
@@ -129,6 +144,13 @@ function CopyRow({ label, mediaType, copy, availablePlatforms, seasonCount, onCh
           seasons={copy.seasons}
           completeSeries={copy.completeSeries}
           onChange={(selection) => onChange({ ...copy, ...selection })}
+        />
+      )}
+      {mediaType === "MANGA" && (
+        <VolumePicker
+          released={releasedVolumes}
+          volumes={copy.volumes ?? []}
+          onChange={(volumes) => onChange({ ...copy, volumes })}
         />
       )}
     </div>

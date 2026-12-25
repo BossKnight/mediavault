@@ -47,7 +47,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold text-foreground">Your vault</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Movies, TV shows, games, books, and comics you own.
+              Movies, TV shows, games, books, comics, and manga you own.
             </p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-x-6 gap-y-2 text-sm font-medium sm:flex-row">

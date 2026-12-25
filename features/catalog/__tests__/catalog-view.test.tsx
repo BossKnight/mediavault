@@ -34,7 +34,7 @@ function renderVault(entries = [entry("Alien", "MOVIE")]) {
       ownership="OWNED"
       initialEntries={entries}
       initialNextCursor={null}
-      initialStats={{ byMediaType: { MOVIE: 1, TV: 0, GAME: 0, BOOK: 1, COMIC: 0 }, platforms: { MOVIE: [{ platform: "VHS", count: 0 }, { platform: "DVD", count: 1 }] } }}
+      initialStats={{ byMediaType: { MOVIE: 1, TV: 0, GAME: 0, BOOK: 1, MANGA: 0, COMIC: 0 }, platforms: { MOVIE: [{ platform: "VHS", count: 0 }, { platform: "DVD", count: 1 }] } }}
       initialLayout="list"
     />,
   );
@@ -63,6 +63,7 @@ describe("CatalogView sections", () => {
       "Games0",
       "Books1",
       "Comics0",
+      "Manga0",
     ]);
     expect(sections().getByRole("button", { pressed: true })).toHaveTextContent("Movies");
   });

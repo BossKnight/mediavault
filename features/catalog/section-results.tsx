@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import {
   formatLabel,
   hasImdbData,
+  hasPublisher,
   listsPlatforms,
   type CatalogEntry,
   type CatalogLayout,
@@ -84,7 +85,8 @@ export function SectionResults({
               showImdbRating={hasImdbData(mediaType)}
               showPlatform={ownership === "OWNED" && listsPlatforms(mediaType)}
               platformLabel={formatLabel(mediaType)}
-              showPublisher={mediaType === "COMIC"}
+              showPublisher={hasPublisher(mediaType)}
+              showVolumes={ownership === "OWNED" && mediaType === "MANGA"}
               onSelect={onSelect}
               highlightedIds={highlightedIds}
               selectedId={selectedId}

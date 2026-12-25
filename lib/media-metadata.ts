@@ -2,7 +2,7 @@ import type { MediaItem, Prisma } from "@prisma/client";
 import { mediaItemInclude, type MediaItemWithComic } from "@/lib/catalog";
 import { prisma } from "@/lib/prisma";
 import { lookupMediaDetails } from "@/lib/external-apis";
-import type { ComicInfo, MetadataSource, UnifiedSearchResult } from "@/types/media";
+import { hasPublisher, type ComicInfo, type MetadataSource, type UnifiedSearchResult } from "@/types/media";
 
 /** A title's details are refreshed from its provider when added after this long. */
 export const METADATA_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -28,9 +28,9 @@ const comicData = (comic: ComicInfo) => ({ ...comic, issueOrder: issueOrder(comi
 
 const withPositions = <T>(rows: T[]) => rows.map((row, position) => ({ ...row, position }));
 
-/** What only comics store. One without details still gets a row, so it sorts by its title. */
+/** What only comics and manga store. One without details still gets a row, so it sorts by its title. */
 function comicCreateData(result: UnifiedSearchResult) {
-  if (result.mediaType !== "COMIC") return {};
+  if (!hasPublisher(result.mediaType)) return {};
   const comic = result.comic ?? {
     seriesName: result.title,
     seriesStartYear: null,
