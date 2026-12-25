@@ -39,8 +39,12 @@ export function SeriesFields({ entry, series, position, onSeriesChange, onPositi
                 onChange={(event) => onSeriesChange(event.target.value)}
                 placeholder="Not in a series"
                 maxLength={200}
+                aria-describedby="series-name-hint"
               />
             </label>
+            <span id="series-name-hint" className="text-xs text-muted-foreground">
+              End it with (Reboot) or (Remake) to list the movie after the originals.
+            </span>
             {series.trim() !== automatic && (
               <button
                 type="button"

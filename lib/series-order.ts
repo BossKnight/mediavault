@@ -1,3 +1,4 @@
+import { comparableTitle } from "@/lib/comparable-title";
 import type { MovieSeries } from "@/lib/movie-series";
 import { sortByTitle, type TitleSortable } from "@/lib/title-order";
 
@@ -8,12 +9,26 @@ export interface SeriesSortable extends TitleSortable {
   seriesPosition: number | null;
 }
 
-/** Main films, then those that follow them, each by release date; then the places the user chose. */
+const releasedAt = ({ releaseDate }: SeriesSortable) => releaseDate?.getTime() ?? Number.MAX_SAFE_INTEGER;
+const versionOf = ({ series }: SeriesSortable) => series?.version ?? "";
+
+/**
+ * Main films, then those that follow them, each by release date. Remakes and
+ * later versions of the series come after all of those, then the places the
+ * user chose apply.
+ */
 function orderSeries<Entry extends SeriesSortable>(films: Entry[]): Entry[] {
-  const releasedAt = ({ releaseDate }: Entry) => releaseDate?.getTime() ?? Number.POSITIVE_INFINITY;
+  const versionStarts = new Map<string, number>();
+  for (const film of films) {
+    const version = versionOf(film);
+    versionStarts.set(version, Math.min(versionStarts.get(version) ?? Infinity, releasedAt(film)));
+  }
   const byRelease = (a: Entry, b: Entry) =>
+    Number(a.series?.isRemake ?? false) - Number(b.series?.isRemake ?? false) ||
+    versionStarts.get(versionOf(a))! - versionStarts.get(versionOf(b))! ||
+    versionOf(a).localeCompare(versionOf(b)) ||
     Number(a.series?.followsMainFilms) - Number(b.series?.followsMainFilms) ||
-    (releasedAt(a) === releasedAt(b) ? 0 : releasedAt(a) - releasedAt(b));
+    releasedAt(a) - releasedAt(b);
 
   const titled = sortByTitle(films);
   const ordered = titled.filter((film) => film.seriesPosition === null).sort(byRelease);
@@ -24,6 +39,11 @@ function orderSeries<Entry extends SeriesSortable>(films: Entry[]): Entry[] {
   return ordered;
 }
 
+/** Names that differ only in case, articles or punctuation are one series. */
+function seriesKey({ id, series }: SeriesSortable): string {
+  return series ? `series:${comparableTitle(series.name) || series.name}` : `film:${id}`;
+}
+
 /**
  * Sorts movies from A to Z with each series kept together, in series order, at
  * the place of its first film. A film alone from its series keeps its own place.
@@ -31,7 +51,7 @@ function orderSeries<Entry extends SeriesSortable>(films: Entry[]): Entry[] {
 export function sortBySeries<Entry extends SeriesSortable>(entries: Entry[]): Entry[] {
   const filmsBySeries = new Map<string, Entry[]>();
   for (const entry of entries) {
-    const key = entry.series ? `series:${entry.series.name.toLowerCase()}` : `film:${entry.id}`;
+    const key = seriesKey(entry);
     const films = filmsBySeries.get(key);
     if (films) films.push(entry);
     else filmsBySeries.set(key, [entry]);

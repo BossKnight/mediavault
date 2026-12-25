@@ -26,6 +26,11 @@ describe("automaticSeries", () => {
     ["American Pie (Spin-off)", { name: "American Pie", followsMainFilms: true }],
     ["AVP", { name: "Alien", followsMainFilms: true }],
     ["Alien: Romulus", { name: "Alien", followsMainFilms: false }],
+    ["Evil Dead (Reboot)", { name: "Evil Dead", followsMainFilms: false, version: "evil dead (reboot)", isRemake: true }],
+    [
+      "The Mummy (Universal)",
+      { name: "The Mummy", followsMainFilms: false, version: "the mummy (universal)", isRemake: false },
+    ],
     ["", null],
     [null, null],
   ])("reads the collection %j as %j", (seriesName, expected) => {
@@ -46,5 +51,15 @@ describe("effectiveSeries", () => {
     expect(effectiveSeries(movie("Alien"), null)?.name).toBe("Alien");
     expect(effectiveSeries(movie("Alien"), "Predator")).toEqual({ name: "Predator", followsMainFilms: false });
     expect(effectiveSeries(movie("Alien"), "")).toBeNull();
+  });
+
+  it("reads a typed (Reboot) or (Remake) as one", () => {
+    expect(effectiveSeries(movie(""), "Leprechaun (Reboot)")).toMatchObject({ name: "Leprechaun", isRemake: true });
+    expect(effectiveSeries(movie(""), "Leprechaun (remake)")).toMatchObject({ name: "Leprechaun", isRemake: true });
+  });
+
+  it("counts a movie without a series as one of its own title", () => {
+    expect(effectiveSeries(movie(""), null)).toMatchObject({ name: "Example", version: "film 1" });
+    expect(effectiveSeries({ ...movie(""), mediaType: "TV" }, null)).toBeNull();
   });
 });
