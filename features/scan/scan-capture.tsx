@@ -6,7 +6,9 @@ import { FormatPicker } from "@/features/catalog/format-picker";
 import { IsbnXButton } from "@/features/catalog/isbn-x-button";
 import { OwnedCopiesNote } from "@/features/catalog/owned-copies-note";
 import { MediaTypeSelect } from "@/features/catalog/media-type-select";
+import { PrintedIsbnSwitch } from "@/features/catalog/printed-isbn-switch";
 import { useBarcodeCamera } from "@/features/catalog/use-barcode-camera";
+import { usePrintedIsbn } from "@/features/catalog/use-printed-isbn";
 import { type CaptureMessage, useCodeCapture } from "@/features/scan/use-code-capture";
 import type { useScans } from "@/features/scan/use-scans";
 import { cn } from "@/lib/utils";
@@ -31,10 +33,12 @@ export function ScanCapture({ onSave }: ScanCaptureProps) {
   const [format, setFormat] = useState<string | null>(null);
   const [typedCode, setTypedCode] = useState("");
   const capture = useCodeCapture(onSave, mediaType, format);
+  const printed = usePrintedIsbn();
   const { videoRef, state, start, stop } = useBarcodeCamera({
     onRead: capture.handleRead,
     intervalMs: FRAME_INTERVAL_MS,
     readsBooks: mediaType === "BOOK",
+    printedReader: printed.reader,
   });
   const typeId = useId();
   const codeId = useId();
@@ -43,6 +47,7 @@ export function ScanCapture({ onSave }: ScanCaptureProps) {
   function changeType(type: MediaType) {
     setMediaType(type);
     setFormat(null);
+    printed.turnOff();
   }
 
   async function handleTyped(event: FormEvent) {
@@ -67,8 +72,8 @@ export function ScanCapture({ onSave }: ScanCaptureProps) {
 
       {mediaType === "BOOK" && (
         <p className="text-sm text-muted-foreground">
-          On an older paperback, keep the 5 small digits beside the barcode in view. No barcode? Type the ISBN or SBN
-          from the copyright page.
+          On an older paperback, keep the 5 small digits beside the barcode in view. No barcode? Start the camera and
+          choose Read a printed ISBN, or type the number from the copyright page.
         </p>
       )}
       {isCameraOn && (
@@ -77,6 +82,7 @@ export function ScanCapture({ onSave }: ScanCaptureProps) {
           <div className="pointer-events-none absolute inset-8 rounded-lg border-2 border-white/70" />
         </div>
       )}
+      {isCameraOn && mediaType === "BOOK" && <PrintedIsbnSwitch printed={printed} />}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Button variant={isCameraOn ? "secondary" : "primary"} onClick={isCameraOn ? stop : start}>
           <Camera className="h-4 w-4" />

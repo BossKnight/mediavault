@@ -236,6 +236,11 @@ publishers, and the title found always has to be confirmed. The browser's own ba
 out, so [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) reads them. It's about 0.4 MB, and only
 downloads when a book's UPC is in view.
 
+A book without a barcode has its ISBN, or an older 9-digit SBN, printed on the copyright page. **Read a printed
+ISBN** finds it with [tesseract-wasm](https://github.com/robertknight/tesseract-wasm), which runs in the
+browser: no picture leaves the phone. Its engine and English data are about 4 MB, and only download when it's
+turned on. A number counts once its check digit is right and two frames agree.
+
 ## Title details
 
 A title's shared details (name, cover, overview, genres, creator) come from its provider (TMDB,

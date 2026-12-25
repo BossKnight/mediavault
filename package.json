@@ -25,6 +25,7 @@
     "@prisma/client": "^6.19.3",
     "@radix-ui/react-dialog": "^1.3.6",
     "@radix-ui/react-select": "^2.5.1",
+    "@tesseract.js-data/eng": "^1.0.0",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "next": "^16.3.6",
@@ -32,6 +33,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.3",
+    "tesseract-wasm": "^0.11.0",
     "zod": "^4.6.5",
     "zxing-wasm": "^3.1.9"
   },
