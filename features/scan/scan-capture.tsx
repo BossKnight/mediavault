@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Camera } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { FormatPicker } from "@/features/catalog/format-picker";
+import { IsbnXButton } from "@/features/catalog/isbn-x-button";
 import { OwnedCopiesNote } from "@/features/catalog/owned-copies-note";
 import { MediaTypeSelect } from "@/features/catalog/media-type-select";
 import { useBarcodeCamera } from "@/features/catalog/use-barcode-camera";
@@ -33,6 +34,7 @@ export function ScanCapture({ onSave }: ScanCaptureProps) {
   const { videoRef, state, start, stop } = useBarcodeCamera({
     onRead: capture.handleRead,
     intervalMs: FRAME_INTERVAL_MS,
+    readsBooks: mediaType === "BOOK",
   });
   const typeId = useId();
   const codeId = useId();
@@ -63,6 +65,12 @@ export function ScanCapture({ onSave }: ScanCaptureProps) {
         <p className="text-sm text-muted-foreground">Applies to every barcode you scan until you change it.</p>
       </div>
 
+      {mediaType === "BOOK" && (
+        <p className="text-sm text-muted-foreground">
+          On an older paperback, keep the 5 small digits beside the barcode in view. No barcode? Type the ISBN or SBN
+          from the copyright page.
+        </p>
+      )}
       {isCameraOn && (
         <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-black">
           <video ref={videoRef} muted playsInline className="h-full w-full object-cover" />
@@ -103,6 +111,7 @@ export function ScanCapture({ onSave }: ScanCaptureProps) {
             autoComplete="off"
             className="flex-1"
           />
+          <IsbnXButton code={typedCode} onAdd={setTypedCode} />
           <Button type="submit" variant="secondary" disabled={!typedCode.trim()}>
             Save
           </Button>

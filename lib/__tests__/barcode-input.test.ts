@@ -24,6 +24,18 @@ describe("cleanBarcodeInput", () => {
   });
 });
 
+describe("book barcodes", () => {
+  it("drops the price beside an ISBN's barcode", () => {
+    expect(cleanBarcodeInput("978055357260551299")).toBe("9780553572605");
+  });
+
+  it("waits for an older paperback's 5 digits while it's typed", () => {
+    expect(isFinishedBarcode("076783005990", "BOOK")).toBe(false);
+    expect(isFinishedBarcode("07678300599057260", "BOOK")).toBe(true);
+    expect(isFinishedBarcode("0553572601", "BOOK")).toBe(true);
+  });
+});
+
 describe("isCompleteBarcodeLength", () => {
   it("accepts ISBN-10 (10 digits)", () => {
     expect(isCompleteBarcodeLength("0345275608", "MOVIE")).toBe(true);

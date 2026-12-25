@@ -7,8 +7,10 @@ import { apiErrorMessage } from "@/lib/session-expired";
 import { Input } from "@/components/ui/input";
 import { Loader } from "@/components/ui/icons";
 import { OwnedCopiesNote } from "@/features/catalog/owned-copies-note";
+import { IsbnXButton } from "@/features/catalog/isbn-x-button";
 import { useBarcodeCamera } from "@/features/catalog/use-barcode-camera";
 import { cleanBarcodeInput, isCompleteBarcodeLength, isFinishedBarcode, withRecentCode } from "@/lib/barcode-input";
+import { withSbnZero } from "@/lib/isbn";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { hasPublisher, type MediaType, type UnifiedSearchResult } from "@/types/media";
 
@@ -72,6 +74,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
   const { videoRef, state: cameraState, start, stop } = useBarcodeCamera({
     startsOnMount: cameraSupported,
     intervalMs: 400,
+    readsBooks: mediaType === "BOOK",
     onRead: (code) => {
       stop();
       void performLookup(code);
@@ -117,7 +120,11 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
         return;
       }
       if (!data.results || data.results.length === 0) {
-        setLookupError("No match found for that barcode. Try searching by title instead.");
+        setLookupError(
+          mediaType === "BOOK"
+            ? "No book found for that number. Try the ISBN from the copyright page, or search by title."
+            : "No match found for that barcode. Try searching by title instead.",
+        );
         return;
       }
 
@@ -159,7 +166,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
   function handleManualSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!manualCode || looking) return;
-    void performLookup(manualCode);
+    void performLookup(withSbnZero(manualCode));
   }
 
   return (
@@ -180,6 +187,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
               className="flex-1"
               autoFocus={hasPrecisePointer}
             />
+            <IsbnXButton code={manualCode} onAdd={handleWholeCode} />
             <Button type="submit" disabled={!manualCode || looking}>
               {looking ? "Looking up..." : "Look up"}
             </Button>
@@ -188,7 +196,10 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
             {mediaType === "MANGA" && "Use the barcode that starts with 978 or 979: it says which volume it is."}
             {mediaType === "COMIC" &&
               "Include the small digits to the right of the barcode: they say which issue it is. No small digits? Press Look up."}
+            {mediaType === "BOOK" &&
+              "No barcode? Type the ISBN or SBN from the copyright page. On an older paperback, include the 5 small digits to the right of the barcode."}
             {!hasPublisher(mediaType) &&
+              mediaType !== "BOOK" &&
               "Type it, paste it, or scan it with a handheld scanner. The lookup starts once the number is complete."}
           </span>
         </div>

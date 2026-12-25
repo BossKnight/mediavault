@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { cleanBarcodeInput, isReadableBarcode, withoutEanZero } from "@/lib/barcode-input";
-import { isIsbn } from "@/lib/isbn";
+import { bookBarcodeProblem } from "@/lib/book-barcode";
+import { isIsbn, withSbnZero } from "@/lib/isbn";
 import { MAX_PLATFORM_LENGTH, canonicalPlatform } from "@/lib/platforms";
 import { MAX_SCANS, saveScan } from "@/lib/scans";
 import { getCurrentUserId } from "@/lib/session";
@@ -9,7 +10,7 @@ import { MEDIA_TYPES } from "@/types/media";
 
 const scanSchema = z
   .object({
-    code: z.string().max(40, "That number is too long for a barcode.").transform(cleanBarcodeInput),
+    code: z.string().max(40, "That number is too long for a barcode.").transform((value) => withSbnZero(cleanBarcodeInput(value))),
     mediaType: z.enum(MEDIA_TYPES),
     format: z
       .string()
@@ -18,11 +19,10 @@ const scanSchema = z
       .transform((value) => (value?.trim() ? canonicalPlatform(value) : null)),
   })
   .refine(({ code, mediaType }) => isReadableBarcode(code, mediaType), "That isn't a complete barcode. Check the digits.")
-  // Mass market paperbacks also carry a shop barcode, which doesn't name the book.
-  .refine(
-    ({ code, mediaType }) => mediaType !== "BOOK" || isIsbn(code),
-    "That isn't a book's ISBN. Scan the barcode that starts with 978 or 979.",
-  )
+  .superRefine(({ code, mediaType }, context) => {
+    const problem = mediaType === "BOOK" ? bookBarcodeProblem(code) : null;
+    if (problem) context.addIssue({ code: "custom", message: problem });
+  })
   .refine(
     ({ code, mediaType }) => ["BOOK", "COMIC", "MANGA"].includes(mediaType) || !isIsbn(code),
     "That's a book's barcode. Choose Books, Comics or Manga to scan it.",

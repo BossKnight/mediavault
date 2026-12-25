@@ -216,3 +216,15 @@ describe("ScanView lookups", () => {
     expect(screen.getByText(/Nothing scanned yet/)).toBeInTheDocument();
   });
 });
+
+describe("ScanView books", () => {
+  const book = { ...film("Nemesis"), source: "OPENLIBRARY" as const, mediaType: "BOOK" as const };
+
+  it("asks to confirm a title worked out from an older paperback's barcode, but not one from an ISBN", () => {
+    const fields = { mediaType: "BOOK" as const, results: [book] };
+    render(<ScanView initialScans={[scanOf("07678300595228628", fields), scanOf("9780553286281", fields)]} />);
+
+    expect(screen.getByText("1 to check, 1 ready to add")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Use Nemesis" })).toHaveLength(1);
+  });
+});

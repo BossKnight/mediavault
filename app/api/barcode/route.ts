@@ -3,7 +3,8 @@ import { lookupLimit, searchByProductName, searchByIsbn, searchComicByCode, sear
 import { getCurrentUserId } from "@/lib/session";
 import { consumeRateLimit, RATE_LIMITS, type RateLimitRule } from "@/lib/rate-limit";
 import { cleanBarcodeInput, withoutEanZero } from "@/lib/barcode-input";
-import { isIsbn } from "@/lib/isbn";
+import { bookBarcodeProblem } from "@/lib/book-barcode";
+import { isIsbn, withSbnZero } from "@/lib/isbn";
 import { copiesWithBarcode } from "@/lib/owned-copies";
 import { lookupUpc } from "@/lib/external-apis/upcitemdb";
 import type { MediaType, UnifiedSearchResult } from "@/types/media";
@@ -48,7 +49,8 @@ function lookupErrorResponse(error: unknown): NextResponse {
  *
  * An ISBN-13/10 code (`code`) is a book barcode and resolves directly, no
  * `type` needed, unless `type=comic` files it as a graphic
- * novel or `type=manga` as a volume of a series. Any other
+ * novel or `type=manga` as a volume of a series. With `type=book`, an older
+ * paperback's UPC and its 5-digit add-on work too, and can return several books. Any other
  * code is a general UPC/EAN, which doesn't encode a media type on its own, so
  * `type` is required: comics are looked up by the code itself, and the rest
  * by the product name it resolves to. A comic's code can return several
@@ -64,18 +66,21 @@ export async function GET(request: Request) {
   }
 
   const { searchParams } = new URL(request.url);
-  const code = searchParams.get("code")?.trim();
+  const code = withSbnZero(cleanBarcodeInput(searchParams.get("code") ?? ""));
   if (!code) {
     return NextResponse.json({ error: "Query parameter 'code' is required" }, { status: 400 });
   }
 
   const mediaType = TYPE_PARAM_MAP[searchParams.get("type")?.toLowerCase() ?? ""];
 
-  const ownedCopies = await copiesWithBarcode(userId, withoutEanZero(cleanBarcodeInput(code)));
+  const ownedCopies = await copiesWithBarcode(userId, withoutEanZero(code));
   if (ownedCopies.length > 0) return NextResponse.json({ results: [], ownedCopies });
 
+  const problem = mediaType === "BOOK" ? bookBarcodeProblem(code) : null;
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+
   try {
-    if (isIsbn(code)) {
+    if (isIsbn(code) || mediaType === "BOOK") {
       const limited = await rateLimitResponse(`isbn:${userId}`, RATE_LIMITS.isbn);
       if (limited) return limited;
       return NextResponse.json({ results: await searchByIsbn(code, mediaType) });
