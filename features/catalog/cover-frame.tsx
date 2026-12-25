@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CoverArt } from "@/features/catalog/cover-art";
 import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
+import { isBoxCover } from "@/lib/covers";
 import { cn } from "@/lib/utils";
 import { getDisplayCoverUrl, getDisplayTitle, type CatalogEntry, type MediaType } from "@/types/media";
 
@@ -27,8 +28,8 @@ export function CoverFrame({ entry, sizes, className, priority }: CoverFrameProp
   const { mediaItem } = entry;
   const coverUrl = getDisplayCoverUrl(entry);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  // RAWG sends wide promo art, not box covers, which would leave the frame mostly empty.
-  const isPromoArt = mediaItem.source === "RAWG" && !entry.coverUrlOverride;
+  // A game without a box cover has RAWG's wide promo art, which would leave the frame mostly empty.
+  const isPromoArt = mediaItem.source === "RAWG" && !isBoxCover(mediaItem.coverUrl) && !entry.coverUrlOverride;
 
   return (
     <div

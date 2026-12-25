@@ -28,6 +28,16 @@ describe("providerImageLoader", () => {
     ["https://media.rawg.io/media/games/456/a.jpg", 128, "https://media.rawg.io/media/resize/420/-/games/456/a.jpg"],
     ["https://media.rawg.io/media/screenshots/1/a.jpg", 384, "https://media.rawg.io/media/resize/1280/-/screenshots/1/a.jpg"],
     ["https://covers.openlibrary.org/b/id/8546720-L.jpg", 128, "https://covers.openlibrary.org/b/id/8546720-M.jpg"],
+    [
+      "https://images.igdb.com/igdb/image/upload/t_1080p/co1.jpg",
+      128,
+      "https://images.igdb.com/igdb/image/upload/t_cover_big/co1.jpg",
+    ],
+    [
+      "https://images.igdb.com/igdb/image/upload/t_1080p/co1.jpg",
+      384,
+      "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co1.jpg",
+    ],
   ])("asks the provider for the next size up: %s at %i", (url, width, expected) => {
     expect(load(url, width)).toBe(expected);
   });

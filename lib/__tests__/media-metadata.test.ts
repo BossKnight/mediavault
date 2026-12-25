@@ -61,6 +61,15 @@ describe("metadataUpdateData", () => {
     });
   });
 
+  it("doesn't replace a box cover with RAWG's promo art", () => {
+    const boxed = { ...existing, coverUrl: "https://images.igdb.com/igdb/image/upload/t_1080p/old.jpg" };
+    const promoArt = "https://media.rawg.io/media/games/1/a.jpg";
+    const newBox = "https://images.igdb.com/igdb/image/upload/t_1080p/new.jpg";
+
+    expect(metadataUpdateData(boxed, { ...fresh, coverUrl: promoArt }).coverUrl).toBe(boxed.coverUrl);
+    expect(metadataUpdateData(boxed, { ...fresh, coverUrl: newBox }).coverUrl).toBe(newBox);
+  });
+
   it("keeps the stored title when the provider has none", () => {
     expect(metadataUpdateData(existing, { ...fresh, title: "Untitled" }).title).toBe("Destroy All Humans!");
   });

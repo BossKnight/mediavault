@@ -9,6 +9,7 @@ const nextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "image.tmdb.org" },
       { protocol: "https", hostname: "media.rawg.io" },
+      { protocol: "https", hostname: "images.igdb.com" },
       // Book covers: Open Library first, Google Books as the fallback.
       { protocol: "https", hostname: "covers.openlibrary.org" },
       { protocol: "https", hostname: "books.google.com" },

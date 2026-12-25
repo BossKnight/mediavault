@@ -43,7 +43,20 @@ const SIZED_PROVIDERS: SizedProvider[] = [
       { width: 500, replacement: "$1-L.jpg" },
     ],
   },
+  {
+    address: /^(https:\/\/images\.igdb\.com\/igdb\/image\/upload\/)t_\w+\//,
+    sizes: [
+      { width: 264, replacement: "$1t_cover_big/" },
+      { width: 528, replacement: "$1t_cover_big_2x/" },
+      { width: 810, replacement: "$1t_1080p/" },
+    ],
+  },
 ];
+
+/** Whether a game's cover is its box, from IGDB. */
+export function isBoxCover(url: string | null): boolean {
+  return url?.startsWith("https://images.igdb.com/") ?? false;
+}
 
 /**
  * Loads a cover straight from providers that resize their own. Vercel's free

@@ -1,5 +1,6 @@
 import type { MediaItem, Prisma } from "@prisma/client";
 import { mediaItemInclude, type MediaItemWithComic } from "@/lib/catalog";
+import { isBoxCover } from "@/lib/covers";
 import { prisma } from "@/lib/prisma";
 import { lookupMediaDetails } from "@/lib/external-apis";
 import { hasPublisher, type ComicInfo, type MetadataSource, type UnifiedSearchResult } from "@/types/media";
@@ -80,6 +81,12 @@ export function metadataCreateData(result: UnifiedSearchResult): Prisma.MediaIte
   };
 }
 
+/** RAWG's art only stands in for a box cover, so it never replaces one IGDB couldn't confirm this time. */
+function freshCoverUrl(existing: MediaItem, fresh: UnifiedSearchResult): string | null {
+  if (isBoxCover(existing.coverUrl) && !isBoxCover(fresh.coverUrl)) return existing.coverUrl;
+  return fresh.coverUrl ?? existing.coverUrl;
+}
+
 /**
  * The columns to write when refreshing a stored title. The provider's data
  * wins, but a field it leaves empty keeps what's stored: a details endpoint
@@ -91,7 +98,7 @@ export function metadataUpdateData(existing: MediaItem, fresh: UnifiedSearchResu
     // Normalizers fall back to "Untitled" when a payload has no title.
     title: fresh.title !== "Untitled" ? fresh.title : existing.title,
     releaseDate: fresh.releaseDate ? new Date(fresh.releaseDate) : existing.releaseDate,
-    coverUrl: fresh.coverUrl ?? existing.coverUrl,
+    coverUrl: freshCoverUrl(existing, fresh),
     overview: fresh.overview ?? existing.overview,
     genres: fresh.genres.length > 0 ? fresh.genres : existing.genres,
     creator: fresh.creator ?? existing.creator,
