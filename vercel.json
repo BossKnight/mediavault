@@ -5,6 +5,7 @@
   "buildCommand": "[ \"$VERCEL_ENV\" = production ] && npm run build && DATABASE_URL=\"${DATABASE_URL_UNPOOLED:?is not set}\" npm run prisma:deploy",
   "crons": [
     { "path": "/api/cron/imdb", "schedule": "0 11 * * *" },
-    { "path": "/api/cron/covers", "schedule": "0 12 * * *" }
+    { "path": "/api/cron/covers", "schedule": "0 12 * * *" },
+    { "path": "/api/cron/details", "schedule": "0 13 * * *" }
   ]
 }

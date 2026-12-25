@@ -31,6 +31,15 @@ export function isValidIsbn13(code: string): boolean {
   return sum % 10 === 0;
 }
 
+/** An ISBN's 13 digits, from either form, so the two can be compared. */
+export function toIsbn13(code: string): string {
+  const isbn = clean(code);
+  if (isbn.length !== 10) return isbn;
+  const digits = `978${isbn.slice(0, 9)}`;
+  const sum = [...digits].reduce((total, digit, index) => total + Number(digit) * (index % 2 === 0 ? 1 : 3), 0);
+  return `${digits}${(10 - (sum % 10)) % 10}`;
+}
+
 /**
  * Whether a scanned barcode is a book's ISBN rather than a general product
  * UPC/EAN. An ISBN-13 is itself an EAN-13 with a 978/979 "Bookland" prefix,

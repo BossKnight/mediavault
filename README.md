@@ -46,10 +46,10 @@ Open Library, and VerseDB to add titles — or scan a barcode — then record yo
    - `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` *(optional)* — a free [Twitch app](https://dev.twitch.tv/console/apps),
      for game box covers. Without it, games show RAWG's promo art
    - `VERSEDB_API_KEY` — a free key from a [VerseDB](https://versedb.com) account, for comics and manga
-   - `GOOGLE_BOOKS_API_KEY` *(optional)* — raises Google Books' unauthenticated rate limit; it's
-     only used to back-fill a cover or description Open Library is missing for a scanned book.
-     Books themselves need no key (Open Library), and neither does UPCitemdb's free trial tier
-     that powers movie/TV/game barcode lookups — both work out of the box.
+   - `GOOGLE_BOOKS_API_KEY` *(optional)* — a free [Google Books](https://console.cloud.google.com/apis/library/books.googleapis.com)
+     key, which fills in covers, plots and other details Open Library is missing for an ISBN. Google
+     refuses requests without one. Books themselves need no key (Open Library), and neither does
+     UPCitemdb's free trial tier that powers movie/TV/game barcode lookups.
 
 3. Apply the database schema:
 
@@ -187,7 +187,7 @@ Set these for the Production environment:
 | `TMDB_API_KEY`, `RAWG_API_KEY` | As in development |
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | Optional, as in development |
 | `VERSEDB_API_KEY` | As in development. Without it, comics and manga can't be searched or scanned |
-| `GOOGLE_BOOKS_API_KEY` | Optional |
+| `GOOGLE_BOOKS_API_KEY` | Optional, as in development |
 | `CRON_SECRET` | A new random value. Without it, the daily updates are refused |
 
 Leave `NEXTAUTH_URL` unset on Vercel: NextAuth uses the address of each request instead, and
@@ -280,6 +280,13 @@ RAWG only has promo art, so a game's cover comes from [IGDB](https://www.igdb.co
 refreshed. Games are matched by title, and by release year when several share one. A game that can't
 be matched keeps RAWG's art. `/api/cron/covers` looks again once a day (12:00 UTC) for up to 500 games
 without a box cover.
+
+## Missing details
+
+Some books, comics and manga are added without a cover, plot, date, genre or author. `/api/cron/details`
+looks for them once a day (13:00 UTC): from the title's own provider first, then by ISBN from VerseDB (comics),
+Open Library and Google Books. It only fills blanks, and never matches by title. A title without an ISBN
+uses the one on a scanned copy. Each title is tried on its first three days, then every 30 days.
 
 ## Rate limiting
 

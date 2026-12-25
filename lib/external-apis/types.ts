@@ -107,6 +107,7 @@ export interface GoogleBooksVolumeInfo {
   description?: string;
   imageLinks?: { thumbnail?: string; smallThumbnail?: string };
   categories?: string[];
+  industryIdentifiers?: { identifier: string }[];
 }
 
 export interface GoogleBooksResponse {
