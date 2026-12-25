@@ -49,6 +49,12 @@ const GAME_PLATFORM_NAMES: Record<string, string> = {
   snes: "SNES",
   "super nintendo": "SNES",
   nes: "NES",
+  "super famicom": "Super Famicom",
+  "nintendo super famicom": "Super Famicom",
+  sfc: "Super Famicom",
+  famicom: "Famicom",
+  "nintendo famicom": "Famicom",
+  "family computer": "Famicom",
   pc: "PC",
   windows: "PC",
   macos: "Mac",
@@ -62,6 +68,10 @@ const GAME_PLATFORM_NAMES: Record<string, string> = {
   dreamcast: "Dreamcast",
   "sega saturn": "Saturn",
 };
+
+// RAWG has no Famicom or Super Famicom: it files their games under the
+// consoles sold outside Japan.
+const JAPANESE_PLATFORMS: Record<string, string> = { NES: "Famicom", SNES: "Super Famicom" };
 
 /** Every name a known game platform goes by, in lowercase. */
 export const GAME_PLATFORM_ALIASES = Object.keys(GAME_PLATFORM_NAMES);
@@ -91,6 +101,16 @@ export function normalizePlatforms(values: string[]): string[] {
     result.push(trimmed);
   }
   return result;
+}
+
+/** Adds each console's Japanese version after it: ["NES", "GBA"] -> ["NES", "Famicom", "GBA"]. */
+export function withJapanesePlatforms(platforms: readonly string[]): string[] {
+  return normalizePlatforms(
+    platforms.flatMap((platform) => {
+      const japanese = JAPANESE_PLATFORMS[canonicalPlatform(platform)];
+      return japanese ? [platform, japanese] : [platform];
+    }),
+  );
 }
 
 /**
