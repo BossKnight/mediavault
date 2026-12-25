@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isScheduler } from "@/lib/cron-auth";
 import { updateGameCovers } from "@/lib/game-covers";
+import { recordJobRun } from "@/lib/job-runs";
 
 // The most Vercel's free plan allows.
 export const maxDuration = 300;
@@ -10,7 +11,7 @@ export async function GET(request: Request) {
   if (!isScheduler(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
-    const summary = await updateGameCovers();
+    const summary = await recordJobRun("covers", updateGameCovers);
     console.info("Game cover update finished", summary);
     return NextResponse.json(summary);
   } catch (error) {

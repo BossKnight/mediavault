@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isScheduler } from "@/lib/cron-auth";
 import { updateImdbData } from "@/lib/imdb/update";
+import { recordJobRun } from "@/lib/job-runs";
 
 // The most Vercel's free plan allows. The slowest run, with credits, takes
 // under a minute.
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const summary = await updateImdbData();
+    const summary = await recordJobRun("imdb", updateImdbData);
     console.info("IMDb update finished", summary);
     return NextResponse.json(summary);
   } catch (error) {

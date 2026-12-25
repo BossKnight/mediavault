@@ -317,6 +317,13 @@ Some titles are added without a cover, plot or genre. `/api/cron/details` looks 
 
 Each title is tried on its first three days, then every 30 days.
 
+## Daily update history
+
+Each run of the three daily updates adds a row to the `JobRun` table when it starts, and fills in when
+it finished, whether it worked and what it counted. A row with no finish time after five minutes was cut
+off. Rows are deleted after 90 days. If the row can't be written, the update still runs
+(`lib/job-runs.ts`).
+
 ## Rate limiting
 
 Sign-up, sign-in, password resets, barcode lookups, and title refreshes are rate limited (see
