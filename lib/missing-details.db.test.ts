@@ -83,6 +83,7 @@ beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -164,6 +165,19 @@ describe("fillMissingDetails", () => {
     await addTitle({ source: "TMDB", mediaType: "MOVIE", externalId: "603", ...details });
 
     expect(await fillMissingDetails(ADDED)).toEqual({ checked: 0, updated: 0 });
+  });
+
+  it("stops in time for the run to finish, however many titles are left", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: ADDED });
+    const answer = fetch;
+    vi.stubGlobal("fetch", async (...request: Parameters<typeof fetch>) => {
+      vi.setSystemTime(ADDED.getTime() + 5 * 60_000);
+      return answer(...request);
+    });
+    await addTitle(GAME);
+    await addTitle({ ...GAME, externalId: "7614" });
+
+    expect(await fillMissingDetails()).toMatchObject({ checked: 1 });
   });
 
   it("skips the other comics, but not other titles, once VerseDB's hourly limit is used up", async () => {

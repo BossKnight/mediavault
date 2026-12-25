@@ -7,6 +7,16 @@ import type { ChangelogEntry } from "@/lib/changelog";
  */
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "book-years",
+    date: "2026-12-25",
+    title: "Years for books added by title",
+    sections: ["BOOK"],
+    fixed: [
+      "Books added or imported by title now get the year they first came out.",
+      "Books already saved without a year get one in the daily check for missing details.",
+    ],
+  },
+  {
     id: "whats-new",
     date: "2026-12-25",
     title: "See what’s new",

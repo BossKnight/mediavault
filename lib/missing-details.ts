@@ -13,8 +13,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // A provider that has nothing today rarely has it tomorrow.
 const DAILY_TRIES = 3;
 const RETRY_EVERY_DAYS = 30;
-// VerseDB allows 300 requests an hour, shared with searches, and a comic takes up to two.
-const MAX_TITLES = 60;
+// Leaves a scheduled run, which gets five minutes, time to finish its last title.
+const TIME_LIMIT_MS = 4 * 60 * 1000;
 const TITLE_INTERVAL_MS = 1000;
 const PRINTED_TYPES: string[] = ["BOOK", "COMIC", "MANGA"];
 const VERSEDB_TYPES: string[] = ["COMIC", "MANGA"];
@@ -119,7 +119,9 @@ export async function fillMissingDetails(now = new Date()): Promise<MissingDetai
 
   const summary: MissingDetailsSummary = { checked: 0, updated: 0 };
   let isVerseDbUsedUp = false;
-  for (const title of due.slice(0, MAX_TITLES)) {
+  const stopAt = Date.now() + TIME_LIMIT_MS;
+  for (const title of due) {
+    if (Date.now() >= stopAt) break;
     if (isVerseDbUsedUp && VERSEDB_TYPES.includes(title.mediaType)) continue;
     try {
       if (await fillTitle(title)) summary.updated += 1;
