@@ -332,6 +332,14 @@ describe("normalizeTmdbDetails", () => {
     expect(normalizeTmdbDetails({ id: 1, title: "Dogma", number_of_seasons: 3 }, "MOVIE")).not.toHaveProperty("seasonCount");
   });
 
+  it("reads a movie's series, and says when it has none", () => {
+    const aliens = { id: 679, title: "Aliens", belongs_to_collection: { name: "Alien Collection" } };
+
+    expect(normalizeTmdbDetails(aliens, "MOVIE").seriesName).toBe("Alien");
+    expect(normalizeTmdbDetails({ id: 1, title: "Dogma", belongs_to_collection: null }, "MOVIE").seriesName).toBe("");
+    expect(normalizeTmdbDetails({ id: 1, name: "Lost" }, "TV")).not.toHaveProperty("seriesName");
+  });
+
   it("reads genre names from the details payload's genre objects", () => {
     const result = normalizeTmdbDetails(
       {

@@ -25,6 +25,8 @@ export interface TmdbDetails extends Omit<TmdbMovieResult, "genre_ids"> {
   // TV only: how many seasons the show has aired (or announced).
   number_of_seasons?: number | null;
   external_ids?: { imdb_id?: string | null };
+  // Movies only: the series it belongs to.
+  belongs_to_collection?: { name?: string | null } | null;
 }
 
 // RAWG's /games search endpoint (searchRawg) has no description or

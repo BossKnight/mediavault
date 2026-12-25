@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { bestCoverUrl } from "@/lib/covers";
 import { copiesSummary, legacyCopies } from "@/lib/copies";
+import { automaticSeries } from "@/lib/movie-series";
 import type {
   CatalogEntry,
   MediaType,
@@ -54,6 +55,8 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     updatedAt: row.updatedAt.toISOString(),
     titleOverride: row.titleOverride,
     coverUrlOverride: row.coverUrlOverride,
+    seriesOverride: row.seriesOverride,
+    seriesPosition: row.seriesPosition,
     mediaItem: {
       id: row.mediaItem.id,
       source: row.mediaItem.source,
@@ -69,6 +72,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       imdbId: row.mediaItem.imdbId,
       imdbRating: row.mediaItem.imdbRating,
       imdbVotes: row.mediaItem.imdbVotes,
+      seriesName: automaticSeries(row.mediaItem)?.name ?? null,
       comic: row.mediaItem.comic,
       keyReasons: row.mediaItem.keyReasons,
     },

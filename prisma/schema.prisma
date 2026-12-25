@@ -83,6 +83,9 @@ model MediaItem {
   imdbId      String?
   imdbRating  Float?
   imdbVotes   Int?
+  // Movies only: the name of TMDB's collection. Empty when TMDB lists none,
+  // null when it hasn't been asked yet (lib/imdb/update.ts fills those in).
+  seriesName  String?
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
@@ -208,6 +211,13 @@ model UserMediaProgress {
   // sees.
   titleOverride    String?
   coverUrlOverride String?
+
+  // Movies only: the user's own series, when the automatic one is wrong. Null
+  // means automatic, and empty means it isn't in a series.
+  seriesOverride String?
+  // Its place among the series' films on the list, from 1. Null means
+  // release order.
+  seriesPosition Int?
 
   // One progress row per user per title.
   @@unique([userId, mediaItemId])

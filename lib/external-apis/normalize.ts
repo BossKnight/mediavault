@@ -3,6 +3,7 @@
 // access) so they are trivial to unit test.
 
 import { bestCoverUrl } from "@/lib/covers";
+import { collectionSeriesName } from "@/lib/movie-series";
 import { normalizePlatforms } from "@/lib/platforms";
 import type { UnifiedSearchResult } from "@/types/media";
 import type {
@@ -91,6 +92,7 @@ export function normalizeTmdbDetails(
     ...normalizeTmdbResult({ ...details, genre_ids: [] }, mediaType),
     genres: (details.genres ?? []).map((genre) => genre.name),
     imdbId: IMDB_ID.test(imdbId) ? imdbId : null,
+    ...(mediaType === "MOVIE" ? { seriesName: collectionSeriesName(details.belongs_to_collection?.name) } : {}),
     ...(mediaType === "TV" && Number.isInteger(seasons) && seasons > 0 ? { seasonCount: seasons } : {}),
   };
 }

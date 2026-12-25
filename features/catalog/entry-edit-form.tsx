@@ -7,6 +7,7 @@ import { StarRating } from "@/components/ui/star-rating";
 import { Textarea } from "@/components/ui/textarea";
 import { OwnedCopies } from "@/features/catalog/owned-copies";
 import { OwnershipField } from "@/features/catalog/ownership-field";
+import { SeriesFields } from "@/features/catalog/series-fields";
 import { TitleCoverFields } from "@/features/catalog/title-cover-fields";
 import { useEntryForm } from "@/features/catalog/use-entry-form";
 import { LIST_NAMES } from "@/lib/added-notice";
@@ -54,6 +55,15 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
             onTitleChange={(title) => setField("titleOverride", title)}
             onCoverUrlChange={(coverUrl) => setField("coverUrlOverride", coverUrl)}
           />
+          {entry.mediaItem.mediaType === "MOVIE" && (
+            <SeriesFields
+              entry={entry}
+              series={fields.series}
+              position={fields.seriesPosition}
+              onSeriesChange={(series) => setField("series", series)}
+              onPositionChange={(position) => setField("seriesPosition", position)}
+            />
+          )}
           <div className="flex flex-col gap-1.5 text-sm">
             <span className="font-medium text-surface-foreground">Your rating</span>
             <StarRating value={fields.rating} onChange={(rating) => setField("rating", rating)} />

@@ -27,6 +27,8 @@ export function makeEntry(mediaType: MediaType, fields: Partial<CatalogEntry> = 
     updatedAt: "2026-01-01T00:00:00.000Z",
     titleOverride: null,
     coverUrlOverride: null,
+    seriesOverride: null,
+    seriesPosition: null,
     mediaItem: {
       id: "media-1",
       source: "TMDB",
@@ -42,6 +44,7 @@ export function makeEntry(mediaType: MediaType, fields: Partial<CatalogEntry> = 
       imdbId: null,
       imdbRating: null,
       imdbVotes: null,
+      seriesName: null,
       comic: null,
       keyReasons: [],
     },
