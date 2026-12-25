@@ -95,20 +95,44 @@ describe("lookupMediaDetails", () => {
     );
   });
 
-  it("fetches an Open Library work and its first author", async () => {
+  it("fetches an Open Library work, its first author and the year its first edition came out", async () => {
     fetchMock
       .mockResolvedValueOnce(json({ title: "Dune", authors: [{ author: { key: "/authors/OL79034A" } }] }))
-      .mockResolvedValueOnce(json({ name: "Frank Herbert" }));
+      .mockResolvedValueOnce(json({ name: "Frank Herbert" }))
+      .mockResolvedValueOnce(json({ docs: [{ key: "/works/OL893415W", first_publish_year: 1965 }] }));
 
     const result = await lookupMediaDetails({ source: "OPENLIBRARY", externalId: "OL893415W", mediaType: "BOOK" });
 
     expect(requestedUrl(0).pathname).toBe("/works/OL893415W.json");
     expect(requestedUrl(1).pathname).toBe("/authors/OL79034A.json");
-    expect(result).toMatchObject({ title: "Dune", creator: "Frank Herbert" });
+    expect(requestedUrl(2).searchParams.get("q")).toBe('key:"/works/OL893415W"');
+    expect(result).toMatchObject({ title: "Dune", creator: "Frank Herbert", releaseDate: "1965-01-01" });
+  });
+
+  it("uses a work's own date when it has one", async () => {
+    fetchMock.mockResolvedValueOnce(json({ title: "Dune", first_publish_date: "August 1965" }));
+
+    const result = await lookupMediaDetails({ source: "OPENLIBRARY", externalId: "OL893415W", mediaType: "BOOK" });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result?.releaseDate).toBe("1965-01-01");
+  });
+
+  it.each([
+    ["has no year", () => json({ docs: [] })],
+    ["fails", () => json({}, 503)],
+  ])("still returns a work without a date when the search for it %s", async (_case, answer) => {
+    fetchMock.mockResolvedValueOnce(json({ title: "Dune" })).mockResolvedValueOnce(answer());
+
+    const result = await lookupMediaDetails({ source: "OPENLIBRARY", externalId: "OL893415W", mediaType: "BOOK" });
+
+    expect(result).toMatchObject({ title: "Dune", releaseDate: null });
   });
 
   it("doesn't follow an author key of an unexpected shape", async () => {
-    fetchMock.mockResolvedValueOnce(json({ title: "Dune", authors: [{ author: { key: "//evil.example/x" } }] }));
+    fetchMock.mockResolvedValueOnce(
+      json({ title: "Dune", first_publish_date: "1965", authors: [{ author: { key: "//evil.example/x" } }] }),
+    );
 
     const result = await lookupMediaDetails({ source: "OPENLIBRARY", externalId: "OL893415W", mediaType: "BOOK" });
 

@@ -105,8 +105,8 @@ async function withCover(book: UnifiedSearchResult): Promise<UnifiedSearchResult
 
 /**
  * Fetches one work (what a title search returns) by its id, e.g. "OL45804W".
- * The first author's name takes a second request; if that one fails the
- * work is still returned, just without an author. Returns null when Open
+ * The first author's name and usually the year take a request each; if one
+ * fails, the work is still returned, just without that detail. Returns null when Open
  * Library has no such work; throws when it can't be reached.
  */
 export async function getOpenLibraryWork(workId: string): Promise<UnifiedSearchResult | null> {
@@ -125,11 +125,27 @@ export async function getOpenLibraryWork(workId: string): Promise<UnifiedSearchR
   const work = (await response.json()) as OpenLibraryWork;
   const authorKey = work.authors?.[0]?.author?.key;
   // The key goes into a URL, so only an author key of the expected shape is followed.
-  const authorName =
+  const [authorName, firstYear] = await Promise.all([
     authorKey && /^\/authors\/OL\d+A$/.test(authorKey)
-      ? await getOpenLibraryAuthorName(authorKey).catch(() => null)
-      : null;
-  return normalizeOpenLibraryWork(workId, work, authorName);
+      ? getOpenLibraryAuthorName(authorKey).catch(() => null)
+      : null,
+    work.first_publish_date ? null : getFirstPublishYear(workId).catch(() => null),
+  ]);
+  const publishedWork = firstYear === null ? work : { ...work, first_publish_date: String(firstYear) };
+  return normalizeOpenLibraryWork(workId, publishedWork, authorName);
+}
+
+/** Few works have a date of their own. Search works one out from their editions. */
+async function getFirstPublishYear(workId: string): Promise<number | null> {
+  const url = new URL(`${OPEN_LIBRARY_BASE_URL}/search.json`);
+  url.searchParams.set("q", `key:"/works/${workId}"`);
+  url.searchParams.set("fields", "key,first_publish_year");
+  const response = await fetch(url, {
+    headers: { Accept: "application/json" },
+    next: { revalidate: 24 * 60 * 60 },
+  });
+  if (!response.ok) return null;
+  return ((await response.json()) as OpenLibrarySearchResponse).docs[0]?.first_publish_year ?? null;
 }
 
 async function getOpenLibraryAuthorName(authorKey: string): Promise<string | null> {
