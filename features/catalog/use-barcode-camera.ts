@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
+import type { PrintedIsbnReader } from "@/features/catalog/printed-isbn-reader";
 import { createAddOnReader } from "@/features/catalog/read-add-on";
 import { isIsbn } from "@/lib/isbn";
 
@@ -10,12 +11,14 @@ const BARCODE_FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"];
 export type CameraState = "off" | "starting" | "scanning" | "failed";
 
 interface BarcodeCameraOptions {
-  // Called for every frame a barcode is read in, until the camera stops.
+  // Called for every frame a barcode or ISBN is read in, until the camera stops.
   onRead: (code: string) => void;
   intervalMs: number;
   startsOnMount?: boolean;
   // Whether to read the 5 digits beside an older paperback's barcode.
   readsBooks: boolean;
+  // Reads the ISBN printed inside a book instead of barcodes, while it's set.
+  printedReader: PrintedIsbnReader | null;
 }
 
 interface BarcodeCamera {
@@ -39,7 +42,13 @@ async function requestCamera(): Promise<MediaStream | null> {
 }
 
 /** Reads barcodes from the back camera, where the browser has BarcodeDetector. Turns the camera off on unmount. */
-export function useBarcodeCamera({ onRead, intervalMs, readsBooks, startsOnMount = false }: BarcodeCameraOptions): BarcodeCamera {
+export function useBarcodeCamera({
+  onRead,
+  intervalMs,
+  readsBooks,
+  printedReader,
+  startsOnMount = false,
+}: BarcodeCameraOptions): BarcodeCamera {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval>>(undefined);
@@ -48,25 +57,33 @@ export function useBarcodeCamera({ onRead, intervalMs, readsBooks, startsOnMount
   const sessionRef = useRef(0);
   const onReadRef = useRef(onRead);
   const readsBooksRef = useRef(readsBooks);
+  const printedReaderRef = useRef(printedReader);
   const [state, setState] = useState<CameraState>(startsOnMount ? "starting" : "off");
 
   useEffect(() => {
     onReadRef.current = onRead;
     readsBooksRef.current = readsBooks;
+    printedReaderRef.current = printedReader;
   });
 
   function readFrames(detector: BarcodeDetector, session: number) {
     let isReading = false;
     const completeWithAddOn = createAddOnReader();
+
+    async function readBarcode(video: HTMLVideoElement) {
+      const codes = (await detector.detect(video)).map(({ rawValue }) => rawValue);
+      const code = codes.find(isIsbn) ?? codes[0];
+      return code && readsBooksRef.current ? completeWithAddOn(code, video) : code;
+    }
+
     intervalRef.current = setInterval(async () => {
       const video = videoRef.current;
       if (isReading || !video) return;
       isReading = true;
       try {
-        const codes = (await detector.detect(video)).map(({ rawValue }) => rawValue);
-        const first = codes.find(isIsbn) ?? codes[0];
-        const code = first && readsBooksRef.current ? await completeWithAddOn(first, video) : first;
-        if (code && session === sessionRef.current) onReadRef.current(code);
+        const reader = printedReaderRef.current;
+        const code = await (reader ? reader.read(video) : readBarcode(video));
+        if (code && session === sessionRef.current && reader === printedReaderRef.current) onReadRef.current(code);
       } catch {
         // A transient decode failure on one frame isn't worth surfacing;
         // the loop just tries again on the next frame.

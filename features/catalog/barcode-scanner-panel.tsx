@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Loader } from "@/components/ui/icons";
 import { OwnedCopiesNote } from "@/features/catalog/owned-copies-note";
 import { IsbnXButton } from "@/features/catalog/isbn-x-button";
+import { PrintedIsbnSwitch } from "@/features/catalog/printed-isbn-switch";
 import { useBarcodeCamera } from "@/features/catalog/use-barcode-camera";
+import { usePrintedIsbn } from "@/features/catalog/use-printed-isbn";
 import { cleanBarcodeInput, isCompleteBarcodeLength, isFinishedBarcode, withRecentCode } from "@/lib/barcode-input";
 import { withSbnZero } from "@/lib/isbn";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -71,10 +73,12 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
     return () => clearTimeout(typingTimerRef.current);
   }, []);
 
+  const printed = usePrintedIsbn();
   const { videoRef, state: cameraState, start, stop } = useBarcodeCamera({
     startsOnMount: cameraSupported,
     intervalMs: 400,
     readsBooks: mediaType === "BOOK",
+    printedReader: printed.reader,
     onRead: (code) => {
       stop();
       void performLookup(code);
@@ -262,6 +266,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
               </div>
             )}
           </div>
+          {mediaType === "BOOK" && <PrintedIsbnSwitch printed={printed} />}
         </div>
       )}
 
