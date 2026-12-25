@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
-import bcrypt from "bcryptjs";
 import { z } from "zod";
+import { hashPassword, passwordSchema } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { clientIpFromHeaders, consumeRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { isSignupAllowed } from "@/lib/signup-access";
 
 const registerSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(8, "Password must be at least 8 characters"),
+  password: passwordSchema,
   name: z.string().trim().min(1).max(80).optional(),
 });
 
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: DUPLICATE_EMAIL_ERROR }, { status: 409 });
   }
 
-  const passwordHash = await bcrypt.hash(parsed.data.password, 12);
+  const passwordHash = await hashPassword(parsed.data.password);
 
   try {
     const user = await prisma.user.create({
