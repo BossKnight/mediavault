@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { automaticSeries, collectionSeriesName, effectiveSeries } from "@/lib/movie-series";
 
-const movie = (seriesName: string | null, externalId = "1") => ({ mediaType: "MOVIE" as const, externalId, seriesName });
+const movie = (seriesName: string | null, externalId = "1") => ({
+  mediaType: "MOVIE" as const,
+  title: "Example",
+  externalId,
+  seriesName,
+});
 
 describe("collectionSeriesName", () => {
   it.each([
@@ -17,10 +22,10 @@ describe("collectionSeriesName", () => {
 
 describe("automaticSeries", () => {
   it.each([
-    ["Alien", { name: "Alien", isSpinOff: false }],
-    ["American Pie (Spin-off)", { name: "American Pie", isSpinOff: true }],
-    ["AVP", { name: "Alien", isSpinOff: true }],
-    ["Alien: Romulus", { name: "Alien", isSpinOff: false }],
+    ["Alien", { name: "Alien", followsMainFilms: false }],
+    ["American Pie (Spin-off)", { name: "American Pie", followsMainFilms: true }],
+    ["AVP", { name: "Alien", followsMainFilms: true }],
+    ["Alien: Romulus", { name: "Alien", followsMainFilms: false }],
     ["", null],
     [null, null],
   ])("reads the collection %j as %j", (seriesName, expected) => {
@@ -28,7 +33,7 @@ describe("automaticSeries", () => {
   });
 
   it("knows the Cloverfield films, which TMDB has no collection for", () => {
-    expect(automaticSeries(movie("", "333371"))).toEqual({ name: "Cloverfield", isSpinOff: false });
+    expect(automaticSeries(movie("", "333371"))).toEqual({ name: "Cloverfield", followsMainFilms: false });
   });
 
   it("leaves other media types out, even with the same id", () => {
@@ -39,7 +44,7 @@ describe("automaticSeries", () => {
 describe("effectiveSeries", () => {
   it("follows the automatic series, the user's own, or none", () => {
     expect(effectiveSeries(movie("Alien"), null)?.name).toBe("Alien");
-    expect(effectiveSeries(movie("Alien"), "Predator")).toEqual({ name: "Predator", isSpinOff: false });
+    expect(effectiveSeries(movie("Alien"), "Predator")).toEqual({ name: "Predator", followsMainFilms: false });
     expect(effectiveSeries(movie("Alien"), "")).toBeNull();
   });
 });

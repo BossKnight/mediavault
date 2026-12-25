@@ -340,6 +340,19 @@ describe("normalizeTmdbDetails", () => {
     expect(normalizeTmdbDetails({ id: 1, name: "Lost" }, "TV")).not.toHaveProperty("seriesName");
   });
 
+  it("tells American Godzilla films from Japanese ones by their language", () => {
+    const godzillaSeries = (title: string, original_language: string, collection?: string) =>
+      normalizeTmdbDetails(
+        { id: 1, title, original_language, belongs_to_collection: collection ? { name: collection } : null },
+        "MOVIE",
+      ).seriesName;
+
+    expect(godzillaSeries("Godzilla vs. Kong", "en", "Godzilla Collection")).toBe("Godzilla (American)");
+    expect(godzillaSeries("Shin Godzilla", "ja")).toBe("");
+    expect(godzillaSeries("Destroy All Monsters", "ja", "Godzilla (Showa) Collection")).toBe("Godzilla (Showa)");
+    expect(godzillaSeries("Kong: Skull Island", "en")).toBe("");
+  });
+
   it("reads genre names from the details payload's genre objects", () => {
     const result = normalizeTmdbDetails(
       {

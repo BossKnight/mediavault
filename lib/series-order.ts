@@ -8,11 +8,11 @@ export interface SeriesSortable extends TitleSortable {
   seriesPosition: number | null;
 }
 
-/** Main films, then spin-offs, each by release date; then the places the user chose. */
+/** Main films, then those that follow them, each by release date; then the places the user chose. */
 function orderSeries<Entry extends SeriesSortable>(films: Entry[]): Entry[] {
   const releasedAt = ({ releaseDate }: Entry) => releaseDate?.getTime() ?? Number.POSITIVE_INFINITY;
   const byRelease = (a: Entry, b: Entry) =>
-    Number(a.series?.isSpinOff) - Number(b.series?.isSpinOff) ||
+    Number(a.series?.followsMainFilms) - Number(b.series?.followsMainFilms) ||
     (releasedAt(a) === releasedAt(b) ? 0 : releasedAt(a) - releasedAt(b));
 
   const titled = sortByTitle(films);
