@@ -215,7 +215,7 @@ export function AddItemModal({
         )}
 
         {step === "confirm" && selected?.mediaType === "BOOK" && scannedCode && !isIsbn(scannedCode) && (
-          <p className="text-sm text-surface-foreground">
+          <p className="mb-4 text-sm text-surface-foreground">
             Is this your book? Older barcodes don&apos;t carry the full ISBN, so check the title before you add it.
           </p>
         )}
