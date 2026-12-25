@@ -81,6 +81,20 @@ export interface OpenLibraryBookData {
   subjects?: { name: string }[];
 }
 
+// Open Library's /books/{id}.json and /works/{id}/editions.json endpoints.
+export interface OpenLibraryEdition {
+  title?: string;
+  subtitle?: string;
+  publish_date?: string;
+  physical_format?: string;
+  covers?: number[];
+  works?: { key?: string }[];
+}
+
+export interface OpenLibraryEditionsResponse {
+  entries?: OpenLibraryEdition[];
+}
+
 export type OpenLibraryIsbnResponse = Record<string, OpenLibraryBookData>;
 
 // Open Library's /works/{id}.json endpoint (getOpenLibraryWork): the same
