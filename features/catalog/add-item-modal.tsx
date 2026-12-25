@@ -106,8 +106,7 @@ export function AddItemModal({
 
   /**
    * Clears the pick and the save, back to the search step. The search is
-   * kept: after "Add another", adding the next result is one click instead
-   * of retyping, and the kept results show what was just added.
+   * kept, so "Back" returns to the results after a wrong pick.
    */
   function returnToSearch() {
     save.reset();
@@ -115,6 +114,11 @@ export function AddItemModal({
     setSelected(null);
     setAdded(null);
     setCopies([]);
+  }
+
+  function startNewSearch() {
+    returnToSearch();
+    search.clearQuery();
   }
 
   function handleOpenChange(next: boolean) {
@@ -231,7 +235,7 @@ export function AddItemModal({
             entry={added}
             message={addedMessage}
             onDone={() => handleOpenChange(false)}
-            onAddAnother={returnToSearch}
+            onAddAnother={startNewSearch}
           />
         )}
       </DialogContent>

@@ -120,6 +120,46 @@ describe("searching comics", () => {
     expect(results.map(({ title }) => title)).toEqual(["Watchmen #2", "Watchmen #10", "Before #1"]);
   });
 
+  it("puts series named like the search above ones that only share a story title", async () => {
+    const lastRonin = { name: "TMNT: The Last Ronin", start_year: 2020, publication_type: "limited_series" };
+    fetchMock.mockResolvedValue(
+      Response.json({
+        data: [
+          { ...issue(1, "9", { name: "Old Man Logan" }), name: "The Last Ronin Part 1" },
+          issue(2, "1", { name: "TMNT: The Last Ronin Design Archive", publication_type: "one_shot" }),
+          issue(3, "2", lastRonin),
+          issue(4, "1", lastRonin),
+          issue(5, "1", {
+            name: "TMNT: The Last Ronin",
+            start_year: 2022,
+            publication_type: "collected_edition",
+            cached_issues_count: 1,
+          }),
+        ],
+      }),
+    );
+
+    const results = await searchMedia("the last ronin", "COMIC");
+
+    expect(results.map(({ title, isGraphicNovel }) => [title, isGraphicNovel])).toEqual([
+      ["TMNT: The Last Ronin #1", false],
+      ["TMNT: The Last Ronin #2", false],
+      ["TMNT: The Last Ronin", true],
+      ["TMNT: The Last Ronin Design Archive", false],
+      ["Old Man Logan #9", false],
+    ]);
+  });
+
+  it("keeps VerseDB's order when no series is named like the search", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ data: [issue(1, "1", { name: "Wolverine" }), issue(2, "1", { name: "Batman" })] }),
+    );
+
+    const results = await searchMedia("the golden temple", "COMIC");
+
+    expect(results.map(({ externalId }) => externalId)).toEqual(["1", "2"]);
+  });
+
   it("searches again when the number belongs to the title", async () => {
     const series = { name: "Spider-Man 2099", publication_type: "regular_series" };
     fetchMock

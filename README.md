@@ -207,6 +207,20 @@ Emails go through [Resend](https://resend.com) from its shared `onboarding@resen
 which only delivers to the email on the Resend account. That suits a single owner. To let other
 people reset passwords, verify a domain in Resend and change the sender in `lib/reset-email.ts`.
 
+## Importing a list
+
+**Import a list** in the vault takes up to 500 titles at a time, from a CSV or text file or pasted text.
+Put one title on each line, or start with a heading line that names any of these columns:
+
+```csv
+Title,Type,Format,Year,Edition,Seasons,Check
+Alien,Movie,4K UHD,1979,,,
+The Office,TV,DVD,,,1-3,
+Halo 3,Game,Xbox 360,2007,,,yes
+```
+
+`yes` under Check holds a title for review. Importing the same list again adds nothing twice.
+
 ## Title details
 
 A title's shared details (name, cover, overview, genres, creator) come from its provider (TMDB,

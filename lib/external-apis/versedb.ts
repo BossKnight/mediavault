@@ -6,7 +6,7 @@ import {
   normalizeVerseDbMatch,
   parseComicQuery,
   pickIssues,
-  sortWithinSeries,
+  sortByTitle,
 } from "./versedb-normalize";
 
 const VERSEDB_BASE_URL = "https://versedb.com/api/v1";
@@ -71,7 +71,7 @@ export async function searchVerseDb(query: string): Promise<UnifiedSearchResult[
     if (issues.length > 0) return issues.map(normalizeVerseDbIssue);
   }
   // No number, or one that belongs to the title, as in "Spider-Man 2099".
-  return sortWithinSeries(await searchIssues(query)).map(normalizeVerseDbIssue);
+  return sortByTitle(await searchIssues(query), query).map(normalizeVerseDbIssue);
 }
 
 /**
