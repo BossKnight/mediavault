@@ -1,5 +1,5 @@
 import { comparableTitle } from "@/lib/comparable-title";
-import { canonicalPlatform } from "@/lib/platforms";
+import { withJapanesePlatforms } from "@/lib/platforms";
 import type { UnifiedSearchResult } from "@/types/media";
 import type { ImportRow } from "./parse-list";
 
@@ -12,8 +12,8 @@ export interface TitleMatch {
 const releaseYear = ({ releaseDate }: UnifiedSearchResult) => (releaseDate ? Number(releaseDate.slice(0, 4)) : null);
 
 function isOnRowPlatform(result: UnifiedSearchResult, row: ImportRow): boolean {
-  const released = result.availablePlatforms?.map((platform) => canonicalPlatform(platform).toLowerCase());
-  if (!released?.length) return true;
+  const released = withJapanesePlatforms(result.availablePlatforms ?? []).map((platform) => platform.toLowerCase());
+  if (!released.length) return true;
   return row.copies.every(({ format }) => !format || released.includes(format.toLowerCase()));
 }
 
