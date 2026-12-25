@@ -10,8 +10,11 @@ const AMERICAN: MovieSeries = { name: "Godzilla", followsMainFilms: true };
 const AMERICAN_NAME = "Godzilla (American)";
 // TMDB's plain "Godzilla Collection" holds the American films from 2014 on.
 const AMERICAN_COLLECTIONS = ["godzilla", AMERICAN_NAME.toLowerCase()];
-// Saved without a collection before the language was looked at.
-const GODZILLA_1998_ID = "929";
+// American films that neither the collection nor the title gives away, by TMDB id.
+const AMERICAN_FILM_IDS = [
+  "929", // Godzilla (1998), saved without a collection before the language was looked at
+  "293167", // Kong: Skull Island, which shares its world with the films from 2014 on
+];
 
 const GODZILLA_WORD = /\bgodzilla\b/i;
 const GODZILLA_NAME = /^godzilla\b/i;
@@ -30,7 +33,7 @@ export function automaticGodzillaSeries(item: {
   seriesName: string | null;
 }): MovieSeries | null {
   const seriesName = item.seriesName ?? "";
-  if (AMERICAN_COLLECTIONS.includes(seriesName.toLowerCase()) || item.externalId === GODZILLA_1998_ID) {
+  if (AMERICAN_COLLECTIONS.includes(seriesName.toLowerCase()) || AMERICAN_FILM_IDS.includes(item.externalId)) {
     return AMERICAN;
   }
   // Several Japanese films don't name Godzilla in the title, but their collection does.

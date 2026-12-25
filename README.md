@@ -247,8 +247,8 @@ one without asking.
 Sorting by title skips a leading "The", "A" or "An". Movies in a series stay together, at the place
 of the series' first film in the list: main films by release date, then spin-offs and crossovers. The
 series comes from TMDB's collections, with exceptions in `lib/movie-series.ts`. Godzilla films run in
-release order, which is also era order, with the Japanese films before the American ones
-(`lib/godzilla-series.ts`). An entry's Edit form
+release order, which is also era order, with the Japanese films before the American ones,
+Kong: Skull Island included (`lib/godzilla-series.ts`). An entry's Edit form
 can change its series and its place in it.
 
 ## IMDb ratings, cast and crew

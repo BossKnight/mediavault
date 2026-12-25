@@ -4,9 +4,11 @@ import { sortBySeries } from "@/lib/series-order";
 
 type Film = [title: string, year: number, seriesName: string | null, typedSeries?: string, place?: number];
 
+const TMDB_IDS: Record<string, string> = { "Kong: Skull Island": "293167" };
+
 function sortedFilms(films: Film[]) {
   const entries = films.map(([title, year, seriesName, typedSeries = null, place = null]) => {
-    const externalId = year === 1998 ? "929" : `${year}`;
+    const externalId = TMDB_IDS[title] ?? (year === 1998 ? "929" : `${year}`);
     const item = { mediaType: "MOVIE" as const, title, externalId, seriesName };
     return {
       id: externalId,
@@ -80,11 +82,27 @@ describe("Godzilla order", () => {
     expect(sortedFilms(films)[0]).toBe("Godzilla (2014)");
   });
 
+  it("puts Kong: Skull Island among the American films", () => {
+    const films: Film[] = [
+      ["Godzilla vs. Kong", 2021, "Godzilla (American)"],
+      ["Kong: Skull Island", 2017, ""],
+      ["Godzilla", 2014, "Godzilla"],
+      ["Godzilla Minus One", 2023, "Godzilla Minus"],
+    ];
+
+    expect(sortedFilms(films)).toEqual([
+      "Godzilla Minus One (2023)",
+      "Godzilla (2014)",
+      "Kong: Skull Island (2017)",
+      "Godzilla vs. Kong (2021)",
+    ]);
+  });
+
   it("leaves out films TMDB and the title don't tie to Godzilla", () => {
     const seriesOf = (title: string, seriesName: string) =>
       effectiveSeries({ mediaType: "MOVIE", title, externalId: "1", seriesName }, null);
 
-    expect(seriesOf("Kong: Skull Island", "")).toBeNull();
+    expect(seriesOf("King Kong", "")).toBeNull();
     expect(seriesOf("The Host", "")).toBeNull();
   });
 });
