@@ -113,7 +113,7 @@ export interface VerseDbSeries {
   name: string;
   start_year?: number | null;
   // "regular_series", "limited_series", "one_shot", "collected_edition",
-  // "graphic_novel_series" or "special"; often null for foreign editions.
+  // "graphic_novel", "graphic_novel_series" or "special"; often null for foreign editions.
   publication_type?: string | null;
   cached_issues_count?: number | null;
   publisher_name?: string | null;

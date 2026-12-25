@@ -168,6 +168,9 @@ export interface UnifiedSearchResult {
   comic?: ComicInfo;
   keyReasons?: KeyReason[];
   creators?: Credit[];
+  // Comics only: a graphic novel or collected edition, not a single issue.
+  // Labels search results. Not stored (the catalog API ignores it).
+  isGraphicNovel?: boolean;
   // Game only: the platforms it was released on, offered as choices when
   // adding it. Not stored (the catalog API ignores it).
   availablePlatforms?: string[];

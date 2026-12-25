@@ -83,7 +83,8 @@ describe("EntryPageContent editing", () => {
     fireEvent.click(screen.getByRole("button", { name: "Move to wishlist" }));
 
     expect(await screen.findByText("Moved to your wishlist.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus();
+    // Focus moves in an effect, which can run just after the message appears.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus());
     expect(isListOutdated("OWNED")).toBe(true);
   });
 
