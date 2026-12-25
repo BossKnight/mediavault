@@ -40,8 +40,8 @@ export function AddItemSearchStep({
   const { trimmedQuery, visibleResults, searching, searchError, noResults, checkingOtherTypes, foundIn } = search;
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Coming back to a kept query ("Add another"), select it, so typing
-  // replaces it, and picking from the same results is one click.
+  // Coming back to a kept query ("Back"), select it, so typing replaces it,
+  // and picking from the same results is one click.
   useEffect(() => searchInputRef.current?.select(), []);
 
   return (
