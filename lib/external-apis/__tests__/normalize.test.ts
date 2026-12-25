@@ -277,6 +277,20 @@ describe("normalizeOpenLibraryBookData", () => {
     });
   });
 
+  it.each([
+    ["Batman", "Knightfall", "Batman: Knightfall"],
+    ["It", "A Novel", "It"],
+    ["Educated", "A Memoir", "Educated"],
+    ["Batman: Knightfall", "Knightfall", "Batman: Knightfall"],
+    ["Atomic Habits", "An Easy & Proven Way to Build Good Habits & Break Bad Ones", "Atomic Habits"],
+    ["Dune", " ", "Dune"],
+    ["Dune", undefined, "Dune"],
+    [undefined, "Knightfall", "Untitled"],
+  ])("names %s with the subtitle %s as %s", (title, subtitle, expected) => {
+    expect(normalizeOpenLibraryBookData("9780553572605", { title, subtitle }).title).toBe(expected);
+    expect(normalizeGoogleBooksVolume("9780553572605", { title, subtitle }).title).toBe(expected);
+  });
+
   it("falls back to an ISBN-derived id when the edition has no key", () => {
     const result = normalizeOpenLibraryBookData("9780345275608", { title: "Untitled Edition" });
 

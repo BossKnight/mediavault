@@ -74,6 +74,7 @@ export interface OpenLibrarySearchResponse {
 export interface OpenLibraryBookData {
   key?: string; // e.g. "/books/OL2724993M"
   title?: string;
+  subtitle?: string;
   authors?: { name: string }[];
   publish_date?: string;
   cover?: { small?: string; medium?: string; large?: string };
@@ -102,6 +103,7 @@ export interface OpenLibraryAuthor {
 // description Open Library is missing for a given ISBN.
 export interface GoogleBooksVolumeInfo {
   title?: string;
+  subtitle?: string;
   authors?: string[];
   publishedDate?: string;
   description?: string;
