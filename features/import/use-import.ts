@@ -8,7 +8,7 @@ import { runPool } from "@/lib/run-pool";
 import type { UnifiedSearchResult } from "@/types/media";
 
 const SEARCHES_AT_ONCE = 4;
-const SAVES_AT_ONCE = 3;
+export const SAVES_AT_ONCE = 3;
 
 export type ImportItemStatus = "waiting" | "ready" | "check" | "missing" | "skipped" | "saved";
 
@@ -46,9 +46,9 @@ async function findMatch(row: ImportRow): Promise<Partial<ImportItem>> {
   }
 }
 
-/** Rows for the same title, such as its DVD and its Blu-Ray, are saved as one entry. */
-function groupByTitle(items: ImportItem[]): { result: UnifiedSearchResult; items: ImportItem[] }[] {
-  const groups = new Map<string, { result: UnifiedSearchResult; items: ImportItem[] }>();
+/** The items ready to save. Rows for the same title, such as its DVD and its Blu-Ray, are saved as one entry. */
+export function groupByTitle<Item extends ImportItem>(items: Item[]): { result: UnifiedSearchResult; items: Item[] }[] {
+  const groups = new Map<string, { result: UnifiedSearchResult; items: Item[] }>();
   for (const item of items) {
     if (item.status !== "ready" || !item.result) continue;
     const group = groups.get(resultKey(item.result)) ?? { result: item.result, items: [] };

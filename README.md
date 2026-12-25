@@ -221,6 +221,14 @@ Halo 3,Game,Xbox 360,2007,,,yes
 
 `yes` under Check holds a title for review. Importing the same list again adds nothing twice.
 
+## Scanning a shelf
+
+**Scan barcodes** in the vault saves each barcode as soon as the camera reads it, in the
+`ScannedBarcode` table. Titles are looked up afterwards, one at a time, while the page is open.
+UPCitemdb's free tier allows 6 disc and game lookups a minute and 100 a day, so a big shelf takes
+several days: the scans wait until the page is next opened. A scan is deleted once its title is in
+the vault.
+
 ## Title details
 
 A title's shared details (name, cover, overview, genres, creator) come from its provider (TMDB,

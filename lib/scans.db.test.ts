@@ -1,0 +1,163 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { getCurrentUserId } = vi.hoisted(() => ({ getCurrentUserId: vi.fn() }));
+vi.mock("@/lib/session", () => ({ getCurrentUserId }));
+
+import { DELETE } from "@/app/api/scans/[id]/route";
+import { POST as lookUp } from "@/app/api/scans/[id]/lookup/route";
+import { POST as save } from "@/app/api/scans/route";
+import { prisma } from "@/lib/prisma";
+import type { Scan } from "@/types/scan";
+
+const DISC = "043396530218";
+const fetchMock = vi.fn<typeof fetch>();
+let userId: string;
+
+const saveCode = (body: object) =>
+  save(new Request("http://test/api/scans", { method: "POST", body: JSON.stringify({ format: null, ...body }) }));
+const byId = (id: string) => ({ params: Promise.resolve({ id }) });
+const lookUpId = (id: string) => lookUp(new Request("http://test", { method: "POST" }), byId(id));
+
+async function savedDisc(): Promise<Scan> {
+  const response = await saveCode({ code: DISC, mediaType: "MOVIE" });
+  return ((await response.json()) as { scan: Scan }).scan;
+}
+
+/** Answers UPCitemdb with `product`, and TMDB with one film or a failure. */
+function answerWith(product: () => Response, tmdbStatus = 200) {
+  const film = { id: 348, title: "Alien", release_date: "1979-05-25", overview: "In space", genre_ids: [] };
+  fetchMock.mockImplementation(async (input) =>
+    String(input).includes("upcitemdb") ? product() : Response.json({ results: [film] }, { status: tmdbStatus }),
+  );
+}
+const lookupsSent = () => fetchMock.mock.calls.filter(([input]) => String(input).includes("upcitemdb")).length;
+const alienDisc = () => Response.json({ items: [{ title: "Alien [Blu-ray]" }] });
+
+beforeEach(async () => {
+  const user = await prisma.user.create({ data: { email: "collector@example.com", passwordHash: "unused" } });
+  userId = user.id;
+  getCurrentUserId.mockResolvedValue(userId);
+  fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
+  vi.stubEnv("TMDB_API_KEY", "tmdb-key");
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe("saving a scan", () => {
+  it("saves it without looking anything up", async () => {
+    const response = await saveCode({ code: DISC, mediaType: "GAME", format: "PlayStation 2" });
+
+    expect(response.status).toBe(201);
+    expect(await prisma.scannedBarcode.findFirst()).toMatchObject({ code: DISC, format: "PS2", results: null });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps one of a barcode scanned twice, however the scanner spells it", async () => {
+    await saveCode({ code: DISC, mediaType: "MOVIE" });
+
+    const again = await saveCode({ code: `0${DISC}`, mediaType: "MOVIE" });
+
+    expect(await again.json()).toMatchObject({ isNew: false });
+    expect(await prisma.scannedBarcode.count()).toBe(1);
+  });
+
+  it.each([
+    ["a misread digit", { code: "043396530219", mediaType: "MOVIE" }],
+    ["a shop barcode on a book", { code: DISC, mediaType: "BOOK" }],
+    ["a book among movies", { code: "9780261103573", mediaType: "MOVIE" }],
+    ["an unknown type", { code: DISC, mediaType: "VINYL" }],
+  ])("refuses %s", async (_name, body) => {
+    const response = await saveCode(body);
+
+    expect(response.status).toBe(400);
+    expect(await prisma.scannedBarcode.count()).toBe(0);
+  });
+
+  it("needs a signed-in user for every action", async () => {
+    const { id } = await savedDisc();
+    getCurrentUserId.mockResolvedValue(null);
+
+    const responses = [
+      await saveCode({ code: DISC, mediaType: "MOVIE" }),
+      await lookUpId(id),
+      await DELETE(new Request("http://test"), byId(id)),
+    ];
+
+    expect(responses.map(({ status }) => status)).toEqual([401, 401, 401]);
+    expect(await prisma.scannedBarcode.count()).toBe(1);
+  });
+});
+
+describe("looking up a scan", () => {
+  it("keeps the titles it could be", async () => {
+    answerWith(alienDisc);
+    const { id } = await savedDisc();
+
+    const response = await lookUpId(id);
+
+    expect(response.status).toBe(200);
+    expect(await prisma.scannedBarcode.findFirst()).toMatchObject({
+      productName: "Alien [Blu-ray]",
+      results: [{ title: "Alien", externalId: "348" }],
+    });
+  });
+
+  it("doesn't spend a second barcode lookup when only the title search failed", async () => {
+    answerWith(alienDisc, 503);
+    const { id } = await savedDisc();
+    expect((await lookUpId(id)).status).toBe(502);
+
+    answerWith(alienDisc);
+    const retried = await lookUpId(id);
+
+    expect(retried.status).toBe(200);
+    expect(lookupsSent()).toBe(1);
+  });
+
+  it("leaves the scan waiting when today's lookups are used up", async () => {
+    answerWith(() => new Response(null, { status: 429, headers: { "X-RateLimit-Remaining": "0" } }));
+    const { id } = await savedDisc();
+
+    const response = await lookUpId(id);
+
+    expect(response.status).toBe(429);
+    expect(await response.json()).toMatchObject({ retryAfterSeconds: 86400 });
+    expect(await prisma.scannedBarcode.findFirst()).toMatchObject({ results: null });
+  });
+
+  it("settles a barcode nobody knows", async () => {
+    answerWith(() => new Response(null, { status: 404 }));
+    const { id } = await savedDisc();
+
+    await lookUpId(id);
+
+    expect(await prisma.scannedBarcode.findFirst()).toMatchObject({ results: [] });
+  });
+
+  it("keeps to six barcode lookups a minute", async () => {
+    answerWith(alienDisc);
+    await prisma.rateLimit.create({ data: { key: "scan:product", count: 6, windowStart: new Date() } });
+    const { id } = await savedDisc();
+
+    const response = await lookUpId(id);
+
+    expect(response.status).toBe(429);
+    expect(lookupsSent()).toBe(0);
+  });
+});
+
+describe("someone else's scan", () => {
+  it("can't be looked up or removed", async () => {
+    const { id } = await savedDisc();
+    getCurrentUserId.mockResolvedValue("someone-else");
+
+    const looked = await lookUpId(id);
+    await DELETE(new Request("http://test"), byId(id));
+
+    expect(looked.status).toBe(404);
+    expect(await prisma.scannedBarcode.count()).toBe(1);
+  });
+});

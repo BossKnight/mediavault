@@ -6,13 +6,10 @@ import { ErrorMessage } from "@/components/ui/error-message";
 import { apiErrorMessage } from "@/lib/session-expired";
 import { Input } from "@/components/ui/input";
 import { Loader } from "@/components/ui/icons";
+import { useBarcodeCamera } from "@/features/catalog/use-barcode-camera";
 import { cleanBarcodeInput, isCompleteBarcodeLength, isFinishedBarcode, withRecentCode } from "@/lib/barcode-input";
 import type { MediaType, UnifiedSearchResult } from "@/types/media";
 
-// EAN-13 covers both general product barcodes and ISBN-13 (its "Bookland"
-// 978/979 prefix); EAN-8/UPC-A/UPC-E round out what's actually printed on
-// physical media and books.
-const BARCODE_FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"];
 const RECENT_CODES_KEY = "mediavault-recent-barcodes";
 // How long typing must pause before a finished-looking code is looked up.
 const TYPING_PAUSE_MS = 500;
@@ -50,21 +47,15 @@ interface BarcodeScannerPanelProps {
  * prop needed.
  */
 export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeScannerPanelProps) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const resolvedRef = useRef(false);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Computed once on mount: this panel only mounts after a user clicks
   // "Scan barcode", so it never renders on the server.
   const [cameraSupported] = useState(() => Boolean(window.BarcodeDetector));
-  const [cameraError, setCameraError] = useState<string | null>(null);
   const [manualCode, setManualCode] = useState("");
   const [recentCodes, setRecentCodes] = useState<string[]>([]);
   const [looking, setLooking] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
-  const [cameraState, setCameraState] = useState<"starting" | "scanning" | "stopped">("starting");
   const manualCodeId = useId();
 
   useEffect(() => {
@@ -72,83 +63,20 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
     return () => clearTimeout(typingTimerRef.current);
   }, []);
 
-  function stopCamera() {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-    streamRef.current = null;
-  }
-
-  // Bumped whenever a camera session starts or the panel unmounts, so a
-  // getUserMedia call that resolves late (unmount, React's dev double-mount,
-  // or a newer "Scan again") can tell it's stale and release its stream.
-  const cameraSessionRef = useRef(0);
-
-  function startCamera() {
-    if (!window.BarcodeDetector) return;
-
-    const session = ++cameraSessionRef.current;
-    const detector = new window.BarcodeDetector({ formats: BARCODE_FORMATS });
-
-    navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: "environment" } })
-      .then((stream) => {
-        if (session !== cameraSessionRef.current) {
-          stream.getTracks().forEach((track) => track.stop());
-          return;
-        }
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(() => {});
-        }
-        setCameraState("scanning");
-
-        intervalRef.current = setInterval(async () => {
-          if (resolvedRef.current || !videoRef.current) return;
-          try {
-            const barcodes = await detector.detect(videoRef.current);
-            const code = barcodes[0]?.rawValue;
-            if (code && !resolvedRef.current) {
-              resolvedRef.current = true;
-              stopCamera();
-              setCameraState("stopped");
-              void performLookup(code);
-            }
-          } catch {
-            // A transient decode failure on one frame isn't worth surfacing;
-            // the loop just tries again on the next frame.
-          }
-        }, 400);
-      })
-      .catch(() => {
-        if (session === cameraSessionRef.current) {
-          setCameraError("Camera access wasn't available. Use the barcode number above instead.");
-        }
-      });
-  }
-
-  function endCameraSession() {
-    cameraSessionRef.current++;
-    stopCamera();
-  }
-
-  useEffect(() => {
-    if (cameraSupported) startCamera();
-
-    return endCameraSession;
-    // Runs once per mount by design; see the component doc comment.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const { videoRef, state: cameraState, start, stop } = useBarcodeCamera({
+    startsOnMount: cameraSupported,
+    intervalMs: 400,
+    onRead: (code) => {
+      stop();
+      void performLookup(code);
+    },
+  });
 
   // The camera stops once a code is read, and isn't restarted automatically
   // after a failed lookup: it would immediately re-read the same barcode.
   function handleScanAgain() {
     setLookupError(null);
-    setCameraState("starting");
-    startCamera();
+    start();
   }
 
   async function performLookup(code: string) {
@@ -187,7 +115,6 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
       setLookupError("Couldn't look up that barcode. Check your connection and try again.");
     } finally {
       setLooking(false);
-      resolvedRef.current = false;
     }
   }
 
@@ -273,13 +200,13 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
 
       {lookupError && <ErrorMessage message={lookupError} />}
 
-      {cameraError && (
+      {cameraState === "failed" && (
         <p role="alert" className="text-sm text-danger">
-          {cameraError}
+          Camera access wasn&apos;t available. Use the barcode number above instead.
         </p>
       )}
 
-      {cameraSupported && !cameraError && (
+      {cameraSupported && cameraState !== "failed" && (
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
             <span className="h-px flex-1 bg-border" aria-hidden />
@@ -295,7 +222,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
                 Looking that up...
               </div>
             )}
-            {cameraState === "stopped" && !looking && (
+            {cameraState === "off" && !looking && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/70">
                 <Button type="button" variant="secondary" onClick={handleScanAgain}>
                   Scan again

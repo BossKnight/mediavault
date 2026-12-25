@@ -50,13 +50,14 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
               Movies, TV shows, games, books, and comics you own.
             </p>
           </div>
-          <Link
-            href="/import"
-            prefetch={false}
-            className="focus-ring shrink-0 rounded text-sm font-medium text-accent hover:text-accent-hover"
-          >
-            Import a list
-          </Link>
+          <div className="flex shrink-0 flex-col items-end gap-x-6 gap-y-2 text-sm font-medium sm:flex-row">
+            <Link href="/scan" prefetch={false} className="focus-ring rounded text-accent hover:text-accent-hover">
+              Scan barcodes
+            </Link>
+            <Link href="/import" prefetch={false} className="focus-ring rounded text-accent hover:text-accent-hover">
+              Import a list
+            </Link>
+          </div>
         </div>
 
         <Suspense fallback={null}>

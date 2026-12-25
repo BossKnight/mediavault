@@ -59,7 +59,8 @@ model User {
   name         String?
   createdAt    DateTime @default(now())
 
-  progress UserMediaProgress[]
+  progress        UserMediaProgress[]
+  scannedBarcodes ScannedBarcode[]
 }
 
 model MediaItem {
@@ -243,4 +244,25 @@ model Copy {
   createdAt DateTime @default(now())
 
   @@index([progressId])
+}
+
+// A barcode scanned while going through a shelf, kept until its title is
+// added or the scan is removed. Lookups are limited per day, so a scan can
+// wait here for days before its title is known.
+model ScannedBarcode {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code        String
+  mediaType   MediaType
+  // Chosen before scanning; null leaves it to the product name.
+  format      String?
+  // What the barcode's product is called. Kept so that a failed title search
+  // doesn't spend a second barcode lookup.
+  productName String?
+  // The titles it could be (UnifiedSearchResult[]). Null until looked up.
+  results     Json?
+  createdAt   DateTime  @default(now())
+
+  @@unique([userId, mediaType, code])
 }

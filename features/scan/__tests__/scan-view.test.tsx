@@ -1,0 +1,190 @@
+// @vitest-environment jsdom
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ScanView } from "@/features/scan/scan-view";
+import type { Scan } from "@/types/scan";
+
+const ALIEN = "043396530218";
+const HEAT = "085391163428";
+
+const film = (title: string) => ({
+  source: "TMDB" as const,
+  externalId: title,
+  mediaType: "MOVIE" as const,
+  title,
+  releaseDate: "1979-05-25",
+  coverUrl: null,
+  overview: null,
+  genres: [],
+  creator: null,
+});
+const scanOf = (code: string, fields: Partial<Scan> = {}): Scan => ({
+  id: `scan-${code}`,
+  code,
+  mediaType: "MOVIE",
+  format: null,
+  productName: null,
+  results: null,
+  ...fields,
+});
+const found = (code: string, title: string) =>
+  scanOf(code, { productName: `${title} [Blu-ray]`, results: [film(title)] });
+
+let sent: string[];
+let savedCodes: string[];
+let answerLookup: (id: string) => Response;
+let codeInView: string | null;
+const stopTrack = vi.fn();
+
+async function fetchStub(url: string, init?: RequestInit): Promise<Response> {
+  const method = init?.method ?? "GET";
+  sent.push(`${method} ${url}`);
+  if (url.endsWith("/lookup")) return answerLookup(url.split("/")[3] ?? "");
+  if (url === "/api/scans") {
+    const { code } = JSON.parse(String(init?.body)) as { code: string };
+    savedCodes.push(code);
+    return Response.json({ scan: scanOf(code), isNew: true }, { status: 201 });
+  }
+  return Response.json({ entry: {} }, { status: method === "DELETE" ? 200 : 201 });
+}
+
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  sent = [];
+  savedCodes = [];
+  codeInView = null;
+  answerLookup = () => Response.json({ error: "Later", retryAfterSeconds: 86400 }, { status: 429 });
+  stopTrack.mockClear();
+  vi.stubGlobal("fetch", fetchStub);
+  vi.stubGlobal(
+    "BarcodeDetector",
+    class {
+      detect = async () => (codeInView ? [{ rawValue: codeInView, format: "upc_a" }] : []);
+    },
+  );
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: { getUserMedia: async () => ({ getTracks: () => [{ stop: stopTrack }] }) },
+  });
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("ScanView camera", () => {
+  it("saves each barcode once and keeps scanning", async () => {
+    render(<ScanView initialScans={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
+
+    codeInView = ALIEN;
+    await wait(2000);
+    codeInView = HEAT;
+    await wait(2000);
+    codeInView = ALIEN;
+    await wait(2000);
+
+    expect(savedCodes).toEqual([ALIEN, HEAT]);
+    expect(stopTrack).not.toHaveBeenCalled();
+    expect(screen.getByText(`Already scanned ${ALIEN}`)).toBeInTheDocument();
+  });
+
+  it("ignores a barcode read in a single frame", async () => {
+    render(<ScanView initialScans={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
+
+    codeInView = ALIEN;
+    await wait(200);
+    codeInView = null;
+    await wait(1000);
+
+    expect(savedCodes).toEqual([]);
+  });
+
+  it("offers typing when the camera isn't available", async () => {
+    vi.stubGlobal("BarcodeDetector", undefined);
+    render(<ScanView initialScans={[]} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
+    await wait(0);
+    fireEvent.change(screen.getByLabelText("Or type the number"), { target: { value: "0-43396-53021-8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await wait(0);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("The camera isn't available here");
+    expect(savedCodes).toEqual([ALIEN]);
+  });
+});
+
+describe("ScanView lookups", () => {
+  it("finds waiting titles one after another, then adds them and clears the scans", async () => {
+    answerLookup = (id) =>
+      Response.json({ scan: id.endsWith(ALIEN) ? found(ALIEN, "Alien") : found(HEAT, "Heat") });
+    render(<ScanView initialScans={[scanOf(ALIEN), scanOf(HEAT)]} />);
+    await wait(100);
+
+    fireEvent.click(screen.getByRole("button", { name: "Add 2 titles" }));
+    await wait(100);
+
+    expect(sent.filter((request) => request === "POST /api/catalog")).toHaveLength(2);
+    expect(sent).toContain(`DELETE /api/scans/scan-${ALIEN}`);
+    expect(screen.getByText("All done")).toBeInTheDocument();
+  });
+
+  it("carries on by itself after a short pause", async () => {
+    answerLookup = () => Response.json({ error: "Slow down", retryAfterSeconds: 30 }, { status: 429 });
+    render(<ScanView initialScans={[scanOf(ALIEN)]} />);
+    await wait(100);
+    answerLookup = () => Response.json({ scan: found(ALIEN, "Alien") });
+
+    await wait(29_000);
+    expect(screen.getByText("1 waiting to be looked up")).toBeInTheDocument();
+    await wait(2000);
+
+    expect(screen.getByText("1 ready to add")).toBeInTheDocument();
+  });
+
+  it("says when today's lookups are used up, and still looks up books", async () => {
+    const book = scanOf("9780261103573", { mediaType: "BOOK" });
+    const usedUp = answerLookup;
+    answerLookup = (id) =>
+      id === book.id ? Response.json({ scan: { ...book, results: [film("The Hobbit")] } }) : usedUp(id);
+    render(<ScanView initialScans={[scanOf(ALIEN), scanOf(HEAT), book]} />);
+
+    await wait(5000);
+
+    expect(screen.getByText(/open this page tomorrow/)).toBeInTheDocument();
+    expect(screen.getByText("The Hobbit")).toBeInTheDocument();
+    expect(sent).not.toContain(`POST /api/scans/scan-${HEAT}/lookup`);
+  });
+
+  it("stops when the connection drops, until the user tries again", async () => {
+    answerLookup = () => {
+      throw new TypeError("Failed to fetch");
+    };
+    render(<ScanView initialScans={[scanOf(ALIEN), scanOf(HEAT)]} />);
+    await wait(1000);
+    expect(screen.getByRole("alert")).toHaveTextContent("The connection dropped");
+    expect(sent).toHaveLength(1);
+
+    answerLookup = (id) => Response.json({ scan: id.endsWith(ALIEN) ? found(ALIEN, "Alien") : found(HEAT, "Heat") });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await wait(100);
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("holds a barcode nobody knows for the user to name or remove", async () => {
+    render(<ScanView initialScans={[scanOf(ALIEN, { results: [] })]} />);
+
+    fireEvent.click(screen.getByRole("button", { name: `Remove ${ALIEN}` }));
+    await wait(0);
+
+    expect(sent).toEqual([`DELETE /api/scans/scan-${ALIEN}`]);
+    expect(screen.getByText(/Nothing scanned yet/)).toBeInTheDocument();
+  });
+});

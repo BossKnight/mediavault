@@ -3,9 +3,7 @@ import { CoverImage } from "@/features/catalog/cover-image";
 import { resultMeta } from "@/features/catalog/search-result";
 import type { SaveOutcome } from "@/features/import/import-requests";
 import type { ImportItem } from "@/features/import/use-import";
-import type { ImportRow } from "@/lib/import/parse-list";
-import { describeSeasons } from "@/lib/seasons";
-import { MEDIA_TYPE_LABELS, type UnifiedSearchResult } from "@/types/media";
+import type { UnifiedSearchResult } from "@/types/media";
 
 const OUTCOME_LABELS: Record<SaveOutcome, string> = {
   added: "Added",
@@ -14,27 +12,28 @@ const OUTCOME_LABELS: Record<SaveOutcome, string> = {
   "already-there": "Already in your vault",
 };
 
-/** The list's own words, to compare with the match: "“Alien” · Movie · 1979 · DVD". */
-function describeRow({ title, mediaType, year, copies }: ImportRow): string {
-  const details = copies.flatMap(({ format, edition, seasons, completeSeries }) => [
-    format,
-    edition,
-    describeSeasons(seasons, completeSeries),
-  ]);
-  return [`“${title}”`, MEDIA_TYPE_LABELS[mediaType], year, ...new Set(details)].filter(Boolean).join(" · ");
-}
-
 interface ImportItemRowProps {
   item: ImportItem;
+  // What the title was found from, to compare with it.
+  source: string;
+  dismissLabel: "Skip" | "Remove";
   // While titles are being added.
   isLocked: boolean;
   onConfirm: (result: UnifiedSearchResult) => void;
   onChange: () => void;
-  onSkip: () => void;
+  onDismiss: () => void;
 }
 
-/** One line of the list with the title it matched. */
-export function ImportItemRow({ item, isLocked, onConfirm, onChange, onSkip }: ImportItemRowProps) {
+/** One title to add: a line of a list or a scan, with the title it matched. */
+export function ImportItemRow({
+  item,
+  source,
+  dismissLabel,
+  isLocked,
+  onConfirm,
+  onChange,
+  onDismiss,
+}: ImportItemRowProps) {
   const { row, status, result, outcome, error } = item;
 
   return (
@@ -46,7 +45,7 @@ export function ImportItemRow({ item, isLocked, onConfirm, onChange, onSkip }: I
         <div className="min-w-0">
           <p className="font-medium text-foreground">{result ? result.title : "No match found"}</p>
           {result && <p className="text-sm text-muted-foreground">{resultMeta(result)}</p>}
-          <p className="break-words text-sm text-muted-foreground">Your list: {describeRow(row)}</p>
+          <p className="break-words text-sm text-muted-foreground">{source}</p>
           {outcome && <p className="text-sm text-success">{OUTCOME_LABELS[outcome]}</p>}
           {error && <p className="text-sm text-danger">{error}</p>}
         </div>
@@ -68,8 +67,14 @@ export function ImportItemRow({ item, isLocked, onConfirm, onChange, onSkip }: I
             {result ? "Change" : "Search"}
           </Button>
           {status !== "skipped" && (
-            <Button size="sm" variant="ghost" disabled={isLocked} aria-label={`Skip ${row.title}`} onClick={onSkip}>
-              Skip
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={isLocked}
+              aria-label={`${dismissLabel} ${row.title}`}
+              onClick={onDismiss}
+            >
+              {dismissLabel}
             </Button>
           )}
         </div>
