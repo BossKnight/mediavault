@@ -21,6 +21,8 @@ function makeEntry(overrides: Partial<CatalogEntry> = {}): CatalogEntry {
     updatedAt: "2024-01-01T00:00:00.000Z",
     titleOverride: null,
     coverUrlOverride: null,
+    seriesOverride: null,
+    seriesPosition: null,
     mediaItem: {
       id: "media-1",
       source: "TMDB",
@@ -36,6 +38,7 @@ function makeEntry(overrides: Partial<CatalogEntry> = {}): CatalogEntry {
       imdbId: null,
       imdbRating: null,
       imdbVotes: null,
+      seriesName: null,
       comic: null,
       keyReasons: [],
     },

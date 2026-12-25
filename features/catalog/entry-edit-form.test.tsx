@@ -102,6 +102,48 @@ describe("EntryEditForm deleting", () => {
   });
 });
 
+describe("EntryEditForm series", () => {
+  const alien = makeEntry("MOVIE");
+  alien.mediaItem.seriesName = "Alien";
+  const openSeries = () => clickButton("Sorted with the wrong series? Fix it");
+
+  it("keeps following the automatic series when it isn't changed", async () => {
+    renderForm(alien);
+
+    expect(await savedBody()).toMatchObject({ seriesOverride: null, seriesPosition: null });
+  });
+
+  it("saves a different series and place", async () => {
+    renderForm(alien);
+    openSeries();
+    fireEvent.change(screen.getByLabelText("Series"), { target: { value: " Predator " } });
+    fireEvent.change(screen.getByLabelText("Place in the series"), { target: { value: "2nd" } });
+
+    expect(await savedBody()).toMatchObject({ seriesOverride: "Predator", seriesPosition: 2 });
+  });
+
+  it("takes the movie out of its series when the name is cleared", async () => {
+    renderForm({ ...alien, seriesPosition: 3 });
+    fireEvent.change(screen.getByLabelText("Series"), { target: { value: "" } });
+
+    expect(screen.getByLabelText("Place in the series")).toBeDisabled();
+    expect(await savedBody()).toMatchObject({ seriesOverride: "", seriesPosition: null });
+  });
+
+  it("resets to the automatic series", async () => {
+    renderForm({ ...alien, seriesOverride: "Predator" });
+    clickButton("Reset to “Alien”");
+
+    expect(await savedBody()).toMatchObject({ seriesOverride: null });
+  });
+
+  it("is offered for movies only", () => {
+    renderForm(makeEntry("GAME"));
+
+    expect(screen.queryByRole("button", { name: /wrong series/ })).not.toBeInTheDocument();
+  });
+});
+
 describe("EntryEditForm copies", () => {
   it("edits one copy's edition and leaves the others alone", async () => {
     renderForm(makeEntry("MOVIE", { copies: [copy({ format: "DVD" }), copy({ format: "4K UHD" })] }));

@@ -139,6 +139,27 @@ describe("fetchCatalogPage", () => {
     expect(titles(page)).toEqual(["Aladdin", "The Amityville Horror", "Zodiac", "The Thing"]);
   });
 
+  it("keeps a movie series together, following the user's own series and place", async () => {
+    const addFilm = async (
+      title: string,
+      year: number,
+      seriesName: string,
+      entry: { seriesOverride?: string; seriesPosition?: number } = {},
+    ) => {
+      await addEntry(userId, title, entry);
+      await prisma.mediaItem.updateMany({ where: { title }, data: { seriesName, releaseDate: new Date(`${year}-01-01`) } });
+    };
+    await addFilm("Alien", 1979, "Alien");
+    await addFilm("Alien Resurrection", 1997, "Alien");
+    await addFilm("Aliens", 1986, "Alien");
+    await addFilm("Alien Nation", 1988, "Alien", { seriesOverride: "" });
+    await addFilm("Prey", 2022, "", { seriesOverride: "Alien", seriesPosition: 2 });
+
+    const page = await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "MOVIE", sort: "title" });
+
+    expect(titles(page)).toEqual(["Alien", "Prey", "Aliens", "Alien Resurrection", "Alien Nation"]);
+  });
+
   it("pages through the title sort in order, even after the cursor's entry leaves the list", async () => {
     const padded = (index: number) => String(index).padStart(3, "0");
     const total = CATALOG_PAGE_SIZE + 5;

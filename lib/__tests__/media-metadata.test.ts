@@ -21,6 +21,7 @@ const existing: MediaItem = {
   imdbId: null,
   imdbRating: null,
   imdbVotes: null,
+  seriesName: null,
   createdAt: new Date("2026-01-01"),
   updatedAt: new Date("2026-01-01"),
 };
@@ -56,6 +57,7 @@ describe("metadataUpdateData", () => {
       creator: "Pandemic Studios",
       isbn: null,
       imdbId: null,
+      seriesName: null,
     });
   });
 

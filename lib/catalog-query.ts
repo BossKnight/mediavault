@@ -10,8 +10,9 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { hasPlatformFilter } from "@/lib/catalog-params";
+import { effectiveSeries } from "@/lib/movie-series";
 import { countPlatforms, isOnPlatform, loadEntryPlatforms } from "@/lib/platform-counts";
-import { sortByTitle } from "@/lib/title-order";
+import { sortBySeries } from "@/lib/series-order";
 import {
   getDisplayTitle,
   MEDIA_TYPES,
@@ -80,9 +81,10 @@ function buildOrderBy(
 type ListRow = Prisma.UserMediaProgressGetPayload<{ include: typeof catalogEntryInclude }>;
 
 /**
- * Up to `take` rows from A to Z, after the cursor's. The database can't skip
- * a leading "The" or "A", so every matching title is sorted here, and only the
- * rows on the page are loaded in full.
+ * Up to `take` rows from A to Z, after the cursor's, with movie series kept
+ * together. The database can't skip a leading "The" or place a series by its first
+ * film, so every matching title is sorted here, and only the rows on the page
+ * are loaded in full.
  */
 async function findRowsByTitle(
   userId: string,
@@ -96,16 +98,29 @@ async function findRowsByTitle(
     select: {
       id: true,
       titleOverride: true,
+      seriesOverride: true,
+      seriesPosition: true,
       mediaItem: {
         select: {
           title: true,
+          mediaType: true,
+          externalId: true,
+          releaseDate: true,
+          seriesName: true,
           comic: { select: { seriesName: true, seriesStartYear: true, issueOrder: true } },
         },
       },
     },
   });
-  const sortedIds = sortByTitle(
-    candidates.map((row) => ({ id: row.id, title: getDisplayTitle(row), comic: row.mediaItem.comic })),
+  const sortedIds = sortBySeries(
+    candidates.map((row) => ({
+      id: row.id,
+      title: getDisplayTitle(row),
+      comic: row.mediaItem.comic,
+      releaseDate: row.mediaItem.releaseDate,
+      series: effectiveSeries(row.mediaItem, row.seriesOverride),
+      seriesPosition: row.seriesPosition,
+    })),
   ).map(({ id }) => id);
 
   const cursorIndex = cursor ? sortedIds.indexOf(cursor) : -1;

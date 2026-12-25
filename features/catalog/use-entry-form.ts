@@ -19,6 +19,8 @@ function readFields(entry: CatalogEntry) {
     reviewNotes: entry.reviewNotes ?? "",
     titleOverride: entry.titleOverride ?? "",
     coverUrlOverride: entry.coverUrlOverride ?? "",
+    series: entry.seriesOverride ?? entry.mediaItem.seriesName ?? "",
+    seriesPosition: entry.seriesPosition?.toString() ?? "",
   };
 }
 
@@ -27,9 +29,18 @@ type EntryFields = ReturnType<typeof readFields>;
 // Every field is sent together, so switching lists never discards edits. The
 // owned-only ones are hidden for a wishlist item but still sent, so they
 // survive a later move back.
-function toChanges(fields: EntryFields, copies: CopyFields[] | null): EntryChanges {
+function toChanges(
+  { series, seriesPosition, ...fields }: EntryFields,
+  copies: CopyFields[] | null,
+  automaticSeries: string | null,
+): EntryChanges {
+  const seriesName = series.trim();
   return {
     ...fields,
+    // Matching the automatic series keeps following it.
+    seriesOverride: seriesName === (automaticSeries ?? "") ? null : seriesName,
+    // A place means nothing outside a series.
+    seriesPosition: seriesName && seriesPosition ? Number(seriesPosition) : null,
     reviewNotes: fields.reviewNotes.trim() || null,
     titleOverride: fields.titleOverride.trim() || null,
     coverUrlOverride: fields.coverUrlOverride.trim() || null,
@@ -57,7 +68,7 @@ export function useEntryForm({ entry, onSaved, onDeleted, onUnsavedChange }: Ent
   async function save() {
     setPending("save");
     setError(null);
-    const result = await saveEntry(entry.id, toChanges(fields, editedCopies));
+    const result = await saveEntry(entry.id, toChanges(fields, editedCopies, entry.mediaItem.seriesName));
     setPending(null);
     if (result.error !== undefined) setError(result.error);
     else onSaved(result.entry);

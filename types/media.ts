@@ -163,6 +163,8 @@ export interface UnifiedSearchResult {
   isbn?: string | null;
   // Movies and TV only, from the details lookup: links to IMDb's data.
   imdbId?: string | null;
+  // Movies only, from the details lookup: TMDB's collection, or empty for none.
+  seriesName?: string;
   // Comics only. The key facts and creators come from the details lookup;
   // search results don't have them.
   comic?: ComicInfo;
@@ -221,6 +223,10 @@ export interface CatalogEntry {
   // display site respects an override the same way.
   titleOverride: string | null;
   coverUrlOverride: string | null;
+  // Movies only. The user's own series: null means automatic, and empty means
+  // not in one. The position counts from 1; null means release order.
+  seriesOverride: string | null;
+  seriesPosition: number | null;
   mediaItem: {
     id: string;
     source: MetadataSource;
@@ -236,6 +242,8 @@ export interface CatalogEntry {
     imdbId: string | null;
     imdbRating: number | null;
     imdbVotes: number | null;
+    // The automatic series (lib/movie-series.ts), movies only.
+    seriesName: string | null;
     // null and empty for everything but comics.
     comic: ComicInfo | null;
     keyReasons: KeyReason[];
