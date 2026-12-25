@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 const NAV_LINKS = [
   { href: "/vault", label: "Vault" },
   { href: "/wishlist", label: "Wishlist" },
+  { href: "/changelog", label: "What’s new", prefetch: false },
 ];
 
 interface AppHeaderProps {
@@ -41,7 +42,7 @@ export function AppHeader({ section }: AppHeaderProps) {
                 // data is already loaded, so prefetching it again is a
                 // wasted request (and a repeat of the page's DB queries)
                 // that fires on every Vault/Wishlist visit.
-                prefetch={isThisPage ? false : undefined}
+                prefetch={isThisPage ? false : link.prefetch}
                 aria-current={isThisPage ? "page" : active ? "true" : undefined}
                 className={cn(
                   "focus-ring rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
