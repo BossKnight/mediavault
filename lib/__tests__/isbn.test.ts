@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isIsbn, isValidIsbn10, isValidIsbn13 } from "@/lib/isbn";
+import { isIsbn, isValidIsbn10, isValidIsbn13, toIsbn13 } from "@/lib/isbn";
 
 // Synthetic but checksum-correct ISBNs, not real published books: what
 // matters here is that the check digit actually validates.
@@ -61,5 +61,12 @@ describe("isIsbn", () => {
 
   it("rejects a code that's neither 10 nor 13 digits", () => {
     expect(isIsbn("12345")).toBe(false);
+  });
+});
+
+describe("toIsbn13", () => {
+  it("gives both forms of an ISBN the same digits", () => {
+    expect(toIsbn13("0-345-27560-8")).toBe("9780345275608");
+    expect(toIsbn13("9780345275608")).toBe("9780345275608");
   });
 });

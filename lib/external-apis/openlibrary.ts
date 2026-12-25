@@ -1,3 +1,4 @@
+import { fillBlanks, hasBlanks } from "@/lib/blank-details";
 import type { UnifiedSearchResult } from "@/types/media";
 import {
   normalizeOpenLibraryBookData,
@@ -53,10 +54,8 @@ export async function searchOpenLibrary(query: string): Promise<UnifiedSearchRes
 
 /**
  * Resolves a single ISBN to a book: the barcode-scan lookup path. Open
- * Library is the primary source; when its result is missing a cover or
- * description (or it has no edition on file at all), Google Books is
- * queried to fill just those fields in, since its catalog tends to be more
- * complete for exactly that data. Returns null only if neither provider
+ * Library is the primary source; when its result has blanks (or it has no
+ * edition on file at all), Google Books is queried to fill just those in. Returns null only if neither provider
  * has anything for this ISBN.
  */
 export async function lookupIsbn(isbn: string): Promise<UnifiedSearchResult | null> {
@@ -81,22 +80,12 @@ export async function lookupIsbn(isbn: string): Promise<UnifiedSearchResult | nu
 
   const data = (await response.json()) as OpenLibraryIsbnResponse;
   const bookData = data[`ISBN:${isbn}`];
-  let result = bookData ? normalizeOpenLibraryBookData(isbn, bookData) : null;
+  const result = bookData ? normalizeOpenLibraryBookData(isbn, bookData) : null;
+  if (result && !hasBlanks(result)) return result;
 
-  if (!result || !result.coverUrl || !result.overview) {
-    const googleResult = await lookupGoogleBooksByIsbn(isbn).catch(() => null);
-    if (googleResult) {
-      result = result
-        ? {
-            ...result,
-            coverUrl: result.coverUrl ?? googleResult.coverUrl,
-            overview: result.overview ?? googleResult.overview,
-          }
-        : googleResult;
-    }
-  }
-
-  return result;
+  const googleResult = await lookupGoogleBooksByIsbn(isbn).catch(() => null);
+  if (!result || !googleResult) return result ?? googleResult;
+  return { ...result, ...fillBlanks(result, googleResult) };
 }
 
 /**
