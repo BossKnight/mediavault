@@ -12,12 +12,13 @@ const NONE_ADDED: ReadonlyMap<string, OwnershipStatus> = new Map();
 
 interface ChooseTitleDialogProps {
   item: ImportItem;
+  description: string;
   onClose: () => void;
   onChoose: (result: UnifiedSearchResult) => void;
 }
 
-/** Picks another title for a line of the list, from what was found or a new search. */
-export function ChooseTitleDialog({ item, onClose, onChoose }: ChooseTitleDialogProps) {
+/** Picks another title for an item, from what was found or a new search. */
+export function ChooseTitleDialog({ item, description, onClose, onChoose }: ChooseTitleDialogProps) {
   const { row } = item;
   const [query, setQuery] = useState(row.title);
   const [results, setResults] = useState(item.results);
@@ -41,7 +42,7 @@ export function ChooseTitleDialog({ item, onClose, onChoose }: ChooseTitleDialog
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent title={`Which ${MEDIA_TYPE_NOUNS[row.mediaType].one} is it?`} description={`Your list says “${row.title}”.`}>
+      <DialogContent title={`Which ${MEDIA_TYPE_NOUNS[row.mediaType].one} is it?`} description={description}>
         <form onSubmit={handleSearch} className="mb-4 flex gap-2">
           <label htmlFor={queryId} className="sr-only">
             Title

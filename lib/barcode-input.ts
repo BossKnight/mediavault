@@ -57,6 +57,23 @@ function hasValidEanCheckDigit(code: string): boolean {
   return weightedSum % 10 === 0;
 }
 
+/** Which service knows a barcode: books and graphic novels by ISBN, comics by issue, and the rest by product name. */
+export type BarcodeKind = "isbn" | "comic" | "product";
+
+export function barcodeKind(code: string, mediaType: MediaType): BarcodeKind {
+  if (isIsbn(code)) return "isbn";
+  return mediaType === "COMIC" ? "comic" : "product";
+}
+
+/** Whether a scanned code was read whole. A UPC-E's 8 digits can't be checked the way the others can. */
+export function isReadableBarcode(code: string, mediaType: MediaType): boolean {
+  if (code.length === 10) return isValidIsbn10(code);
+  if (!/^\d+$/.test(code) || !isCompleteBarcodeLength(code, mediaType)) return false;
+  if (code.length === 8) return true;
+  const addOnLength = [14, 17].includes(code.length) ? code.length - 12 : Math.max(0, code.length - 13);
+  return hasValidEanCheckDigit(code.slice(0, code.length - addOnLength));
+}
+
 /** Moves `code` to the front of the recent-codes list, deduped and capped. */
 export function withRecentCode(current: string[], code: string, max = 5): string[] {
   return [code, ...current.filter((existing) => existing !== code)].slice(0, max);

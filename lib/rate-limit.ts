@@ -13,6 +13,9 @@ export const RATE_LIMITS = {
   // UPCitemdb's free tier allows 100 lookups a day per server IP, shared by
   // every user, so one heavy scanner shouldn't be able to spend it all.
   barcode: { limit: 30, windowSeconds: 60 * 60 },
+  // Saved scans are looked up one after another, so they keep to
+  // UPCitemdb's own pace of 6 a minute.
+  scan: { limit: 6, windowSeconds: 60 },
   // Books never touch UPCitemdb, so a shelf can be scanned in one sitting.
   isbn: { limit: 300, windowSeconds: 60 * 60 },
   // VerseDB allows 300 requests an hour, shared with comic searches.

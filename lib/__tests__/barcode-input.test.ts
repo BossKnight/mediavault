@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  barcodeKind,
   cleanBarcodeInput,
   isCompleteBarcodeLength,
   isFinishedBarcode,
+  isReadableBarcode,
   withoutEanZero,
   withRecentCode,
 } from "@/lib/barcode-input";
@@ -103,5 +105,32 @@ describe("withRecentCode", () => {
 
   it("caps the list at the given max", () => {
     expect(withRecentCode(["a", "b", "c"], "d", 3)).toEqual(["d", "a", "b"]);
+  });
+});
+
+describe("isReadableBarcode", () => {
+  it.each([
+    ["a UPC-A", "043396530218", "MOVIE", true],
+    ["a misread UPC-A", "043396530219", "MOVIE", false],
+    ["an 8-digit code, which may be a UPC-E", "01234560", "GAME", true],
+    ["an ISBN-10 ending in X", "080442957X", "BOOK", true],
+    ["a comic with its 5-digit add-on", "75960608839300111", "COMIC", true],
+    ["a comic with a misread digit", "75960608839400111", "COMIC", false],
+    ["an add-on outside comics", "75960608839300111", "MOVIE", false],
+    ["nothing", "", "MOVIE", false],
+  ] as const)("checks %s", (_name, code, mediaType, expected) => {
+    expect(isReadableBarcode(code, mediaType)).toBe(expected);
+  });
+});
+
+describe("barcodeKind", () => {
+  it("tells apart the services that know each barcode", () => {
+    const kinds = [
+      barcodeKind("9780261103573", "COMIC"),
+      barcodeKind("75960608839300111", "COMIC"),
+      barcodeKind("043396530218", "GAME"),
+    ];
+
+    expect(kinds).toEqual(["isbn", "comic", "product"]);
   });
 });

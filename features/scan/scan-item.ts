@@ -1,0 +1,39 @@
+import type { ImportItem } from "@/features/import/use-import";
+import { barcodeKind } from "@/lib/barcode-input";
+import type { CopyFields } from "@/lib/copies";
+import { matchTitle, type TitleMatch } from "@/lib/import/match-title";
+import type { ImportRow } from "@/lib/import/parse-list";
+import { readProductName } from "@/lib/product-name";
+import type { Scan } from "@/types/scan";
+
+/** A saved scan, with the title it matched once it's looked up. */
+export interface ScanItem extends ImportItem {
+  scan: Scan;
+}
+
+function readRow({ code, mediaType, format, productName }: Scan): ImportRow {
+  const product = productName ? readProductName(productName, mediaType) : null;
+  const formats = format ? [format] : (product?.formats ?? []);
+  const seasons = { seasons: product?.seasons ?? [], completeSeries: product?.completeSeries ?? false };
+  const copies: CopyFields[] = formats.map((name) => ({ format: name, edition: null, ...seasons }));
+  if (copies.length === 0 && (seasons.completeSeries || seasons.seasons.length > 0)) {
+    copies.push({ format: null, edition: null, ...seasons });
+  }
+  return { line: 0, title: product?.title ?? code, mediaType, year: product?.year ?? null, copies, isUnsure: false };
+}
+
+function matchScan({ code, mediaType, results }: Scan, row: ImportRow): TitleMatch | null {
+  if (!results?.[0]) return null;
+  if (barcodeKind(code, mediaType) === "product") return matchTitle(row, results);
+  // The number itself names a book or a comic, unless several issues share it.
+  return { result: results[0], isCertain: results.length === 1 };
+}
+
+export function toScanItem(scan: Scan): ScanItem {
+  const row = readRow(scan);
+  const base = { scan, row, results: scan.results ?? [], result: null, outcome: null, error: null };
+  if (!scan.results) return { ...base, status: "waiting" };
+  const match = matchScan(scan, row);
+  if (!match) return { ...base, status: "missing" };
+  return { ...base, status: match.isCertain ? "ready" : "check", result: match.result };
+}

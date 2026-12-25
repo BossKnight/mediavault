@@ -1,10 +1,10 @@
 import { type ChangeEvent, type FormEvent, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { MediaTypeSelect } from "@/features/catalog/media-type-select";
 import { MAX_IMPORT_ROWS, parseImportList, type ImportRow, type ParsedList } from "@/lib/import/parse-list";
-import { MEDIA_TYPES, MEDIA_TYPE_SECTION_LABELS, type MediaType } from "@/types/media";
+import type { MediaType } from "@/types/media";
 
 const EXAMPLE = `Title, Type, Format, Year
 Alien, Movie, 4K UHD, 1979
@@ -100,18 +100,7 @@ export function ImportListForm({ onStart }: ImportListFormProps) {
         <label htmlFor={typeId} className="text-sm font-medium text-foreground">
           Titles without a type are
         </label>
-        <Select value={defaultType} onValueChange={(value) => setDefaultType(value as MediaType)}>
-          <SelectTrigger id={typeId} className="sm:w-56">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {MEDIA_TYPES.map((type) => (
-              <SelectItem key={type} value={type}>
-                {MEDIA_TYPE_SECTION_LABELS[type]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <MediaTypeSelect id={typeId} value={defaultType} onChange={setDefaultType} />
       </div>
 
       {error && <ErrorMessage message={error} />}

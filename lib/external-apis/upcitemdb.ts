@@ -38,6 +38,8 @@ export async function lookupUpc(code: string): Promise<string | null> {
     cache: "no-store",
   });
 
+  // It answers 404 for a barcode it doesn't have, and 400 for one it can't read.
+  if (response.status === 404 || response.status === 400) return null;
   if (!response.ok) {
     if (response.headers.get("X-RateLimit-Remaining") === "0") throw new UpcLimitError("day");
     if (response.status === 429) throw new UpcLimitError("minute");

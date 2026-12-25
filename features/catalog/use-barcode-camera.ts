@@ -1,0 +1,115 @@
+import { type RefObject, useEffect, useRef, useState } from "react";
+
+// EAN-13 covers both general product barcodes and ISBN-13 (its "Bookland"
+// 978/979 prefix); EAN-8/UPC-A/UPC-E round out what's actually printed on
+// physical media and books.
+const BARCODE_FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"];
+
+export type CameraState = "off" | "starting" | "scanning" | "failed";
+
+interface BarcodeCameraOptions {
+  // Called for every frame a barcode is read in, until the camera stops.
+  onRead: (code: string) => void;
+  intervalMs: number;
+  startsOnMount?: boolean;
+}
+
+interface BarcodeCamera {
+  videoRef: RefObject<HTMLVideoElement | null>;
+  state: CameraState;
+  start: () => void;
+  stop: () => void;
+}
+
+/** Null when the camera is refused or missing, or the browser can't read barcodes with it. */
+async function requestCamera(): Promise<MediaStream | null> {
+  if (!window.BarcodeDetector) return null;
+  try {
+    return await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+  } catch {
+    return null;
+  }
+}
+
+/** Reads barcodes from the back camera, where the browser has BarcodeDetector. Turns the camera off on unmount. */
+export function useBarcodeCamera({ onRead, intervalMs, startsOnMount = false }: BarcodeCameraOptions): BarcodeCamera {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval>>(undefined);
+  // Bumped whenever the camera starts or stops, so a permission prompt or a
+  // frame that resolves late can tell it's stale.
+  const sessionRef = useRef(0);
+  const onReadRef = useRef(onRead);
+  const [state, setState] = useState<CameraState>(startsOnMount ? "starting" : "off");
+
+  useEffect(() => {
+    onReadRef.current = onRead;
+  });
+
+  function readFrames(detector: BarcodeDetector, session: number) {
+    let isReading = false;
+    intervalRef.current = setInterval(async () => {
+      if (isReading || !videoRef.current) return;
+      isReading = true;
+      try {
+        const code = (await detector.detect(videoRef.current))[0]?.rawValue;
+        if (code && session === sessionRef.current) onReadRef.current(code);
+      } catch {
+        // A transient decode failure on one frame isn't worth surfacing;
+        // the loop just tries again on the next frame.
+      } finally {
+        isReading = false;
+      }
+    }, intervalMs);
+  }
+
+  async function open() {
+    const session = ++sessionRef.current;
+    const stream = await requestCamera();
+    if (session !== sessionRef.current) {
+      stream?.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    if (!stream || !window.BarcodeDetector) {
+      setState("failed");
+      return;
+    }
+    streamRef.current = stream;
+    if (videoRef.current) {
+      videoRef.current.srcObject = stream;
+      // Rejects if the camera is stopped before the first frame.
+      videoRef.current.play().catch(() => {});
+    }
+    setState("scanning");
+    readFrames(new window.BarcodeDetector({ formats: BARCODE_FORMATS }), session);
+  }
+
+  function close() {
+    sessionRef.current++;
+    clearInterval(intervalRef.current);
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+  }
+
+  useEffect(() => {
+    // State only changes once the camera answers, after the effect is over.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (startsOnMount) void open();
+    return close;
+    // Runs once per mount by design: later starts come from `start`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return {
+    videoRef,
+    state,
+    start: () => {
+      setState("starting");
+      void open();
+    },
+    stop: () => {
+      close();
+      setState("off");
+    },
+  };
+}

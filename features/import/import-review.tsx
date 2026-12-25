@@ -1,11 +1,25 @@
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { ChooseTitleDialog } from "@/features/import/choose-title-dialog";
 import { ImportItemRow } from "@/features/import/import-item-row";
+import { CollapsedSection, ReviewSection } from "@/features/import/review-section";
 import type { ImportItem, ImportItemStatus, useImport } from "@/features/import/use-import";
+import type { ImportRow } from "@/lib/import/parse-list";
+import { describeSeasons } from "@/lib/seasons";
+import { MEDIA_TYPE_LABELS } from "@/types/media";
 
-const countOf = (count: number) => (count === 1 ? "1 title" : `${count} titles`);
+export const countOf = (count: number) => (count === 1 ? "1 title" : `${count} titles`);
+
+/** The list's own words, to compare with the match: "“Alien” · Movie · 1979 · DVD". */
+function describeRow({ title, mediaType, year, copies }: ImportRow): string {
+  const details = copies.flatMap(({ format, edition, seasons, completeSeries }) => [
+    format,
+    edition,
+    describeSeasons(seasons, completeSeries),
+  ]);
+  return [`“${title}”`, MEDIA_TYPE_LABELS[mediaType], year, ...new Set(details)].filter(Boolean).join(" · ");
+}
 
 /** What the import is doing or needs, also announced to screen readers. */
 function describeProgress(items: ImportItem[], isMatching: boolean, isSaving: boolean): string {
@@ -39,10 +53,12 @@ export function ImportReview({ importer }: ImportReviewProps) {
       <ImportItemRow
         key={item.row.line}
         item={item}
+        source={`Your list: ${describeRow(item.row)}`}
+        dismissLabel="Skip"
         isLocked={activity === "saving"}
         onConfirm={(result) => importer.choose(item.row.line, result)}
         onChange={() => setChoosing(item)}
-        onSkip={() => importer.skip(item.row.line)}
+        onDismiss={() => importer.skip(item.row.line)}
       />
     ));
 
@@ -88,6 +104,7 @@ export function ImportReview({ importer }: ImportReviewProps) {
       {choosing && (
         <ChooseTitleDialog
           item={choosing}
+          description={`Your list says “${choosing.row.title}”.`}
           onClose={() => setChoosing(null)}
           onChoose={(result) => {
             importer.choose(choosing.row.line, result);
@@ -96,26 +113,5 @@ export function ImportReview({ importer }: ImportReviewProps) {
         />
       )}
     </div>
-  );
-}
-
-function ReviewSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section>
-      <h2 className="mb-2 text-lg font-semibold text-foreground">{title}</h2>
-      <ul className="divide-y divide-border">{children}</ul>
-    </section>
-  );
-}
-
-function CollapsedSection({ title, count, children }: { title: string; count: number; children: ReactNode }) {
-  if (count === 0) return null;
-  return (
-    <details>
-      <summary className="focus-ring cursor-pointer rounded text-lg font-semibold text-foreground hover:text-accent">
-        {title} <span className="text-sm font-normal text-muted-foreground">{count}</span>
-      </summary>
-      <ul className="mt-2 divide-y divide-border">{children}</ul>
-    </details>
   );
 }
