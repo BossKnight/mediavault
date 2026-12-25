@@ -20,12 +20,6 @@ const JOINED_COLLECTIONS: Record<string, MovieSeries> = {
   "the amazing spider-man": { name: "Spider-Man", followsMainFilms: false, version: "the amazing spider-man" },
   "the dark knight": { name: "Batman", followsMainFilms: false, version: "the dark knight" },
   "the batman": { name: "Batman", followsMainFilms: false, version: "the batman" },
-  "homeward bound": {
-    name: "The Incredible Journey",
-    followsMainFilms: false,
-    version: "homeward bound",
-    isRemake: true,
-  },
 };
 
 // Films TMDB leaves out of their series' collection, by TMDB id.

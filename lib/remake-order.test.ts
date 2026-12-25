@@ -93,15 +93,11 @@ describe("remakes and reboots", () => {
 
   it("find an original with a different title from the exceptions", () => {
     const films: Film[] = [
-      { title: "Homeward Bound: The Incredible Journey", year: 1993, collection: "Homeward Bound" },
-      { title: "The Incredible Journey", year: 1963 },
       { title: "Pokémon the Movie: Mewtwo Strikes Back - Evolution", year: 2019, externalId: "571891" },
       { title: "Pokémon: The First Movie", year: 1998, collection: "Pokémon" },
     ];
 
     expect(sortedFilms(films)).toEqual([
-      "The Incredible Journey (1963)",
-      "Homeward Bound: The Incredible Journey (1993)",
       "Pokémon: The First Movie (1998)",
       "Pokémon the Movie: Mewtwo Strikes Back - Evolution (2019)",
     ]);
