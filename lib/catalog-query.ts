@@ -111,7 +111,11 @@ async function findRowsByTitle(
     candidates.map((row) => ({
       id: row.id,
       title: getDisplayTitle(row),
-      comic: row.mediaItem.comic,
+      // A manga entry is the whole series, so the user's own title for it counts.
+      comic:
+        row.mediaItem.mediaType === "MANGA" && row.mediaItem.comic
+          ? { ...row.mediaItem.comic, seriesName: getDisplayTitle(row) }
+          : row.mediaItem.comic,
       releaseDate: row.mediaItem.releaseDate,
       series: effectiveSeries(row.mediaItem, row.seriesOverride),
       seriesPosition: row.seriesPosition,

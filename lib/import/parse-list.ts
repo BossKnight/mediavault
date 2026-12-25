@@ -1,6 +1,7 @@
 import { canonicalPlatform } from "@/lib/platforms";
 import { parseSeasonList } from "@/lib/seasons";
 import { PHYSICAL_FORMATS, type MediaType } from "@/types/media";
+import { parseVolumeList, parseVolumeTitle } from "@/lib/volumes";
 import { parseTable } from "./parse-table";
 import type { CopyFields } from "@/lib/copies";
 
@@ -26,7 +27,7 @@ export interface ParsedList {
   problems: { line: number; message: string }[];
 }
 
-type Column = "title" | "type" | "format" | "year" | "edition" | "seasons" | "check";
+type Column = "title" | "type" | "format" | "year" | "edition" | "seasons" | "volumes" | "check";
 
 const COLUMN_NAMES: Record<string, Column> = {
   title: "title",
@@ -39,6 +40,8 @@ const COLUMN_NAMES: Record<string, Column> = {
   edition: "edition",
   season: "seasons",
   seasons: "seasons",
+  volume: "volumes",
+  volumes: "volumes",
   check: "check",
 };
 
@@ -58,6 +61,7 @@ const MEDIA_TYPE_NAMES: Record<string, MediaType> = {
   comic: "COMIC",
   comics: "COMIC",
   "graphic novel": "COMIC",
+  manga: "MANGA",
 };
 
 // Discs are written many ways, and each spelling would become its own filter.
@@ -95,10 +99,17 @@ function readSeasons(value: string): Pick<CopyFields, "seasons" | "completeSerie
 function readCopies(fields: Partial<Record<Column, string>>, mediaType: MediaType): CopyFields[] {
   const edition = fields.edition || null;
   const seasons = mediaType === "TV" ? readSeasons(fields.seasons ?? "") : { seasons: [], completeSeries: false };
+  const volumes = mediaType === "MANGA" ? { volumes: parseVolumeList(fields.volumes ?? "") ?? [] } : {};
   const formats = (fields.format ?? "").split("+").map((format) => readFormat(format, mediaType)).filter(Boolean);
-  if (formats.length > 0) return formats.map((format) => ({ format, edition, ...seasons }));
-  const hasDetails = edition !== null || seasons.completeSeries || seasons.seasons.length > 0;
-  return hasDetails ? [{ format: null, edition, ...seasons }] : [];
+  if (formats.length > 0) return formats.map((format) => ({ format, edition, ...seasons, ...volumes }));
+  const hasDetails = edition !== null || seasons.completeSeries || seasons.seasons.length > 0 || volumes.volumes?.length;
+  return hasDetails ? [{ format: null, edition, ...seasons, ...volumes }] : [];
+}
+
+/** A line for one volume, such as "Naruto, Vol. 12", counts as that volume of the series. */
+function splitVolumeTitle(fields: Partial<Record<Column, string>>): Partial<Record<Column, string>> {
+  const named = fields.volumes ? null : parseVolumeTitle(fields.title ?? "");
+  return named ? { ...fields, title: named.series, volumes: String(named.volume) } : fields;
 }
 
 function readRow(fields: Partial<Record<Column, string>>, line: number, defaultType: MediaType): ImportRow | string {
@@ -106,14 +117,18 @@ function readRow(fields: Partial<Record<Column, string>>, line: number, defaultT
   if (!title) return "This line has no title.";
   if (title.length > MAX_TITLE_LENGTH) return `Keep each title under ${MAX_TITLE_LENGTH} characters.`;
   const mediaType = type ? MEDIA_TYPE_NAMES[type.toLowerCase()] : defaultType;
-  if (!mediaType) return `“${type}” isn't a type. Use movie, TV show, game, book or comic.`;
+  if (!mediaType) return `“${type}” isn't a type. Use movie, TV show, game, book, comic or manga.`;
+  if (mediaType === "MANGA" && !parseVolumeList(fields.volumes ?? "")) {
+    return `“${fields.volumes}” isn't a list of volumes. Write it like 1-12, 14.`;
+  }
+  const details = mediaType === "MANGA" ? splitVolumeTitle(fields) : fields;
 
   return {
     line,
-    title,
+    title: details.title ?? title,
     mediaType,
     year: /^\d{4}$/.test(year) ? Number(year) : null,
-    copies: readCopies(fields, mediaType),
+    copies: readCopies(details, mediaType),
     isUnsure: YES.has(check.toLowerCase()),
   };
 }

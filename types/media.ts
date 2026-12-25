@@ -2,10 +2,10 @@
 // the boundary between external metadata providers (TMDB, RAWG, Open
 // Library, VerseDB), the database, and the UI.
 
-export type MediaType = "MOVIE" | "TV" | "GAME" | "BOOK" | "COMIC";
+export type MediaType = "MOVIE" | "TV" | "GAME" | "BOOK" | "COMIC" | "MANGA";
 
 /** Every media type, in the order the app lists them. */
-export const MEDIA_TYPES: readonly MediaType[] = ["MOVIE", "TV", "GAME", "BOOK", "COMIC"];
+export const MEDIA_TYPES: readonly MediaType[] = ["MOVIE", "TV", "GAME", "BOOK", "COMIC", "MANGA"];
 
 export type MetadataSource = "TMDB" | "RAWG" | "OPENLIBRARY" | "VERSEDB";
 
@@ -23,6 +23,7 @@ export const MEDIA_TYPE_LABELS: Record<MediaType, string> = {
   GAME: "Game",
   BOOK: "Book",
   COMIC: "Comic",
+  MANGA: "Manga",
 };
 
 /** Names of the vault and wishlist sections, one per media type. */
@@ -32,6 +33,7 @@ export const MEDIA_TYPE_SECTION_LABELS: Record<MediaType, string> = {
   GAME: "Games",
   BOOK: "Books",
   COMIC: "Comics",
+  MANGA: "Manga",
 };
 
 // For use mid-sentence ("Search for a TV show", "No TV shows match"), where
@@ -42,6 +44,7 @@ export const MEDIA_TYPE_NOUNS: Record<MediaType, { one: string; many: string }> 
   GAME: { one: "game", many: "games" },
   BOOK: { one: "book", many: "books" },
   COMIC: { one: "comic", many: "comics" },
+  MANGA: { one: "manga", many: "manga" },
 };
 
 /**
@@ -66,7 +69,10 @@ export const BOOK_FORMATS = ["Hardcover", "Paperback", "Mass Market Paperback", 
 /** Comic formats, stored in a copy's `format` like those above. */
 export const COMIC_FORMATS = ["Single issue", "Trade paperback", "Hardcover", "Omnibus"] as const;
 
-/** Where a comic sits in its series. */
+/** Manga formats, stored in a copy's `format` like those above. */
+export const MANGA_FORMATS = ["Paperback", "Hardcover", "Box set"] as const;
+
+/** Where a comic sits in its series. A manga entry is a whole series, so it has no issue number. */
 export interface ComicInfo {
   seriesName: string;
   // Tells apart series that share a name, like the 1963 and 2018 runs of
@@ -126,7 +132,7 @@ export interface UnifiedSearchResult {
   imdbId?: string | null;
   // Movies only, from the details lookup: TMDB's collection, or empty for none.
   seriesName?: string;
-  // Comics only. The key facts and creators come from the details lookup;
+  // Comics and manga only. The key facts and creators come from the details lookup;
   // search results don't have them.
   comic?: ComicInfo;
   keyReasons?: KeyReason[];
@@ -134,9 +140,14 @@ export interface UnifiedSearchResult {
   // Comics only: a graphic novel or collected edition, not a single issue.
   // Labels search results. Not stored (the catalog API ignores it).
   isGraphicNovel?: boolean;
-  // Movies and TV only: TMDB leaves it out of ordinary searches. Labels
+  // Movies, TV and manga: left out of ordinary searches. Labels
   // search results. Not stored (the catalog API ignores it).
   isAdult?: boolean;
+  // Manga only: how many volumes the search found, the released ones from the
+  // details lookup, and the one a barcode names. None are stored on the title.
+  volumeCount?: number;
+  volumes?: number[];
+  volumeNumber?: number;
   // Game only: the platforms it was released on, offered as choices when
   // adding it. Not stored (the catalog API ignores it).
   availablePlatforms?: string[];
@@ -154,6 +165,8 @@ export interface CatalogCopy {
   edition: string | null;
   seasons: number[];
   completeSeries: boolean;
+  // Manga only.
+  volumes?: number[];
 }
 
 /**
@@ -207,7 +220,7 @@ export interface CatalogEntry {
     imdbVotes: number | null;
     // The automatic series (lib/movie-series.ts), movies only.
     seriesName: string | null;
-    // null and empty for everything but comics.
+    // null and empty for everything but comics and manga.
     comic: ComicInfo | null;
     keyReasons: KeyReason[];
   };
@@ -218,14 +231,19 @@ export function hasImdbData(mediaType: MediaType): boolean {
   return mediaType === "MOVIE" || mediaType === "TV";
 }
 
-/** Comics keep their format to the individual entry; other sections list formats and platforms. */
+/** Comics and manga keep their format to the individual entry; other sections list formats and platforms. */
 export function listsPlatforms(mediaType: MediaType): boolean {
-  return mediaType !== "COMIC";
+  return !hasPublisher(mediaType);
 }
 
-/** Movies and TV shows list a cast and crew, comics their creators. */
+/** Comics and manga show who published them. */
+export function hasPublisher(mediaType: MediaType): boolean {
+  return mediaType === "COMIC" || mediaType === "MANGA";
+}
+
+/** Movies and TV shows list a cast and crew, comics and manga their creators. */
 export function hasCredits(mediaType: MediaType): boolean {
-  return hasImdbData(mediaType) || mediaType === "COMIC";
+  return hasImdbData(mediaType) || hasPublisher(mediaType);
 }
 
 /** One person in a title's cast or crew. */

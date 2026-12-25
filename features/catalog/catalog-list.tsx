@@ -5,7 +5,10 @@ import { CoverArt } from "@/features/catalog/cover-art";
 import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { ImdbRating } from "@/features/catalog/imdb-rating";
 import { chunkEntries, useChunkReveal } from "@/features/catalog/use-entry-chunks";
+import { ownedVolumes } from "@/lib/copies";
+import { describeRuns } from "@/lib/number-runs";
 import { cn } from "@/lib/utils";
+import { describeVolumes } from "@/lib/volumes";
 import { getDisplayCoverUrl, getDisplayTitle, type CatalogEntry } from "@/types/media";
 
 // Books can carry six subjects, which would swamp the row.
@@ -27,8 +30,10 @@ interface CatalogListProps {
   showPlatform?: boolean;
   // That column's heading: games have platforms, the rest have formats.
   platformLabel?: string;
-  // Comics only.
+  // Comics and manga only.
   showPublisher?: boolean;
+  // Owned manga only.
+  showVolumes?: boolean;
   // Movies and TV shows only.
   showImdbRating?: boolean;
   // Just-added entries, tinted while the page's "Added ..." notice shows.
@@ -49,6 +54,7 @@ export function CatalogList({
   showPlatform = false,
   platformLabel = "Format",
   showPublisher = false,
+  showVolumes = false,
   showImdbRating = false,
   highlightedIds,
   selectedId = null,
@@ -81,6 +87,11 @@ export function CatalogList({
                 Publisher
               </th>
             )}
+            {showVolumes && (
+              <th scope="col" className={cn(HEADER_CELL, "hidden sm:table-cell")}>
+                Volumes
+              </th>
+            )}
             {showPlatform && (
               <th scope="col" className={cn(HEADER_CELL, "hidden sm:table-cell")}>
                 {platformLabel}
@@ -97,6 +108,7 @@ export function CatalogList({
                 onSelect={onSelect}
                 showPlatform={showPlatform}
                 showPublisher={showPublisher}
+                showVolumes={showVolumes}
                 showImdbRating={showImdbRating}
                 highlighted={highlightedIds?.has(entry.id) ?? false}
                 selected={entry.id === selectedId}
@@ -125,20 +137,38 @@ interface CatalogListRowProps {
   onSelect: (entry: CatalogEntry) => void;
   showPlatform: boolean;
   showPublisher: boolean;
+  showVolumes: boolean;
   showImdbRating: boolean;
   highlighted: boolean;
   selected: boolean;
 }
 
-function CatalogListRow({ entry, onSelect, showPlatform, showPublisher, showImdbRating, highlighted, selected }: CatalogListRowProps) {
+function CatalogListRow({
+  entry,
+  onSelect,
+  showPlatform,
+  showPublisher,
+  showVolumes,
+  showImdbRating,
+  highlighted,
+  selected,
+}: CatalogListRowProps) {
   const { mediaItem } = entry;
   const title = getDisplayTitle(entry);
   const year = mediaItem.releaseDate?.slice(0, 4) ?? null;
   const genres = mediaItem.genres.slice(0, MAX_VISIBLE_GENRES).join(", ");
   const publisher = mediaItem.comic?.publisher;
   const platforms = entry.platforms.join(", ");
+  const volumes = showVolumes ? ownedVolumes(entry.copies) : [];
   // Phones have no room for every column, so these sit under the title.
-  const subline = [year ?? "Unknown year", showPublisher && publisher, showPlatform && platforms].filter(Boolean).join(" · ");
+  const subline = [
+    year ?? "Unknown year",
+    showPublisher && publisher,
+    showVolumes && describeVolumes(volumes),
+    showPlatform && platforms,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <tr
@@ -197,6 +227,11 @@ function CatalogListRow({ entry, onSelect, showPlatform, showPublisher, showImdb
       {showPublisher && (
         <td className="hidden px-4 py-2 text-muted-foreground sm:table-cell">
           {publisher || <span className="sr-only">Unknown</span>}
+        </td>
+      )}
+      {showVolumes && (
+        <td className="hidden px-4 py-2 text-muted-foreground sm:table-cell">
+          {describeRuns(volumes) || <span className="sr-only">None recorded</span>}
         </td>
       )}
       {showPlatform && (

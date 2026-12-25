@@ -13,7 +13,7 @@ const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-int
 
 export const metadata: Metadata = {
   title: "MediaVault",
-  description: "Keep your movies, TV shows, games, books, and comics in one vault.",
+  description: "Keep your movies, TV shows, games, books, comics, and manga in one vault.",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

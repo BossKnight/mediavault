@@ -7,16 +7,18 @@ import { CollapsedSection, ReviewSection } from "@/features/import/review-sectio
 import type { ImportItem, ImportItemStatus, useImport } from "@/features/import/use-import";
 import type { ImportRow } from "@/lib/import/parse-list";
 import { describeSeasons } from "@/lib/seasons";
+import { describeVolumes } from "@/lib/volumes";
 import { MEDIA_TYPE_LABELS } from "@/types/media";
 
 export const countOf = (count: number) => (count === 1 ? "1 title" : `${count} titles`);
 
 /** The list's own words, to compare with the match: "“Alien” · Movie · 1979 · DVD". */
 function describeRow({ title, mediaType, year, copies }: ImportRow): string {
-  const details = copies.flatMap(({ format, edition, seasons, completeSeries }) => [
+  const details = copies.flatMap(({ format, edition, seasons, completeSeries, volumes }) => [
     format,
     edition,
     describeSeasons(seasons, completeSeries),
+    describeVolumes(volumes),
   ]);
   return [`“${title}”`, MEDIA_TYPE_LABELS[mediaType], year, ...new Set(details)].filter(Boolean).join(" · ");
 }

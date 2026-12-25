@@ -1,9 +1,13 @@
 import type { UnifiedSearchResult } from "@/types/media";
-import type { VerseDbBarcodeMatch, VerseDbIssue, VerseDbIssueDetails } from "./types";
+import { comparableTitle } from "@/lib/comparable-title";
+import type { VerseDbBarcodeMatch, VerseDbIssue, VerseDbIssueDetails, VerseDbSeries } from "./types";
 import {
   normalizeVerseDbDetails,
   normalizeVerseDbIssue,
   normalizeVerseDbMatch,
+  normalizeVerseDbSeries,
+  normalizeVerseDbSeriesDetails,
+  normalizeVerseDbVolume,
   parseComicQuery,
   pickIssues,
   sortByTitle,
@@ -13,9 +17,13 @@ const VERSEDB_BASE_URL = "https://versedb.com/api/v1";
 // The issue asked for can rank below many foreign editions, so pickIssues
 // needs plenty to pick from.
 const SEARCH_LIMIT = "50";
+const SERIES_LIMIT = "20";
+const HOUR_SECONDS = 60 * 60;
+const VOLUMES_PER_PAGE = 100;
+const MAX_VOLUME_PAGES = 5;
 
 export const VERSEDB_LIMIT_MESSAGE =
-  "Comic lookups have reached VerseDB's hourly limit. Wait a while, then try again.";
+  "Comic and manga lookups have reached VerseDB's hourly limit. Wait a while, then try again.";
 
 class VerseDbApiError extends Error {
   constructor(
@@ -89,22 +97,131 @@ export async function getVerseDbIssue(id: string): Promise<UnifiedSearchResult |
   return normalizeVerseDbDetails(data);
 }
 
+type SeriesResult = VerseDbSeries & { id: number };
+
+/** One endpoint's answer, or null when VerseDB has nothing there. */
+async function fetchData<Data>(url: URL, cacheSeconds: number): Promise<Data | null> {
+  const response = await fetchVerseDb(url, { next: { revalidate: cacheSeconds } });
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new VerseDbApiError(`VerseDB request failed with status ${response.status}`, response.status);
+  }
+  return ((await response.json()) as { data: Data }).data;
+}
+
+async function searchSeries(query: string, medium: string): Promise<SeriesResult[]> {
+  const url = new URL(`${VERSEDB_BASE_URL}/series`);
+  url.searchParams.set("q", query);
+  url.searchParams.set("medium", medium);
+  // English editions only; each language is a series of its own.
+  url.searchParams.set("languages", "en");
+  url.searchParams.set("limit", SERIES_LIMIT);
+  return (await fetchData<SeriesResult[]>(url, HOUR_SECONDS)) ?? [];
+}
+
 /**
- * Looks up a comic's barcode or ISBN. A barcode with its 5-digit add-on names
- * one issue. Without it, or on comics from before the mid-1990s, issues share
- * a code, so every match comes back for the user to choose from.
+ * Searches VerseDB for manga series. Korean and Chinese series are shelved with
+ * manga but filed apart, and VerseDB takes one kind at a time, so they're only
+ * looked for when no manga has the title. An adult series only shows
+ * when nothing ordinary has the title that was typed.
  */
-export async function lookupVerseDbCode(kind: "upc" | "isbn", code: string): Promise<UnifiedSearchResult[]> {
+export async function searchVerseDbManga(query: string): Promise<UnifiedSearchResult[]> {
+  const wanted = comparableTitle(query);
+  const isWanted = ({ name }: SeriesResult) => comparableTitle(name) === wanted;
+  const mentionsQuery = ({ name }: SeriesResult) => comparableTitle(name).includes(wanted);
+
+  let found = await searchSeries(query, "manga");
+  if (!found.some(mentionsQuery)) {
+    const others = await Promise.all(["manhwa", "manhua"].map((medium) => searchSeries(query, medium)));
+    found = [...others.flat().filter(mentionsQuery), ...found];
+  }
+
+  const ordinary = found.filter((series) => !series.is_nsfw);
+  const adult = ordinary.some(isWanted) ? [] : found.filter((series) => series.is_nsfw && isWanted(series));
+  return [...ordinary.filter(isWanted), ...adult, ...ordinary.filter((series) => !isWanted(series))].map(
+    normalizeVerseDbSeries,
+  );
+}
+
+async function listVolumes(seriesId: string): Promise<VerseDbIssue[]> {
+  const volumes: VerseDbIssue[] = [];
+  for (let page = 1; page <= MAX_VOLUME_PAGES; page++) {
+    const url = new URL(`${VERSEDB_BASE_URL}/series/${encodeURIComponent(seriesId)}/issues`);
+    url.searchParams.set("sort", "issue_number");
+    url.searchParams.set("direction", "asc");
+    url.searchParams.set("limit", String(VOLUMES_PER_PAGE));
+    url.searchParams.set("page", String(page));
+    const found = (await fetchData<VerseDbIssue[]>(url, HOUR_SECONDS)) ?? [];
+    volumes.push(...found);
+    if (found.length < VOLUMES_PER_PAGE) break;
+  }
+  return volumes;
+}
+
+/**
+ * Fetches one manga series with its released volumes, plot and creators.
+ * Answers are kept for an hour, since choosing volumes and then saving asks
+ * twice. Returns null when VerseDB has no such series.
+ */
+export async function getVerseDbSeries(id: string): Promise<UnifiedSearchResult | null> {
+  const [series, volumes] = await Promise.all([
+    fetchData<SeriesResult>(new URL(`${VERSEDB_BASE_URL}/series/${encodeURIComponent(id)}`), HOUR_SECONDS),
+    listVolumes(id),
+  ]);
+  if (!series) return null;
+  const first = volumes[0];
+  const firstVolume = first
+    ? await fetchData<VerseDbIssueDetails>(new URL(`${VERSEDB_BASE_URL}/issues/${first.id}`), HOUR_SECONDS)
+    : null;
+  return normalizeVerseDbSeriesDetails(series, volumes, firstVolume);
+}
+
+type CodeKind = "upc" | "isbn";
+
+/** What a barcode or ISBN names: one issue, or the several that share it. */
+async function fetchCode(
+  kind: CodeKind,
+  code: string,
+): Promise<{ issue: VerseDbIssueDetails | null; matches: VerseDbBarcodeMatch[] }> {
   const url = new URL(`${VERSEDB_BASE_URL}/lookup/${kind}/${encodeURIComponent(code)}`);
-  const response = await fetchVerseDb(url, { next: { revalidate: 24 * 60 * 60 } });
-  if (response.status === 404) return [];
+  const response = await fetchVerseDb(url, { next: { revalidate: 24 * HOUR_SECONDS } });
+  if (response.status === 404) return { issue: null, matches: [] };
   if (response.status === 409) {
     const { matches } = (await response.json()) as { matches: VerseDbBarcodeMatch[] };
-    return matches.map(normalizeVerseDbMatch);
+    return { issue: null, matches };
   }
   if (!response.ok) {
     throw new VerseDbApiError(`VerseDB barcode lookup failed with status ${response.status}`, response.status);
   }
   const { data } = (await response.json()) as { data: VerseDbIssueDetails };
-  return [normalizeVerseDbDetails(data)];
+  return { issue: data, matches: [] };
+}
+
+/**
+ * Looks up a comic's barcode or ISBN. A barcode with its 5-digit add-on names
+ * one issue. Without it, or on comics from before the mid-1990s, issues share
+ * a code, so every match comes back for the user to choose from.
+ */
+export async function lookupVerseDbCode(kind: CodeKind, code: string): Promise<UnifiedSearchResult[]> {
+  const { issue, matches } = await fetchCode(kind, code);
+  return issue ? [normalizeVerseDbDetails(issue)] : matches.map(normalizeVerseDbMatch);
+}
+
+/** Looks up a manga volume's barcode or ISBN, giving its series with the volume's number. */
+export async function lookupVerseDbVolume(kind: CodeKind, code: string): Promise<UnifiedSearchResult[]> {
+  const { issue, matches } = await fetchCode(kind, code);
+  const volumes = issue
+    ? [issue]
+    : matches.map((match) => ({
+        id: match.issue_id,
+        issue_number: match.issue_number,
+        cover_url: match.cover_url,
+        series: {
+          id: match.series_id ?? undefined,
+          name: match.series_name,
+          start_year: match.start_year,
+          publisher_name: match.publisher_name,
+        },
+      }));
+  return volumes.flatMap((volume) => normalizeVerseDbVolume(volume) ?? []);
 }

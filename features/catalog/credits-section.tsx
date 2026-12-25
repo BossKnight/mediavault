@@ -1,10 +1,10 @@
 import { useTitleCredits } from "@/features/catalog/use-title-credits";
-import type { Credit, MediaType } from "@/types/media";
+import { hasPublisher, type Credit, type MediaType } from "@/types/media";
 
-/** A movie or TV show's main cast and crew, or a comic's creators. */
+/** A movie or TV show's main cast and crew, or a comic or manga's creators. */
 export function CreditsSection({ entryId, mediaType }: { entryId: string; mediaType: MediaType }) {
   const state = useTitleCredits(entryId);
-  const isComic = mediaType === "COMIC";
+  const isComic = hasPublisher(mediaType);
   const people = isComic ? "creators" : "cast and crew";
 
   if (state.status === "loading") {

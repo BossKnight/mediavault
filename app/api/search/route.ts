@@ -4,9 +4,7 @@ import { searchMedia } from "@/lib/external-apis";
 import { VERSEDB_LIMIT_MESSAGE, VerseDbLimitError } from "@/lib/external-apis/versedb";
 import type { MediaType } from "@/types/media";
 
-const VALID_TYPES: MediaType[] = ["MOVIE", "TV", "GAME", "BOOK", "COMIC"];
-
-// Accepts the lowercase `movie|tv|game|book|comic` values of the `type` query
+// Accepts the lowercase `movie|tv|game|book|comic|manga` values of the `type` query
 // param and maps them to the uppercase MediaType used internally.
 const TYPE_PARAM_MAP: Record<string, MediaType> = {
   movie: "MOVIE",
@@ -14,6 +12,7 @@ const TYPE_PARAM_MAP: Record<string, MediaType> = {
   game: "GAME",
   book: "BOOK",
   comic: "COMIC",
+  manga: "MANGA",
 };
 
 export async function GET(request: Request) {
@@ -30,9 +29,9 @@ export async function GET(request: Request) {
   if (!query) {
     return NextResponse.json({ error: "Query parameter 'q' is required" }, { status: 400 });
   }
-  if (!mediaType || !VALID_TYPES.includes(mediaType)) {
+  if (!mediaType) {
     return NextResponse.json(
-      { error: "Query parameter 'type' must be one of movie, tv, game, book, comic" },
+      { error: "Query parameter 'type' must be one of movie, tv, game, book, comic, manga" },
       { status: 400 },
     );
   }

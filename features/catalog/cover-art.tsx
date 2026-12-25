@@ -9,6 +9,7 @@ const MEDIA_ICONS: Record<MediaType, typeof Film> = {
   GAME: Gamepad,
   BOOK: Book,
   COMIC: Comic,
+  MANGA: Comic,
 };
 
 // Skipped when picking initials so e.g. "Game of Thrones" reads as "GT",

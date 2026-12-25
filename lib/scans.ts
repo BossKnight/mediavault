@@ -1,7 +1,6 @@
 import { Prisma, type ScannedBarcode } from "@prisma/client";
 import { barcodeKind } from "@/lib/barcode-input";
-import { searchByProductName, searchComicByCode, searchComicByIsbn } from "@/lib/barcode-lookup";
-import { lookupIsbn } from "@/lib/external-apis/openlibrary";
+import { searchByProductName, searchByIsbn, searchComicByCode, searchMangaByCode } from "@/lib/barcode-lookup";
 import { lookupUpc } from "@/lib/external-apis/upcitemdb";
 import { prisma } from "@/lib/prisma";
 import type { UnifiedSearchResult } from "@/types/media";
@@ -54,13 +53,10 @@ async function searchForProduct({ id, code, mediaType, productName }: Scan): Pro
 
 async function findTitles(scan: Scan): Promise<UnifiedSearchResult[]> {
   switch (barcodeKind(scan.code, scan.mediaType)) {
-    case "isbn": {
-      if (scan.mediaType === "COMIC") return searchComicByIsbn(scan.code);
-      const book = await lookupIsbn(scan.code);
-      return book ? [book] : [];
-    }
+    case "isbn":
+      return searchByIsbn(scan.code, scan.mediaType);
     case "comic":
-      return searchComicByCode(scan.code);
+      return scan.mediaType === "MANGA" ? searchMangaByCode(scan.code) : searchComicByCode(scan.code);
     case "product":
       return searchForProduct(scan);
   }

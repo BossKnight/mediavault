@@ -7,12 +7,14 @@ export interface CopyFields {
   edition: string | null;
   seasons: number[];
   completeSeries: boolean;
+  // Manga only.
+  volumes?: number[];
 }
 
 export const sortedUnique = (values: number[]) => [...new Set(values)].sort((a, b) => a - b);
 
 /**
- * Tidies copies for a title: seasons only apply to TV ("complete series"
+ * Tidies copies for a title: volumes only apply to manga and seasons to TV ("complete series"
  * means every season, so no list with it), and copies with nothing
  * recorded at all are dropped, so a blank row in a form saves nothing.
  */
@@ -20,15 +22,46 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
   return copies
     .map((copy) => {
       const isTv = mediaType === "TV";
+      const volumes = mediaType === "MANGA" ? { volumes: sortedUnique(copy.volumes ?? []) } : {};
       const completeSeries = isTv && copy.completeSeries;
       return {
         format: copy.format,
         edition: copy.edition,
         seasons: isTv && !completeSeries ? sortedUnique(copy.seasons) : [],
         completeSeries,
+        ...volumes,
       };
     })
-    .filter((copy) => copy.format || copy.edition || copy.seasons.length > 0 || copy.completeSeries);
+    .filter(
+      (copy) =>
+        copy.format || copy.edition || copy.seasons.length > 0 || copy.completeSeries || copy.volumes?.length,
+    );
+}
+
+/** Every manga volume held by any copy. */
+export const ownedVolumes = (copies: CopyFields[]) => sortedUnique(copies.flatMap((copy) => copy.volumes ?? []));
+
+const isSameKind = (a: CopyFields, b: CopyFields) =>
+  a.format?.toLowerCase() === b.format?.toLowerCase() && a.edition?.toLowerCase() === b.edition?.toLowerCase();
+
+/**
+ * Adds manga volumes to the copy with the same format and edition, so a shelf
+ * scanned one volume at a time stays one copy. A volume with no format or
+ * edition joins the first copy, unless some copy already holds it.
+ */
+export function mergeVolumes(existing: CopyFields[], added: CopyFields[]): CopyFields[] {
+  const merged = [...existing];
+  for (const copy of added) {
+    const isPlain = !copy.format && !copy.edition;
+    const held = isPlain ? ownedVolumes(merged) : [];
+    const volumes = (copy.volumes ?? []).filter((volume) => !held.includes(volume));
+    const sameKind = merged.findIndex((candidate) => isSameKind(candidate, copy));
+    const index = sameKind === -1 && isPlain ? 0 : sameKind;
+    const target = merged[index];
+    if (target) merged[index] = { ...target, volumes: sortedUnique([...(target.volumes ?? []), ...volumes]) };
+    else merged.push({ ...copy, volumes: sortedUnique(volumes) });
+  }
+  return merged;
 }
 
 /** The fields entries had before copies existed. */

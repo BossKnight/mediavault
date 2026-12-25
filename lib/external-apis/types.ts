@@ -112,6 +112,7 @@ export interface GoogleBooksResponse {
 }
 
 export interface VerseDbSeries {
+  id?: number;
   name: string;
   start_year?: number | null;
   // "regular_series", "limited_series", "one_shot", "collected_edition",
@@ -119,7 +120,10 @@ export interface VerseDbSeries {
   publication_type?: string | null;
   cached_issues_count?: number | null;
   publisher_name?: string | null;
+  cover_url?: string | null;
+  is_nsfw?: boolean;
   // Details only.
+  publisher?: { name: string } | null;
   genres?: { id: number; name: string }[];
 }
 
@@ -132,6 +136,7 @@ export interface VerseDbIssue {
   cover_date?: string | null;
   cover_url?: string | null;
   is_nsfw?: boolean;
+  is_unreleased?: boolean;
   series?: VerseDbSeries | null;
 }
 
@@ -149,6 +154,7 @@ export interface VerseDbIssueDetails extends VerseDbIssue {
 // One of the issues sharing a barcode, from VerseDB's 409 answer.
 export interface VerseDbBarcodeMatch {
   issue_id: number;
+  series_id?: number | null;
   series_name: string;
   issue_number?: string | null;
   cover_url?: string | null;

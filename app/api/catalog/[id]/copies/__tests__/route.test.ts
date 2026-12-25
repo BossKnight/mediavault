@@ -72,3 +72,23 @@ describe("POST /api/catalog/[id]/copies", () => {
     expect((await add({ copies: [{ format: "DVD" }] })).status).toBe(404);
   });
 });
+
+describe("adding manga volumes", () => {
+  const manga = (volumes: number[]) => entryRow({ mediaType: "MANGA", copies: [{ format: "Paperback", volumes }] });
+
+  it("joins the copy that's already there", async () => {
+    findUnique.mockResolvedValue(manga([1, 2]));
+
+    const response = await add({ copies: [{ volumes: [3] }] });
+
+    expect(response.status).toBe(201);
+    expect(update.mock.calls[0]![0].data.copies.create).toEqual([
+      { format: "Paperback", edition: null, seasons: [], completeSeries: false, volumes: [1, 2, 3] },
+    ]);
+  });
+
+  it("refuses a volume number that can't be one", async () => {
+    findUnique.mockResolvedValue(manga([1]));
+    expect((await add({ copies: [{ volumes: [-1] }] })).status).toBe(400);
+  });
+});

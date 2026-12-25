@@ -33,8 +33,8 @@ describe("toCatalogEntry", () => {
       row({
         platforms: ["VHS"], // stale older value, ignored once copies exist
         copies: [
-          { id: "c1", progressId: "entry-1", format: "Blu-Ray", edition: null, seasons: [4], completeSeries: false, createdAt: new Date() },
-          { id: "c2", progressId: "entry-1", format: "DVD", edition: "Box set", seasons: [5], completeSeries: false, createdAt: new Date() },
+          { id: "c1", progressId: "entry-1", format: "Blu-Ray", edition: null, seasons: [4], completeSeries: false, volumes: [], createdAt: new Date() },
+          { id: "c2", progressId: "entry-1", format: "DVD", edition: "Box set", seasons: [5], completeSeries: false, volumes: [], createdAt: new Date() },
         ],
       }),
     );

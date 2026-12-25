@@ -139,6 +139,23 @@ describe("fetchCatalogPage", () => {
     expect(titles(page)).toEqual(["Aladdin", "The Amityville Horror", "Zodiac", "The Thing"]);
   });
 
+  it("sorts manga by the user's own title, and returns the volumes owned", async () => {
+    const addManga = async (title: string, entry = {}) => {
+      await addEntry(userId, title, entry, "MANGA");
+      const { id } = await prisma.mediaItem.findFirstOrThrow({ where: { title } });
+      await prisma.comicDetail.create({ data: { mediaItemId: id, seriesName: title } });
+    };
+    await addManga("Naruto", { copies: { create: [{ format: "Paperback", volumes: [0, 1, 2] }] } });
+    await addManga("The Promised Neverland");
+    await addManga("Naoki Urasawa's Monster", { titleOverride: "Monster" });
+    await addManga("A Silent Voice");
+
+    const page = await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "MANGA", sort: "title" });
+
+    expect(titles(page)).toEqual(["Naoki Urasawa's Monster", "Naruto", "The Promised Neverland", "A Silent Voice"]);
+    expect(page.entries[1]?.copies[0]?.volumes).toEqual([0, 1, 2]);
+  });
+
   it("keeps a movie series together, following the user's own series and place", async () => {
     const addFilm = async (
       title: string,
@@ -224,6 +241,6 @@ describe("fetchCatalogStats", () => {
 
     const stats = await fetchCatalogStats(userId, "OWNED");
 
-    expect(stats.byMediaType).toEqual({ MOVIE: 1, TV: 0, GAME: 1, BOOK: 1, COMIC: 0 });
+    expect(stats.byMediaType).toEqual({ MOVIE: 1, TV: 0, GAME: 1, BOOK: 1, COMIC: 0, MANGA: 0 });
   });
 });

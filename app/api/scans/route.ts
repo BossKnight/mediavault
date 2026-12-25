@@ -24,8 +24,8 @@ const scanSchema = z
     "That isn't a book's ISBN. Scan the barcode that starts with 978 or 979.",
   )
   .refine(
-    ({ code, mediaType }) => mediaType === "BOOK" || mediaType === "COMIC" || !isIsbn(code),
-    "That's a book's barcode. Choose Books or Comics to scan it.",
+    ({ code, mediaType }) => ["BOOK", "COMIC", "MANGA"].includes(mediaType) || !isIsbn(code),
+    "That's a book's barcode. Choose Books, Comics or Manga to scan it.",
   )
   .transform((scan) => ({ ...scan, code: withoutEanZero(scan.code) }));
 

@@ -8,7 +8,7 @@ import type {
   OwnershipStatus,
 } from "@/types/media";
 
-/** A title with what only comics have, which is empty for every other type. */
+/** A title with what only comics and manga have, which is empty for every other type. */
 export const mediaItemInclude = {
   comic: { omit: { mediaItemId: true, issueOrder: true } },
   keyReasons: { select: { category: true, description: true }, orderBy: { position: "asc" } },
@@ -33,12 +33,13 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
   const legacy = row.copies.length === 0 ? legacyCopies(row, mediaType) : null;
   const copies = legacy
     ? legacy.copies.map((copy) => ({ id: null, ...copy }))
-    : row.copies.map(({ id, format, edition, seasons, completeSeries }) => ({
+    : row.copies.map(({ id, format, edition, seasons, completeSeries, volumes }) => ({
         id,
         format,
         edition,
         seasons,
         completeSeries,
+        ...(mediaType === "MANGA" ? { volumes } : {}),
       }));
   return {
     id: row.id,
