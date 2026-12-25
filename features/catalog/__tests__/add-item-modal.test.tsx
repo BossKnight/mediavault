@@ -63,12 +63,12 @@ describe("AddItemModal search with no results in the chosen type", () => {
     expect(await screen.findByText("No movies match “Celeste”.")).toBeInTheDocument();
     const games = await screen.findByRole("button", { name: "Games (1)" });
     expect(screen.queryByRole("button", { name: /TV shows|Books/ })).not.toBeInTheDocument();
-    expect(searchedTypes().sort()).toEqual(["book", "comic", "game", "movie", "tv"]);
+    expect(searchedTypes().sort()).toEqual(["book", "comic", "game", "manga", "movie", "tv"]);
 
     fireEvent.click(games);
     expect(await screen.findByRole("button", { name: /Celeste/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Game", pressed: true })).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
     expect(screen.getByLabelText("Search")).toHaveFocus();
   });
 

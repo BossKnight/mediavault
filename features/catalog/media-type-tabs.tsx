@@ -10,7 +10,7 @@ interface MediaTypeTabsProps {
 /** Switches the vault or wishlist between its sections, one media type each. */
 export function MediaTypeTabs({ value, counts, onChange }: MediaTypeTabsProps) {
   return (
-    <div role="group" aria-label="Media type" className="flex flex-wrap border-b border-border sm:gap-x-4 xl:flex-col xl:gap-1 xl:border-b-0">
+    <div role="group" aria-label="Media type" className="grid grid-cols-3 border-b border-border sm:flex sm:flex-wrap sm:gap-x-4 xl:flex-col xl:gap-1 xl:border-b-0">
       {MEDIA_TYPES.map((type) => (
         <button
           key={type}
@@ -25,8 +25,7 @@ export function MediaTypeTabs({ value, counts, onChange }: MediaTypeTabsProps) {
           )}
         >
           {MEDIA_TYPE_SECTION_LABELS[type]}
-          {/* All five counts would push the last tab onto a second row on phones. */}
-          <span className={cn("text-xs font-normal", value === type ? "text-muted-foreground xl:text-accent-muted-foreground" : "text-muted-foreground max-sm:sr-only")}>{counts[type]}</span>
+          <span className={cn("text-xs font-normal", value === type ? "text-muted-foreground xl:text-accent-muted-foreground" : "text-muted-foreground")}>{counts[type]}</span>
         </button>
       ))}
     </div>

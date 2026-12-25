@@ -14,17 +14,17 @@ import { useMediaSearch } from "@/features/catalog/use-media-search";
 import { type AddDraft, clearAddDraft, saveAddDraft } from "@/lib/add-draft";
 import { LIST_NAMES } from "@/lib/added-notice";
 import type { CopyFields } from "@/lib/copies";
-import type { CatalogEntry, MediaType, OwnershipStatus, UnifiedSearchResult } from "@/types/media";
+import { hasPublisher, type CatalogEntry, type MediaType, type OwnershipStatus, type UnifiedSearchResult } from "@/types/media";
 
 type Step = "search" | "scan" | "choose" | "confirm" | "added";
 
 const STEP_HEADINGS: Record<Step, { title: string; description?: string }> = {
-  search: { title: "Add an item", description: "Search for a movie, TV show, game, book, or comic." },
+  search: { title: "Add an item", description: "Search for a movie, TV show, game, book, comic, or manga." },
   scan: {
     title: "Scan a barcode",
-    description: "Scan a book's ISBN, or the barcode on a movie, show, game, or comic.",
+    description: "Scan a book or manga's ISBN, or the barcode on a movie, show, game, or comic.",
   },
-  choose: { title: "Which one is it?", description: "This barcode is on several issues. Pick the cover you have." },
+  choose: { title: "Which one is it?", description: "This barcode matches several. Pick the one you have." },
   confirm: { title: "Add an item" },
   added: { title: "Add an item" },
 };
@@ -129,12 +129,16 @@ export function AddItemModal({
   }
 
   function pick(result: UnifiedSearchResult) {
+    // A manga's barcode says which volume it's on.
+    if (result.volumeNumber !== undefined) {
+      setCopies([{ format: null, edition: null, seasons: [], completeSeries: false, volumes: [result.volumeNumber] }]);
+    }
     setSelected(result);
     setStep("confirm");
   }
 
-  // A comic's barcode can be shared by several issues, which the user picks
-  // from. Any other resolved barcode is treated as an unambiguous pick: it jumps straight
+  // A comic's barcode can be shared by several issues, and a manga's title by
+  // several editions, which the user picks from. Any other resolved barcode is treated as an unambiguous pick: it jumps straight
   // to the confirm step instead of dropping the user into a results list,
   // matching the "scan it and it's in your collection" point of scanning in
   // the first place. If the code turned out to be a book's ISBN, the media
@@ -143,7 +147,7 @@ export function AddItemModal({
     const [first] = results;
     if (!first) return;
     setMediaType(first.mediaType);
-    if (first.mediaType === "COMIC" && results.length > 1) {
+    if (hasPublisher(first.mediaType) && results.length > 1) {
       setBarcodeMatches(results);
       setStep("choose");
       return;

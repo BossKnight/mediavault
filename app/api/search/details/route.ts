@@ -10,6 +10,7 @@ const TYPE_PARAM_MAP: Record<string, MediaType> = {
   game: "GAME",
   book: "BOOK",
   comic: "COMIC",
+  manga: "MANGA",
 };
 
 /**

@@ -2,8 +2,15 @@ import { withoutEanZero } from "@/lib/barcode-input";
 import { searchMedia } from "@/lib/external-apis";
 import { lookupIsbn } from "@/lib/external-apis/openlibrary";
 import { UpcLimitError } from "@/lib/external-apis/upcitemdb";
-import { VERSEDB_LIMIT_MESSAGE, VerseDbLimitError, lookupVerseDbCode } from "@/lib/external-apis/versedb";
+import {
+  VERSEDB_LIMIT_MESSAGE,
+  VerseDbLimitError,
+  lookupVerseDbCode,
+  lookupVerseDbVolume,
+} from "@/lib/external-apis/versedb";
+import { comparableTitle } from "@/lib/comparable-title";
 import { readProductName } from "@/lib/product-name";
+import { parseVolumeTitle } from "@/lib/volumes";
 import type { MediaType, UnifiedSearchResult } from "@/types/media";
 
 const MINUTE_SECONDS = 60;
@@ -42,7 +49,7 @@ export function searchComicByCode(code: string): Promise<UnifiedSearchResult[]> 
 }
 
 /** VerseDB has few graphic novels by ISBN, so Open Library covers the rest. */
-export async function searchComicByIsbn(isbn: string): Promise<UnifiedSearchResult[]> {
+async function searchComicByIsbn(isbn: string): Promise<UnifiedSearchResult[]> {
   const issues = await lookupVerseDbCode("isbn", isbn).catch((error: unknown) => {
     console.warn("VerseDB ISBN lookup failed; trying Open Library", error);
     return [];
@@ -50,4 +57,32 @@ export async function searchComicByIsbn(isbn: string): Promise<UnifiedSearchResu
   if (issues.length > 0) return issues;
   const book = await lookupIsbn(isbn);
   return book ? [{ ...book, mediaType: "COMIC" }] : [];
+}
+
+export function searchMangaByCode(code: string): Promise<UnifiedSearchResult[]> {
+  return lookupVerseDbVolume("upc", withoutEanZero(code));
+}
+
+/**
+ * Finds the series and volume a manga's ISBN names. When VerseDB doesn't have
+ * the ISBN, the book's own title, such as "Naruto, Vol. 12", leads to the series.
+ */
+async function searchMangaByIsbn(isbn: string): Promise<UnifiedSearchResult[]> {
+  const volumes = await lookupVerseDbVolume("isbn", isbn);
+  if (volumes.length > 0) return volumes;
+  const book = await lookupIsbn(isbn);
+  const named = book && parseVolumeTitle(book.title);
+  if (!named) return [];
+  const series = await searchMedia(named.series, "MANGA");
+  return series
+    .filter(({ title }) => comparableTitle(title) === comparableTitle(named.series))
+    .map((result) => ({ ...result, volumeNumber: named.volume }));
+}
+
+/** Finds what an ISBN names: a book, unless it's being filed as a comic or manga. */
+export async function searchByIsbn(isbn: string, mediaType?: MediaType): Promise<UnifiedSearchResult[]> {
+  if (mediaType === "COMIC") return searchComicByIsbn(isbn);
+  if (mediaType === "MANGA") return searchMangaByIsbn(isbn);
+  const book = await lookupIsbn(isbn);
+  return book ? [book] : [];
 }

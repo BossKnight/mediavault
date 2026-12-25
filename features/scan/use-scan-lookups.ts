@@ -10,7 +10,7 @@ const LONG_WAIT_SECONDS = 2 * 60;
 const LONG_WAIT_MESSAGES: Record<BarcodeKind, string> = {
   product:
     "Today's lookups for discs and games are used up. Your scans are saved, so open this page tomorrow to look up the rest.",
-  comic: "Comic lookups are used up for the next hour. Your scans are saved.",
+  comic: "Comic and manga lookups are used up for the next hour. Your scans are saved.",
   isbn: "Book lookups are used up for the next hour. Your scans are saved.",
 };
 

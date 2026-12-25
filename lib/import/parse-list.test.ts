@@ -65,3 +65,24 @@ describe("parseImportList", () => {
     expect(parseImportList(" \n ", "MOVIE")).toEqual({ rows: [], problems: [] });
   });
 });
+
+describe("manga in a list", () => {
+  it("reads volumes from their column", () => {
+    const { rows } = parseImportList("Title,Type,Volumes,Format\nNaruto,Manga,\"1-3, 72\",Paperback", "MOVIE");
+    expect(rows).toMatchObject([
+      { title: "Naruto", mediaType: "MANGA", copies: [{ format: "Paperback", volumes: [1, 2, 3, 72] }] },
+    ]);
+  });
+
+  it("reads one volume a line, without a heading", () => {
+    const { rows } = parseImportList("Naruto, Vol. 1\nNaruto, Vol. 2\nAkira", "MANGA");
+    expect(rows.map(({ title }) => title)).toEqual(["Naruto", "Naruto", "Akira"]);
+    expect(rows.map(({ copies }) => copies[0]?.volumes)).toEqual([[1], [2], undefined]);
+  });
+
+  it("asks for volumes it can't read to be corrected", () => {
+    const { rows, problems } = parseImportList("Title,Volumes\nNaruto,most of them", "MANGA");
+    expect(rows).toEqual([]);
+    expect(problems[0]?.message).toContain("Write it like 1-12, 14");
+  });
+});

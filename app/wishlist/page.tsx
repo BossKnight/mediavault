@@ -44,7 +44,7 @@ export default async function WishlistPage({ searchParams }: WishlistPageProps) 
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold text-foreground">Your wishlist</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Movies, TV shows, games, books, and comics you want to own next.
+              Movies, TV shows, games, books, comics, and manga you want to own next.
             </p>
           </div>
         </div>

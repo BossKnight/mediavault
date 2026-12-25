@@ -49,7 +49,7 @@ export function AddItemSearchStep({
       <div
         role="group"
         aria-label="Media type"
-        className="flex gap-1 rounded-lg border border-border bg-surface p-1"
+        className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-surface p-1"
       >
         {MEDIA_TYPES.map((type) => (
           <button
@@ -57,7 +57,7 @@ export function AddItemSearchStep({
             type="button"
             aria-pressed={mediaType === type}
             onClick={() => onMediaTypeChange(type)}
-            className={`focus-ring flex-1 rounded-md py-1.5 text-xs font-medium min-[380px]:text-sm transition-colors ${
+            className={`focus-ring rounded-md py-1.5 text-sm font-medium transition-colors ${
               mediaType === type
                 ? "bg-accent text-accent-foreground"
                 : "text-muted-foreground hover:text-surface-foreground"

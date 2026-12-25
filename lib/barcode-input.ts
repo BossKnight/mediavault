@@ -4,7 +4,7 @@
 // tested directly, instead of only indirectly through the component.
 
 import { isIsbn, isValidIsbn10 } from "@/lib/isbn";
-import type { MediaType } from "@/types/media";
+import { hasPublisher, type MediaType } from "@/types/media";
 
 /** Strips everything but digits and the ISBN-10 check character "X". */
 export function cleanBarcodeInput(raw: string): string {
@@ -17,13 +17,13 @@ export function cleanBarcodeInput(raw: string): string {
 // manual entry fast enough to be the primary path rather than a fallback.
 const COMPLETE_LENGTHS = new Set([8, 10, 12, 13]);
 
-// A comic's barcode carries a second, smaller one that names the issue: 5
+// A comic's barcode (and an older manga's) carries a second, smaller one that names the issue: 5
 // digits, or 2 on older comics. A UPC-A is 12 digits, an EAN-13 is 13.
 const COMIC_COMPLETE_LENGTHS = new Set([...COMPLETE_LENGTHS, 14, 15, 17, 18]);
 const COMIC_FULL_LENGTHS = new Set([17, 18]);
 
 export function isCompleteBarcodeLength(code: string, mediaType: MediaType): boolean {
-  return (mediaType === "COMIC" ? COMIC_COMPLETE_LENGTHS : COMPLETE_LENGTHS).has(code.length);
+  return (hasPublisher(mediaType) ? COMIC_COMPLETE_LENGTHS : COMPLETE_LENGTHS).has(code.length);
 }
 
 /**
@@ -42,7 +42,7 @@ export function withoutEanZero(code: string): string {
  * may still have the add-on to come, so only the full code counts.
  */
 export function isFinishedBarcode(code: string, mediaType: MediaType): boolean {
-  if (mediaType === "COMIC") return COMIC_FULL_LENGTHS.has(code.length) || isIsbn(code);
+  if (hasPublisher(mediaType)) return COMIC_FULL_LENGTHS.has(code.length) || isIsbn(code);
   if (code.length === 10) return isValidIsbn10(code);
   return isCompleteBarcodeLength(code, mediaType) && hasValidEanCheckDigit(code);
 }
@@ -57,12 +57,12 @@ function hasValidEanCheckDigit(code: string): boolean {
   return weightedSum % 10 === 0;
 }
 
-/** Which service knows a barcode: books and graphic novels by ISBN, comics by issue, and the rest by product name. */
+/** Which service knows a barcode: books, graphic novels and manga by ISBN, comics by issue, and the rest by product name. */
 export type BarcodeKind = "isbn" | "comic" | "product";
 
 export function barcodeKind(code: string, mediaType: MediaType): BarcodeKind {
   if (isIsbn(code)) return "isbn";
-  return mediaType === "COMIC" ? "comic" : "product";
+  return hasPublisher(mediaType) ? "comic" : "product";
 }
 
 /** Whether a scanned code was read whole. A UPC-E's 8 digits can't be checked the way the others can. */

@@ -7,6 +7,7 @@ import { ErrorMessage } from "@/components/ui/error-message";
 import { CopiesEditor } from "@/features/catalog/copies-editor";
 import { CoverImage } from "@/features/catalog/cover-image";
 import type { useItemSave } from "@/features/catalog/use-item-save";
+import { useReleasedVolumes } from "@/features/catalog/use-released-volumes";
 import { useSeasonCount } from "@/features/catalog/use-season-count";
 import type { CopyFields } from "@/lib/copies";
 import type { CatalogEntry, OwnershipStatus, UnifiedSearchResult } from "@/types/media";
@@ -38,6 +39,7 @@ export function AddItemConfirmStep({
 }: AddItemConfirmStepProps) {
   const copiesHeadingId = useId();
   const seasonCount = useSeasonCount(selected);
+  const releasedVolumes = useReleasedVolumes(selected);
   const secondaryOwnership: OwnershipStatus = primaryOwnership === "OWNED" ? "WISHLIST" : "OWNED";
 
   return (
@@ -79,6 +81,7 @@ export function AddItemConfirmStep({
           initialCopies={copies}
           availablePlatforms={selected.availablePlatforms}
           seasonCount={seasonCount}
+          releasedVolumes={releasedVolumes}
           onChange={onCopiesChange}
         />
       </section>
@@ -89,7 +92,7 @@ export function AddItemConfirmStep({
             <div className="flex flex-wrap gap-2">
               {save.canAddCopy && (
                 <Button size="sm" onClick={save.addCopy} {...save.buttonProps("COPY")}>
-                  Add as another copy
+                  {selected.mediaType === "MANGA" ? "Add these volumes" : "Add as another copy"}
                 </Button>
               )}
               {onOpenExisting && (

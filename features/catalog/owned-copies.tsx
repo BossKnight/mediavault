@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CopiesEditor } from "@/features/catalog/copies-editor";
+import { useReleasedVolumes } from "@/features/catalog/use-released-volumes";
 import { useSeasonCount } from "@/features/catalog/use-season-count";
 import type { CopyFields } from "@/lib/copies";
 import type { CatalogEntry } from "@/types/media";
@@ -19,6 +20,7 @@ interface OwnedCopiesProps {
 export function OwnedCopies({ mediaItem, copies, seasonsNeedReview, onChange }: OwnedCopiesProps) {
   const headingId = useId();
   const seasonCount = useSeasonCount(mediaItem);
+  const releasedVolumes = useReleasedVolumes(mediaItem);
   const [seasonsConfirmed, setSeasonsConfirmed] = useState(false);
 
   function confirmSeasons() {
@@ -50,6 +52,7 @@ export function OwnedCopies({ mediaItem, copies, seasonsNeedReview, onChange }: 
         mediaType={mediaItem.mediaType}
         initialCopies={copies}
         seasonCount={seasonCount}
+        releasedVolumes={releasedVolumes}
         onChange={onChange}
       />
     </section>

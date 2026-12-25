@@ -15,12 +15,12 @@ import {
   PROVIDER_NAMES,
   refreshMediaItem,
 } from "@/lib/media-metadata";
-import type { UnifiedSearchResult } from "@/types/media";
+import { MEDIA_TYPES, type UnifiedSearchResult } from "@/types/media";
 
 const createCatalogSchema = z.object({
   source: z.enum(["TMDB", "RAWG", "OPENLIBRARY", "VERSEDB"]),
   externalId: z.string().min(1),
-  mediaType: z.enum(["MOVIE", "TV", "GAME", "BOOK", "COMIC"]),
+  mediaType: z.enum(MEDIA_TYPES),
   title: z.string().min(1),
   releaseDate: z.string().nullable().optional(),
   coverUrl: z.string().url().nullable().optional(),
