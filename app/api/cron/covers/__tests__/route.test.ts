@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const findMany = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/prisma", () => ({ prisma: { mediaItem: { findMany } } }));
+const { findMany, jobRun } = vi.hoisted(() => ({
+  findMany: vi.fn(),
+  jobRun: { deleteMany: vi.fn(), create: vi.fn(), update: vi.fn() },
+}));
+vi.mock("@/lib/prisma", () => ({ prisma: { mediaItem: { findMany }, jobRun } }));
 
 import { GET } from "@/app/api/cron/covers/route";
 
@@ -13,6 +16,7 @@ beforeEach(() => {
   vi.stubEnv("IGDB_CLIENT_ID", "id");
   vi.stubEnv("IGDB_CLIENT_SECRET", "secret");
   findMany.mockReset().mockResolvedValue([]);
+  jobRun.create.mockReset().mockResolvedValue({ id: "run" });
   vi.spyOn(console, "info").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -29,11 +33,18 @@ describe("GET /api/cron/covers", () => {
     expect(await response.json()).toEqual({ checked: 0, updated: 0 });
   });
 
+  it("records the run", async () => {
+    await run("Bearer secret");
+
+    expect(jobRun.create).toHaveBeenCalledWith(expect.objectContaining({ data: { job: "covers" } }));
+  });
+
   it.each([undefined, "Bearer wrong", "secret"])("refuses %s", async (authorization) => {
     const response = await run(authorization);
 
     expect(response.status).toBe(401);
     expect(findMany).not.toHaveBeenCalled();
+    expect(jobRun.create).not.toHaveBeenCalled();
   });
 
   it("refuses everyone when no secret is set", async () => {

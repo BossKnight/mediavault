@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isScheduler } from "@/lib/cron-auth";
+import { recordJobRun } from "@/lib/job-runs";
 import { fillMissingDetails } from "@/lib/missing-details";
 
 // The most Vercel's free plan allows.
@@ -10,7 +11,7 @@ export async function GET(request: Request) {
   if (!isScheduler(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
-    const summary = await fillMissingDetails();
+    const summary = await recordJobRun("details", fillMissingDetails);
     console.info("Missing details update finished", summary);
     return NextResponse.json(summary);
   } catch (error) {
