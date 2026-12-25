@@ -292,6 +292,10 @@ refreshed. Games are matched by title, and by release year when several share on
 be matched keeps RAWG's art. `/api/cron/covers` looks again once a day (12:00 UTC) for up to 500 games
 without a box cover.
 
+RAWG lists Pokémon versions sold separately as one game, such as "Pokémon X, Y".
+`lib/external-apis/game-versions.ts` separates them, so each version is its own title with its own box
+cover. When a new pair comes out, add RAWG's title for it there.
+
 ## Missing details
 
 Some books, comics and manga are added without a cover, plot, date, genre or author. `/api/cron/details`
