@@ -11,7 +11,7 @@ let igdbStatus: number;
 
 async function fetchStub(input: string | URL, init?: RequestInit): Promise<Response> {
   if (new URL(input).hostname === "id.twitch.tv") return Response.json({ access_token: "t", expires_in: 5_000_000 });
-  searches.push(/search "(.*?)"/.exec(String(init?.body))?.[1] ?? "");
+  searches.push(/(?:search|name ~) "(.*?)"/.exec(String(init?.body))?.[1] ?? "");
   return Response.json([{ name: "Halo 3", cover: { image_id: "box" } }], { status: igdbStatus });
 }
 
@@ -60,7 +60,8 @@ describe("updateGameCovers", () => {
     const summary = await updateGameCovers();
 
     expect(summary).toEqual({ checked: 1, updated: 0 });
-    expect(searches).toEqual(["Unmatched"]);
+    // By IGDB's search, then by the title's beginning.
+    expect(searches).toEqual(["Unmatched", "Unmatched"]);
   });
 
   it("does nothing without IGDB's keys", async () => {

@@ -1,5 +1,4 @@
 import { comparableTitle } from "@/lib/comparable-title";
-import type { UnifiedSearchResult } from "@/types/media";
 
 const TOKEN_URL = "https://id.twitch.tv/oauth2/token";
 const GAMES_URL = "https://api.igdb.com/v4/games";
@@ -69,11 +68,9 @@ async function requestGames(query: string): Promise<Response> {
   });
 }
 
-const GAME_FIELDS = "fields name,first_release_date,alternative_names.name,cover.image_id;";
+async function findGames(selection: string): Promise<IgdbGame[]> {
+  const query = `${selection} fields name,first_release_date,alternative_names.name,cover.image_id; limit 50;`;
 
-const withoutQuotes = (title: string) => title.replace(/["\\]/g, " ");
-
-async function queryGames(query: string): Promise<IgdbGame[]> {
   let response = await requestGames(query);
   if (response.status === 429) {
     // It allows 4 requests a second, which adding several games at once can pass.
@@ -85,8 +82,13 @@ async function queryGames(query: string): Promise<IgdbGame[]> {
   return (await response.json()) as IgdbGame[];
 }
 
-const searchGames = (title: string) =>
-  queryGames(`search "${withoutQuotes(title)}"; ${GAME_FIELDS} where cover != null; limit 50;`);
+/** IGDB's queries put a title in quotes. */
+const quotable = (title: string) => title.replace(/["\\]/g, " ").trim();
+
+const searchGames = (title: string) => findGames(`search "${quotable(title)}"; where cover != null;`);
+
+/** Its search can miss a game that it lists, so this asks for every name with the same beginning. */
+const gamesStartingWith = (title: string) => findGames(`where cover != null & name ~ "${quotable(title)}"*;`);
 
 const releaseYear = ({ first_release_date }: IgdbGame) =>
   first_release_date === undefined ? null : new Date(first_release_date * 1000).getUTCFullYear();
@@ -113,21 +115,41 @@ function pickGame(games: IgdbGame[], title: string, year: number | null): IgdbGa
   return closest && yearsApart(closest) <= 1 ? closest : null;
 }
 
-type CoverSubject = Pick<UnifiedSearchResult, "title" | "releaseDate">;
+const EDITION_ENDING = /(?:: the game| for nintendo switch| hd| remaster(?:ed)?)$/i;
 
-function pickCover(games: IgdbGame[], { title, releaseDate }: CoverSubject): string | null {
-  const match = pickGame(games, withoutYear(title), releaseDate ? Number(releaseDate.slice(0, 4)) : null);
-  return match && `${COVER_BASE_URL}/${match.cover.image_id}.jpg`;
+/** What's left when catalogs differ over an edition's name, a "for" or a space: "Smash Bros. (for) Wii U". */
+const looseTitle = (title: string) =>
+  comparableTitle(title.replace(EDITION_ENDING, "")).replace(/ for /g, " ").replaceAll(" ", "");
+
+/** Without the exact title, a release year that disagrees rules a game out. An unknown one only passes alone. */
+function pickSimilarGame(games: IgdbGame[], title: string, year: number | null): IgdbGame | null {
+  if (year === null) return null;
+  const similar = games.filter(({ name }) => looseTitle(name) === looseTitle(title));
+  const sameYear = similar.filter((game) => Math.abs((releaseYear(game) ?? Infinity) - year) <= 1);
+  const candidates = sameYear.length > 0 ? sameYear : similar;
+  const [only] = candidates;
+  if (!only || candidates.length > 1) return null;
+  return sameYear.length > 0 || releaseYear(only) === null ? only : null;
 }
 
 /** The address of a game's box cover, or null when IGDB has none or it isn't clear which game is meant. */
-export async function findBoxCover(game: CoverSubject): Promise<string | null> {
-  return pickCover(await searchGames(withoutYear(game.title)), game);
+export async function findBoxCover(game: { title: string; releaseDate: string | null }): Promise<string | null> {
+  const title = withoutYear(game.title);
+  const year = game.releaseDate ? Number(game.releaseDate.slice(0, 4)) : null;
+  const pick = (games: IgdbGame[]) => pickGame(games, title, year) ?? pickSimilarGame(games, title, year);
+
+  // Titles that run two words together, such as "PocketBike", are listed apart.
+  const beginning = title.replace(EDITION_ENDING, "").replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2");
+  const match = pick(await searchGames(title)) ?? pick(await gamesStartingWith(beginning));
+  return match && `${COVER_BASE_URL}/${match.cover.image_id}.jpg`;
 }
 
 /** Box covers for games titled as IGDB titles them, in one request. */
-export async function findBoxCoversByName(games: CoverSubject[]): Promise<(string | null)[]> {
-  const names = games.map(({ title }) => `name = "${withoutQuotes(title)}"`).join(" | ");
-  const found = await queryGames(`${GAME_FIELDS} where cover != null & (${names}); limit 100;`);
-  return games.map((game) => pickCover(found, game));
+export async function findBoxCoversByName(games: { title: string; releaseDate: string | null }[]): Promise<(string | null)[]> {
+  const names = games.map(({ title }) => `name ~ "${quotable(title)}"`).join(" | ");
+  const found = await findGames(`where cover != null & (${names});`);
+  return games.map(({ title, releaseDate }) => {
+    const match = pickGame(found, title, releaseDate ? Number(releaseDate.slice(0, 4)) : null);
+    return match && `${COVER_BASE_URL}/${match.cover.image_id}.jpg`;
+  });
 }

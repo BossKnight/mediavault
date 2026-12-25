@@ -14,6 +14,7 @@ import type {
 } from "./types";
 
 const OPEN_LIBRARY_BASE_URL = "https://openlibrary.org";
+const MIN_GENERAL_SEARCH_LENGTH = 3;
 
 class OpenLibraryApiError extends Error {
   constructor(
@@ -31,7 +32,8 @@ class OpenLibraryApiError extends Error {
  */
 export async function searchOpenLibrary(query: string): Promise<UnifiedSearchResult[]> {
   const url = new URL(`${OPEN_LIBRARY_BASE_URL}/search.json`);
-  url.searchParams.set("q", query);
+  // It refuses a general search this short, but not one for titles, such as "It".
+  url.searchParams.set(query.length < MIN_GENERAL_SEARCH_LENGTH ? "title" : "q", query);
   url.searchParams.set("limit", "20");
 
   const response = await fetch(url, {
