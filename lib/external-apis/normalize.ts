@@ -131,7 +131,7 @@ export function normalizeRawgDetails(game: RawgGameDetails): UnifiedSearchResult
 }
 
 /** Pulls the first 4-digit year out of free-text date, e.g. "March 1994". */
-function extractYear(dateText: string | undefined): string | null {
+export function extractYear(dateText: string | undefined): string | null {
   const match = dateText?.match(/\d{4}/);
   return match ? `${match[0]}-01-01` : null;
 }
@@ -188,7 +188,7 @@ const DESCRIBES_THE_BOOK =
  * subtitle ("Batman", "Knightfall"), so both are kept. Subtitles that only
  * describe the book ("A Novel") or run on like a tagline are left out.
  */
-function bookTitle({ title, subtitle }: { title?: string; subtitle?: string }): string {
+export function bookTitle({ title, subtitle }: { title?: string; subtitle?: string }): string {
   const mainTitle = title?.trim() || "Untitled";
   const bookName = subtitle?.trim() ?? "";
   const isUseful = bookName && bookName.length <= MAX_SUBTITLE_LENGTH && !DESCRIBES_THE_BOOK.test(bookName);

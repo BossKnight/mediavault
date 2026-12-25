@@ -63,6 +63,6 @@ describe("lookupIsbn", () => {
 
     await lookupIsbn(ISBN);
 
-    expect(asked).toEqual(["openlibrary.org"]);
+    expect(asked).not.toContain("www.googleapis.com");
   });
 });

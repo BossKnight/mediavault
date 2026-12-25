@@ -6,6 +6,7 @@ import {
   normalizeOpenLibraryWork,
 } from "./normalize";
 import { lookupGoogleBooksByIsbn } from "./googlebooks";
+import { findOtherEditionCover } from "./openlibrary-covers";
 import type {
   OpenLibraryAuthor,
   OpenLibraryIsbnResponse,
@@ -57,8 +58,9 @@ export async function searchOpenLibrary(query: string): Promise<UnifiedSearchRes
 /**
  * Resolves a single ISBN to a book: the barcode-scan lookup path. Open
  * Library is the primary source; when its result has blanks (or it has no
- * edition on file at all), Google Books is queried to fill just those in. Returns null only if neither provider
- * has anything for this ISBN.
+ * edition on file at all), Google Books is queried to fill just those in. A
+ * cover neither has comes from another printing of the book. Returns null only
+ * if neither provider has anything for this ISBN.
  */
 export async function lookupIsbn(isbn: string): Promise<UnifiedSearchResult | null> {
   const url = new URL(`${OPEN_LIBRARY_BASE_URL}/api/books`);
@@ -86,8 +88,19 @@ export async function lookupIsbn(isbn: string): Promise<UnifiedSearchResult | nu
   if (result && !hasBlanks(result)) return result;
 
   const googleResult = await lookupGoogleBooksByIsbn(isbn).catch(() => null);
-  if (!result || !googleResult) return result ?? googleResult;
-  return { ...result, ...fillBlanks(result, googleResult) };
+  if (!result) return googleResult;
+  if (!googleResult) return withCover(result);
+  return withCover({ ...result, ...fillBlanks(result, googleResult) });
+}
+
+async function withCover(book: UnifiedSearchResult): Promise<UnifiedSearchResult> {
+  if (book.coverUrl) return book;
+  try {
+    return { ...book, coverUrl: await findOtherEditionCover(book.externalId) };
+  } catch (error) {
+    console.warn(`Couldn't look for another cover for Open Library ${book.externalId}`, error);
+    return book;
+  }
 }
 
 /**
