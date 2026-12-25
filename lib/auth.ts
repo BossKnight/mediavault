@@ -1,6 +1,7 @@
 import type { AuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import { passwordFingerprint } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { TOO_MANY_LOGIN_ATTEMPTS } from "@/lib/auth-errors";
 import { clientIpFromHeaders, consumeRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
@@ -43,7 +44,12 @@ export const authOptions: AuthOptions = {
         );
         if (!isValid) return null;
 
-        return { id: user.id, email: user.email, name: user.name };
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          passwordFingerprint: passwordFingerprint(user.passwordHash),
+        };
       },
     }),
   ],
@@ -51,12 +57,14 @@ export const authOptions: AuthOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
+        token.passwordFingerprint = user.passwordFingerprint;
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string;
+        session.user.passwordFingerprint = token.passwordFingerprint;
       }
       return session;
     },

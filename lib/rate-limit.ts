@@ -10,6 +10,9 @@ export const RATE_LIMITS = {
   // scripted registrations.
   register: { limit: 5, windowSeconds: 60 * 60 },
   login: { limit: 10, windowSeconds: 15 * 60 },
+  // Resend's free plan allows 100 emails a day.
+  forgotPassword: { limit: 5, windowSeconds: 60 * 60 },
+  resetPassword: { limit: 10, windowSeconds: 15 * 60 },
   // UPCitemdb's free tier allows 100 lookups a day per server IP, shared by
   // every user, so one heavy scanner shouldn't be able to spend it all.
   barcode: { limit: 30, windowSeconds: 60 * 60 },

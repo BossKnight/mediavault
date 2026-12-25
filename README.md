@@ -183,19 +183,29 @@ Set these for the Production environment:
 | `DATABASE_URL_UNPOOLED` | The direct connection string, used only for migrations |
 | `NEXTAUTH_SECRET` | A new random value, not the development one |
 | `SIGNUP_ALLOWED_EMAILS` | Emails allowed to create an account, separated by commas |
+| `RESEND_API_KEY` | Sends password reset emails (see [Password reset](#password-reset)). Without it, resets are unavailable |
 | `TMDB_API_KEY`, `RAWG_API_KEY` | As in development |
 | `VERSEDB_API_KEY` | As in development. Without it, comics can't be searched or scanned |
 | `GOOGLE_BOOKS_API_KEY` | Optional |
 | `CRON_SECRET` | A new random value. Without it, the daily IMDb update is refused |
 
-Leave `NEXTAUTH_URL` unset on Vercel: NextAuth uses the address of each request instead. On any
-other host, set it to the site's full `https://` address.
+Leave `NEXTAUTH_URL` unset on Vercel: NextAuth uses the address of each request instead, and
+reset links use Vercel's production address (`VERCEL_PROJECT_PRODUCTION_URL`). On any other host, set it to the site's full `https://` address.
 
 Sign-up is closed in production until `SIGNUP_ALLOWED_EMAILS` is set. Removing an email later
 doesn't affect an account that already exists.
 
 Don't run `npm run prisma:seed` against a hosted database. It creates an account with a published
 password.
+
+## Password reset
+
+**Forgot password?** on the sign-in page emails a link that expires after 30 minutes and works
+once. Changing the password also signs out every device.
+
+Emails go through [Resend](https://resend.com) from its shared `onboarding@resend.dev` address,
+which only delivers to the email on the Resend account. That suits a single owner. To let other
+people reset passwords, verify a domain in Resend and change the sender in `lib/reset-email.ts`.
 
 ## Importing a list
 
@@ -243,10 +253,10 @@ curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/imdb
 
 ## Rate limiting
 
-Sign-up, sign-in, barcode lookups, and title refreshes are rate limited (see
+Sign-up, sign-in, password resets, barcode lookups, and title refreshes are rate limited (see
 `lib/rate-limit.ts`). Counts live in the `RateLimit` table, so they're shared across every app
 instance.
 
-Sign-up and sign-in limits are per client IP, read from the last `X-Forwarded-For` entry. Run
+Sign-up, sign-in and password reset limits are per client IP, read from the last `X-Forwarded-For` entry. Run
 the app behind a reverse proxy or host (Vercel, nginx, Caddy) that sets that header: without
 one, clients can send any value and sidestep the per-IP limits.

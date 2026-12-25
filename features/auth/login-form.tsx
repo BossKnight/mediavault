@@ -1,11 +1,13 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { TOO_MANY_LOGIN_ATTEMPTS } from "@/lib/auth-errors";
 import { loadAuthClient, preloadAuthClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { FormField } from "@/components/ui/form-field";
+import { emailError } from "@/features/auth/validation";
 
 interface FieldErrors {
   email?: string;
@@ -13,16 +15,7 @@ interface FieldErrors {
 }
 
 function validate(email: string, password: string): FieldErrors {
-  const errors: FieldErrors = {};
-  if (!email.trim()) {
-    errors.email = "Enter your email.";
-  } else if (!/\S+@\S+\.\S+/.test(email)) {
-    errors.email = "Enter a valid email address.";
-  }
-  if (!password) {
-    errors.password = "Enter your password.";
-  }
-  return errors;
+  return { email: emailError(email), password: password ? undefined : "Enter your password." };
 }
 
 interface LoginFormProps {
@@ -38,8 +31,6 @@ export function LoginForm({ redirectTo = "/vault" }: LoginFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const emailErrorId = useId();
-  const passwordErrorId = useId();
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -47,7 +38,7 @@ export function LoginForm({ redirectTo = "/vault" }: LoginFormProps) {
 
     const errors = validate(email, password);
     setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) return;
+    if (errors.email || errors.password) return;
 
     setSubmitting(true);
 
@@ -89,47 +80,38 @@ export function LoginForm({ redirectTo = "/vault" }: LoginFormProps) {
       noValidate
       className="flex flex-col gap-4"
     >
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-surface-foreground">Email</span>
-        <Input
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-            if (fieldErrors.email) setFieldErrors((current) => ({ ...current, email: undefined }));
-          }}
-          aria-invalid={fieldErrors.email ? true : undefined}
-          aria-describedby={fieldErrors.email ? emailErrorId : undefined}
-        />
-        {fieldErrors.email && (
-          <p id={emailErrorId} role="alert" className="text-xs text-danger">
-            {fieldErrors.email}
-          </p>
-        )}
-      </label>
+      <FormField
+        label="Email"
+        error={fieldErrors.email}
+        type="email"
+        autoComplete="email"
+        value={email}
+        onChange={(event) => {
+          setEmail(event.target.value);
+          if (fieldErrors.email) setFieldErrors((current) => ({ ...current, email: undefined }));
+        }}
+      />
 
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-surface-foreground">Password</span>
-        <Input
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => {
-            setPassword(event.target.value);
-            if (fieldErrors.password) {
-              setFieldErrors((current) => ({ ...current, password: undefined }));
-            }
-          }}
-          aria-invalid={fieldErrors.password ? true : undefined}
-          aria-describedby={fieldErrors.password ? passwordErrorId : undefined}
-        />
-        {fieldErrors.password && (
-          <p id={passwordErrorId} role="alert" className="text-xs text-danger">
-            {fieldErrors.password}
-          </p>
-        )}
-      </label>
+      <FormField
+        label="Password"
+        error={fieldErrors.password}
+        type="password"
+        autoComplete="current-password"
+        value={password}
+        onChange={(event) => {
+          setPassword(event.target.value);
+          if (fieldErrors.password) {
+            setFieldErrors((current) => ({ ...current, password: undefined }));
+          }
+        }}
+      />
+
+      <Link
+        href="/forgot-password"
+        className="focus-ring self-end rounded text-sm text-accent hover:text-accent-hover"
+      >
+        Forgot password?
+      </Link>
 
       {error && (
         <p role="alert" className="text-sm text-danger">

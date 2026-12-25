@@ -1,10 +1,11 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { FormField } from "@/components/ui/form-field";
+import { emailError, newPasswordError } from "@/features/auth/validation";
 import { loadAuthClient, preloadAuthClient } from "@/lib/auth-client";
 
 interface FieldErrors {
@@ -13,18 +14,7 @@ interface FieldErrors {
 }
 
 function validate(email: string, password: string): FieldErrors {
-  const errors: FieldErrors = {};
-  if (!email.trim()) {
-    errors.email = "Enter your email.";
-  } else if (!/\S+@\S+\.\S+/.test(email)) {
-    errors.email = "Enter a valid email address.";
-  }
-  if (!password) {
-    errors.password = "Enter a password.";
-  } else if (password.length < 8) {
-    errors.password = "Password must be at least 8 characters.";
-  }
-  return errors;
+  return { email: emailError(email), password: newPasswordError(password) };
 }
 
 export function RegisterForm() {
@@ -38,8 +28,6 @@ export function RegisterForm() {
   // an error: the account exists, so it's styled as information.
   const [accountCreated, setAccountCreated] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const emailErrorId = useId();
-  const passwordErrorId = useId();
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -47,7 +35,7 @@ export function RegisterForm() {
 
     const errors = validate(email, password);
     setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) return;
+    if (errors.email || errors.password) return;
 
     setSubmitting(true);
 
@@ -92,58 +80,39 @@ export function RegisterForm() {
       noValidate
       className="flex flex-col gap-4"
     >
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-surface-foreground">Name (optional)</span>
-        <Input
-          autoComplete="name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-      </label>
+      <FormField
+        label="Name (optional)"
+        autoComplete="name"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
 
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-surface-foreground">Email</span>
-        <Input
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-            if (fieldErrors.email) setFieldErrors((current) => ({ ...current, email: undefined }));
-          }}
-          aria-invalid={fieldErrors.email ? true : undefined}
-          aria-describedby={fieldErrors.email ? emailErrorId : undefined}
-        />
-        {fieldErrors.email && (
-          <p id={emailErrorId} role="alert" className="text-xs text-danger">
-            {fieldErrors.email}
-          </p>
-        )}
-      </label>
+      <FormField
+        label="Email"
+        error={fieldErrors.email}
+        type="email"
+        autoComplete="email"
+        value={email}
+        onChange={(event) => {
+          setEmail(event.target.value);
+          if (fieldErrors.email) setFieldErrors((current) => ({ ...current, email: undefined }));
+        }}
+      />
 
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-surface-foreground">Password</span>
-        <Input
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(event) => {
-            setPassword(event.target.value);
-            if (fieldErrors.password) {
-              setFieldErrors((current) => ({ ...current, password: undefined }));
-            }
-          }}
-          aria-invalid={fieldErrors.password ? true : undefined}
-          aria-describedby={fieldErrors.password ? passwordErrorId : undefined}
-        />
-        {fieldErrors.password ? (
-          <p id={passwordErrorId} role="alert" className="text-xs text-danger">
-            {fieldErrors.password}
-          </p>
-        ) : (
-          <span className="text-xs text-muted-foreground">At least 8 characters.</span>
-        )}
-      </label>
+      <FormField
+        label="Password"
+        hint="At least 8 characters."
+        error={fieldErrors.password}
+        type="password"
+        autoComplete="new-password"
+        value={password}
+        onChange={(event) => {
+          setPassword(event.target.value);
+          if (fieldErrors.password) {
+            setFieldErrors((current) => ({ ...current, password: undefined }));
+          }
+        }}
+      />
 
       {error && (
         <p role="alert" className="text-sm text-danger">

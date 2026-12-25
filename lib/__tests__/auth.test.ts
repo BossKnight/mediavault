@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { findUnique, consumeRateLimit, compare } = vi.hoisted(() => ({
   findUnique: vi.fn(),
@@ -22,6 +22,7 @@ const request = { headers: { "x-forwarded-for": "203.0.113.7" } };
 const credentials = { email: "Reader@Example.com", password: "correct-horse" };
 
 beforeEach(() => {
+  vi.stubEnv("NEXTAUTH_SECRET", "test-secret");
   findUnique.mockReset().mockResolvedValue({
     id: "user-1",
     email: "reader@example.com",
@@ -32,11 +33,19 @@ beforeEach(() => {
   consumeRateLimit.mockReset().mockResolvedValue({ allowed: true, retryAfterSeconds: 0 });
 });
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("credentials authorize", () => {
   it("signs in with a correct password, counting the attempt against the client IP", async () => {
     const user = await authorize(credentials, request);
 
-    expect(user).toEqual({ id: "user-1", email: "reader@example.com", name: "Reader" });
+    expect(user).toEqual({
+      id: "user-1",
+      email: "reader@example.com",
+      name: "Reader",
+      passwordFingerprint: expect.any(String),
+    });
+    expect(user).not.toHaveProperty("passwordHash");
     expect(consumeRateLimit.mock.calls[0]![0]).toBe("login:203.0.113.7");
     expect(findUnique).toHaveBeenCalledWith({ where: { email: "reader@example.com" } });
   });
