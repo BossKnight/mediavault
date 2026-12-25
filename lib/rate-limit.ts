@@ -26,6 +26,10 @@ export const RATE_LIMITS = {
   // Each refresh is a live call to TMDB, RAWG, Open Library or VerseDB on the app's
   // shared API keys and quotas.
   refresh: { limit: 30, windowSeconds: 60 * 60 },
+  // Vercel Blob's free plan allows 2,000 uploads a month and locks the store
+  // for 30 days past that. Two windows can fall in one billing month, so
+  // each gets under half. Shared by every user.
+  photoUpload: { limit: 900, windowSeconds: 30 * 24 * 60 * 60 },
 } satisfies Record<string, RateLimitRule>;
 
 export interface RateLimitResult {
@@ -34,7 +38,7 @@ export interface RateLimitResult {
 }
 
 // Rows older than this can't belong to any active window.
-const STALE_ROW_SECONDS = 24 * 60 * 60;
+const STALE_ROW_SECONDS = 31 * 24 * 60 * 60;
 const CLEANUP_PROBABILITY = 0.01;
 
 /**

@@ -7,6 +7,7 @@ import { StarRating } from "@/components/ui/star-rating";
 import { Textarea } from "@/components/ui/textarea";
 import { OwnedCopies } from "@/features/catalog/owned-copies";
 import { OwnershipField } from "@/features/catalog/ownership-field";
+import { PhotoFields } from "@/features/catalog/photo-fields";
 import { SeriesFields } from "@/features/catalog/series-fields";
 import { TitleCoverFields } from "@/features/catalog/title-cover-fields";
 import { WantedFormatField } from "@/features/catalog/wanted-format-field";
@@ -45,6 +46,14 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
         saved={entry.ownership}
         disabled={pending !== null}
         onChange={(ownership) => setField("ownership", ownership)}
+      />
+
+      <PhotoFields
+        entry={entry}
+        photos={form.photos}
+        coverUrl={fields.coverUrlOverride}
+        disabled={pending !== null}
+        onCoverUrlChange={(coverUrl) => setField("coverUrlOverride", coverUrl)}
       />
 
       {fields.ownership === "WISHLIST" && (

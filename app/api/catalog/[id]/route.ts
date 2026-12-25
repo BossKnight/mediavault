@@ -5,6 +5,9 @@ import { getCurrentUserId } from "@/lib/session";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { loadOwnedEntry } from "@/lib/owned-entry";
 import { cleanCopies, replaceCopiesData } from "@/lib/copies";
+import { deletePhotoFiles } from "@/lib/photo-storage";
+import { availableCover, isPhotoUrl } from "@/lib/photo-url";
+import { MAX_PHOTOS } from "@/types/media";
 import { copiesInputSchema, formatInputSchema } from "@/lib/copies-schema";
 
 const updateCatalogSchema = z.object({
@@ -21,7 +24,10 @@ const updateCatalogSchema = z.object({
   // features/catalog/use-entry-form.ts), so a URL can be validated here without also
   // having to special-case an empty string.
   titleOverride: z.string().max(200).nullable().optional(),
-  coverUrlOverride: z.string().url().nullable().optional(),
+  // A link, or the address of one of this entry's own photos.
+  coverUrlOverride: z.union([z.string().url(), z.string().refine(isPhotoUrl)]).nullable().optional(),
+  // The user's own photos to delete.
+  removedImageIds: z.array(z.string()).max(MAX_PHOTOS).optional(),
   // null follows the automatic series; "" takes the movie out of it.
   seriesOverride: z.string().trim().max(200).nullable().optional(),
   seriesPosition: z.number().int().min(1).max(999).nullable().optional(),
@@ -51,15 +57,27 @@ export async function PUT(
     );
   }
 
-  const { copies, ...data } = parsed.data;
+  const { copies, removedImageIds = [], coverUrlOverride = existing.coverUrlOverride, ...data } = parsed.data;
+  const removedImages = existing.images.filter((image) => removedImageIds.includes(image.id));
+  const keptImages = existing.images.filter((image) => !removedImageIds.includes(image.id));
 
+  // Removing the photo that's the cover brings the original cover back.
+  const cover = availableCover(coverUrlOverride, keptImages);
   const copiesData = copies ? replaceCopiesData(cleanCopies(copies, existing.mediaItem.mediaType)) : {};
 
   const updated = await prisma.userMediaProgress.update({
     where: { id },
-    data: { ...data, ...copiesData },
+    data: {
+      ...data,
+      ...copiesData,
+      ...(cover !== existing.coverUrlOverride && { coverUrlOverride: cover }),
+      ...(removedImages.length > 0 && {
+        images: { deleteMany: { id: { in: removedImages.map((image) => image.id) } } },
+      }),
+    },
     include: catalogEntryInclude,
   });
+  await deletePhotoFiles(removedImages);
 
   return NextResponse.json({ entry: toCatalogEntry(updated) });
 }
@@ -80,5 +98,6 @@ export async function DELETE(
   }
 
   await prisma.userMediaProgress.delete({ where: { id } });
+  await deletePhotoFiles(existing.images);
   return NextResponse.json({ success: true });
 }

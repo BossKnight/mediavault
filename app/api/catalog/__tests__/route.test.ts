@@ -70,6 +70,7 @@ function progressRow(data: Record<string, unknown>) {
     createdAt: new Date("2026-01-01"),
     updatedAt: new Date("2026-01-01"),
     platforms: [],
+    images: [],
     ...fields,
     copies: (copies?.create ?? []).map((copy, index) => ({
       id: `copy-${index + 1}`,

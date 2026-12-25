@@ -7,6 +7,16 @@ import type { ChangelogEntry } from "@/lib/changelog";
  */
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "own-photos",
+    date: "2026-12-25",
+    title: "Use your own photos",
+    added: [
+      "Take a photo or upload an image from Edit, then crop and rotate it without leaving the app.",
+      "Use any photo as the cover, in lists too, or go back to the original.",
+      "Swipe through an item’s photos on its page, or use the arrows.",
+    ],
+  },
+  {
     id: "book-years",
     date: "2026-12-25",
     title: "Years for books added by title",

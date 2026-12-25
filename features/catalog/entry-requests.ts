@@ -1,6 +1,6 @@
 import { apiErrorMessage } from "@/lib/session-expired";
 import type { CopyFields } from "@/lib/copies";
-import type { CatalogEntry, OwnershipStatus } from "@/types/media";
+import type { CatalogEntry, CatalogPhoto, OwnershipStatus } from "@/types/media";
 
 export interface EntryChanges {
   ownership: OwnershipStatus;
@@ -14,20 +14,34 @@ export interface EntryChanges {
   // Left out unless edited: saving them stores an older entry's guessed
   // seasons as fact.
   copies?: CopyFields[];
+  removedImageIds: string[];
 }
 
-type EntryResult = { entry: CatalogEntry; error?: undefined } | { error: string };
+type Result<T> = (T & { error?: undefined }) | { error: string };
+type EntryResult = Result<{ entry: CatalogEntry }>;
 
 /** Sends a request about one entry, turning any failure into a message to show. */
-async function requestEntry(path: string, init: RequestInit, failure: string): Promise<EntryResult> {
+async function requestEntry<T = { entry: CatalogEntry }>(
+  path: string,
+  init: RequestInit,
+  failure: string,
+): Promise<Result<T>> {
   try {
     const response = await fetch(`/api/catalog/${path}`, init);
     const data = await response.json().catch(() => null);
     if (!response.ok) return { error: apiErrorMessage(response, data, failure) };
-    return { entry: (data as { entry: CatalogEntry }).entry };
+    return data as T & { error?: undefined };
   } catch {
     return { error: `${failure} Check your connection and try again.` };
   }
+}
+
+export function uploadPhoto(entryId: string, jpeg: Blob): Promise<Result<{ photo: CatalogPhoto }>> {
+  return requestEntry<{ photo: CatalogPhoto }>(
+    `${entryId}/images`,
+    { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: jpeg },
+    "Couldn't upload your photo.",
+  );
 }
 
 export function saveEntry(id: string, changes: EntryChanges): Promise<EntryResult> {

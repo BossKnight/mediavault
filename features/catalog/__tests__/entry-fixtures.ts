@@ -18,6 +18,7 @@ export function makeEntry(mediaType: MediaType, fields: Partial<CatalogEntry> = 
     ownedSeasons: [],
     completeSeries: false,
     copies: [],
+    images: [],
     seasonsNeedReview: false,
     platforms: [],
     hoursPlayed: null,

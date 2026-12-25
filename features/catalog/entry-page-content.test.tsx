@@ -26,6 +26,7 @@ async function renderPage(entry: CatalogEntry, openedFrom?: "OWNED" | "WISHLIST"
 }
 
 beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
   Object.values(router).forEach((mock) => mock.mockClear());
   updated = movie;
   vi.stubGlobal("fetch", async (url: string) =>

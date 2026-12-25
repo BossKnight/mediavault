@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { bestCoverUrl } from "@/lib/covers";
 import { copiesSummary, legacyCopies } from "@/lib/copies";
 import { describeRuns } from "@/lib/number-runs";
+import { toCatalogPhoto } from "@/lib/photo-url";
 import { ownedVolumes } from "@/lib/volumes";
 import { automaticSeries } from "@/lib/movie-series";
 import type {
@@ -22,6 +23,7 @@ export type MediaItemWithComic = Prisma.MediaItemGetPayload<{ include: typeof me
 export const catalogEntryInclude = {
   mediaItem: { include: mediaItemInclude },
   copies: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+  images: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
 } satisfies Prisma.UserMediaProgressInclude;
 
 type ProgressWithMediaItem = Prisma.UserMediaProgressGetPayload<{
@@ -52,6 +54,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     ...copiesSummary(copies),
     copies,
     ...(mediaType === "MANGA" && { volumeRuns: describeRuns(ownedVolumes(copies)) }),
+    images: row.images.map(toCatalogPhoto),
     seasonsNeedReview: legacy?.seasonsGuessed ?? false,
     hoursPlayed: row.hoursPlayed,
     startedAt: row.startedAt?.toISOString() ?? null,

@@ -33,6 +33,7 @@ export function EntryCoverImage({ entry, sizes, className, priority, onError }: 
       <img
         src={coverUrl}
         alt=""
+        loading={priority ? "eager" : "lazy"}
         onError={onError}
         className={cn("absolute inset-0 h-full w-full object-cover", className)}
       />

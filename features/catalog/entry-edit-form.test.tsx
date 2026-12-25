@@ -30,6 +30,7 @@ async function savedBody(): Promise<Record<string, unknown>> {
 beforeEach(() => {
   fetchMock.mockReset().mockImplementation(async () => Response.json({ entry: makeEntry("MOVIE") }));
   vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
 });
 afterEach(() => vi.unstubAllGlobals());
 
