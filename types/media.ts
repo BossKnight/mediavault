@@ -134,6 +134,9 @@ export interface UnifiedSearchResult {
   // Comics only: a graphic novel or collected edition, not a single issue.
   // Labels search results. Not stored (the catalog API ignores it).
   isGraphicNovel?: boolean;
+  // Movies and TV only: TMDB leaves it out of ordinary searches. Labels
+  // search results. Not stored (the catalog API ignores it).
+  isAdult?: boolean;
   // Game only: the platforms it was released on, offered as choices when
   // adding it. Not stored (the catalog API ignores it).
   availablePlatforms?: string[];

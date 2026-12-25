@@ -1,3 +1,4 @@
+import { comparableTitle } from "@/lib/comparable-title";
 import type { UnifiedSearchResult } from "@/types/media";
 import { normalizeTmdbDetails, normalizeTmdbResult } from "./normalize";
 import type { TmdbDetails, TmdbSearchResponse } from "./types";
@@ -14,13 +15,10 @@ class TmdbApiError extends Error {
   }
 }
 
-/**
- * Searches TMDB for movies or TV shows and returns normalized results.
- * Requires TMDB_API_KEY to be set (a v3 API key, not a read access token).
- */
-export async function searchTmdb(
+async function fetchTmdbSearch(
   query: string,
   mediaType: "MOVIE" | "TV",
+  includeAdult: boolean,
 ): Promise<UnifiedSearchResult[]> {
   const apiKey = process.env.TMDB_API_KEY;
   if (!apiKey) {
@@ -31,7 +29,7 @@ export async function searchTmdb(
   const url = new URL(`${TMDB_BASE_URL}/${endpoint}`);
   url.searchParams.set("api_key", apiKey);
   url.searchParams.set("query", query);
-  url.searchParams.set("include_adult", "false");
+  url.searchParams.set("include_adult", String(includeAdult));
 
   const response = await fetch(url, {
     headers: { Accept: "application/json" },
@@ -50,6 +48,40 @@ export async function searchTmdb(
 
   const data = (await response.json()) as TmdbSearchResponse;
   return data.results.map((result) => normalizeTmdbResult(result, mediaType));
+}
+
+/**
+ * Searches TMDB for movies or TV shows and returns normalized results.
+ * Requires TMDB_API_KEY to be set (a v3 API key, not a read access token).
+ *
+ * Adult titles stay out of the way of ordinary searches: they're only looked
+ * for when nothing ordinary has the searched title, and then only one with
+ * that exact title joins ordinary results. It goes first, because a barcode
+ * scan picks the first result.
+ */
+export async function searchTmdb(
+  query: string,
+  mediaType: "MOVIE" | "TV",
+): Promise<UnifiedSearchResult[]> {
+  const ordinary = await fetchTmdbSearch(query, mediaType, false);
+  const wanted = comparableTitle(query);
+  const hasWantedTitle = ({ title }: UnifiedSearchResult) => comparableTitle(title) === wanted;
+  if (ordinary.some(hasWantedTitle)) return ordinary;
+
+  let everything: UnifiedSearchResult[];
+  try {
+    everything = await fetchTmdbSearch(query, mediaType, true);
+  } catch (error) {
+    if (ordinary.length === 0) throw error;
+    console.warn("TMDB adult search failed; using the ordinary results", error);
+    return ordinary;
+  }
+
+  const ordinaryIds = new Set(ordinary.map(({ externalId }) => externalId));
+  const adult = everything
+    .filter(({ externalId }) => !ordinaryIds.has(externalId))
+    .map((result) => ({ ...result, isAdult: true }));
+  return ordinary.length === 0 ? adult : [...adult.filter(hasWantedTitle), ...ordinary];
 }
 
 /**

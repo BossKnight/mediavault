@@ -68,4 +68,12 @@ describe("matchTitle", () => {
   it("is never certain about a line marked to check", () => {
     expect(matchTitle(row("Alien", { isUnsure: true }), [found("Alien", 1979)])?.isCertain).toBe(false);
   });
+
+  it("is never certain about an adult title", () => {
+    const adultFilm = { ...found("Night Lesson", 2005), isAdult: true };
+
+    const match = matchTitle(row("Night Lesson"), [adultFilm]);
+
+    expect(match).toMatchObject({ isCertain: false, result: { title: "Night Lesson" } });
+  });
 });

@@ -25,3 +25,11 @@ describe("a comic's search result line", () => {
     expect(line).toBe(expected);
   });
 });
+
+describe("an adult title's search result line", () => {
+  it("says so", () => {
+    const line = resultMeta({ ...comic, mediaType: "TV", comic: undefined, isAdult: true });
+
+    expect(line).toBe("2022 · Adult");
+  });
+});

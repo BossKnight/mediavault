@@ -16,6 +16,7 @@ export function resultMeta(result: UnifiedSearchResult): string {
     const kind = result.isGraphicNovel ? "Graphic novel" : comicSeries(result.comic);
     return [year, kind, result.comic.publisher].filter(Boolean).join(" · ");
   }
+  if (result.isAdult) return `${year} · Adult`;
   const platforms = summarizePlatforms(result.availablePlatforms);
   return platforms ? `${year} · ${platforms}` : year;
 }
