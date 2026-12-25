@@ -51,6 +51,17 @@ describe("matchTitle", () => {
     });
   });
 
+  it.each([
+    ["Famicom", "NES"],
+    ["Super Famicom", "SNES"],
+  ])("finds a %s game under %s, where the catalog lists it", (owned, listed) => {
+    const games = [found("Final Fantasy", 1987, [listed]), found("Final Fantasy", 2021, ["PC"])];
+
+    const match = matchTitle(row("Final Fantasy", onPlatform(owned)), games);
+
+    expect(match).toMatchObject({ isCertain: true, result: { releaseDate: "1987-06-01" } });
+  });
+
   it("tells games apart by platform", () => {
     const games = [found("Resident Evil 4", 2023, ["PlayStation 5"]), found("Resident Evil 4", 2005, ["GameCube"])];
 

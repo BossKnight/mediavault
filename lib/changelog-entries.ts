@@ -17,6 +17,16 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     ],
   },
   {
+    id: "famicom",
+    date: "2026-12-25",
+    title: "Famicom and Super Famicom",
+    sections: ["GAME"],
+    added: [
+      "Famicom and Super Famicom are now platforms of their own, offered beside NES and SNES when you add or edit a game.",
+      "Import lists accept both names.",
+    ],
+  },
+  {
     id: "book-years",
     date: "2026-12-25",
     title: "Years for books added by title",
