@@ -20,6 +20,9 @@ const updateCatalogSchema = z.object({
   // having to special-case an empty string.
   titleOverride: z.string().max(200).nullable().optional(),
   coverUrlOverride: z.string().url().nullable().optional(),
+  // null follows the automatic series; "" takes the movie out of it.
+  seriesOverride: z.string().trim().max(200).nullable().optional(),
+  seriesPosition: z.number().int().min(1).max(999).nullable().optional(),
 });
 
 export async function PUT(

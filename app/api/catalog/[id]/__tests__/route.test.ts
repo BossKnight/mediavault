@@ -78,6 +78,19 @@ describe("PUT /api/catalog/[id]", () => {
     expect(update.mock.calls[0]![0].data).toEqual({ rating: 4 });
   });
 
+  it("saves the user's own series and place", async () => {
+    await put({ seriesOverride: " Alien ", seriesPosition: 2 });
+
+    expect(update.mock.calls[0]![0].data).toMatchObject({ seriesOverride: "Alien", seriesPosition: 2 });
+  });
+
+  it.each([0, 1.5, "2"])("rejects %j as a place in a series", async (seriesPosition) => {
+    const response = await put({ seriesPosition });
+
+    expect(response.status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("saves a title override without touching the copies", async () => {
     const response = await put({ titleOverride: "Dogma (Remastered)" });
     const { entry } = await response.json();

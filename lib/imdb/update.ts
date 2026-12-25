@@ -4,9 +4,9 @@ import { readDatasetRows } from "@/lib/imdb/dataset";
 import { refreshMediaItem } from "@/lib/media-metadata";
 import { prisma } from "@/lib/prisma";
 
-// Enough for a big import to catch up in days without crowding out the
-// download time of the credits files.
-const MAX_ID_LOOKUPS = 100;
+// Enough for a big import to catch up in a day or two without crowding out
+// the download time of the credits files.
+const MAX_TITLE_LOOKUPS = 500;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NEW_TITLE_DAYS = 7;
 const SUNDAY = 0;
@@ -21,7 +21,7 @@ export interface ImdbUpdateSummary {
 }
 
 /**
- * The daily IMDb update: finds missing IMDb ids, then updates the rating of
+ * The daily IMDb update: finds missing IMDb ids and movie series, then updates the rating of
  * every movie and TV show someone owns or wants, and their credits when due.
  */
 export async function updateImdbData(now = new Date()): Promise<ImdbUpdateSummary> {
@@ -34,24 +34,29 @@ export async function updateImdbData(now = new Date()): Promise<ImdbUpdateSummar
   return { linked, rated, credited };
 }
 
-/** Asks TMDB for the IMDb id of titles saved without one. */
+/** Asks TMDB about titles saved without an IMDb id, and movies whose series was never looked up. */
 async function linkTitles(): Promise<number> {
   const unlinked = await prisma.mediaItem.findMany({
-    where: { source: "TMDB", imdbId: null, progress: { some: {} } },
+    where: {
+      source: "TMDB",
+      progress: { some: {} },
+      OR: [{ imdbId: null }, { mediaType: "MOVIE", seriesName: null }],
+    },
     // A refresh moves a title to the back, so one with no IMDb id can't
     // hold up the rest.
     orderBy: { updatedAt: "asc" },
-    take: MAX_ID_LOOKUPS,
+    take: MAX_TITLE_LOOKUPS,
   });
 
   let linked = 0;
   for (const item of unlinked) {
     try {
-      if ((await refreshMediaItem(item))?.imdbId) linked += 1;
+      const refreshed = await refreshMediaItem(item);
+      if (!item.imdbId && refreshed?.imdbId) linked += 1;
     } catch (error) {
       // TMDB is down or not configured. Titles already linked still get
       // today's ratings, and the next run tries again.
-      console.warn("Couldn't look up IMDb ids on TMDB", error);
+      console.warn("Couldn't look up titles on TMDB", error);
       break;
     }
   }

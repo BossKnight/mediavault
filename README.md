@@ -238,6 +238,13 @@ or on demand with **Refresh details** in its dialog (rate limited per user).
 TMDB numbers movies and TV shows separately, so a title is identified by source, media type
 and id (`@@unique([source, mediaType, externalId])`).
 
+## Title sort and movie series
+
+Sorting by title skips a leading "The", "A" or "An". Movies in a series stay together, at the place
+of the series' first film in the list: main films by release date, then spin-offs and crossovers. The
+series comes from TMDB's collections, with exceptions in `lib/movie-series.ts`. An entry's Edit form
+can change its series and its place in it.
+
 ## IMDb ratings, cast and crew
 
 `vercel.json` runs `/api/cron/imdb` once a day (11:00 UTC). It reads IMDb's
@@ -249,7 +256,7 @@ non-commercial use only, and updates the movies and TV shows that someone owns o
   none. These files are over 1 GB.
 
 IMDb's files are matched by IMDb id, which comes from TMDB when a title is added. The update also
-looks up ids for titles saved without one, 100 per run.
+looks up ids for titles saved without one, and the series of movies saved without it, 500 per run.
 
 To run it locally, set `CRON_SECRET` in `.env`, start the app, then:
 

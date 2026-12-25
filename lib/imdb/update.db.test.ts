@@ -101,6 +101,21 @@ describe("updateImdbData", () => {
     expect(await readMovie(id)).toMatchObject({ imdbId: "tt1", imdbRating: 8.5 });
   });
 
+  it("saves the series of movies that were never looked up, once", async () => {
+    const id = await addMovie("100", "tt1");
+    const lookup = vi.fn(() =>
+      Response.json({ id: 100, title: "Aliens", belongs_to_collection: { name: "Alien Collection" } }),
+    );
+    tmdbResponse = lookup;
+
+    const summary = await updateImdbData(MONDAY);
+    await updateImdbData(MONDAY);
+
+    expect(await readMovie(id)).toMatchObject({ seriesName: "Alien", imdbId: "tt1" });
+    expect(summary.linked).toBe(0);
+    expect(lookup).toHaveBeenCalledTimes(1);
+  });
+
   it("still updates linked titles while TMDB is down", async () => {
     await addMovie("999", null);
     await addMovie("100", "tt1");

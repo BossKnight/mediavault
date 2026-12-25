@@ -8,6 +8,8 @@ export interface EntryChanges {
   reviewNotes: string | null;
   titleOverride: string | null;
   coverUrlOverride: string | null;
+  seriesOverride: string | null;
+  seriesPosition: number | null;
   // Left out unless edited: saving them stores an older entry's guessed
   // seasons as fact.
   copies?: CopyFields[];

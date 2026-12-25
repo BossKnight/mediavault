@@ -75,6 +75,7 @@ export function metadataCreateData(result: UnifiedSearchResult): Prisma.MediaIte
     creator: result.creator,
     isbn: result.isbn ?? null,
     imdbId: result.imdbId ?? null,
+    seriesName: result.seriesName ?? null,
     ...comicCreateData(result),
   };
 }
@@ -96,6 +97,7 @@ export function metadataUpdateData(existing: MediaItem, fresh: UnifiedSearchResu
     creator: fresh.creator ?? existing.creator,
     isbn: fresh.isbn ?? existing.isbn,
     imdbId: fresh.imdbId ?? existing.imdbId,
+    seriesName: fresh.seriesName ?? existing.seriesName,
     ...comicUpdateData(fresh),
   };
 }
