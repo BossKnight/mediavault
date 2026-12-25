@@ -13,6 +13,7 @@ import { hasPlatformFilter } from "@/lib/catalog-params";
 import { effectiveSeries } from "@/lib/movie-series";
 import { countPlatforms, isOnPlatform, loadEntryPlatforms } from "@/lib/platform-counts";
 import { sortBySeries } from "@/lib/series-order";
+import { loadStandUpGroups } from "@/lib/stand-up";
 import {
   getDisplayTitle,
   MEDIA_TYPES,
@@ -87,7 +88,7 @@ async function findRowsByTitle(
   take: number,
   cursor?: string,
 ): Promise<ListRow[]> {
-  const candidates = await prisma.userMediaProgress.findMany({
+  const candidatesQuery = prisma.userMediaProgress.findMany({
     // The cursor's own row may have left the list since, but still marks the place.
     where: cursor ? { OR: [where, { id: cursor, userId }] } : where,
     select: {
@@ -97,6 +98,7 @@ async function findRowsByTitle(
       seriesPosition: true,
       mediaItem: {
         select: {
+          id: true,
           title: true,
           mediaType: true,
           externalId: true,
@@ -108,6 +110,7 @@ async function findRowsByTitle(
       },
     },
   });
+  const [candidates, standUpGroups] = await Promise.all([candidatesQuery, loadStandUpGroups(userId)]);
   const sortedIds = sortBySeries(
     candidates.map((row) => ({
       id: row.id,
@@ -118,7 +121,10 @@ async function findRowsByTitle(
           ? { ...row.mediaItem.comic, seriesName: getDisplayTitle(row) }
           : row.mediaItem.comic,
       releaseDate: row.mediaItem.releaseDate,
-      series: effectiveSeries(row.mediaItem, row.seriesOverride),
+      // A series the user typed, or cleared, wins over the comic's name.
+      series:
+        (row.seriesOverride === null && standUpGroups.get(row.mediaItem.id)) ||
+        effectiveSeries(row.mediaItem, row.seriesOverride),
       seriesPosition: row.seriesPosition,
     })),
   ).map(({ id }) => id);

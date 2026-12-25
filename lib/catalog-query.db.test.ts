@@ -177,6 +177,40 @@ describe("fetchCatalogPage", () => {
     expect(titles(page)).toEqual(["Alien", "Prey", "Aliens", "Alien Resurrection", "Alien Nation"]);
   });
 
+  it("files stand-up shows under the comic, in release order with sets kept together", async () => {
+    const addShow = async (title: string, date: string, comic: string, seriesName = "", entry = {}) => {
+      await addEntry(userId, title, entry);
+      const { id } = await prisma.mediaItem.findFirstOrThrow({ where: { title } });
+      await prisma.mediaItem.update({
+        where: { id },
+        data: { releaseDate: new Date(date), seriesName, genres: ["Comedy"] },
+      });
+      await prisma.credit.create({ data: { mediaItemId: id, kind: "CAST", name: comic, role: "Self", position: 1 } });
+    };
+    const evening = "An Evening with Kevin Smith";
+    await addShow("Eddie Izzard: Circle", "2002-11-18", "Eddie Izzard");
+    await addShow("Eddie Izzard: Definite Article", "1996-10-21", "Eddie Izzard");
+    await addShow("Kevin Smith: Burn in Hell", "2005-01-01", "Kevin Smith");
+    await addShow("Sold Out: A Threevening with Kevin Smith", "2008-10-22", "Kevin Smith", evening);
+    await addShow(evening, "2002-12-17", "Kevin Smith", evening);
+    await addShow("Eddie Izzard: Glorious", "1997-11-17", "Eddie Izzard", "", { seriesOverride: "" });
+    await addEntry(userId, "Joker");
+    await addEntry(userId, "Labyrinth");
+
+    const page = await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "MOVIE", sort: "title" });
+
+    expect(titles(page)).toEqual([
+      "Eddie Izzard: Definite Article",
+      "Eddie Izzard: Circle",
+      "Eddie Izzard: Glorious",
+      "Joker",
+      evening,
+      "Sold Out: A Threevening with Kevin Smith",
+      "Kevin Smith: Burn in Hell",
+      "Labyrinth",
+    ]);
+  });
+
   it("keeps The Lord of the Rings after The Hobbit in the books", async () => {
     for (const title of ["The Lord of the Rings", "Horns", "The Hobbit"]) await addEntry(userId, title, {}, "BOOK");
     await prisma.mediaItem.updateMany({ where: { title: { not: "Horns" } }, data: { creator: "J.R.R. Tolkien" } });

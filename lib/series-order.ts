@@ -49,6 +49,7 @@ function seriesKey({ id, series }: SeriesSortable): string {
 /**
  * Sorts titles from A to Z with each series kept together, in series order, at
  * the place of its first film. A film alone from its series keeps its own place.
+ * Stand-up shows go to their comic's name instead.
  */
 export function sortBySeries<Entry extends SeriesSortable>(entries: Entry[]): Entry[] {
   const filmsBySeries = new Map<string, Entry[]>();
@@ -62,6 +63,9 @@ export function sortBySeries<Entry extends SeriesSortable>(entries: Entry[]): En
   const filmsByFirstId = new Map(
     [...filmsBySeries.values()].map(orderSeries).map((films) => [films[0]!.id, films]),
   );
-  const firstFilms = [...filmsByFirstId.values()].map((films) => films[0]!);
-  return sortByTitle(firstFilms).flatMap(({ id }) => filmsByFirstId.get(id)!);
+  const places = [...filmsByFirstId.values()].map((films) => {
+    const filedUnder = films.find(({ series }) => series?.filedUnder)?.series?.filedUnder;
+    return filedUnder ? { id: films[0]!.id, title: filedUnder } : films[0]!;
+  });
+  return sortByTitle<TitleSortable>(places).flatMap(({ id }) => filmsByFirstId.get(id)!);
 }
