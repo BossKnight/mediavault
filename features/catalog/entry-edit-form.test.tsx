@@ -115,7 +115,7 @@ describe("EntryEditForm deleting", () => {
 describe("EntryEditForm series", () => {
   const alien = makeEntry("MOVIE");
   alien.mediaItem.seriesName = "Alien";
-  const openSeries = () => clickButton("Sorted with the wrong series? Fix it");
+  const openSeries = () => clickButton("Sorted in the wrong place? Fix it");
 
   it("keeps following the automatic series when it isn't changed", async () => {
     renderForm(alien);
@@ -123,9 +123,15 @@ describe("EntryEditForm series", () => {
     expect(await savedBody()).toMatchObject({ seriesOverride: null, seriesPosition: null });
   });
 
-  it("saves a different series and place", async () => {
+  it("offers a place only where one is already set", () => {
     renderForm(alien);
     openSeries();
+
+    expect(screen.queryByLabelText("Place in the series")).not.toBeInTheDocument();
+  });
+
+  it("saves a different series and place", async () => {
+    renderForm({ ...alien, seriesPosition: 3 });
     fireEvent.change(screen.getByLabelText("Series"), { target: { value: " Predator " } });
     fireEvent.change(screen.getByLabelText("Place in the series"), { target: { value: "2nd" } });
 
@@ -156,21 +162,20 @@ describe("EntryEditForm series", () => {
     expect(await savedBody()).toMatchObject({ seriesOverride: "The Dark Tower", seriesPosition: null });
   });
 
-  it("groups a show with its series, in release order", async () => {
-    renderForm(makeEntry("TV"));
-    openSeries();
+  it("groups a show with its series, keeping a place already set", async () => {
+    renderForm(makeEntry("TV", { seriesPosition: 2 }));
     expect(screen.queryByText(/Reboot/)).not.toBeInTheDocument();
     expect(screen.getByText(/Counts the shows on this list/)).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Release order")).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Series"), { target: { value: "Star Trek" } });
 
-    expect(await savedBody()).toMatchObject({ seriesOverride: "Star Trek", seriesPosition: null });
+    expect(await savedBody()).toMatchObject({ seriesOverride: "Star Trek", seriesPosition: 2 });
   });
 
   it("corrects a comic's series, naming the year that tells runs apart", async () => {
     const comic = makeEntry("COMIC");
     renderForm({ ...comic, mediaItem: { ...comic.mediaItem, seriesName: "Batman (1940)" } });
-    clickButton("Sorted with the wrong series? Fix it");
+    clickButton("Sorted in the wrong place? Fix it");
     expect(screen.getByText(/Add the start year/)).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "Series" }), { target: { value: "Batman (2016)" } });
 
@@ -179,8 +184,54 @@ describe("EntryEditForm series", () => {
 
   it("isn't offered for manga, where each entry is a whole series", () => {
     renderForm(makeEntry("MANGA"));
+    openSeries();
 
-    expect(screen.queryByRole("button", { name: /wrong series/ })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Series")).not.toBeInTheDocument();
+  });
+});
+
+describe("EntryEditForm sort title", () => {
+  const lane = makeEntry("MOVIE", { sortTitle: "Cloverfield 2" });
+  const answerWith = (neighbors: Response) =>
+    fetchMock.mockImplementation(async (url) =>
+      String(url).includes("/neighbors") ? neighbors : Response.json({ entry: lane }),
+    );
+
+  it("saves what was typed, for manga too", async () => {
+    renderForm(makeEntry("MANGA"));
+    clickButton("Sorted in the wrong place? Fix it");
+    fireEvent.change(screen.getByLabelText("Sort title"), { target: { value: " Cloverfield 2 " } });
+
+    expect(await savedBody()).toMatchObject({ sortTitle: "Cloverfield 2" });
+  });
+
+  it("goes back to automatic when it is cleared", async () => {
+    renderForm(lane);
+    fireEvent.change(screen.getByLabelText("Sort title"), { target: { value: "" } });
+
+    expect(await savedBody()).toMatchObject({ sortTitle: null });
+  });
+
+  it.each([
+    [{ previous: "Cloverfield", next: "Clue" }, "Goes after Cloverfield and before Clue."],
+    [{ previous: null, next: "Clue" }, "Goes first, before Clue."],
+    [{ previous: "Cloverfield", next: null }, "Goes last, after Cloverfield."],
+    [{ previous: null, next: null }, "Nothing else is in this section yet."],
+  ])("says where it lands between %j", async (neighbors, message) => {
+    answerWith(Response.json({ neighbors }));
+
+    renderForm(lane);
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(message));
+  });
+
+  it("can still be saved when its place can't be checked", async () => {
+    answerWith(Response.json({ error: "Broken" }, { status: 500 }));
+
+    renderForm(lane);
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("You can still save it."));
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
   });
 });
 

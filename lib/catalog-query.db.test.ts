@@ -345,6 +345,17 @@ describe("fetchCatalogPage", () => {
     expect(titles(page)).toEqual(["Alien", "Prey", "Aliens", "Alien Resurrection", "Alien Nation"]);
   });
 
+  it("files a comic by its sort title, but keeps it with its series in the series sort", async () => {
+    await addEntry(userId, "Annual", { seriesOverride: "Batman", sortTitle: "Zatanna" }, "COMIC");
+    await addEntry(userId, "Hush", { seriesOverride: "Batman" }, "COMIC");
+    await addEntry(userId, "Saga", { seriesOverride: "Saga" }, "COMIC");
+    const show = async (sort: CatalogSort) =>
+      titles(await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "COMIC", sort }));
+
+    expect(await show("title")).toEqual(["Hush", "Saga", "Annual"]);
+    expect(await show("series")).toEqual(["Annual", "Hush", "Saga"]);
+  });
+
   it("keeps TV shows of one series together, oldest first", async () => {
     const addShow = async (title: string, year: number, entry: { seriesOverride?: string } = {}) => {
       const releaseDate = new Date(`${year}-01-01`);
