@@ -1,0 +1,64 @@
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { makeEntry } from "@/features/catalog/__tests__/entry-fixtures";
+import { EntryOverview } from "@/features/catalog/entry-overview";
+import type { CatalogEntry, MediaType, ShownScreenDetails } from "@/types/media";
+
+const DETAILS: ShownScreenDetails = {
+  runtimeMinutes: 116,
+  studios: ["Universal Pictures", "Amblin", "Third", "Fourth"],
+  certification: "PG",
+  backdropUrl: "https://image.tmdb.org/t/p/w1280/back.jpg",
+  showStatus: null,
+};
+
+function renderEntry(mediaType: MediaType, details: Partial<CatalogEntry["mediaItem"]>, fields: Partial<CatalogEntry> = {}) {
+  const entry = makeEntry(mediaType, fields);
+  return render(
+    <EntryOverview entry={{ ...entry, mediaItem: { ...entry.mediaItem, ...details } }} headingLevel="h1" actions={null} />,
+  );
+}
+const valueOf = (label: string) => screen.getByText(label).nextSibling;
+
+beforeEach(() => {
+  // The cast and crew have their own tests, so they never arrive here.
+  vi.stubGlobal("fetch", () => new Promise(() => {}));
+  return () => vi.unstubAllGlobals();
+});
+
+describe("a movie or TV show's details", () => {
+  it("show a movie's release, duration, main studios, rating and backdrop", () => {
+    const { container } = renderEntry(
+      "MOVIE",
+      { releaseDate: "1985-07-03T00:00:00.000Z", genres: ["Comedy"], screen: DETAILS },
+      { platforms: ["4K UHD"] },
+    );
+
+    expect(screen.getByRole("list", { name: "Formats you own" })).toHaveTextContent("4K UHD");
+    expect(valueOf("Released")).toHaveTextContent("Jul 3, 1985");
+    expect(valueOf("Duration")).toHaveTextContent("1 hr 56 min");
+    expect(valueOf("Studios")).toHaveTextContent(/^Universal Pictures, Amblin, Third$/);
+    expect(valueOf("Audience rating")).toHaveTextContent("PG");
+    expect(container.querySelector('img[src*="/back.jpg"]')).toBeInTheDocument();
+  });
+
+  it("name a show's facts for a show, and say whether it has ended", () => {
+    renderEntry("TV", {
+      releaseDate: "2003-03-31T00:00:00.000Z",
+      screen: { ...DETAILS, runtimeMinutes: 45, studios: ["Discovery"], showStatus: "Ended" },
+    });
+
+    expect(valueOf("Premiered")).toHaveTextContent("Mar 31, 2003");
+    expect(valueOf("Episode length")).toHaveTextContent("45 min");
+    expect(valueOf("Studio")).toHaveTextContent("Discovery");
+    expect(valueOf("Series")).toHaveTextContent("Ended");
+  });
+
+  it("leave out whatever isn't known", () => {
+    renderEntry("MOVIE", {});
+
+    expect(screen.getByRole("heading", { level: 1, name: "Example" })).toBeInTheDocument();
+    expect(screen.queryByText(/Released|Duration|Studio|Genre|Audience rating|Unknown/)).not.toBeInTheDocument();
+  });
+});

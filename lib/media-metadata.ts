@@ -4,6 +4,7 @@ import { isBoxCover } from "@/lib/covers";
 import { toPlot } from "@/lib/plot";
 import { prisma } from "@/lib/prisma";
 import { publicationData } from "@/lib/publication";
+import { screenData } from "@/lib/screen-details";
 import { lookupMediaDetails } from "@/lib/external-apis";
 import { hasPublisher, type ComicInfo, type MetadataSource, type UnifiedSearchResult } from "@/types/media";
 
@@ -92,6 +93,7 @@ export function metadataCreateData(result: UnifiedSearchResult): Prisma.MediaIte
     imdbId: result.imdbId ?? null,
     seriesName: result.seriesName ?? null,
     originalReleaseDate: result.originalReleaseDate ? new Date(result.originalReleaseDate) : null,
+    ...screenData(result.screen),
     ...comicCreateData(result),
   };
 }
@@ -137,6 +139,7 @@ export function metadataUpdateData(existing: MediaItem, fresh: UnifiedSearchResu
     imdbId: fresh.imdbId ?? existing.imdbId,
     seriesName: fresh.seriesName ?? existing.seriesName,
     originalReleaseDate: fresh.originalReleaseDate ? new Date(fresh.originalReleaseDate) : existing.originalReleaseDate,
+    ...screenData(fresh.screen),
     ...comicUpdateData(fresh),
   };
 }

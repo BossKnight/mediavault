@@ -1,6 +1,6 @@
-import { Badge } from "@/components/ui/badge";
 import { DetailsShowcase } from "@/features/catalog/details-showcase";
 import type { EntryOverviewProps } from "@/features/catalog/entry-overview";
+import { Fact, PlatformBadges } from "@/features/catalog/showcase-facts";
 import { YourCopySection } from "@/features/catalog/your-copy-section";
 import { formatReleaseDate } from "@/lib/publication-facts";
 import { getDisplayTitle, platformName, type CatalogEntry } from "@/types/media";
@@ -42,17 +42,7 @@ function GameFacts({ entry: { mediaItem, platforms } }: { entry: CatalogEntry })
 
   return (
     <>
-      {platforms.length > 0 && (
-        <ul aria-label="Platforms you own" className="flex flex-wrap gap-1.5">
-          {platforms.map((platform) => (
-            <li key={platform}>
-              <Badge tone="accent" className="rounded-md text-sm font-semibold">
-                {platformName(platform)}
-              </Badge>
-            </li>
-          ))}
-        </ul>
-      )}
+      <PlatformBadges label="Platforms you own" platforms={platforms} />
       {(releaseDate || genres.length > 0) && (
         <div className="flex flex-col gap-0.5">
           {releaseDate && <p className="text-lg font-bold">{formatReleaseDate(releaseDate)}</p>}
@@ -68,14 +58,5 @@ function GameFacts({ entry: { mediaItem, platforms } }: { entry: CatalogEntry })
         </dl>
       )}
     </>
-  );
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="break-words text-base">{value}</dd>
-    </div>
   );
 }

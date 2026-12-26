@@ -23,7 +23,24 @@ export interface TmdbDetails extends Omit<TmdbMovieResult, "genre_ids"> {
   genres?: { name: string }[];
   // TV only: how many seasons the show has aired (or announced).
   number_of_seasons?: number | null;
-  external_ids?: { imdb_id?: string | null };
+  external_ids?: { imdb_id?: string | null; tvdb_id?: number | null; wikidata_id?: string | null };
+  original_title?: string; // movies
+  original_name?: string; // tv shows
+  tagline?: string | null;
+  backdrop_path?: string | null;
+  runtime?: number | null; // movies
+  production_companies?: { name: string }[];
+  production_countries?: { name: string }[];
+  // Movies only: each country's releases, with a rating on some of them.
+  release_dates?: {
+    results: { iso_3166_1: string; release_dates: { certification?: string; type?: number }[] }[];
+  };
+  // TV only. TMDB no longer fills in episode_run_time for many shows.
+  episode_run_time?: number[];
+  "season/1"?: { episodes?: { runtime?: number | null }[] };
+  networks?: { name: string }[];
+  status?: string;
+  content_ratings?: { results: { iso_3166_1: string; rating?: string }[] };
   // The language it was made in, such as "ja".
   original_language?: string;
   // Movies only: the series it belongs to.

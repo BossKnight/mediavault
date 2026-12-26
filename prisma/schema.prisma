@@ -96,6 +96,21 @@ model MediaItem {
   // Movies and games only: the name of TMDB's collection or IGDB's series. Empty when
   // there is none, null when nobody has asked yet (the daily updates fill those in).
   seriesName          String?
+  // Movies and TV only, from TMDB (lib/screen-details.ts). The language is the one it was
+  // made in, and null when nobody has asked for any of these yet.
+  runtimeMinutes      Int?
+  // A show's are the networks it aired on.
+  studios             String[]
+  countries           String[]
+  language            String?
+  certification       String?
+  originalTitle       String?
+  tagline             String?
+  backdropUrl         String?
+  tvdbId              String?
+  wikidataId          String?
+  // TV only: "Returning" or "Ended". Describes the show, never the user's progress.
+  showStatus          String?
   createdAt           DateTime       @default(now())
   updatedAt           DateTime       @updatedAt
 
