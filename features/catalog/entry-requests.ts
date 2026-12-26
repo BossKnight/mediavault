@@ -2,7 +2,7 @@ import type { DetailCorrections } from "@/features/catalog/detail-fields";
 import { apiErrorMessage } from "@/lib/session-expired";
 import type { CopyFields } from "@/lib/copies";
 import type { LoadedPages } from "@/lib/list-return";
-import type { BookKind, BoxChoices, CatalogEntry, CatalogPhoto, OwnershipStatus } from "@/types/media";
+import type { BookKind, BoxChoices, CatalogEntry, CatalogPhoto, OwnershipStatus, SortNeighbors } from "@/types/media";
 
 export interface EntryChanges extends Partial<DetailCorrections> {
   ownership: OwnershipStatus;
@@ -12,6 +12,7 @@ export interface EntryChanges extends Partial<DetailCorrections> {
   coverUrlOverride: string | null;
   seriesOverride: string | null;
   seriesPosition: number | null;
+  sortTitle: string | null;
   bookKindOverride: BookKind | null;
   wantedFormat: string | null;
   // Left out unless edited: saving them stores an older entry's guessed
@@ -58,6 +59,15 @@ export function uploadPhoto(entryId: string, jpeg: Blob): Promise<Result<{ photo
 
 export function loadBoxChoices(id: string): Promise<Result<{ choices: BoxChoices[] }>> {
   return requestEntry<{ choices: BoxChoices[] }>(`${id}/boxes`, {}, "Couldn't load the boxes.");
+}
+
+export function loadSortNeighbors(
+  id: string,
+  sortTitle: string,
+  signal: AbortSignal,
+): Promise<Result<{ neighbors: SortNeighbors }>> {
+  const params = new URLSearchParams({ sortTitle });
+  return requestEntry<{ neighbors: SortNeighbors }>(`${id}/neighbors?${params}`, { signal }, "Couldn't check its place.");
 }
 
 export function saveEntry(id: string, changes: Partial<EntryChanges>): Promise<EntryResult> {

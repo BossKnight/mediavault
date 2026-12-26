@@ -112,6 +112,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     coverUrlOverride: row.coverUrlOverride,
     seriesOverride: row.seriesOverride,
     seriesPosition: row.seriesPosition,
+    sortTitle: row.sortTitle,
     ...(seriesNumber && { seriesNumber }),
     ...(seriesLabel && { seriesLabel }),
     ...(shortGenres && { shortGenres }),

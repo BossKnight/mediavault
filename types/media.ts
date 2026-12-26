@@ -343,6 +343,8 @@ export interface CatalogEntry {
   // not in one. The position counts from 1; null means release order.
   seriesOverride: string | null;
   seriesPosition: number | null;
+  // The user's own text to sort by, which wins over the series. Null means automatic.
+  sortTitle: string | null;
   // A numbered book's place in its published series, e.g. "Goosebumps #21".
   seriesNumber?: string;
   // Comics and manga only: the series the list files it under. Missing for a comic outside any.
@@ -516,6 +518,12 @@ export type CatalogLayout = "grid" | "cards" | "list";
 
 /** How a section orders entries. Its default is in lib/catalog-params.ts. */
 export type CatalogSort = "recent" | "author" | "series" | "title" | "imdb" | "rating" | ColumnSort;
+
+/** The titles just before and after an entry in its list. Null at either end. */
+export interface SortNeighbors {
+  previous: string | null;
+  next: string | null;
+}
 
 /** The sorts that only a table's headings offer. */
 export type ColumnSort = "isbn" | "format" | "pages" | "publisher" | "released" | "genre" | "issue";
