@@ -89,6 +89,23 @@ describe("CatalogList", () => {
     expect(screen.queryByText(/Dark Horse/)).not.toBeInTheDocument();
   });
 
+  it("puts each author's books under their name", () => {
+    const stine = { name: "R.L. Stine", filedAs: "Stine, R.L." };
+    const books = [
+      entry({ id: "1" }, { mediaType: "BOOK", title: "Ghost Beach", author: stine }),
+      entry({ id: "2" }, { mediaType: "BOOK", title: "Go Eat Worms!", author: stine }),
+      entry({ id: "3" }, { mediaType: "BOOK", title: "Beowulf", author: null }),
+    ];
+
+    render(<CatalogList entries={books} onSelect={() => {}} showAuthor byAuthor />);
+
+    expect(screen.getAllByRole("rowheader").map((heading) => heading.textContent)).toEqual([
+      "Stine, R.L.",
+      "Unknown author",
+    ]);
+    expect(screen.getAllByRole("cell", { name: "R.L. Stine" })).toHaveLength(2);
+  });
+
   it("opens an item once when its title is clicked", () => {
     const onSelect = vi.fn();
     const alien = entry();

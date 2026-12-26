@@ -1,3 +1,4 @@
+import { automaticGoosebumpsSeries } from "@/lib/goosebumps-series";
 import type { TitleSeries } from "@/lib/movie-series";
 
 const MIDDLE_EARTH = "Middle-earth";
@@ -13,6 +14,7 @@ const TOLKIEN_VOLUMES: { title: RegExp; order: number }[] = [
 
 /** The series a book belongs to by itself, or null when it isn't a known one. */
 export function automaticBookSeries({ title, creator }: { title: string; creator?: string | null }): TitleSeries | null {
+  if (/\bstine\b/i.test(creator ?? "")) return automaticGoosebumpsSeries(title);
   if (!/\btolkien\b/i.test(creator ?? "")) return null;
   const volume = TOLKIEN_VOLUMES.find((candidate) => candidate.title.test(title));
   return volume ? { name: MIDDLE_EARTH, followsMainFilms: false, order: volume.order } : null;

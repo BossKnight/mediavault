@@ -31,6 +31,7 @@ function renderResults(layout: CatalogLayout, pages: Partial<ReturnType<typeof u
       ownership="OWNED"
       mediaType="MOVIE"
       layout={layout}
+      sort="recent"
       entries={entries}
       pages={{
         entries,

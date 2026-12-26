@@ -24,7 +24,7 @@ export function EmptyState({ ownership, mediaType, hasAnyEntries, onClearFilters
         </p>
         <p className="text-sm text-muted-foreground">
           {hasAnyEntries
-            ? "Try another title, or clear the filters."
+            ? `Try another ${mediaType === "BOOK" ? "title or author" : "title"}, or clear the filters.`
             : `Use “Add item” to find a ${noun.one} you ${ownership === "OWNED" ? "own" : "want"}.`}
         </p>
       </div>

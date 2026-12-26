@@ -8,6 +8,8 @@ import { CATALOG_SORT_LABELS, type CatalogSort } from "@/types/media";
 interface FilterBarProps {
   search: string;
   onSearchChange: (value: string) => void;
+  // Books are searched by author too.
+  searchesAuthors: boolean;
   sort: CatalogSort;
   onSortChange: (value: CatalogSort) => void;
   // The sorts this section offers.
@@ -20,6 +22,7 @@ interface FilterBarProps {
 export function FilterBar({
   search,
   onSearchChange,
+  searchesAuthors,
   sort,
   onSortChange,
   sortOptions,
@@ -32,9 +35,9 @@ export function FilterBar({
         <Input
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
-          placeholder="Filter by title..."
+          placeholder={searchesAuthors ? "Title or author..." : "Filter by title..."}
           className="pl-9"
-          aria-label="Filter by title"
+          aria-label={searchesAuthors ? "Filter by title or author" : "Filter by title"}
         />
       </div>
 

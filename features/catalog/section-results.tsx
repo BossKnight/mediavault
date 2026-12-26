@@ -13,6 +13,7 @@ import {
   listsPlatforms,
   type CatalogEntry,
   type CatalogLayout,
+  type CatalogSort,
   type MediaType,
   type OwnershipStatus,
 } from "@/types/media";
@@ -21,6 +22,7 @@ interface SectionResultsProps {
   ownership: OwnershipStatus;
   mediaType: MediaType;
   layout: CatalogLayout;
+  sort: CatalogSort;
   entries: CatalogEntry[];
   pages: ReturnType<typeof useCatalogPages>;
   highlightedIds: ReadonlySet<string>;
@@ -36,6 +38,7 @@ export function SectionResults({
   ownership,
   mediaType,
   layout,
+  sort,
   entries,
   pages,
   highlightedIds,
@@ -85,6 +88,8 @@ export function SectionResults({
               showImdbRating={hasImdbData(mediaType)}
               showPlatform={listsPlatforms(mediaType)}
               platformLabel={ownership === "WISHLIST" ? "Wanted" : formatLabel(mediaType)}
+              showAuthor={mediaType === "BOOK"}
+              byAuthor={sort === "author"}
               showPublisher={hasPublisher(mediaType)}
               showVolumes={ownership === "OWNED" && mediaType === "MANGA"}
               onSelect={onSelect}
@@ -95,6 +100,7 @@ export function SectionResults({
           ) : (
             <CatalogGrid
               entries={entries}
+              byAuthor={sort === "author"}
               highlightedIds={highlightedIds}
               selectedId={selectedId}
               onSelect={onSelect}

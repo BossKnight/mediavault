@@ -220,6 +220,47 @@ describe("fetchCatalogPage", () => {
     expect(titles(page)).toEqual(["The Hobbit", "The Lord of the Rings", "Horns"]);
   });
 
+  it("sorts books by author, keeping Goosebumps in series order", async () => {
+    const addBook = async (title: string, creator: string | null) => {
+      await addEntry(userId, title, {}, "BOOK");
+      await prisma.mediaItem.updateMany({ where: { title }, data: { creator } });
+    };
+    await addBook("Goosebumps - Bride of the Living Dummy", "Robert Lawrence Stine");
+    await addBook("Give Yourself Goosebumps - Diary of a Mad Mummy", "Robert Lawrence Stine");
+    await addBook("Monster Blood", "R. L. Stine");
+    await addBook("Beowulf", null);
+    await addBook("The Lord of the Rings", "J.R.R. Tolkien");
+    await addBook("The Hobbit", "J. R. R. Tolkien");
+    await addBook("Horns", "Joe Hill");
+
+    const page = await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "BOOK", sort: "author" });
+
+    expect(titles(page)).toEqual([
+      "Horns",
+      "Monster Blood",
+      "Give Yourself Goosebumps - Diary of a Mad Mummy",
+      "Goosebumps - Bride of the Living Dummy",
+      "The Hobbit",
+      "The Lord of the Rings",
+      "Beowulf",
+    ]);
+  });
+
+  it("finds books by the author's stored or displayed name, in Books only", async () => {
+    await addEntry(userId, "Monster Blood", {}, "BOOK");
+    await addEntry(userId, "Horns", {}, "BOOK");
+    await addEntry(userId, "Halo", {}, "GAME");
+    await prisma.mediaItem.updateMany({ where: { title: { not: "Horns" } }, data: { creator: "Robert Lawrence Stine" } });
+    const search = async (mediaType: MediaType, q: string) =>
+      titles(await fetchCatalogPage(userId, { ownership: "OWNED", mediaType, q }));
+
+    expect(await search("BOOK", "r.l. stine")).toEqual(["Monster Blood"]);
+    expect(await search("BOOK", "Lawrence")).toEqual(["Monster Blood"]);
+    expect(await search("BOOK", "horn")).toEqual(["Horns"]);
+    expect(await search("BOOK", "Tolkien")).toEqual([]);
+    expect(await search("GAME", "Stine")).toEqual([]);
+  });
+
   it("pages through the title sort in order, even after the cursor's entry leaves the list", async () => {
     const padded = (index: number) => String(index).padStart(3, "0");
     const total = CATALOG_PAGE_SIZE + 5;
