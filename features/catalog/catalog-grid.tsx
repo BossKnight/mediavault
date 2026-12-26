@@ -1,5 +1,5 @@
 import { COVER_GRID, CoverTile } from "@/features/catalog/cover-tile";
-import { chunkEntries, useChunkReveal, type EntryChunk } from "@/features/catalog/use-entry-chunks";
+import { chunkEntries, useChunkReveal, type EntryChunk, type EntryGrouping } from "@/features/catalog/use-entry-chunks";
 import { coverAspect } from "@/features/catalog/cover-frame";
 import { cn } from "@/lib/utils";
 import type { CatalogEntry } from "@/types/media";
@@ -15,15 +15,15 @@ interface TileProps {
 
 interface CatalogGridProps extends TileProps {
   entries: CatalogEntry[];
-  // Puts each author's books under their name.
-  byAuthor?: boolean;
+  // Puts each author's or series' titles under its name.
+  groupBy?: EntryGrouping | null;
 }
 
 /** A section's titles as cover thumbnails. */
-export function CatalogGrid({ entries, byAuthor, ...tileProps }: CatalogGridProps) {
+export function CatalogGrid({ entries, groupBy, ...tileProps }: CatalogGridProps) {
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
-      {chunkEntries(entries, byAuthor).map((chunk) => (
+      {chunkEntries(entries, groupBy).map((chunk) => (
         <GridChunk key={chunk.start} chunk={chunk} {...tileProps} />
       ))}
     </div>

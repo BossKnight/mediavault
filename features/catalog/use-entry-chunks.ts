@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNearViewport } from "@/lib/use-near-viewport";
-import type { CatalogEntry } from "@/types/media";
+import { NO_SERIES, UNKNOWN_AUTHOR, type CatalogEntry } from "@/types/media";
 
 // Fills whole rows at every column count the thumbnails use (3 to 6), so
 // chunks stack without gaps.
@@ -9,24 +9,33 @@ const CHUNK_SIZE = 60;
 export interface EntryChunk {
   // Where its first entry is in the whole list.
   start: number;
-  // The author to name above it, when it's the first of theirs.
+  // The author or series to name above it, when it's the first there.
   heading: string | null;
   entries: CatalogEntry[];
 }
 
-const authorHeading = ({ mediaItem }: CatalogEntry) => mediaItem.author?.filedAs ?? "Unknown author";
+/** What a list puts its entries under. */
+export type EntryGrouping = "author" | "series";
+
+const HEADINGS: Record<EntryGrouping, (entry: CatalogEntry) => string> = {
+  author: ({ mediaItem }) => mediaItem.author?.filedAs ?? UNKNOWN_AUTHOR,
+  series: ({ seriesLabel }) => seriesLabel ?? NO_SERIES,
+};
 
 /**
  * Splits a list so that each part can wait to be drawn until it's near the
- * screen. By author, each author's books also start a new part.
+ * screen. Grouped, each author or series also starts a new part.
  */
-export function chunkEntries(entries: CatalogEntry[], byAuthor = false): EntryChunk[] {
+export function chunkEntries(entries: CatalogEntry[], groupBy: EntryGrouping | null = null): EntryChunk[] {
   const chunks: EntryChunk[] = [];
+  const headingOf = groupBy && HEADINGS[groupBy];
   entries.forEach((entry, index) => {
     const current = chunks.at(-1);
-    const startsAuthor = byAuthor && (index === 0 || authorHeading(entry) !== authorHeading(entries[index - 1]!));
-    if (current && !startsAuthor && current.entries.length < CHUNK_SIZE) current.entries.push(entry);
-    else chunks.push({ start: index, heading: startsAuthor ? authorHeading(entry) : null, entries: [entry] });
+    const previous = entries[index - 1];
+    const heading = headingOf?.(entry) ?? null;
+    const startsGroup = heading !== null && (!previous || heading !== headingOf?.(previous));
+    if (current && !startsGroup && current.entries.length < CHUNK_SIZE) current.entries.push(entry);
+    else chunks.push({ start: index, heading: startsGroup ? heading : null, entries: [entry] });
   });
   return chunks;
 }

@@ -26,7 +26,7 @@ export function CatalogPageSkeleton({ title }: CatalogPageSkeletonProps) {
       </p>
       <div
         aria-hidden
-        className={cn(COVER_GRID, "xl:ml-52 xl:mr-[27rem]")}
+        className={cn(COVER_GRID, "xl:ml-[14.5rem] xl:mr-[27rem]")}
       >
         {Array.from({ length: 12 }, (_, index) => (
           <div key={index} className="aspect-[2/3] rounded-lg bg-surface-raised motion-safe:animate-pulse" />

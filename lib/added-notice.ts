@@ -1,7 +1,12 @@
 import {
+  FILTER_KEYS,
+  NO_SERIES,
+  UNKNOWN_AUTHOR,
   bookKindLabel,
   getBookKind,
   type CatalogEntry,
+  type FilterChoices,
+  type FilterKey,
   type MediaType,
   type OwnershipStatus,
 } from "@/types/media";
@@ -27,7 +32,23 @@ export function addedNoticeMessage(titles: NoticeTitle[], ownership: OwnershipSt
 export interface ListFilters {
   q?: string;
   mediaType?: MediaType;
-  platform?: string | null;
+  choices?: FilterChoices;
+}
+
+/** What an entry is listed under in one of its section's filters. */
+function filterValues(entry: CatalogEntry, key: FilterKey): string[] {
+  if (key === "author") return [entry.mediaItem.author?.name ?? UNKNOWN_AUTHOR];
+  if (key === "series") return [entry.seriesLabel ?? NO_SERIES];
+  return entry.mediaItem.mediaType === "BOOK" ? [bookKindLabel(getBookKind(entry))] : entry.platforms;
+}
+
+function matchesChoice(entry: CatalogEntry, key: FilterKey, choice: string): boolean {
+  const wanted = choice.toLowerCase();
+  return filterValues(entry, key).some((value) => {
+    const name = value.toLowerCase();
+    // A comic just added doesn't know yet that its series needs a year ("Spider-Man (2018)").
+    return name === wanted || (key === "series" && wanted.startsWith(`${name} (`));
+  });
 }
 
 /**
@@ -37,15 +58,16 @@ export interface ListFilters {
  */
 export function entryMatchesFilters(
   entry: CatalogEntry,
-  { q, mediaType, platform }: ListFilters,
+  { q, mediaType, choices = {} }: ListFilters,
 ): boolean {
   const query = q?.trim().toLowerCase();
   const titles = [entry.mediaItem.title, entry.titleOverride ?? ""];
   if (query && !titles.some((title) => title.toLowerCase().includes(query))) return false;
   if (mediaType && entry.mediaItem.mediaType !== mediaType) return false;
-  const platforms = entry.mediaItem.mediaType === "BOOK" ? [bookKindLabel(getBookKind(entry))] : entry.platforms;
-  if (platform && !platforms.some((name) => name.toLowerCase() === platform.toLowerCase())) return false;
-  return true;
+  return FILTER_KEYS.every((key) => {
+    const choice = choices[key];
+    return !choice || matchesChoice(entry, key, choice);
+  });
 }
 
 /**

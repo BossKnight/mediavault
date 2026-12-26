@@ -1,3 +1,5 @@
+import { platformName } from "@/types/media";
+
 /** Longest single platform or format name. */
 export const MAX_PLATFORM_LENGTH = 60;
 
@@ -41,6 +43,7 @@ const GAME_PLATFORM_NAMES: Record<string, string> = {
   "nintendo 3ds": "3DS",
   "3ds": "3DS",
   "nintendo ds": "DS",
+  ds: "DS",
   "game boy advance": "GBA",
   gba: "GBA",
   "game boy color": "GBC",
@@ -65,6 +68,7 @@ const GAME_PLATFORM_NAMES: Record<string, string> = {
   "sega genesis": "Genesis",
   "mega drive": "Genesis",
   genesis: "Genesis",
+  "genesis / mega drive": "Genesis",
   dreamcast: "Dreamcast",
   "sega saturn": "Saturn",
 };
@@ -124,11 +128,11 @@ export function storedPlatforms(row: { platforms: string[]; platform: string | n
 }
 
 /**
- * A short platform list for a search result row: "PS5, PS4, Xbox One +4".
+ * A short platform list for a search result row: "PlayStation 5, PC, Xbox One +4".
  * Enough to tell an original from a remake without wrapping the row.
  */
 export function summarizePlatforms(platforms: string[] | undefined, max = 3): string {
   if (!platforms?.length) return "";
-  const shown = platforms.slice(0, max).join(", ");
+  const shown = platforms.slice(0, max).map(platformName).join(", ");
   return platforms.length > max ? `${shown} +${platforms.length - max}` : shown;
 }

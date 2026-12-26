@@ -65,9 +65,9 @@ describe("entryMatchesFilters for books", () => {
       mediaItem: { ...book.mediaItem, bookKind: "FICTION" as const },
     };
 
-    expect(entryMatchesFilters(corrected, { platform: "Non-fiction" })).toBe(true);
-    expect(entryMatchesFilters(corrected, { platform: "Fiction" })).toBe(false);
-    expect(entryMatchesFilters(book, { platform: "Not set" })).toBe(true);
+    expect(entryMatchesFilters(corrected, { choices: { format: "Non-fiction" } })).toBe(true);
+    expect(entryMatchesFilters(corrected, { choices: { format: "Fiction" } })).toBe(false);
+    expect(entryMatchesFilters(book, { choices: { format: "Not set" } })).toBe(true);
   });
 });
 
