@@ -8,7 +8,7 @@ import type { ChangelogDay } from "@/lib/changelog";
 export const CHANGELOG_ENTRIES: ChangelogDay[] = [
   {
     date: "2026-12-26",
-    title: "Browse by platform, author or series, and more book details",
+    title: "Browse by platform, author or series, and richer details",
     sections: {
       APP: {
         new: [
@@ -34,10 +34,18 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "Sort by series, or choose one from the list to see only its issues.",
           "If a comic is in the wrong series, correct it in Edit.",
           "Goosebumps graphic novels are together as one series, in order.",
+          "Details sit over a faded version of the cover, with the issue number beside the title.",
+          "See release and cover dates, the publisher’s logo, language, suggested age and page count, wherever they’re known. Comics you already have get these in the daily check.",
+          "Creators are listed by job, such as Writer or Colorist.",
         ],
       },
       MANGA: {
-        new: ["Sort by series, and see how many volumes you own of each in the series list."],
+        new: [
+          "Sort by series, and see how many volumes you own of each in the series list.",
+          "Details sit over a faded version of the cover, with how many of the released volumes you own beside the title.",
+          "See when the first and latest volumes came out, and whether the series is complete. Manga you already have get these in the daily check.",
+          "Creators are listed by job, and the plot describes the whole series where possible. Use “Refresh details” to update a plot you already have.",
+        ],
       },
     },
   },

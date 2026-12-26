@@ -6,8 +6,14 @@ import { ownedVolumes } from "@/lib/volumes";
 import { formatPublicationDate } from "@/lib/publication-date";
 import { bookKindLabel, getBookKind, type CatalogCopy, type CatalogEntry } from "@/types/media";
 
+interface YourCopySectionProps {
+  entry: CatalogEntry;
+  // Manga only. `undefined` while looking, `null` when they aren't known.
+  releasedVolumes?: number[] | null;
+}
+
 /** What the user recorded about an item they own: rating, copies and notes. */
-export function YourCopySection({ entry }: { entry: CatalogEntry }) {
+export function YourCopySection({ entry, releasedVolumes }: YourCopySectionProps) {
   return (
     <section aria-label="In your vault" className="flex flex-col gap-3 text-sm">
       <h3 className="font-medium text-surface-foreground">In your vault</h3>
@@ -39,7 +45,7 @@ export function YourCopySection({ entry }: { entry: CatalogEntry }) {
         </Fact>
         {entry.mediaItem.mediaType === "MANGA" && (
           <Fact label="Missing">
-            <MissingVolumes mediaItem={entry.mediaItem} owned={ownedVolumes(entry.copies)} />
+            <MissingVolumes released={releasedVolumes} owned={ownedVolumes(entry.copies)} />
           </Fact>
         )}
         {entry.reviewNotes && (

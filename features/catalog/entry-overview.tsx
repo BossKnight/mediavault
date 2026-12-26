@@ -2,18 +2,19 @@ import type { ReactNode } from "react";
 import { CoverGallery } from "@/features/catalog/cover-gallery";
 import { CreditsSection } from "@/features/catalog/credits-section";
 import { ImdbSummary } from "@/features/catalog/imdb-summary";
-import { KeyFacts } from "@/features/catalog/key-facts";
+import { PublicationOverview } from "@/features/catalog/publication-overview";
 import { YourCopySection } from "@/features/catalog/your-copy-section";
 import {
   formatLabel,
   getDisplayTitle,
   hasCredits,
   hasImdbData,
+  hasPublisher,
   platformName,
   type CatalogEntry,
 } from "@/types/media";
 
-interface EntryOverviewProps {
+export interface EntryOverviewProps {
   entry: CatalogEntry;
   // The page's own heading, or one inside the vault's details pane.
   headingLevel: "h1" | "h2";
@@ -22,11 +23,15 @@ interface EntryOverviewProps {
 }
 
 /** Everything known about an entry, to read: the title's details, then the user's own. */
-export function EntryOverview({ entry, headingLevel: Heading, actions }: EntryOverviewProps) {
+export function EntryOverview(props: EntryOverviewProps) {
+  return hasPublisher(props.entry.mediaItem.mediaType) ? <PublicationOverview {...props} /> : <TitleOverview {...props} />;
+}
+
+function TitleOverview({ entry, headingLevel: Heading, actions }: EntryOverviewProps) {
   const { mediaItem } = entry;
-  const { mediaType, comic } = mediaItem;
+  const { mediaType } = mediaItem;
   const title = getDisplayTitle(entry);
-  const facts = [mediaItem.releaseDate?.slice(0, 4) ?? "Unknown year", comic?.publisher, mediaItem.creator];
+  const facts = [mediaItem.releaseDate?.slice(0, 4) ?? "Unknown year", mediaItem.creator];
 
   return (
     <div className="flex flex-col gap-6">
@@ -50,7 +55,6 @@ export function EntryOverview({ entry, headingLevel: Heading, actions }: EntryOv
           <p className="whitespace-pre-line leading-relaxed text-muted-foreground">{mediaItem.overview}</p>
         </section>
       )}
-      <KeyFacts keyReasons={mediaItem.keyReasons} />
       {hasCredits(mediaType) && <CreditsSection entryId={entry.id} mediaType={mediaType} />}
       {entry.ownership === "WISHLIST" && entry.wantedFormat && (
         <p className="text-sm text-surface-foreground">

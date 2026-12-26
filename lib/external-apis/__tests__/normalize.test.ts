@@ -259,6 +259,8 @@ describe("normalizeOpenLibraryBookData", () => {
       title: "The Hobbit",
       authors: [{ name: "J.R.R. Tolkien" }],
       publish_date: "March 1994",
+      publishers: [{ name: "Scholastic, Incorporated" }],
+      number_of_pages: 287,
       cover: { small: "small.jpg", medium: "medium.jpg", large: "large.jpg" },
       subjects: [{ name: "Fantasy fiction" }, { name: "Middle Earth" }],
     });
@@ -274,7 +276,16 @@ describe("normalizeOpenLibraryBookData", () => {
       genres: ["Fantasy fiction", "Middle Earth"],
       creator: "J.R.R. Tolkien",
       isbn: "9780345275608",
+      publication: { publisher: "Scholastic", pageCount: 287 },
     });
+  });
+
+  it.each([
+    ["160", 160],
+    ["xii, 160 p.", null],
+    [undefined, null],
+  ])("reads the pagination %s as %s pages", (pagination, pageCount) => {
+    expect(normalizeOpenLibraryBookData("9780345275608", { pagination }).publication?.pageCount).toBe(pageCount);
   });
 
   it.each([
@@ -310,6 +321,9 @@ describe("normalizeGoogleBooksVolume", () => {
       title: "The Hobbit",
       authors: ["J.R.R. Tolkien"],
       publishedDate: "1994",
+      publisher: "Ballantine Books",
+      pageCount: 0,
+      language: "en",
       description: "A hobbit sets out on an adventure.",
       imageLinks: { thumbnail: "http://books.google.com/cover.jpg" },
       categories: ["Fiction / Fantasy"],
@@ -326,6 +340,7 @@ describe("normalizeGoogleBooksVolume", () => {
       genres: ["Fiction / Fantasy"],
       creator: "J.R.R. Tolkien",
       isbn: "9780345275608",
+      publication: { publisher: "Ballantine Books", pageCount: null, language: "en" },
     });
   });
 

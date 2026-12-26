@@ -1,13 +1,13 @@
 // Pure functions that turn VerseDB payloads into UnifiedSearchResults.
 
 import type { Credit, KeyCategory, KeyReason, UnifiedSearchResult } from "@/types/media";
+import { CREATOR_ROLES } from "@/lib/creator-roles";
+import { languageCode, positiveInteger } from "@/lib/publication";
 import type { VerseDbBarcodeMatch, VerseDbIssue, VerseDbIssueDetails, VerseDbSeries } from "./types";
 
 const COLLECTED_TYPES = ["collected_edition", "graphic_novel", "graphic_novel_series"];
 const ISSUE_TYPES = ["regular_series", "limited_series", "one_shot"];
 
-/** Creator jobs worth listing, in credit order. VerseDB also credits editors and production staff. */
-const CREATOR_ROLES = ["Writer", "Scripter", "Artist", "Penciller", "Inker", "Colorist", "Letterer", "Cover Artist"];
 /** VerseDB credits the artist of every variant cover, which can run to dozens. */
 const MAX_PER_ROLE = 4;
 const MAX_GENRES = 3;
@@ -203,6 +203,12 @@ export function normalizeVerseDbDetails(issue: VerseDbIssueDetails): UnifiedSear
     isbn: issue.isbn || null,
     keyReasons: normalizeKeyReasons(issue),
     creators,
+    publication: {
+      coverDate: issue.cover_date || null,
+      pageCount: positiveInteger(issue.page_count),
+      language: languageCode(issue.series?.language),
+      minAge: positiveInteger(issue.min_age ?? issue.series?.min_age),
+    },
   };
 }
 
@@ -255,8 +261,8 @@ export function normalizeVerseDbVolume(volume: VerseDbIssueDetails): UnifiedSear
 }
 
 /**
- * A series with its released volumes. VerseDB rarely describes the series
- * itself, so the plot and creators come from its first volume.
+ * A series with its released volumes. The creators come from its first volume,
+ * since a series lists everyone who ever worked on it.
  */
 export function normalizeVerseDbSeriesDetails(
   series: VerseDbSeries & { id: number },
@@ -265,15 +271,23 @@ export function normalizeVerseDbSeriesDetails(
 ): UnifiedSearchResult {
   const first = firstVolume && normalizeVerseDbDetails(firstVolume);
   const result = normalizeVerseDbSeries(series);
-  const released = volumes
-    .filter((volume) => !volume.is_unreleased)
-    .flatMap((volume) => volumeNumber(volume.issue_number) ?? []);
+  const releasedVolumes = volumes.filter((volume) => !volume.is_unreleased);
+  const released = releasedVolumes.flatMap((volume) => volumeNumber(volume.issue_number) ?? []);
+  const dates = releasedVolumes.flatMap(({ release_date }) => release_date || []).sort();
   return {
     ...result,
     coverUrl: result.coverUrl ?? first?.coverUrl ?? null,
-    overview: first?.overview ?? null,
+    // The first volume's plot stands in for a series nobody has described.
+    overview: series.publisher_description?.trim() || (first?.overview ?? null),
     creator: first?.creator ?? null,
     creators: first?.creators ?? [],
     volumes: [...new Set(released)].sort((a, b) => a - b),
+    publication: {
+      language: languageCode(series.language),
+      minAge: positiveInteger(series.min_age),
+      seriesStatus: series.status?.trim() || null,
+      firstVolumeDate: dates[0] ?? null,
+      latestVolumeDate: dates.at(-1) ?? null,
+    },
   };
 }

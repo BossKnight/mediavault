@@ -113,8 +113,29 @@ describe("comic metadata", () => {
     expect(data).not.toHaveProperty("credits");
   });
 
+  it("stores how it was published, and keeps what a refresh doesn't say", () => {
+    const publication = { coverDate: "2012-03-01", pageCount: 44, language: null };
+
+    const created = metadataCreateData({ ...freshComic, publication }).comic?.create;
+    const refreshed = metadataUpdateData(existing, { ...freshComic, publication }).comic?.upsert?.update;
+
+    expect(created).toMatchObject({ coverDate: new Date("2012-03-01"), pageCount: 44 });
+    expect(refreshed).not.toHaveProperty("language");
+  });
+
+  it("keeps the series of an Open Library comic, which knows only its publisher", () => {
+    const publication = { publisher: "Scholastic", pageCount: 160 };
+
+    const data = metadataUpdateData(existing, { ...freshComic, comic: undefined, publication });
+
+    expect(data.comic?.upsert?.update).toEqual(publication);
+  });
+
   it("stores nothing extra for other types", () => {
-    expect(metadataCreateData(fresh)).not.toHaveProperty("comic");
+    const book = { ...fresh, mediaType: "BOOK" as const, publication: { publisher: "Scholastic", pageCount: 160 } };
+
+    expect(metadataCreateData(book)).not.toHaveProperty("comic");
+    expect(metadataUpdateData(existing, book)).not.toHaveProperty("comic");
   });
 });
 

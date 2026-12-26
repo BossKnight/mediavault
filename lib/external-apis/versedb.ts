@@ -1,6 +1,6 @@
 import type { UnifiedSearchResult } from "@/types/media";
 import { comparableTitle } from "@/lib/comparable-title";
-import type { VerseDbBarcodeMatch, VerseDbIssue, VerseDbIssueDetails, VerseDbSeries } from "./types";
+import type { VerseDbBarcodeMatch, VerseDbIssue, VerseDbIssueDetails, VerseDbPublisher, VerseDbSeries } from "./types";
 import {
   normalizeVerseDbDetails,
   normalizeVerseDbIssue,
@@ -82,6 +82,31 @@ export async function searchVerseDb(query: string): Promise<UnifiedSearchResult[
   return sortByTitle(await searchIssues(query), query).map(normalizeVerseDbIssue);
 }
 
+// The only host VerseDB keeps pictures on, and the only one next/image may load them from.
+const VERSEDB_MEDIA = "https://media.versedb.com/";
+
+/** A publisher's logo, which is worth having but not worth failing over. */
+async function findPublisherLogo(publisher: VerseDbPublisher | null | undefined): Promise<string | null> {
+  if (!publisher?.id) return null;
+  try {
+    const url = new URL(`${VERSEDB_BASE_URL}/publishers/${publisher.id}`);
+    const found = await fetchData<{ logo_url?: string | null }>(url, 24 * HOUR_SECONDS);
+    const logoUrl = found?.logo_url;
+    return logoUrl?.startsWith(VERSEDB_MEDIA) ? logoUrl : null;
+  } catch (error) {
+    console.warn(`Couldn't find the logo of VerseDB publisher ${publisher.id}`, error);
+    return null;
+  }
+}
+
+async function withPublisherLogo(
+  title: UnifiedSearchResult,
+  publisher: VerseDbPublisher | null | undefined,
+): Promise<UnifiedSearchResult> {
+  const publisherLogoUrl = await findPublisherLogo(publisher);
+  return { ...title, publication: { ...title.publication, publisherLogoUrl } };
+}
+
 /**
  * Fetches one issue with its key facts and creators. Returns null when
  * VerseDB has no such issue; throws when it can't be reached.
@@ -94,7 +119,7 @@ export async function getVerseDbIssue(id: string): Promise<UnifiedSearchResult |
     throw new VerseDbApiError(`VerseDB details failed with status ${response.status}`, response.status);
   }
   const { data } = (await response.json()) as { data: VerseDbIssueDetails };
-  return normalizeVerseDbDetails(data);
+  return withPublisherLogo(normalizeVerseDbDetails(data), data.publisher);
 }
 
 type SeriesResult = VerseDbSeries & { id: number };
@@ -173,7 +198,7 @@ export async function getVerseDbSeries(id: string): Promise<UnifiedSearchResult 
   const firstVolume = first
     ? await fetchData<VerseDbIssueDetails>(new URL(`${VERSEDB_BASE_URL}/issues/${first.id}`), HOUR_SECONDS)
     : null;
-  return normalizeVerseDbSeriesDetails(series, volumes, firstVolume);
+  return withPublisherLogo(normalizeVerseDbSeriesDetails(series, volumes, firstVolume), series.publisher);
 }
 
 type CodeKind = "upc" | "isbn";
