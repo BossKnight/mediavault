@@ -8,7 +8,8 @@ function couldBeSame(owned: CopyFields, scanned: CopyFields): boolean {
   const seasonsOf = ({ completeSeries, seasons }: CopyFields) => (completeSeries ? "all" : seasons.join());
   const sameSeasons = !seasonsKnown(owned) || !seasonsKnown(scanned) || seasonsOf(owned) === seasonsOf(scanned);
   const sameFormat = !owned.format || !scanned.format || sameText(owned.format, scanned.format);
-  return !owned.barcode && sameFormat && sameSeasons;
+  const sameVariant = !owned.variantName || !scanned.variantName || sameText(owned.variantName, scanned.variantName);
+  return !owned.barcode && sameFormat && sameSeasons && sameVariant;
 }
 
 /** The owned copy a scan is most likely of, or undefined when it's new or there's no telling. */
@@ -33,7 +34,9 @@ export function placeScannedCopies(owned: CopyFields[], scanned: CopyFields[]): 
     if (scan.barcode && knownBarcodes.has(scan.barcode)) continue;
     const match = likelyCopy(copies, scan);
     if (match) {
-      const filled = { ...match, format: match.format ?? scan.format, barcode: scan.barcode };
+      const { variantName, variantCoverUrl } = match.variantName ? match : scan;
+      const variant = variantName ? { variantName, variantCoverUrl } : {};
+      const filled = { ...match, format: match.format ?? scan.format, barcode: scan.barcode, ...variant };
       copies = copies.map((copy) => (copy === match ? filled : copy));
       continue;
     }

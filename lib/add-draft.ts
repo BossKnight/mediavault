@@ -21,14 +21,14 @@ const isTextOrNull = (value: unknown) => value === null || typeof value === "str
 
 function isCopy(value: unknown): value is CopyFields {
   if (typeof value !== "object" || value === null) return false;
-  const { format, edition, seasons, completeSeries, volumes, barcode } = value as Partial<CopyFields>;
+  const { format, edition, seasons, completeSeries, volumes, barcode, variantName, variantCoverUrl } = value as Partial<CopyFields>;
   return (
     isTextOrNull(format) &&
     isTextOrNull(edition) &&
     Array.isArray(seasons) &&
     seasons.every(Number.isInteger) &&
     typeof completeSeries === "boolean" &&
-    (barcode === undefined || isTextOrNull(barcode)) &&
+    [barcode, variantName, variantCoverUrl].every((text) => text === undefined || isTextOrNull(text)) &&
     (volumes === undefined || (Array.isArray(volumes) && volumes.every(Number.isInteger)))
   );
 }

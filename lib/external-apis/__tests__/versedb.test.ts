@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lookupMediaDetails, searchMedia } from "@/lib/external-apis";
 import type { VerseDbIssue, VerseDbSeries } from "@/lib/external-apis/types";
-import { VerseDbLimitError } from "@/lib/external-apis/versedb";
+import { lookupVerseDbCode, VerseDbLimitError } from "@/lib/external-apis/versedb";
 import { comicTitle, keyCategory, parseComicQuery } from "@/lib/external-apis/versedb-normalize";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -282,9 +282,68 @@ describe("a comic's details", () => {
     });
   });
 
+  describe("its variant covers", () => {
+    const issueResponse = () => Response.json({ data: { ...issue(87828, "300", { name: "Saga" }) } });
+
+    it("lists the named ones, without adults-only covers or pictures from elsewhere", async () => {
+      fetchMock.mockImplementation(async (url) =>
+        String(url).includes("/variants")
+          ? Response.json({
+              data: [
+                { variant_name: " Cover B ", cover_url: "https://media.versedb.com/b-cover_lg.webp" },
+                { variant_name: "Cover C", cover_url: "https://example.com/c.webp" },
+                { variant_name: "Cover D", is_nsfw: true },
+                { variant_name: null },
+              ],
+            })
+          : issueResponse(),
+      );
+
+      expect((await lookup())?.variants).toEqual([
+        { name: "Cover B", coverUrl: "https://media.versedb.com/b-cover_lg.webp" },
+        { name: "Cover C", coverUrl: null },
+      ]);
+    });
+
+    it("still gives the details when the list can't be loaded", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      fetchMock.mockImplementation(async (url) =>
+        String(url).includes("/variants") ? new Response(null, { status: 500 }) : issueResponse(),
+      );
+
+      expect(await lookup()).toMatchObject({ title: "Saga #300", variants: [] });
+    });
+  });
+
   it("is null for an issue VerseDB doesn't have", async () => {
     fetchMock.mockResolvedValue(new Response("{}", { status: 404 }));
 
     expect(await lookup()).toBeNull();
+  });
+});
+
+describe("scanning a comic", () => {
+  const variants = [
+    { variant_id: null, variant_name: "Cover A", cover_url: "https://media.versedb.com/a-cover_md.webp" },
+    { variant_id: 7, variant_name: "Cover B", cover_url: "https://media.versedb.com/b-cover_md.webp" },
+  ];
+  const scan = (suggested_variant_id: number | null) => {
+    fetchMock.mockImplementation(async () =>
+      Response.json({ data: issue(1, "8", { name: "Avengers" }), variants, suggested_variant_id }),
+    );
+    return lookupVerseDbCode("upc", "75960608603000841");
+  };
+
+  it("names the variant cover the barcode is on, with the larger picture", async () => {
+    const [comic] = await scan(7);
+
+    expect(comic?.variant).toEqual({ name: "Cover B", coverUrl: "https://media.versedb.com/b-cover_lg.webp" });
+  });
+
+  it("names no variant for the standard cover", async () => {
+    const [comic] = await scan(null);
+
+    expect(comic?.title).toBe("Avengers #8");
+    expect(comic).not.toHaveProperty("variant");
   });
 });

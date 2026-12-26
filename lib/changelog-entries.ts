@@ -54,6 +54,7 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "Details sit over a faded version of the cover, with the issue number beside the title.",
           "See release and cover dates, the publisher’s logo, language, suggested age and page count, wherever they’re known. Comics you already have get these in the daily check.",
           "Creators are listed by job, such as Writer or Colorist.",
+          "Record which variant cover you own. Scanning a variant’s barcode picks it for you where possible, or choose it in Edit, or type its name. A chosen cover shows in your vault too.",
         ],
       },
       MANGA: {
