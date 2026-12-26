@@ -15,6 +15,13 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "What’s new has one entry for each day, grouped by section, with new features and fixes listed apart. Each day’s entry appears after midnight Pacific time.",
         ],
       },
+      GAME: {
+        new: [
+          "Editing a game opens a wide window with Main, Personal, Cover and Description tabs. On a phone it fills the screen.",
+          "Move through your games with Previous and Next without closing Edit.",
+          "Choose a copy’s platform from one menu that lists them all.",
+        ],
+      },
       BOOK: {
         new: [
           "Books with an ISBN show their publisher, page count and publication date. These fill in automatically, usually within a day, or right away with “Refresh details”.",

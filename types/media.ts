@@ -64,6 +64,9 @@ export const MAX_COPIES = 20;
 /** Longest edition name. */
 export const MAX_EDITION_LENGTH = 80;
 
+/** Longest title a user can give an item. */
+export const MAX_TITLE_LENGTH = 200;
+
 /** Physical book formats, stored in a copy's `format` like those above. */
 export const BOOK_FORMATS = ["Hardcover", "Paperback", "Mass Market Paperback", "Audiobook"] as const;
 

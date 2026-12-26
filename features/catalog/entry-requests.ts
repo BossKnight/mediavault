@@ -1,5 +1,6 @@
 import { apiErrorMessage } from "@/lib/session-expired";
 import type { CopyFields } from "@/lib/copies";
+import type { LoadedPages } from "@/lib/list-return";
 import type { BookKind, CatalogEntry, CatalogPhoto, OwnershipStatus } from "@/types/media";
 
 export interface EntryChanges {
@@ -35,6 +36,13 @@ async function requestEntry<T = { entry: CatalogEntry }>(
   } catch {
     return { error: `${failure} Check your connection and try again.` };
   }
+}
+
+/** Fetches one page of a list. `params` holds its filters, and the cursor to continue from. */
+export async function fetchCatalogPage(params: URLSearchParams, signal?: AbortSignal): Promise<LoadedPages> {
+  const response = await fetch(`/api/catalog?${params}`, { signal });
+  if (!response.ok) throw new Error(`The catalog answered with status ${response.status}`);
+  return (await response.json()) as LoadedPages;
 }
 
 export function uploadPhoto(entryId: string, jpeg: Blob): Promise<Result<{ photo: CatalogPhoto }>> {

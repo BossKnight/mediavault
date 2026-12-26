@@ -8,6 +8,8 @@ interface SeriesFieldsProps {
   position: string;
   onSeriesChange: (value: string) => void;
   onPositionChange: (value: string) => void;
+  // Whether the fields wait behind a button until there is a correction to manage.
+  collapsible?: boolean;
 }
 
 const TITLES_COUNTED: Partial<Record<MediaType, string>> = {
@@ -26,7 +28,14 @@ const REMAKES_LAST: Partial<Record<MediaType, string>> = { MOVIE: "movie", GAME:
 const onlyDigits = (value: string) => value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 3);
 
 /** The series a movie, show, game or book sorts with and its place there, for when the automatic ones are wrong. */
-export function SeriesFields({ entry, series, position, onSeriesChange, onPositionChange }: SeriesFieldsProps) {
+export function SeriesFields({
+  entry,
+  series,
+  position,
+  onSeriesChange,
+  onPositionChange,
+  collapsible = true,
+}: SeriesFieldsProps) {
   const { mediaType } = entry.mediaItem;
   const remakeTitle = REMAKES_LAST[mediaType];
   const automatic = entry.mediaItem.seriesName ?? "";
@@ -35,16 +44,18 @@ export function SeriesFields({ entry, series, position, onSeriesChange, onPositi
 
   return (
     <div className="flex flex-col gap-2">
-      <button
-        type="button"
-        onClick={() => setOpen((current) => !current)}
-        aria-expanded={open}
-        className="focus-ring self-start rounded text-xs font-medium text-accent hover:text-accent-hover"
-      >
-        {open ? "Hide series editing" : "Sorted with the wrong series? Fix it"}
-      </button>
+      {collapsible && (
+        <button
+          type="button"
+          onClick={() => setOpen((current) => !current)}
+          aria-expanded={open}
+          className="focus-ring self-start rounded text-xs font-medium text-accent hover:text-accent-hover"
+        >
+          {open ? "Hide series editing" : "Sorted with the wrong series? Fix it"}
+        </button>
+      )}
 
-      {open && (
+      {(open || !collapsible) && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5 text-sm">
             <label className="flex flex-col gap-1.5">

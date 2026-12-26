@@ -161,6 +161,9 @@ export function CatalogView({
           onDeleted={list.handleDeleted}
           onEdit={list.setSelectedEntry}
           onUnsavedChange={selection.handleUnsavedChange}
+          siblings={{ entries, loadMore: () => void pages.loadMore() }}
+          onShowEntry={selection.showEdited}
+          editedId={selection.editedId}
           display={selection.display}
           onClose={selection.closeDrawer}
         />

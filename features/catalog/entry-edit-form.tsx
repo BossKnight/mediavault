@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { StarRating } from "@/components/ui/star-rating";
@@ -9,6 +9,7 @@ import { BookKindField } from "@/features/catalog/book-kind-field";
 import { OwnedCopies } from "@/features/catalog/owned-copies";
 import { OwnershipField } from "@/features/catalog/ownership-field";
 import { PhotoFields } from "@/features/catalog/photo-fields";
+import { RemoveEntry } from "@/features/catalog/remove-entry";
 import { hasSeriesFields, SeriesFields } from "@/features/catalog/series-fields";
 import { TitleCoverFields } from "@/features/catalog/title-cover-fields";
 import { WantedFormatField } from "@/features/catalog/wanted-format-field";
@@ -125,36 +126,6 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
           </Button>
         </div>
       </div>
-    </div>
-  );
-}
-
-interface RemoveEntryProps {
-  // "vault" or "wishlist".
-  list: string;
-  removing: boolean;
-  onRemove: () => void;
-}
-
-function RemoveEntry({ list, removing, onRemove }: RemoveEntryProps) {
-  const [confirming, setConfirming] = useState(false);
-
-  if (!confirming) {
-    return (
-      <Button variant="danger" size="sm" onClick={() => setConfirming(true)} className="self-start sm:self-auto">
-        Remove
-      </Button>
-    );
-  }
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-muted-foreground">Remove from your {list}?</span>
-      <Button variant="danger" size="sm" onClick={onRemove} disabled={removing}>
-        {removing ? "Removing..." : "Confirm"}
-      </Button>
-      <Button variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={removing}>
-        Keep it
-      </Button>
     </div>
   );
 }
