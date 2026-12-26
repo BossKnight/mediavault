@@ -9,11 +9,12 @@ const GAME = { source: "RAWG", mediaType: "GAME", externalId: "7613", title: "Ra
 
 let verseDbStatus: number;
 let asked: string[];
-let rawgGame: { name: string; description_raw: string };
+let rawgGame: { name: string; description_raw: string; released?: string };
 
 const igdbGame = {
   name: "Rare Replay",
   cover: { image_id: "rare" },
+  first_release_date: Date.UTC(2015, 7, 4) / 1000,
   summary: "Thirty games in one.",
   genres: [{ name: "Platform" }, { name: "Role-playing (RPG)" }],
 };
@@ -45,6 +46,8 @@ const answers: Record<string, () => Response> = {
     Response.json({
       id: 603,
       title: "The Matrix",
+      release_date: "1999-03-31",
+      first_air_date: "1999-03-31",
       poster_path: "/matrix.jpg",
       overview: "Wake up.",
       genres: [{ id: 1, name: "Action" }],
@@ -201,8 +204,44 @@ describe("fillMissingDetails", () => {
     });
   });
 
+  it("looks up a game missing only its release date, and changes nothing else", async () => {
+    const details = { coverUrl: "x", overview: "x", genres: ["x"], updatedAt: ADDED };
+    const id = await addTitle({ ...GAME, ...details });
+
+    expect(await fillMissingDetails(ADDED)).toEqual({ checked: 1, updated: 1 });
+
+    expect(await stored(id)).toMatchObject({ ...details, releaseDate: new Date("2015-08-04") });
+  });
+
+  it("prefers RAWG's release date to IGDB's", async () => {
+    rawgGame = { ...rawgGame, released: "2015-08-05" };
+    const id = await addTitle({ ...GAME, coverUrl: "x", overview: "x", genres: ["x"] });
+
+    await fillMissingDetails(ADDED);
+
+    expect(await stored(id)).toMatchObject({ releaseDate: new Date("2015-08-05") });
+  });
+
+  it("leaves a release date blank when IGDB has several games with the title", async () => {
+    const remake = { ...igdbGame, first_release_date: Date.UTC(2023, 0, 1) / 1000 };
+    vi.spyOn(answers, "api.igdb.com").mockImplementation(() => Response.json([igdbGame, remake]));
+    const id = await addTitle({ ...GAME, coverUrl: "x", overview: "x", genres: ["x"] });
+
+    expect(await fillMissingDetails(ADDED)).toEqual({ checked: 1, updated: 0 });
+
+    expect(await stored(id)).toMatchObject({ releaseDate: null });
+  });
+
+  it.each(["MOVIE", "TV"] as const)("looks up a %s missing only its release date", async (mediaType) => {
+    const id = await addTitle({ source: "TMDB", mediaType, externalId: "603", coverUrl: "x", overview: "x", genres: ["x"] });
+
+    await fillMissingDetails(ADDED);
+
+    expect(await stored(id)).toMatchObject({ overview: "x", releaseDate: new Date("1999-03-31") });
+  });
+
   it("leaves a movie alone when only its creator is missing", async () => {
-    const details = { coverUrl: "x", overview: "x", genres: ["x"] };
+    const details = { releaseDate: ADDED, coverUrl: "x", overview: "x", genres: ["x"] };
     await addTitle({ source: "TMDB", mediaType: "MOVIE", externalId: "603", ...details });
 
     expect(await fillMissingDetails(ADDED)).toEqual({ checked: 0, updated: 0 });

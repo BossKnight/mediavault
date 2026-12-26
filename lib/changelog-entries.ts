@@ -35,6 +35,7 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "Record whether each copy is loose, complete in box (CIB) or new, whether it has its box and manual, its region and its barcode.",
           "Correct a game’s release date, developer, publisher, genres or description, and set its age rating. Automatic updates won’t change what you type.",
         ],
+        fixed: ["Games without a release date now get one in the daily check, when it’s known."],
       },
       BOOK: {
         new: [

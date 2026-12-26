@@ -3,7 +3,7 @@ import { comparableTitle, withoutYear } from "@/lib/comparable-title";
 import { askIgdb, quotable } from "./igdb-client";
 import { COMPANY_FIELDS, findCompany, type InvolvedCompany } from "./igdb-companies";
 import { toGameGenres } from "./igdb-genres";
-import { type GameSeries, type IgdbSeriesRecord, readGameSeries, SERIES_FIELDS } from "./igdb-series";
+import { type GameSeries, type IgdbSeriesRecord, readGameSeries, SERIES_FIELDS, toIsoDate } from "./igdb-series";
 
 // The largest upright size, about 810 pixels wide. lib/covers.ts asks for smaller ones.
 const COVER_BASE_URL = "https://images.igdb.com/igdb/image/upload/t_1080p";
@@ -115,7 +115,7 @@ export async function findGameDetails(game: WantedGame): Promise<FillableDetails
       coverUrl: coverUrlOf(match),
       overview: match.summary ?? null,
       genres: toGameGenres((match.genres ?? []).map(({ name }) => name)),
-      releaseDate: null,
+      releaseDate: toIsoDate(match.first_release_date),
       creator: null,
     }
   );

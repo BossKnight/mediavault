@@ -361,10 +361,10 @@ export doesn't include the picture files.
 
 ## Missing details
 
-Some titles are added without a cover, plot or genre. `/api/cron/details` looks for them once a day
+Some titles are added without a date, cover, plot or genre. `/api/cron/details` looks for them once a day
 (13:00 UTC), from the title's own provider first, and only fills blanks:
 
-- **Books, comics and manga:** dates and authors too. Books and comics are then looked up by ISBN from
+- **Books, comics and manga:** authors too. Books and comics are then looked up by ISBN from
   VerseDB (comics), Open Library and Google Books, never by title. One without an ISBN uses the one on a
   scanned copy.
 - **Games:** then from IGDB, matched like box covers. Separate versions of one RAWG game skip this.
