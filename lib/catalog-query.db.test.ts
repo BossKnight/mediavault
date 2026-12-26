@@ -86,6 +86,23 @@ describe("fetchCatalogPage", () => {
     ]);
   });
 
+  it("files a game by its corrected date and genres, which a refresh keeps", async () => {
+    const corrections = { releaseDateOverride: new Date("1990-11-21"), genresOverride: ["Platformer"] };
+    await addEntry(userId, "Super Mario World", corrections, "GAME");
+    await prisma.mediaItem.updateMany({ data: { releaseDate: new Date("2006-01-01"), genres: ["Puzzle"] } });
+    const show = (choices: Record<string, string>) =>
+      fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "GAME", choices, sort: "title" });
+
+    const corrected = await show({ genre: "Platformer", date: "1990" });
+    const automatic = await show({ genre: "Puzzle" });
+
+    expect(corrected.entries[0]).toMatchObject({
+      mediaItem: { releaseDate: "1990-11-21T00:00:00.000Z", genres: ["Platformer"] },
+      automaticDetails: { releaseDate: "2006-01-01T00:00:00.000Z", genres: ["Puzzle"] },
+    });
+    expect(automatic.entries).toEqual([]);
+  });
+
   it("filters books by kind, with the user's own choice winning", async () => {
     await addEntry(userId, "Dracula", {}, "BOOK");
     await addEntry(userId, "Mislabeled", { bookKindOverride: "NONFICTION" }, "BOOK");

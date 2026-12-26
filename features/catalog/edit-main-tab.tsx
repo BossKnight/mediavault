@@ -1,4 +1,5 @@
 import { CorrectedField } from "@/features/catalog/corrected-field";
+import { GameDetailFields } from "@/features/catalog/game-detail-fields";
 import { OwnedCopies } from "@/features/catalog/owned-copies";
 import { OwnershipField } from "@/features/catalog/ownership-field";
 import { PlatformSelect } from "@/features/catalog/platform-select";
@@ -36,6 +37,9 @@ export function EditMainTab({ entry, form }: EditMainTabProps) {
             onPositionChange={(position) => setField("seriesPosition", position)}
             collapsible={false}
           />
+          {entry.mediaItem.mediaType === "GAME" && (
+            <GameDetailFields entry={entry} fields={fields} setField={setField} />
+          )}
         </div>
         <div className="min-w-0">
           {fields.ownership === "OWNED" ? (
@@ -44,7 +48,7 @@ export function EditMainTab({ entry, form }: EditMainTabProps) {
               copies={form.copies}
               seasonsNeedReview={entry.seasonsNeedReview}
               onChange={form.setCopies}
-              hasPlatformMenu
+              hasGameDetails
             />
           ) : (
             <PlatformSelect

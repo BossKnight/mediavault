@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BookPrintingFields } from "@/features/catalog/book-printing-fields";
 import { FormatPicker } from "@/features/catalog/format-picker";
+import { GameCopyFields } from "@/features/catalog/game-copy-fields";
 import { PlatformSelect } from "@/features/catalog/platform-select";
 import { SeasonPicker } from "@/features/catalog/season-picker";
 import type { ComicCover } from "@/features/catalog/use-comic-covers";
@@ -21,8 +22,9 @@ interface CopiesEditorProps {
   initialCopies: CopyFields[];
   onChange: (copies: CopyFields[]) => void;
   availablePlatforms?: string[];
-  // Games only: picks each copy's platform from a menu instead of buttons.
-  hasPlatformMenu?: boolean;
+  // Games only: picks each copy's platform from a menu instead of buttons, and
+  // offers its barcode, region and completeness.
+  hasGameDetails?: boolean;
   // Books only: offers each copy's ISBN, publisher, pages and publication date.
   // An item added by hand has them only as typed.
   printings?: "looked-up" | "typed";
@@ -44,7 +46,7 @@ export function CopiesEditor({
   initialCopies,
   onChange,
   availablePlatforms,
-  hasPlatformMenu,
+  hasGameDetails,
   printings,
   seasonCount,
   releasedVolumes,
@@ -76,7 +78,7 @@ export function CopiesEditor({
           mediaType={mediaType}
           copy={copy}
           availablePlatforms={availablePlatforms}
-          hasPlatformMenu={hasPlatformMenu}
+          hasGameDetails={hasGameDetails}
           printings={printings}
           seasonCount={seasonCount}
           releasedVolumes={releasedVolumes}
@@ -105,7 +107,7 @@ interface CopyRowProps {
   mediaType: MediaType;
   copy: CopyFields;
   availablePlatforms?: string[];
-  hasPlatformMenu?: boolean;
+  hasGameDetails?: boolean;
   printings?: "looked-up" | "typed";
   seasonCount?: number | null;
   releasedVolumes?: number[] | null;
@@ -119,7 +121,7 @@ function CopyRow({
   mediaType,
   copy,
   availablePlatforms,
-  hasPlatformMenu,
+  hasGameDetails,
   printings,
   seasonCount,
   releasedVolumes,
@@ -141,7 +143,7 @@ function CopyRow({
         </Button>
       </div>
 
-      {hasPlatformMenu ? (
+      {hasGameDetails ? (
         <PlatformSelect label="Platform" value={copy.format} onChange={(format) => onChange({ ...copy, format })} />
       ) : (
         <FormatPicker
@@ -175,6 +177,7 @@ function CopyRow({
         />
       </div>
 
+      {hasGameDetails && <GameCopyFields copy={copy} onChange={onChange} />}
       {printings && (
         <BookPrintingFields copy={copy} isLookedUp={printings === "looked-up"} onChange={onChange} />
       )}

@@ -36,7 +36,7 @@ export function GameOverview({ entry, headingLevel: Heading, actions }: EntryOve
 }
 
 /** Leaves out whatever isn't known. */
-function GameFacts({ entry: { mediaItem, platforms } }: { entry: CatalogEntry }) {
+function GameFacts({ entry: { mediaItem, platforms, ageRating } }: { entry: CatalogEntry }) {
   const { releaseDate, genres, publisher, creator: developer } = mediaItem;
 
   return (
@@ -58,21 +58,22 @@ function GameFacts({ entry: { mediaItem, platforms } }: { entry: CatalogEntry })
           {genres.length > 0 && <p>{genres.join(", ")}</p>}
         </div>
       )}
-      {(publisher || developer) && (
+      {(publisher || developer || ageRating) && (
         <dl className="flex flex-col gap-3">
-          {publisher && <Company role="Publisher" name={publisher} />}
-          {developer && <Company role="Developer" name={developer} />}
+          {publisher && <Fact label="Publisher" value={publisher} />}
+          {developer && <Fact label="Developer" value={developer} />}
+          {ageRating && <Fact label="Age rating" value={ageRating} />}
         </dl>
       )}
     </>
   );
 }
 
-function Company({ role, name }: { role: string; name: string }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs uppercase tracking-wide text-muted-foreground">{role}</dt>
-      <dd className="break-words text-base">{name}</dd>
+      <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dd className="break-words text-base">{value}</dd>
     </div>
   );
 }

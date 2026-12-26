@@ -23,6 +23,7 @@ function makeRow(id: string) {
     platforms: [],
     copies: [],
     images: [],
+    genresOverride: [],
     hoursPlayed: null,
     startedAt: null,
     completedAt: null,

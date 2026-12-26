@@ -1,0 +1,20 @@
+/** The ratings printed on game boxes in North America, Europe and Japan. */
+export const AGE_RATINGS = [
+  "ESRB EC",
+  "ESRB K-A",
+  "ESRB E",
+  "ESRB E10+",
+  "ESRB T",
+  "ESRB M",
+  "ESRB AO",
+  "PEGI 3",
+  "PEGI 7",
+  "PEGI 12",
+  "PEGI 16",
+  "PEGI 18",
+  "CERO A",
+  "CERO B",
+  "CERO C",
+  "CERO D",
+  "CERO Z",
+] as const;

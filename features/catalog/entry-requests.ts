@@ -1,9 +1,10 @@
+import type { DetailCorrections } from "@/features/catalog/detail-fields";
 import { apiErrorMessage } from "@/lib/session-expired";
 import type { CopyFields } from "@/lib/copies";
 import type { LoadedPages } from "@/lib/list-return";
 import type { BookKind, BoxChoices, CatalogEntry, CatalogPhoto, OwnershipStatus } from "@/types/media";
 
-export interface EntryChanges {
+export interface EntryChanges extends Partial<DetailCorrections> {
   ownership: OwnershipStatus;
   rating: number | null;
   reviewNotes: string | null;

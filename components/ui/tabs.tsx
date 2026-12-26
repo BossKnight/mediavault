@@ -8,8 +8,6 @@ export interface Tab<Id extends string> {
   label: string;
   icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   content: ReactNode;
-  // Set when the content has nothing to focus, so the keyboard can still scroll it.
-  readOnly?: boolean;
 }
 
 interface TabsProps<Id extends string> {
@@ -71,14 +69,13 @@ export function Tabs<Id extends string>({ label, tabs, value, onChange }: TabsPr
           </button>
         ))}
       </div>
-      {tabs.map(({ id, content, readOnly }) => (
+      {tabs.map(({ id, content }) => (
         <div
           key={id}
           role="tabpanel"
           id={panelId(id)}
           aria-labelledby={tabId(id)}
           hidden={id !== value}
-          tabIndex={readOnly ? 0 : undefined}
           // The side padding leaves room for focus rings, which scrolling would cut off.
           className={cn("focus-ring -mx-2 min-h-0 flex-1 overflow-y-auto px-2 py-5", id !== value && "hidden")}
         >

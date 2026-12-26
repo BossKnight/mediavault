@@ -166,3 +166,73 @@ describe("PUT /api/catalog/[id]", () => {
     });
   });
 });
+
+describe("PUT /api/catalog/[id] for a game", () => {
+  const corrections = {
+    releaseDateOverride: "1990-11-21",
+    developerOverride: " Nintendo EAD ",
+    publisherOverride: "Nintendo",
+    ageRatingOverride: "ESRB E",
+    genresOverride: ["Platformer"],
+    overviewOverride: "Mario meets Yoshi.",
+  };
+
+  beforeEach(() => findUnique.mockResolvedValue(entryRow({ mediaType: "GAME", copies: [{ format: "SNES", barcode: "123" }] })));
+
+  it("saves corrected details and shows them in place of the provider's", async () => {
+    const { entry } = await (await put(corrections)).json();
+
+    expect(update.mock.calls[0]![0].data).toMatchObject({
+      releaseDateOverride: new Date("1990-11-21"),
+      developerOverride: "Nintendo EAD",
+    });
+    expect(entry.mediaItem).toMatchObject({
+      releaseDate: "1990-11-21T00:00:00.000Z",
+      creator: "Nintendo EAD",
+      publisher: "Nintendo",
+      genres: ["Platformer"],
+      overview: "Mario meets Yoshi.",
+    });
+    expect(entry.ageRating).toBe("ESRB E");
+    expect(entry.automaticDetails).toEqual({ releaseDate: null, creator: null, publisher: null, genres: [], overview: null });
+  });
+
+  it.each([
+    { releaseDateOverride: "1990" },
+    { releaseDateOverride: "0002-01-01" },
+    { ageRatingOverride: "Everyone" },
+    { genresOverride: [""] },
+    { developerOverride: "x".repeat(121) },
+    { copies: [{ region: "Mars" }] },
+    { copies: [{ completeness: "GRADED" }] },
+    { copies: [{ barcode: "850024479341" }] },
+  ])("rejects %j", async (body) => {
+    expect((await put(body)).status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("saves a copy's barcode, region and completeness, leaving an odd barcode stored before alone", async () => {
+    const details = { completeness: "CIB", hasBox: true, hasManual: true, region: "Japan" };
+
+    const { entry } = await (
+      await put({ copies: [{ format: "SNES", barcode: "123" }, { format: "SNES", barcode: "8500 2447 9340", ...details }] })
+    ).json();
+
+    expect(entry.copies).toMatchObject([{ barcode: "123" }, { barcode: "850024479340", ...details }]);
+  });
+
+  it("ignores corrected details for other types", async () => {
+    findUnique.mockResolvedValue(dogma);
+
+    await put({ rating: 4, ...corrections });
+
+    expect(update.mock.calls[0]![0].data).toEqual({ rating: 4 });
+  });
+
+  it("refuses someone who isn't signed in", async () => {
+    getCurrentUserId.mockResolvedValue(null);
+
+    expect((await put(corrections)).status).toBe(401);
+    expect(update).not.toHaveBeenCalled();
+  });
+});

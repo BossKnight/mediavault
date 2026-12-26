@@ -3,6 +3,7 @@ import { readAuthor } from "@/lib/book-author";
 import { readEntryGenres } from "@/lib/book-genres";
 import { readBookKind } from "@/lib/book-kind";
 import { loadComicSeries } from "@/lib/comic-series";
+import { correctedGenres, correctedReleaseDate } from "@/lib/detail-corrections";
 import { copiesSummary, legacyCopies } from "@/lib/copies";
 import { prisma } from "@/lib/prisma";
 import { titleSortKey } from "@/lib/title-order";
@@ -61,6 +62,8 @@ const tagSelect = {
   platform: true,
   ownedSeasons: true,
   completeSeries: true,
+  releaseDateOverride: true,
+  genresOverride: true,
   copies: { select: { format: true, edition: true, seasons: true, completeSeries: true, volumes: true } },
   mediaItem: { select: { mediaType: true, title: true, genres: true, creator: true, releaseDate: true } },
 } satisfies Prisma.UserMediaProgressSelect;
@@ -86,12 +89,12 @@ function authorTag({ mediaItem }: TagRow): FilterTag {
 }
 
 function genreTags(row: TagRow): FilterTag[] {
-  const genres = readEntryGenres(row) ?? [...new Set(row.mediaItem.genres)];
+  const genres = readEntryGenres(row) ?? [...new Set(correctedGenres(row))];
   return genres.length > 0 ? genres.map((genre) => makeTag(genre)) : [makeLastTag(NO_GENRE)];
 }
 
-function dateTags({ mediaItem }: TagRow): FilterTag[] {
-  const periods = releasePeriods(mediaItem.releaseDate?.toISOString() ?? null);
+function dateTags(row: TagRow): FilterTag[] {
+  const periods = releasePeriods(correctedReleaseDate(row)?.toISOString() ?? null);
   return periods.map((period) => (period === NO_DATE ? makeLastTag(period) : makeTag(period)));
 }
 

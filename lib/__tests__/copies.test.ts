@@ -29,6 +29,13 @@ describe("cleanCopies", () => {
       copy({ format: "DVD", completeSeries: true }),
     ]);
   });
+
+  it("keeps completeness and region for games only, even with nothing else recorded", () => {
+    const details = { completeness: "CIB", hasBox: true, hasManual: true, region: "Japan" } as const;
+
+    expect(cleanCopies([copy(details)], "GAME")).toEqual([copy(details)]);
+    expect(cleanCopies([copy(details)], "MOVIE")).toEqual([]);
+  });
 });
 
 describe("legacyCopies", () => {
@@ -37,7 +44,9 @@ describe("legacyCopies", () => {
       copies: [copy({ format: "Blu-Ray" }), copy({ format: "4K UHD" })],
       seasonsGuessed: false,
     });
-    expect(legacyCopies(legacy({ platform: "PS2" }), "GAME").copies).toEqual([copy({ format: "PS2" })]);
+    expect(legacyCopies(legacy({ platform: "PS2" }), "GAME").copies).toEqual([
+      copy({ format: "PS2", completeness: null, hasBox: false, hasManual: false, region: null }),
+    ]);
   });
 
   it("puts a show's seasons on its only copy, or on a copy with no format", () => {
