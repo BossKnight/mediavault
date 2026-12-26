@@ -255,7 +255,7 @@ export const BOOK_KIND_LABELS: Record<BookKind, string> = {
 
 /** What a book's kind is called, in its details and in the filter. */
 export function bookKindLabel(kind: BookKind | null): string {
-  return kind ? BOOK_KIND_LABELS[kind] : "Not set";
+  return kind ? BOOK_KIND_LABELS[kind] : NOT_SET;
 }
 
 /** A book's author, tidied so that one author's books share one name. */
@@ -313,6 +313,8 @@ export interface CatalogEntry {
   seriesNumber?: string;
   // Comics and manga only: the series the list files it under. Missing for a comic outside any.
   seriesLabel?: string;
+  // Books, comics and manga only: from the short list the genre filter offers (lib/book-genres.ts).
+  shortGenres?: string[];
   // Books only: the user's own choice. Null means automatic.
   bookKindOverride: BookKind | null;
   // Wishlist only: the format or platform to look for.
@@ -414,11 +416,12 @@ export function getBookKind(entry: BookKindSource): BookKind | null {
 
 /**
  * What a section can be narrowed by, and the URL parameter that holds it.
- * "format" is a game's platform, a disc format, or fiction or non-fiction.
+ * "format" is a game's platform, a disc format, or fiction or non-fiction, and
+ * "date" is a release decade ("1990s") or year ("1994").
  */
-export type FilterKey = "format" | "author" | "series";
+export type FilterKey = "format" | "author" | "series" | "genre" | "date";
 
-export const FILTER_KEYS: readonly FilterKey[] = ["format", "author", "series"];
+export const FILTER_KEYS: readonly FilterKey[] = ["format", "author", "series", "genre", "date"];
 
 /** The option chosen in each filter; one left out shows everything. */
 export type FilterChoices = Partial<Record<FilterKey, string>>;
@@ -429,25 +432,37 @@ export interface FilterOption {
   // As shown, such as "PlayStation 4".
   label: string;
   count: number;
+  // Release decades only: the years in it, newest first.
+  years?: FilterOption[];
 }
 
 export interface SectionFilter {
   key: FilterKey;
-  // From A to Z.
+  // From A to Z, or newest first for dates.
   options: FilterOption[];
-  // Everything in the section: titles, or volumes for manga.
+  // Everything the other filters leave: titles, or volumes for owned manga.
   total: number;
+  countsVolumes?: true;
 }
 
 /** Where books with no known author are listed. */
 export const UNKNOWN_AUTHOR = "Unknown author";
 /** Where comics outside any series are listed. */
 export const NO_SERIES = "No series";
+export const NO_GENRE = "No genre";
+export const NO_DATE = "No date";
+/** Where books of no known kind, and wishlist titles with no format chosen, are listed. */
+export const NOT_SET = "Not set";
+
+/** The decade and year a release date is listed under, such as "1990s" and "1994". */
+export function releasePeriods(releaseDate: string | null): string[] {
+  const year = releaseDate?.slice(0, 4);
+  return year ? [`${year.slice(0, 3)}0s`, year] : [NO_DATE];
+}
 
 /** How many titles each section of the vault or wishlist holds. */
 export interface CatalogStats {
   byMediaType: Record<MediaType, number>;
-  // The vault's only; the wishlist has none.
   filters: Partial<Record<MediaType, SectionFilter[]>>;
 }
 

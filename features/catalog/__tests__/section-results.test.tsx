@@ -40,6 +40,7 @@ function renderResults(
       pages={{
         entries,
         nextCursor: "entry-69",
+        narrowedFilters: undefined,
         loadingPage: false,
         loadingMore: false,
         canLoadMore: true,

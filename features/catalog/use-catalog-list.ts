@@ -9,13 +9,14 @@ import {
   type ListNotice,
 } from "@/lib/added-notice";
 import { isListOutdated, markListCurrent } from "@/lib/list-return";
-import type { CatalogEntry, CatalogStats, OwnershipStatus } from "@/types/media";
+import type { CatalogEntry, CatalogStats, OwnershipStatus, SectionFilter } from "@/types/media";
 
 interface CatalogListOptions {
   // The list this page shows.
   ownership: OwnershipStatus;
   initialEntries: CatalogEntry[];
   initialNextCursor: string | null;
+  initialFilters?: SectionFilter[];
   // Receives fresh totals after an item is added, changed or removed.
   onStatsChange: (stats: CatalogStats) => void;
 }
@@ -31,6 +32,7 @@ export function useCatalogList({
   ownership,
   initialEntries,
   initialNextCursor,
+  initialFilters,
   onStatsChange,
 }: CatalogListOptions) {
   const router = useRouter();
@@ -40,6 +42,7 @@ export function useCatalogList({
     filters: filters.applied,
     initialEntries,
     initialNextCursor,
+    initialFilters,
   });
   // Until a newly opened section loads, `pages` still holds the last one's
   // titles. Leaving them out keeps the sections from ever mixing.

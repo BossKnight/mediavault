@@ -14,7 +14,8 @@ import { sectionFilterKeys } from "@/lib/catalog-params";
 import { loadComicSeries } from "@/lib/comic-series";
 import { joinSeriesByTitle, knownGame } from "@/lib/game-series";
 import { automaticSeries, effectiveSeries, type TitleSeries } from "@/lib/movie-series";
-import { loadSectionFilters, loadTaggedEntries, matchesChoices } from "@/lib/section-filters";
+import { buildSectionFilters, loadSectionFilters, matchesChoices } from "@/lib/section-filters";
+import { loadTaggedEntries } from "@/lib/section-tags";
 import { sortBySeries, type SeriesSortable } from "@/lib/series-order";
 import { loadStandUpGroups } from "@/lib/stand-up";
 import {
@@ -26,6 +27,7 @@ import {
   type FilterChoices,
   type MediaType,
   type OwnershipStatus,
+  type SectionFilter,
 } from "@/types/media";
 
 /** One grid's worth at the widest breakpoint (6 columns) times 10 rows. */
@@ -209,6 +211,9 @@ async function withSeriesLabels(userId: string, entries: CatalogEntry[]): Promis
 export interface CatalogPage {
   entries: CatalogEntry[];
   nextCursor: string | null;
+  // The section's filters counted for the choices made. On the first page only,
+  // and left out when nothing is chosen, since CatalogStats has those.
+  filters?: SectionFilter[];
 }
 
 /**
@@ -225,9 +230,12 @@ export async function fetchCatalogPage(
   const pageSize = Math.min(Math.max(limit, CATALOG_PAGE_SIZE), MAX_PAGE_SIZE);
   const where = await buildWhere(userId, params);
   const { choices = {}, mediaType, ownership, sort } = params;
-  if (mediaType && sectionFilterKeys(ownership, mediaType).some((key) => choices[key])) {
-    const owned = await loadTaggedEntries(userId, mediaType);
-    where.id = { in: owned.filter((entry) => matchesChoices(entry, choices)).map(({ id }) => id) };
+  let filters: SectionFilter[] | undefined;
+  if (mediaType && sectionFilterKeys(mediaType).some((key) => choices[key])) {
+    const section = { ownership, mediaType };
+    const tagged = await loadTaggedEntries(userId, section);
+    where.id = { in: tagged.filter((entry) => matchesChoices(entry, choices)).map(({ id }) => id) };
+    if (!cursor) filters = buildSectionFilters(tagged, section, choices);
   }
 
   const rows =
@@ -247,23 +255,23 @@ export async function fetchCatalogPage(
   return {
     entries: await withSeriesLabels(userId, pageRows.map(toCatalogEntry)),
     nextCursor: hasMore ? pageRows[pageRows.length - 1]!.id : null,
+    ...(filters && { filters }),
   };
 }
 
 /**
  * How many titles each section and filter option holds, independent of pagination,
- * search and sort, so the counts are always the true totals and switching sections
+ * search, sort and the filters chosen, so the counts are always the true totals and switching sections
  * needs no new request.
  */
 export async function fetchCatalogStats(userId: string, ownership: OwnershipStatus): Promise<CatalogStats> {
   const countSection = (mediaType: MediaType) =>
     prisma.userMediaProgress.count({ where: { userId, ownership, mediaItem: { mediaType } } });
-  const filterable = MEDIA_TYPES.filter((mediaType) => sectionFilterKeys(ownership, mediaType).length > 0);
 
   const [counts, filters] = await Promise.all([
     Promise.all(MEDIA_TYPES.map(async (mediaType) => [mediaType, await countSection(mediaType)])),
     Promise.all(
-      filterable.map(async (mediaType) => [mediaType, await loadSectionFilters(userId, mediaType)]),
+      MEDIA_TYPES.map(async (mediaType) => [mediaType, await loadSectionFilters(userId, { ownership, mediaType })]),
     ),
   ]);
   return {

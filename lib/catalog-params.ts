@@ -39,26 +39,25 @@ export function sectionHref(ownership: OwnershipStatus, section: MediaType): str
 }
 
 const SECTION_FILTERS: Record<MediaType, FilterKey[]> = {
-  MOVIE: ["format"],
-  TV: ["format"],
-  GAME: ["format"],
-  BOOK: ["format", "author"],
-  COMIC: ["series"],
-  MANGA: ["series"],
+  MOVIE: ["format", "genre", "date"],
+  TV: ["format", "genre", "date"],
+  GAME: ["format", "genre", "date"],
+  BOOK: ["author", "format", "genre", "date"],
+  COMIC: ["series", "genre", "date"],
+  MANGA: ["series", "genre", "date"],
 };
 
-/** What a section can be narrowed by, in the order shown. Only the vault can. */
-export function sectionFilterKeys(ownership: OwnershipStatus, section: MediaType): FilterKey[] {
-  return ownership === "OWNED" ? SECTION_FILTERS[section] : [];
+/** What a section can be narrowed by, in the order shown. */
+export function sectionFilterKeys(section: MediaType): FilterKey[] {
+  return SECTION_FILTERS[section];
 }
 
 /** The filters chosen in the URL, leaving out those the section doesn't offer. */
 export function readFilterChoices(
   readParam: (key: FilterKey) => string | null | undefined,
-  ownership: OwnershipStatus,
   section: MediaType,
 ): FilterChoices {
-  const offered = sectionFilterKeys(ownership, section);
+  const offered = sectionFilterKeys(section);
   return Object.fromEntries(
     FILTER_KEYS.flatMap((key) => {
       const choice = offered.includes(key) && readParam(key)?.trim();

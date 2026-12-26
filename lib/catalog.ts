@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { readAuthor } from "@/lib/book-author";
+import { readEntryGenres } from "@/lib/book-genres";
 import { readBookKind } from "@/lib/book-kind";
 import { copyIsbns } from "@/lib/copy-isbns";
 import { bestCoverUrl } from "@/lib/covers";
@@ -86,6 +87,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
   const copies = isbns ? readCopies.map((copy, index) => ({ ...copy, isbn: isbns[index] ?? null })) : readCopies;
   const seriesNumber = effectiveSeries(row.mediaItem, row.seriesOverride)?.numberLabel;
   const seriesLabel = readSeriesLabel(row);
+  const shortGenres = readEntryGenres(row);
   return {
     id: row.id,
     ownership: row.ownership as OwnershipStatus,
@@ -108,6 +110,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     seriesPosition: row.seriesPosition,
     ...(seriesNumber && { seriesNumber }),
     ...(seriesLabel && { seriesLabel }),
+    ...(shortGenres && { shortGenres }),
     bookKindOverride: row.bookKindOverride,
     wantedFormat: row.wantedFormat,
     mediaItem: {
