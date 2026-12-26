@@ -18,7 +18,7 @@ const releaseDateSchema = z.iso
   .refine((date) => Number(date.slice(0, 4)) >= EARLIEST_YEAR, `Enter a release date from ${EARLIEST_YEAR} on.`)
   .transform((date) => new Date(date));
 
-/** Corrections to a game's details as the API accepts them. null follows the provider's value again. */
+/** Corrections to a title's details as the API accepts them, all but the overview only for games. null follows the provider's value again. */
 export const detailCorrectionFields = {
   releaseDateOverride: releaseDateSchema.nullable().optional(),
   developerOverride: correctedText("developer", MAX_PUBLISHER_LENGTH),

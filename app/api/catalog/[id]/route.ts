@@ -46,6 +46,8 @@ const updateCatalogSchema = z.object({
   // null or blank follows the title and series.
   sortTitle: z.string().trim().max(MAX_TITLE_LENGTH).transform((text) => text || null).nullable().optional(),
   seriesPosition: z.number().int().min(1).max(999).nullable().optional(),
+  // null follows the provider's plot.
+  overviewOverride: detailCorrectionFields.overviewOverride,
 });
 
 const updateGameSchema = updateCatalogSchema.extend(detailCorrectionFields);
