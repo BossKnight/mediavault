@@ -1,5 +1,5 @@
 import { COVER_GRID, CoverTile } from "@/features/catalog/cover-tile";
-import { chunkEntries, useChunkReveal } from "@/features/catalog/use-entry-chunks";
+import { chunkEntries, useChunkReveal, type EntryChunk } from "@/features/catalog/use-entry-chunks";
 import { coverAspect } from "@/features/catalog/cover-frame";
 import { cn } from "@/lib/utils";
 import type { CatalogEntry } from "@/types/media";
@@ -7,36 +7,46 @@ import type { CatalogEntry } from "@/types/media";
 // One row where the grid is widest; see CoverTile's `priority` prop.
 const PRIORITY_ROW_SIZE = 6;
 
-interface CatalogGridProps {
-  entries: CatalogEntry[];
+interface TileProps {
   highlightedIds: ReadonlySet<string>;
   selectedId: string | null;
   onSelect: (entry: CatalogEntry) => void;
 }
 
+interface CatalogGridProps extends TileProps {
+  entries: CatalogEntry[];
+  // Puts each author's books under their name.
+  byAuthor?: boolean;
+}
+
 /** A section's titles as cover thumbnails. */
-export function CatalogGrid({ entries, ...tileProps }: CatalogGridProps) {
+export function CatalogGrid({ entries, byAuthor, ...tileProps }: CatalogGridProps) {
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
-      {chunkEntries(entries).map((chunk, index) => (
-        <GridChunk key={index} entries={chunk} isFirst={index === 0} {...tileProps} />
+      {chunkEntries(entries, byAuthor).map((chunk) => (
+        <GridChunk key={chunk.start} chunk={chunk} {...tileProps} />
       ))}
     </div>
   );
 }
 
-function GridChunk({ entries, isFirst, highlightedIds, selectedId, onSelect }: CatalogGridProps & { isFirst: boolean }) {
-  const { chunkRef, revealed } = useChunkReveal<HTMLDivElement>(isFirst);
+function GridChunk({ chunk, highlightedIds, selectedId, onSelect }: TileProps & { chunk: EntryChunk }) {
+  const { chunkRef, revealed } = useChunkReveal<HTMLDivElement>(chunk);
 
   return (
     <div ref={chunkRef} className={COVER_GRID}>
-      {entries.map((entry, index) =>
+      {chunk.heading && (
+        <h2 className="col-span-full border-b border-border pb-1.5 text-sm font-semibold text-foreground [div+div>&]:mt-4">
+          {chunk.heading}
+        </h2>
+      )}
+      {chunk.entries.map((entry, index) =>
         revealed ? (
           <CoverTile
             key={entry.id}
             entry={entry}
             onSelect={onSelect}
-            priority={isFirst && index < PRIORITY_ROW_SIZE}
+            priority={chunk.start + index < PRIORITY_ROW_SIZE}
             highlighted={highlightedIds.has(entry.id)}
             selected={entry.id === selectedId}
           />

@@ -42,14 +42,21 @@ describe("readSectionSort", () => {
     expect(readSectionSort("imdb", "OWNED", "GAME")).toBe("recent");
   });
 
+  it("offers the author sort for books only, where it's the default", () => {
+    expect(readSectionSort(undefined, "OWNED", "BOOK")).toBe("author");
+    expect(readSectionSort("imdb", "WISHLIST", "BOOK")).toBe("author");
+    expect(readSectionSort("recent", "OWNED", "BOOK")).toBe("recent");
+    expect(readSectionSort("author", "OWNED", "COMIC")).toBe("recent");
+  });
+
   it("offers the user's own rating in the vault only", () => {
     expect(readSectionSort("rating", "OWNED", "BOOK")).toBe("rating");
-    expect(readSectionSort("rating", "WISHLIST", "BOOK")).toBe("recent");
+    expect(readSectionSort("rating", "WISHLIST", "GAME")).toBe("recent");
   });
 });
 
 describe("readSortParam", () => {
-  it.each(["recent", "title", "imdb", "rating"])("accepts %s", (value) => {
+  it.each(["recent", "author", "title", "imdb", "rating"])("accepts %s", (value) => {
     expect(readSortParam(value)).toBe(value);
   });
 

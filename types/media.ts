@@ -184,6 +184,14 @@ export interface CatalogPhoto {
   url: string;
 }
 
+/** A book's author, tidied so that one author's books share one name. */
+export interface BookAuthor {
+  // "R.L. Stine"
+  name: string;
+  // "Stine, R.L."
+  filedAs: string;
+}
+
 /**
  * A catalog entry as the frontend consumes it: the global media metadata
  * joined with the current user's personal progress on it.
@@ -236,6 +244,8 @@ export interface CatalogEntry {
     overview: string | null;
     genres: string[];
     creator: string | null;
+    // Books only. Null when the author is unknown.
+    author?: BookAuthor | null;
     isbn: string | null;
     imdbId: string | null;
     imdbRating: number | null;
@@ -313,11 +323,12 @@ export interface CatalogStats {
 /** How the vault is laid out: cover thumbnails or a text list. */
 export type CatalogLayout = "grid" | "list";
 
-/** How the vault orders entries. Defaults to "recent". */
-export type CatalogSort = "recent" | "title" | "imdb" | "rating";
+/** How a section orders entries. Its default is in lib/catalog-params.ts. */
+export type CatalogSort = "recent" | "author" | "title" | "imdb" | "rating";
 
 export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
   recent: "Recently added",
+  author: "Author",
   title: "Title",
   imdb: "IMDb rating",
   rating: "Your rating",

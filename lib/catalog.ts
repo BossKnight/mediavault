@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { readAuthor } from "@/lib/book-author";
 import { bestCoverUrl } from "@/lib/covers";
 import { copiesSummary, legacyCopies } from "@/lib/copies";
 import { describeRuns } from "@/lib/number-runs";
@@ -77,6 +78,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       overview: row.mediaItem.overview,
       genres: row.mediaItem.genres,
       creator: row.mediaItem.creator,
+      ...(mediaType === "BOOK" && { author: readAuthor(row.mediaItem.creator) }),
       isbn: row.mediaItem.isbn,
       imdbId: row.mediaItem.imdbId,
       imdbRating: row.mediaItem.imdbRating,

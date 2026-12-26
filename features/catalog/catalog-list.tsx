@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import { CoverArt } from "@/features/catalog/cover-art";
 import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { ImdbRating } from "@/features/catalog/imdb-rating";
-import { chunkEntries, useChunkReveal } from "@/features/catalog/use-entry-chunks";
+import { chunkEntries, useChunkReveal, type EntryChunk } from "@/features/catalog/use-entry-chunks";
 import { cn } from "@/lib/utils";
 import { getDisplayCoverUrl, getDisplayTitle, type CatalogEntry } from "@/types/media";
 
@@ -17,6 +17,9 @@ const GENRE_COLUMN = "hidden md:table-cell xl:hidden 2xl:table-cell";
 // A row whose title fits on one line, in pixels.
 const ROW_HEIGHT = 77;
 
+// Cover, title, author, year, genre and format, for the headings across them.
+const BOOK_COLUMNS = 6;
+
 const HEADER_CELL = "px-4 py-2.5 font-medium";
 
 interface CatalogListProps {
@@ -27,6 +30,10 @@ interface CatalogListProps {
   showPlatform?: boolean;
   // That column's heading: games have platforms, the rest have formats.
   platformLabel?: string;
+  // Books only.
+  showAuthor?: boolean;
+  // Puts each author's books under their name.
+  byAuthor?: boolean;
   // Comics and manga only.
   showPublisher?: boolean;
   // Owned manga only.
@@ -50,6 +57,8 @@ export function CatalogList({
   variant = "vault",
   showPlatform = false,
   platformLabel = "Format",
+  showAuthor = false,
+  byAuthor = false,
   showPublisher = false,
   showVolumes = false,
   showImdbRating = false,
@@ -68,6 +77,11 @@ export function CatalogList({
             <th scope="col" className={HEADER_CELL}>
               Title
             </th>
+            {showAuthor && (
+              <th scope="col" className={cn(HEADER_CELL, "hidden sm:table-cell")}>
+                Author
+              </th>
+            )}
             <th scope="col" className={cn(HEADER_CELL, "hidden sm:table-cell")}>
               Year
             </th>
@@ -96,14 +110,15 @@ export function CatalogList({
             )}
           </tr>
         </thead>
-        {chunkEntries(entries).map((chunk, index) => (
-          <ListChunk key={index} isFirst={index === 0}>
-            {chunk.map((entry) => (
+        {chunkEntries(entries, byAuthor).map((chunk) => (
+          <ListChunk key={chunk.start} chunk={chunk}>
+            {chunk.entries.map((entry) => (
               <CatalogListRow
                 key={entry.id}
                 entry={entry}
                 onSelect={onSelect}
                 showPlatform={showPlatform}
+                showAuthor={showAuthor}
                 showPublisher={showPublisher}
                 showVolumes={showVolumes}
                 showImdbRating={showImdbRating}
@@ -119,11 +134,18 @@ export function CatalogList({
 }
 
 /** Rows that hold their space until they're near the screen. */
-function ListChunk({ isFirst, children }: { isFirst: boolean; children: ReactElement[] }) {
-  const { chunkRef, revealed } = useChunkReveal<HTMLTableSectionElement>(isFirst);
+function ListChunk({ chunk, children }: { chunk: EntryChunk; children: ReactElement[] }) {
+  const { chunkRef, revealed } = useChunkReveal<HTMLTableSectionElement>(chunk);
 
   return (
     <tbody ref={chunkRef} className="border-b border-border last:border-0">
+      {chunk.heading && (
+        <tr className="border-b border-border bg-surface-raised">
+          <th scope="rowgroup" colSpan={BOOK_COLUMNS} className="px-4 py-2 font-semibold text-surface-foreground">
+            {chunk.heading}
+          </th>
+        </tr>
+      )}
       {revealed ? children : <tr aria-hidden="true" style={{ height: children.length * ROW_HEIGHT }} />}
     </tbody>
   );
@@ -133,6 +155,7 @@ interface CatalogListRowProps {
   entry: CatalogEntry;
   onSelect: (entry: CatalogEntry) => void;
   showPlatform: boolean;
+  showAuthor: boolean;
   showPublisher: boolean;
   showVolumes: boolean;
   showImdbRating: boolean;
@@ -144,6 +167,7 @@ function CatalogListRow({
   entry,
   onSelect,
   showPlatform,
+  showAuthor,
   showPublisher,
   showVolumes,
   showImdbRating,
@@ -154,10 +178,12 @@ function CatalogListRow({
   const title = getDisplayTitle(entry);
   const year = mediaItem.releaseDate?.slice(0, 4) ?? null;
   const genres = mediaItem.genres.slice(0, MAX_VISIBLE_GENRES).join(", ");
+  const author = mediaItem.author?.name;
   const publisher = mediaItem.comic?.publisher;
   const platforms = entry.ownership === "WISHLIST" ? entry.wantedFormat : entry.platforms.join(", ");
   // Phones have no room for every column, so these sit under the title.
   const subline = [
+    showAuthor && author,
     year ?? "Unknown year",
     showPublisher && publisher,
     showVolumes && entry.volumeRuns && `Vol. ${entry.volumeRuns}`,
@@ -205,6 +231,11 @@ function CatalogListRow({
         <p className="mt-0.5 text-xs text-muted-foreground sm:hidden">{subline}</p>
         {genres && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground md:hidden xl:block 2xl:hidden">{genres}</p>}
       </td>
+      {showAuthor && (
+        <td className="hidden px-4 py-2 text-muted-foreground sm:table-cell">
+          {author || <span className="sr-only">Unknown</span>}
+        </td>
+      )}
       <td className="hidden whitespace-nowrap px-4 py-2 text-muted-foreground sm:table-cell">
         {year ?? "Unknown"}
       </td>
