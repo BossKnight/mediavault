@@ -45,8 +45,10 @@ Rules:
 - Use concise, confident language
 - Prefer short paragraphs and scannable structure
 - Avoid jargon
-- When a change is visible to users, add it to `lib/changelog-entries.ts` in the same pull request, dated in Pacific time. Leave out internal work
-- Keep one entry per section per day there: add to that section's entry for the day instead of starting another. An update that affects every section keeps its own entry
+- When a change is visible to users, add it to `lib/changelog-entries.ts` in the same pull request. Leave out internal work
+- Keep one entry per day there, dated the Pacific day the pull request merges. If the day already has an entry, add to it. If the merge slips to a later day, move your lines to that day before merging
+- Put each line under the section it affects, or under `APP` for app-wide changes such as layout and new pages. Use `new` for features and improvements, `fixed` only for things that were broken
+- The page hides a day's entry until midnight Pacific, so a new entry not showing yet is expected
 - Before adding to it, check the earlier entries. Update or remove any that the change refines, replaces or contradicts
 
 ## Testing and Quality
