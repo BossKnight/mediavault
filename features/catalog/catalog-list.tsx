@@ -4,9 +4,9 @@ import type { ReactElement } from "react";
 import { CoverArt } from "@/features/catalog/cover-art";
 import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { ImdbRating } from "@/features/catalog/imdb-rating";
-import { chunkEntries, useChunkReveal, type EntryChunk } from "@/features/catalog/use-entry-chunks";
+import { chunkEntries, useChunkReveal, type EntryChunk, type EntryGrouping } from "@/features/catalog/use-entry-chunks";
 import { cn } from "@/lib/utils";
-import { getDisplayCoverUrl, getDisplayTitle, type CatalogEntry } from "@/types/media";
+import { getDisplayCoverUrl, getDisplayTitle, platformName, type CatalogEntry } from "@/types/media";
 
 // Books can carry six subjects, which would swamp the row.
 const MAX_VISIBLE_GENRES = 3;
@@ -17,8 +17,8 @@ const GENRE_COLUMN = "hidden md:table-cell xl:hidden 2xl:table-cell";
 // A row whose title fits on one line, in pixels.
 const ROW_HEIGHT = 77;
 
-// Cover, title, author, year, genre and format, for the headings across them.
-const BOOK_COLUMNS = 6;
+// Cover, title, author, year, genre and format: the most a grouped list has, for the headings across them.
+const MAX_COLUMNS = 6;
 
 const HEADER_CELL = "px-4 py-2.5 font-medium";
 
@@ -32,8 +32,8 @@ interface CatalogListProps {
   platformLabel?: string;
   // Books only.
   showAuthor?: boolean;
-  // Puts each author's books under their name.
-  byAuthor?: boolean;
+  // Puts each author's or series' titles under its name.
+  groupBy?: EntryGrouping | null;
   // Comics and manga only.
   showPublisher?: boolean;
   // Owned manga only.
@@ -58,7 +58,7 @@ export function CatalogList({
   showPlatform = false,
   platformLabel = "Format",
   showAuthor = false,
-  byAuthor = false,
+  groupBy = null,
   showPublisher = false,
   showVolumes = false,
   showImdbRating = false,
@@ -110,7 +110,7 @@ export function CatalogList({
             )}
           </tr>
         </thead>
-        {chunkEntries(entries, byAuthor).map((chunk) => (
+        {chunkEntries(entries, groupBy).map((chunk) => (
           <ListChunk key={chunk.start} chunk={chunk}>
             {chunk.entries.map((entry) => (
               <CatalogListRow
@@ -141,7 +141,7 @@ function ListChunk({ chunk, children }: { chunk: EntryChunk; children: ReactElem
     <tbody ref={chunkRef} className="border-b border-border last:border-0">
       {chunk.heading && (
         <tr className="border-b border-border bg-surface-raised">
-          <th scope="rowgroup" colSpan={BOOK_COLUMNS} className="px-4 py-2 font-semibold text-surface-foreground">
+          <th scope="rowgroup" colSpan={MAX_COLUMNS} className="px-4 py-2 font-semibold text-surface-foreground">
             {chunk.heading}
           </th>
         </tr>
@@ -180,7 +180,7 @@ function CatalogListRow({
   const genres = mediaItem.genres.slice(0, MAX_VISIBLE_GENRES).join(", ");
   const author = mediaItem.author?.name;
   const publisher = mediaItem.comic?.publisher;
-  const platforms = entry.ownership === "WISHLIST" ? entry.wantedFormat : entry.platforms.join(", ");
+  const platforms = entry.ownership === "WISHLIST" ? entry.wantedFormat && platformName(entry.wantedFormat) : entry.platforms.map(platformName).join(", ");
   // Phones have no room for every column, so these sit under the title.
   const subline = [
     showAuthor && author,

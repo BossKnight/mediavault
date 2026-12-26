@@ -167,8 +167,18 @@ describe("EntryEditForm series", () => {
     expect(await savedBody()).toMatchObject({ seriesOverride: "Star Trek", seriesPosition: null });
   });
 
-  it("isn't offered for types that don't sort by series", () => {
-    renderForm(makeEntry("COMIC"));
+  it("corrects a comic's series, naming the year that tells runs apart", async () => {
+    const comic = makeEntry("COMIC");
+    renderForm({ ...comic, mediaItem: { ...comic.mediaItem, seriesName: "Batman (1940)" } });
+    clickButton("Sorted with the wrong series? Fix it");
+    expect(screen.getByText(/Add the start year/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "Series" }), { target: { value: "Batman (2016)" } });
+
+    expect(await savedBody()).toMatchObject({ seriesOverride: "Batman (2016)", seriesPosition: null });
+  });
+
+  it("isn't offered for manga, where each entry is a whole series", () => {
+    renderForm(makeEntry("MANGA"));
 
     expect(screen.queryByRole("button", { name: /wrong series/ })).not.toBeInTheDocument();
   });

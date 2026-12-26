@@ -17,6 +17,7 @@ const TITLES_COUNTED: Partial<Record<MediaType, string>> = {
   TV: "shows",
   GAME: "games",
   BOOK: "books",
+  COMIC: "comics",
 };
 
 /** Whether the user can correct the series that titles of this type sort with. */
@@ -25,9 +26,11 @@ export const hasSeriesFields = (mediaType: MediaType) => mediaType in TITLES_COU
 // The types that list a series typed with (Remake) after the originals.
 const REMAKES_LAST: Partial<Record<MediaType, string>> = { MOVIE: "movie", GAME: "game" };
 
+const AUTOMATIC_ORDER: Partial<Record<MediaType, string>> = { BOOK: "Automatic", COMIC: "Issue order" };
+
 const onlyDigits = (value: string) => value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 3);
 
-/** The series a movie, show, game or book sorts with and its place there, for when the automatic ones are wrong. */
+/** The series a title sorts with and its place there, for when the automatic ones are wrong. */
 export function SeriesFields({
   entry,
   series,
@@ -38,6 +41,9 @@ export function SeriesFields({
 }: SeriesFieldsProps) {
   const { mediaType } = entry.mediaItem;
   const remakeTitle = REMAKES_LAST[mediaType];
+  const nameHint = remakeTitle
+    ? `End it with (Reboot) or (Remake) to list the ${remakeTitle} after the originals.`
+    : mediaType === "COMIC" && "Add the start year, such as (2018), to tell apart series that share a name.";
   const automatic = entry.mediaItem.seriesName ?? "";
   // Like the title and cover, open only when there's a correction to manage.
   const [open, setOpen] = useState(() => entry.seriesOverride !== null || entry.seriesPosition !== null);
@@ -65,12 +71,12 @@ export function SeriesFields({
                 onChange={(event) => onSeriesChange(event.target.value)}
                 placeholder="Not in a series"
                 maxLength={200}
-                aria-describedby={remakeTitle ? "series-name-hint" : undefined}
+                aria-describedby={nameHint ? "series-name-hint" : undefined}
               />
             </label>
-            {remakeTitle && (
+            {nameHint && (
               <span id="series-name-hint" className="text-xs text-muted-foreground">
-                End it with (Reboot) or (Remake) to list the {remakeTitle} after the originals.
+                {nameHint}
               </span>
             )}
             {series.trim() !== automatic && (
@@ -90,7 +96,7 @@ export function SeriesFields({
                 inputMode="numeric"
                 value={position}
                 onChange={(event) => onPositionChange(onlyDigits(event.target.value))}
-                placeholder={mediaType === "BOOK" ? "Automatic" : "Release order"}
+                placeholder={AUTOMATIC_ORDER[mediaType] ?? "Release order"}
                 disabled={!series.trim()}
                 aria-describedby="series-place-hint"
               />

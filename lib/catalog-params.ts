@@ -7,15 +7,18 @@
 // fetch request.
 
 import {
+  FILTER_KEYS,
   MEDIA_TYPES,
   hasImdbData,
   type CatalogLayout,
   type CatalogSort,
+  type FilterChoices,
+  type FilterKey,
   type MediaType,
   type OwnershipStatus,
 } from "@/types/media";
 
-const SORTS: CatalogSort[] = ["recent", "author", "title", "imdb", "rating"];
+const SORTS: CatalogSort[] = ["recent", "author", "series", "title", "imdb", "rating"];
 
 export function readMediaTypeParam(value: string | null | undefined): MediaType | undefined {
   return MEDIA_TYPES.includes(value as MediaType) ? (value as MediaType) : undefined;
@@ -35,23 +38,33 @@ export function sectionHref(ownership: OwnershipStatus, section: MediaType): str
   return section === DEFAULT_SECTION ? path : `${path}?type=${section}`;
 }
 
-const FILTERED_SECTIONS: MediaType[] = ["MOVIE", "TV", "GAME", "BOOK"];
+const SECTION_FILTERS: Record<MediaType, FilterKey[]> = {
+  MOVIE: ["format"],
+  TV: ["format"],
+  GAME: ["format"],
+  BOOK: ["format", "author"],
+  COMIC: ["series"],
+  MANGA: ["series"],
+};
 
-/**
- * Whether a section can be narrowed to one platform, one disc format for
- * movies and TV shows, or fiction or non-fiction for books. Only the vault can.
- */
-export function hasPlatformFilter(ownership: OwnershipStatus, section: MediaType): boolean {
-  return ownership === "OWNED" && FILTERED_SECTIONS.includes(section);
+/** What a section can be narrowed by, in the order shown. Only the vault can. */
+export function sectionFilterKeys(ownership: OwnershipStatus, section: MediaType): FilterKey[] {
+  return ownership === "OWNED" ? SECTION_FILTERS[section] : [];
 }
 
-/** The platform to show in a section, or null for all of them. */
-export function readPlatformParam(
-  value: string | null | undefined,
+/** The filters chosen in the URL, leaving out those the section doesn't offer. */
+export function readFilterChoices(
+  readParam: (key: FilterKey) => string | null | undefined,
   ownership: OwnershipStatus,
   section: MediaType,
-): string | null {
-  return (hasPlatformFilter(ownership, section) && value?.trim()) || null;
+): FilterChoices {
+  const offered = sectionFilterKeys(ownership, section);
+  return Object.fromEntries(
+    FILTER_KEYS.flatMap((key) => {
+      const choice = offered.includes(key) && readParam(key)?.trim();
+      return choice ? [[key, choice]] : [];
+    }),
+  );
 }
 
 /** How many entries to return, or undefined for the usual page. */
@@ -83,6 +96,7 @@ export function sectionSorts(ownership: OwnershipStatus, section: MediaType): Ca
   return SORTS.filter((sort) => {
     if (sort === "imdb") return hasImdbData(section);
     if (sort === "author") return section === "BOOK";
+    if (sort === "series") return section === "COMIC" || section === "MANGA";
     return sort !== "rating" || ownership === "OWNED";
   });
 }

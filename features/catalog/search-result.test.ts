@@ -38,8 +38,8 @@ describe("a game's search result line", () => {
   const game = { ...comic, mediaType: "GAME" as const, comic: undefined, availablePlatforms: ["Super Famicom", "GBA"] };
 
   it.each([
-    [true, "2022 · Japan · Super Famicom, GBA"],
-    [undefined, "2022 · Super Famicom, GBA"],
+    [true, "2022 · Japan · Super Famicom, Game Boy Advance"],
+    [undefined, "2022 · Super Famicom, Game Boy Advance"],
   ])("says when it's the Japanese release (%s)", (isJapaneseRelease, expected) => {
     expect(resultMeta({ ...game, isJapaneseRelease })).toBe(expected);
   });

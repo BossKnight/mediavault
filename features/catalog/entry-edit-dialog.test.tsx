@@ -108,7 +108,7 @@ describe("EntryEditDialog title", () => {
 describe("EntryEditDialog copies", () => {
   it("keeps the first copy when another is added", async () => {
     renderDialog(makeGame("Halo", { copies: [copy({ format: "Switch" })] }));
-    expect(screen.getByRole("combobox", { name: "Platform" })).toHaveTextContent("Switch");
+    expect(screen.getByRole("combobox", { name: "Platform" })).toHaveTextContent("Nintendo Switch");
 
     fireEvent.click(screen.getByRole("button", { name: "Add another copy" }));
     const second = within(screen.getByRole("group", { name: "Copy 2" }));

@@ -7,7 +7,7 @@ import { ViewToggle } from "@/features/catalog/view-toggle";
 import { AddItemButton } from "@/features/catalog/lazy-modals";
 import { DetailsPane } from "@/features/catalog/details-pane";
 import { EmptyState } from "@/features/catalog/empty-state";
-import { PlatformFilter } from "@/features/catalog/platform-filter";
+import { SectionFilterControl } from "@/features/catalog/section-filter-control";
 import { MediaTypeTabs } from "@/features/catalog/media-type-tabs";
 import { ListNoticeBar } from "@/features/catalog/list-notice";
 import { useCatalogList } from "@/features/catalog/use-catalog-list";
@@ -50,11 +50,11 @@ export function CatalogView({
   const { filters, pages, entries, notice } = list;
   const selection = useEntrySelection(ownership, list);
   const { paneRef, paneEntry, openEntry, changeSection } = selection;
-  const { mediaType, platform, sort } = filters.applied;
+  const { mediaType, choices, sort } = filters.applied;
 
   // True totals (from the stats query, not the loaded page) tell an empty
   // section apart from a search with no results.
-  const platforms = stats.platforms[mediaType];
+  const sectionFilters = stats.filters[mediaType] ?? [];
   const hasAnyItems = stats.byMediaType[mediaType] > 0;
 
   const emptyState = (
@@ -71,8 +71,8 @@ export function CatalogView({
       className={cn(
         "grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start",
         hasAnyItems
-          ? "xl:grid-cols-[11rem_minmax(0,1fr)_25rem]"
-          : "xl:grid-cols-[11rem_minmax(0,1fr)]",
+          ? "xl:grid-cols-[13rem_minmax(0,1fr)_25rem]"
+          : "xl:grid-cols-[13rem_minmax(0,1fr)]",
       )}
     >
       {/* `contents` lets one set of controls stack above the list on smaller
@@ -90,15 +90,17 @@ export function CatalogView({
             onSortChange={filters.setSort}
             sortOptions={sectionSorts(ownership, mediaType)}
           >
-            {platforms && platforms.length > 0 && (
-              <PlatformFilter
-                mediaType={mediaType}
-                platforms={platforms}
-                total={stats.byMediaType[mediaType]}
-                value={platform}
-                onChange={filters.setPlatform}
-              />
-            )}
+            {sectionFilters
+              .filter(({ options }) => options.length > 0)
+              .map((filter) => (
+                <SectionFilterControl
+                  key={`${mediaType}-${filter.key}`}
+                  mediaType={mediaType}
+                  filter={filter}
+                  value={choices[filter.key] ?? null}
+                  onChange={(value) => filters.setChoice(filter.key, value)}
+                />
+              ))}
           </FilterBar>
         )}
       </div>

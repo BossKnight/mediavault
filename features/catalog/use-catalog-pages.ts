@@ -3,12 +3,15 @@ import { fetchCatalogPage } from "@/features/catalog/entry-requests";
 import { LIST_NAMES } from "@/lib/added-notice";
 import { clearSavedPages, readSavedPages, savePages } from "@/lib/list-return";
 import type { CatalogFilters } from "@/features/catalog/use-catalog-filters";
-import type { CatalogEntry, OwnershipStatus } from "@/types/media";
+import { FILTER_KEYS, type CatalogEntry, type OwnershipStatus } from "@/types/media";
 
-function listParams(ownership: OwnershipStatus, { q, mediaType, platform, sort }: CatalogFilters): URLSearchParams {
+function listParams(ownership: OwnershipStatus, { q, mediaType, choices, sort }: CatalogFilters): URLSearchParams {
   const params = new URLSearchParams({ ownership, mediaType, sort });
   if (q) params.set("q", q);
-  if (platform) params.set("format", platform);
+  for (const key of FILTER_KEYS) {
+    const choice = choices[key];
+    if (choice) params.set(key, choice);
+  }
   return params;
 }
 
@@ -108,7 +111,7 @@ export function useCatalogPages({
     void reload();
     // Only a filter change reloads; `reload` itself is new on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters.q, filters.mediaType, filters.platform, filters.sort]);
+  }, [listKey]);
 
   // Used once: later visits should show the list as it is by then.
   useEffect(clearSavedPages, []);

@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ALL_GAME_PLATFORMS, MAX_PLATFORM_LENGTH, canonicalPlatform, normalizePlatforms } from "@/lib/platforms";
+import { platformName } from "@/types/media";
 
 // Radix Select keeps the empty string for "nothing chosen", so these can't be blank.
 const NOT_SET = "not-set";
@@ -41,7 +42,7 @@ export function PlatformSelect({ label, value, onChange }: PlatformSelectProps) 
           <SelectItem value={NOT_SET}>Not set</SelectItem>
           {choices.map((choice) => (
             <SelectItem key={choice} value={choice}>
-              {choice}
+              {platformName(choice)}
             </SelectItem>
           ))}
           <SelectItem value={OTHER}>Other platform</SelectItem>
