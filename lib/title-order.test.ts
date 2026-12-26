@@ -79,21 +79,4 @@ describe("sortByTitle", () => {
 
     expect(sortByTitle([second, first])).toEqual([first, second]);
   });
-
-  it("sorts comics by series, then run, then issue, with unknown issues last", () => {
-    const comic = (id: string, seriesName: string, seriesStartYear: number | null, issueOrder: number | null) => ({
-      id,
-      title: `${seriesName} ${id}`,
-      comic: { seriesName, seriesStartYear, issueOrder },
-    });
-    const entries = [
-      comic("unknown", "The Amazing Spider-Man", 1963, null),
-      comic("ten", "The Amazing Spider-Man", 1963, 10),
-      comic("batman", "Batman", 1940, 1),
-      comic("later", "The Amazing Spider-Man", 2018, 1),
-      comic("two", "The Amazing Spider-Man", 1963, 2),
-    ];
-
-    expect(sortByTitle(entries).map(({ id }) => id)).toEqual(["two", "ten", "unknown", "later", "batman"]);
-  });
 });

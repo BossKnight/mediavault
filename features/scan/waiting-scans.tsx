@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { CollapsedSection } from "@/features/import/review-section";
 import type { ScanItem } from "@/features/scan/scan-item";
-import { MEDIA_TYPE_LABELS } from "@/types/media";
+import { MEDIA_TYPE_LABELS, platformName } from "@/types/media";
 
 // The latest are the ones someone may want to take back.
 const MAX_SHOWN = 20;
@@ -23,7 +23,7 @@ export function WaitingScans({ items, onRemove }: WaitingScansProps) {
             {scan.code}
             <span className="text-muted-foreground">
               {" · "}
-              {[MEDIA_TYPE_LABELS[scan.mediaType], scan.format].filter(Boolean).join(" · ")}
+              {[MEDIA_TYPE_LABELS[scan.mediaType], scan.format && platformName(scan.format)].filter(Boolean).join(" · ")}
             </span>
           </p>
           <Button size="sm" variant="ghost" aria-label={`Remove ${scan.code}`} onClick={() => onRemove(scan.id)}>

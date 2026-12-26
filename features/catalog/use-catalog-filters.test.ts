@@ -37,7 +37,7 @@ describe("useCatalogFilters section", () => {
 
     act(() => result.current.setMediaType("BOOK"));
 
-    expect(result.current.applied).toEqual({ q: "dune", mediaType: "BOOK", platform: null, sort: "title" });
+    expect(result.current.applied).toEqual({ q: "dune", mediaType: "BOOK", choices: {}, sort: "title" });
   });
 });
 
@@ -45,19 +45,32 @@ describe("useCatalogFilters format", () => {
   it("keeps the format in the URL and drops it when the section changes", () => {
     navigation.query = "type=GAME&format=PS5";
     const { result } = renderFilters();
-    expect(result.current.applied.platform).toBe("PS5");
+    expect(result.current.applied.choices).toEqual({ format: "PS5" });
     expect(replace).not.toHaveBeenCalled();
 
     act(() => result.current.setMediaType("MOVIE"));
 
-    expect(result.current.applied.platform).toBeNull();
+    expect(result.current.applied.choices).toEqual({});
     expect(replace).toHaveBeenLastCalledWith("/vault", { scroll: false });
   });
 
   it("ignores a format in a section without that filter", () => {
     navigation.query = "type=COMIC&format=Hardcover";
 
-    expect(renderFilters().result.current.applied.platform).toBeNull();
+    expect(renderFilters().result.current.applied.choices).toEqual({});
+  });
+});
+
+describe("useCatalogFilters author", () => {
+  it("combines with the category, and clears on its own", () => {
+    navigation.query = "type=BOOK&format=Non-fiction";
+    const { result } = renderFilters();
+
+    act(() => result.current.setChoice("author", "Stephen King"));
+    expect(replace).toHaveBeenLastCalledWith("/vault?type=BOOK&format=Non-fiction&author=Stephen+King", { scroll: false });
+
+    act(() => result.current.setChoice("author", null));
+    expect(result.current.applied.choices).toEqual({ format: "Non-fiction" });
   });
 });
 
@@ -66,9 +79,9 @@ describe("useCatalogFilters sort", () => {
     navigation.query = "type=BOOK";
     const { result } = renderFilters();
 
-    act(() => result.current.setPlatform("Non-fiction"));
+    act(() => result.current.setChoice("format", "Non-fiction"));
 
-    expect(result.current.applied).toMatchObject({ platform: "Non-fiction", sort: "author" });
+    expect(result.current.applied).toMatchObject({ choices: { format: "Non-fiction" }, sort: "author" });
   });
 
   it("drops the IMDb sort in a section IMDb doesn't cover", () => {

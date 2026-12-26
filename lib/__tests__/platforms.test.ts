@@ -6,7 +6,7 @@ import {
   summarizePlatforms,
   withJapanesePlatforms,
 } from "@/lib/platforms";
-import { BOOK_FORMATS, PHYSICAL_FORMATS } from "@/types/media";
+import { BOOK_FORMATS, PHYSICAL_FORMATS, platformName } from "@/types/media";
 
 describe("normalizePlatforms", () => {
   it("trims, drops blanks and drops repeats regardless of case", () => {
@@ -64,6 +64,22 @@ describe("normalizePlatforms with game platform names", () => {
   });
 });
 
+describe("platformName", () => {
+  it("shows a stored short name in full, and leaves other names alone", () => {
+    expect(platformName("PS1")).toBe("PlayStation");
+    expect(platformName("Super Famicom")).toBe("Super Famicom");
+    expect(platformName("Blu-Ray")).toBe("Blu-Ray");
+  });
+
+  it.each(["PS5", "PS1", "PS Vita", "Switch 2", "Switch", "N64", "3DS", "DS", "GBA", "GBC", "Genesis", "Saturn"])(
+    "saves %s when its full name is typed",
+    (stored) => {
+      expect(platformName(stored)).not.toBe(stored);
+      expect(canonicalPlatform(platformName(stored))).toBe(stored);
+    },
+  );
+});
+
 describe("withJapanesePlatforms", () => {
   it("adds Famicom after NES and Super Famicom after SNES", () => {
     expect(withJapanesePlatforms(["NES", "GBA", "super nintendo"])).toEqual([
@@ -85,8 +101,8 @@ describe("withJapanesePlatforms", () => {
 describe("summarizePlatforms", () => {
   it("lists up to three platforms and counts the rest", () => {
     expect(summarizePlatforms(["GameCube"])).toBe("GameCube");
-    expect(summarizePlatforms(["PS5", "PS4", "Xbox One"])).toBe("PS5, PS4, Xbox One");
-    expect(summarizePlatforms(["PS5", "PS4", "Xbox One", "PC", "Switch"])).toBe("PS5, PS4, Xbox One +2");
+    expect(summarizePlatforms(["PS5", "PS4", "Xbox One"])).toBe("PlayStation 5, PlayStation 4, Xbox One");
+    expect(summarizePlatforms(["PS5", "PS4", "Xbox One", "PC", "Switch"])).toBe("PlayStation 5, PlayStation 4, Xbox One +2");
   });
 
   it("is empty when there are none", () => {

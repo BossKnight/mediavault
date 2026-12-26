@@ -123,7 +123,7 @@ describe("AddItemModal drafts", () => {
 
     expect(screen.getByText("Celeste")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "PC", pressed: true })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Switch" }));
+    fireEvent.click(screen.getByRole("button", { name: "Nintendo Switch" }));
     expect(readAddDraft()?.copies).toEqual([copyOf("Switch")]);
   });
 
@@ -261,7 +261,7 @@ describe("AddItemModal repeat adds", () => {
     await act(() => vi.advanceTimersByTimeAsync(350));
 
     expect(await screen.findByRole("button", { name: /2004 · GameCube/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /2024 · Switch/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /2024 · Nintendo Switch/ })).toBeInTheDocument();
   });
 
   it("clears the search after Add another, keeps the type, and marks what was added", async () => {
@@ -290,7 +290,7 @@ describe("AddItemModal repeat adds", () => {
     fireEvent.change(input, { target: { value: "Paper Mario" } });
     await act(() => vi.advanceTimersByTimeAsync(350));
     expect(await screen.findByRole("button", { name: /2004 · GameCube.*In your vault/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /2024 · Switch/ })).not.toHaveTextContent("In your vault");
+    expect(screen.getByRole("button", { name: /2024 · Nintendo Switch/ })).not.toHaveTextContent("In your vault");
     expect(vi.mocked(fetch).mock.calls.filter(([, init]) => !init?.method)).toHaveLength(1);
   });
 
@@ -304,7 +304,7 @@ describe("AddItemModal repeat adds", () => {
     const input = screen.getByLabelText<HTMLInputElement>("Search");
     expect(input).toHaveValue("Paper Mario");
     expect([input.selectionStart, input.selectionEnd]).toEqual([0, "Paper Mario".length]);
-    expect(screen.getByRole("button", { name: /2024 · Switch/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /2024 · Nintendo Switch/ })).toBeInTheDocument();
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
   });
 });
@@ -522,7 +522,7 @@ describe("AddItemModal game barcodes", () => {
     expect(await screen.findByRole("dialog", { name: "Which one is it?" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /New Edition/ }));
 
-    expect(screen.getByRole("button", { name: "PS5", pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "PlayStation 5", pressed: true })).toBeInTheDocument();
     expect(readAddDraft()?.copies).toEqual([copyOf("PS5", { barcode: "850024479340" })]);
   });
 

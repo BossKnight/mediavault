@@ -1,5 +1,5 @@
 import { BlankTile, COVER_GRID, COVER_ROWS, CoverTile, WIDE_COVER_GRID } from "@/features/catalog/cover-tile";
-import { chunkEntries, useChunkReveal, type EntryChunk } from "@/features/catalog/use-entry-chunks";
+import { chunkEntries, useChunkReveal, type EntryChunk, type EntryGrouping } from "@/features/catalog/use-entry-chunks";
 import type { CatalogEntry } from "@/types/media";
 
 // One row where the grid is widest; see CoverTile's `priority` prop.
@@ -15,8 +15,8 @@ interface TileProps {
 
 interface CatalogGridProps extends TileProps {
   entries: CatalogEntry[];
-  // Puts each author's books under their name.
-  byAuthor?: boolean;
+  // Puts each author's or series' titles under its name.
+  groupBy?: EntryGrouping | null;
 }
 
 /** Lays out one part of the grid. Covers of mixed shapes run on from one part to the next, so no row ends early. */
@@ -26,10 +26,10 @@ function chunkLayout(shape: number | null): string {
 }
 
 /** A section's titles as cover thumbnails. */
-export function CatalogGrid({ entries, byAuthor, ...tileProps }: CatalogGridProps) {
+export function CatalogGrid({ entries, groupBy, ...tileProps }: CatalogGridProps) {
   return (
     <div className={tileProps.shape === null ? COVER_ROWS : "flex flex-col gap-3 sm:gap-4"}>
-      {chunkEntries(entries, byAuthor).map((chunk) => (
+      {chunkEntries(entries, groupBy).map((chunk) => (
         <GridChunk key={chunk.start} chunk={chunk} {...tileProps} />
       ))}
     </div>

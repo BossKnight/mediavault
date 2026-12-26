@@ -4,7 +4,7 @@ import { ErrorMessage } from "@/components/ui/error-message";
 import { CoverChoice } from "@/features/catalog/cover-choice";
 import { useBoxChoices } from "@/features/catalog/use-box-choices";
 import { boxScanUrl } from "@/lib/covers";
-import type { BoxChoices, ChoosableBox } from "@/types/media";
+import { platformName, type BoxChoices, type ChoosableBox } from "@/types/media";
 
 interface BoxChooserProps {
   entryId: string;
@@ -69,9 +69,9 @@ function PlatformBoxes({ group: { platform, boxes }, chosenId, onChoose }: Platf
   const isChecked = (box: ChoosableBox) => (chosenId ? box.id === chosenId : box.isShown);
 
   return (
-    <div role="radiogroup" aria-label={`${platform} box`} className="flex flex-col gap-2">
+    <div role="radiogroup" aria-label={`${platformName(platform)} box`} className="flex flex-col gap-2">
       <p aria-hidden="true" className="text-xs font-medium text-muted-foreground">
-        {platform}
+        {platformName(platform)}
       </p>
       <div className="grid grid-cols-3 items-end gap-3 sm:grid-cols-4">
         {boxes.map((box) => (

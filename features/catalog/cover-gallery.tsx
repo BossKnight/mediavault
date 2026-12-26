@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { ChevronDown } from "@/components/ui/icons";
 import { CoverFrame } from "@/features/catalog/cover-frame";
 import { coverShape } from "@/features/catalog/cover-shape";
-import { getDisplayBox, getDisplayTitle, type CatalogEntry } from "@/types/media";
+import { getDisplayBox, getDisplayTitle, platformName, type CatalogEntry } from "@/types/media";
 
 const FRAME_CLASS = "w-32 shrink-0 self-start sm:w-44";
 // A box wider than it is tall would be tiny at that width.
@@ -24,7 +24,7 @@ function gallerySlides(entry: CatalogEntry): Slide[] {
   return [
     { label: "Cover", entry },
     ...boxes.map(({ platform }) => ({
-      label: `${platform} box`,
+      label: `${platformName(platform)} box`,
       entry: { ...entry, coverUrlOverride: null, boxPlatform: platform },
     })),
     ...photos.map(({ url }, index) => ({ label: `Photo ${index + 1}`, entry: { ...entry, coverUrlOverride: url } })),

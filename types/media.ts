@@ -300,12 +300,14 @@ export interface CatalogEntry {
   // display site respects an override the same way.
   titleOverride: string | null;
   coverUrlOverride: string | null;
-  // Movies, TV, books and games. The user's own series: null means automatic, and empty means
+  // Every type but manga. The user's own series: null means automatic, and empty means
   // not in one. The position counts from 1; null means release order.
   seriesOverride: string | null;
   seriesPosition: number | null;
   // A numbered book's place in its published series, e.g. "Goosebumps #21".
   seriesNumber?: string;
+  // Comics and manga only: the series the list files it under. Missing for a comic outside any.
+  seriesLabel?: string;
   // Books only: the user's own choice. Null means automatic.
   bookKindOverride: BookKind | null;
   // Wishlist only: the format or platform to look for.
@@ -329,7 +331,7 @@ export interface CatalogEntry {
     imdbId: string | null;
     imdbRating: number | null;
     imdbVotes: number | null;
-    // The automatic series (lib/movie-series.ts), for movies, TV, books and games.
+    // The automatic series (lib/movie-series.ts, lib/comic-series.ts). Null for manga.
     seriesName: string | null;
     // null and empty for everything but comics and manga.
     comic: (ComicInfo & PublicationDetails) | null;
@@ -403,28 +405,55 @@ export function getBookKind(entry: BookKindSource): BookKind | null {
   return entry.bookKindOverride ?? entry.mediaItem.bookKind ?? null;
 }
 
-/** How many titles each section of the vault or wishlist holds. */
-export interface PlatformCount {
-  platform: string;
+/**
+ * What a section can be narrowed by, and the URL parameter that holds it.
+ * "format" is a game's platform, a disc format, or fiction or non-fiction.
+ */
+export type FilterKey = "format" | "author" | "series";
+
+export const FILTER_KEYS: readonly FilterKey[] = ["format", "author", "series"];
+
+/** The option chosen in each filter; one left out shows everything. */
+export type FilterChoices = Partial<Record<FilterKey, string>>;
+
+export interface FilterOption {
+  // As stored, such as "PS4".
+  value: string;
+  // As shown, such as "PlayStation 4".
+  label: string;
   count: number;
 }
 
+export interface SectionFilter {
+  key: FilterKey;
+  // From A to Z.
+  options: FilterOption[];
+  // Everything in the section: titles, or volumes for manga.
+  total: number;
+}
+
+/** Where books with no known author are listed. */
+export const UNKNOWN_AUTHOR = "Unknown author";
+/** Where comics outside any series are listed. */
+export const NO_SERIES = "No series";
+
+/** How many titles each section of the vault or wishlist holds. */
 export interface CatalogStats {
   byMediaType: Record<MediaType, number>;
-  // The vault sections that can be filtered: by game platform, by disc
-  // format, or books by fiction and non-fiction.
-  platforms: Partial<Record<MediaType, PlatformCount[]>>;
+  // The vault's only; the wishlist has none.
+  filters: Partial<Record<MediaType, SectionFilter[]>>;
 }
 
 /** How the vault is laid out: cover thumbnails or a text list. */
 export type CatalogLayout = "grid" | "list";
 
 /** How a section orders entries. Its default is in lib/catalog-params.ts. */
-export type CatalogSort = "recent" | "author" | "title" | "imdb" | "rating";
+export type CatalogSort = "recent" | "author" | "series" | "title" | "imdb" | "rating";
 
 export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
   recent: "Recently added",
   author: "Author",
+  series: "Series",
   title: "Title",
   imdb: "IMDb rating",
   rating: "Your rating",
@@ -442,4 +471,28 @@ export interface ScannedGame {
 export interface BarcodeMatches {
   results: UnifiedSearchResult[];
   game?: ScannedGame;
+}
+
+// How to show the platforms stored under a shorter name than their own.
+const FULL_PLATFORM_NAMES: Record<string, string> = {
+  PS5: "PlayStation 5",
+  PS4: "PlayStation 4",
+  PS3: "PlayStation 3",
+  PS2: "PlayStation 2",
+  PS1: "PlayStation",
+  "PS Vita": "PlayStation Vita",
+  "Switch 2": "Nintendo Switch 2",
+  Switch: "Nintendo Switch",
+  N64: "Nintendo 64",
+  "3DS": "Nintendo 3DS",
+  DS: "Nintendo DS",
+  GBA: "Game Boy Advance",
+  GBC: "Game Boy Color",
+  Genesis: "Genesis / Mega Drive",
+  Saturn: "Sega Saturn",
+};
+
+/** "PS2" -> "PlayStation 2", to show. Formats and platforms with no longer name stay as they are. */
+export function platformName(stored: string): string {
+  return FULL_PLATFORM_NAMES[stored] ?? stored;
 }

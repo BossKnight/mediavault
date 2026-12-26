@@ -3,6 +3,7 @@ import { CatalogGrid } from "@/features/catalog/catalog-grid";
 import { thumbnailShape } from "@/features/catalog/cover-shape";
 import { CatalogList } from "@/features/catalog/catalog-list";
 import { LoadMore } from "@/features/catalog/load-more";
+import type { EntryGrouping } from "@/features/catalog/use-entry-chunks";
 import type { useCatalogPages } from "@/features/catalog/use-catalog-pages";
 import { Button } from "@/components/ui/button";
 import { Loader } from "@/components/ui/icons";
@@ -36,6 +37,12 @@ interface SectionResultsProps {
   emptyState: ReactNode;
 }
 
+/** The headings a sort adds. A manga entry is a whole series, so a heading would only repeat its title. */
+function groupingFor(sort: CatalogSort, mediaType: MediaType): EntryGrouping | null {
+  if (sort === "author") return "author";
+  return sort === "series" && mediaType === "COMIC" ? "series" : null;
+}
+
 /** A section's titles as thumbnails or a list, with its loading and error states. */
 export function SectionResults({
   ownership,
@@ -51,6 +58,7 @@ export function SectionResults({
   emptyState,
 }: SectionResultsProps) {
   const { nextCursor, loadingPage, loadError } = pages;
+  const groupBy = groupingFor(sort, mediaType);
 
   return (
     <>
@@ -93,7 +101,7 @@ export function SectionResults({
               showPlatform={listsPlatforms(mediaType)}
               platformLabel={ownership === "WISHLIST" ? "Wanted" : formatLabel(mediaType)}
               showAuthor={mediaType === "BOOK"}
-              byAuthor={sort === "author"}
+              groupBy={groupBy}
               showPublisher={hasPublisher(mediaType)}
               showVolumes={ownership === "OWNED" && mediaType === "MANGA"}
               onSelect={onSelect}
@@ -104,7 +112,7 @@ export function SectionResults({
           ) : (
             <CatalogGrid
               entries={entries}
-              byAuthor={sort === "author"}
+              groupBy={groupBy}
               shape={thumbnailShape(mediaType, platform)}
               highlightedIds={highlightedIds}
               selectedId={selectedId}

@@ -21,8 +21,8 @@ interface CatalogListOptions {
 }
 
 /** Filtered to one platform, a game shows that platform's box rather than its first copy's. */
-function withBoxPlatform(entry: CatalogEntry, { mediaType, platform }: CatalogFilters): CatalogEntry {
-  const boxPlatform = (mediaType === "GAME" && platform) || undefined;
+function withBoxPlatform(entry: CatalogEntry, { mediaType, choices }: CatalogFilters): CatalogEntry {
+  const boxPlatform = (mediaType === "GAME" && choices.format) || undefined;
   return entry.boxPlatform === boxPlatform ? entry : { ...entry, boxPlatform };
 }
 

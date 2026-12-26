@@ -8,15 +8,17 @@ import type { ChangelogDay } from "@/lib/changelog";
 export const CHANGELOG_ENTRIES: ChangelogDay[] = [
   {
     date: "2026-12-26",
-    title: "Real game boxes, and richer details for books, comics and manga",
+    title: "Real game boxes, browsing by platform, author or series, and richer details",
     sections: {
       APP: {
         new: [
           "What’s new has one entry for each day, grouped by section, with new features and fixes listed apart. Each day’s entry appears after midnight Pacific time.",
+          "In your vault, search the platform, author or series list, and sort it from A to Z or by count. On phones, each filter is a button that opens its list.",
         ],
       },
       GAME: {
         new: [
+          "Platforms show their full names, such as PlayStation 4 and Nintendo Switch. Searching the platform list for “PS4” still works.",
           "Games show the real box for the platform you own, whole and in its true shape, from wide Nintendo 64 boxes to square PlayStation cases. With all games on screen, boxes line up at one height.",
           "Pick a platform and every game shows that platform’s box. A game you own on several has each box on its page.",
           "Prefer another version or region’s box? Press Edit, then “Choose box”. You can also go back to the old cover, and a cover or photo you chose yourself is never replaced.",
@@ -25,6 +27,7 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
       },
       BOOK: {
         new: [
+          "Choose an author from the list to see only their books. Authors are filed by last name, and you can combine one with fiction or non-fiction.",
           "Books with an ISBN show their publisher, page count and publication date. These fill in automatically, usually within a day, or right away with “Refresh details”.",
           "No ISBN saved? Type it in Edit, and saving looks up the rest. You can also type any of these details yourself, and automatic updates won’t change them.",
           "Two copies of a book from different printings each keep their own details.",
@@ -32,6 +35,9 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
       },
       COMIC: {
         new: [
+          "Sort by series, or choose one from the list to see only its issues.",
+          "If a comic is in the wrong series, correct it in Edit.",
+          "Goosebumps graphic novels are together as one series, in order.",
           "Details sit over a faded version of the cover, with the issue number beside the title.",
           "See release and cover dates, the publisher’s logo, language, suggested age and page count, wherever they’re known. Comics you already have get these in the daily check.",
           "Creators are listed by job, such as Writer or Colorist.",
@@ -39,6 +45,7 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
       },
       MANGA: {
         new: [
+          "Sort by series, and see how many volumes you own of each in the series list.",
           "Details sit over a faded version of the cover, with how many of the released volumes you own beside the title.",
           "See when the first and latest volumes came out, and whether the series is complete. Manga you already have get these in the daily check.",
           "Creators are listed by job, and the plot describes the whole series where possible. Use “Refresh details” to update a plot you already have.",

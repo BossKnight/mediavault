@@ -3,6 +3,7 @@ import { readAuthor } from "@/lib/book-author";
 import { readBookKind } from "@/lib/book-kind";
 import { copyIsbns } from "@/lib/copy-isbns";
 import { bestCoverUrl } from "@/lib/covers";
+import { describeComicSeries, readComicSeries } from "@/lib/comic-series";
 import { type CopyFields, copiesSummary, legacyCopies } from "@/lib/copies";
 import { shownBoxes } from "@/lib/game-boxes/shown-boxes";
 import { describeRuns } from "@/lib/number-runs";
@@ -10,10 +11,11 @@ import { toCatalogPhoto } from "@/lib/photo-url";
 import { normalizePlatforms } from "@/lib/platforms";
 import { ownedVolumes } from "@/lib/volumes";
 import { automaticSeries, effectiveSeries } from "@/lib/movie-series";
-import type {
-  CatalogEntry,
-  MediaType,
-  OwnershipStatus,
+import {
+  getDisplayTitle,
+  type CatalogEntry,
+  type MediaType,
+  type OwnershipStatus,
 } from "@/types/media";
 
 /** A title with what only comics and manga have, which is empty for every other type. */
@@ -43,6 +45,19 @@ export function boxPlatforms(row: ProgressWithMediaItem, copies: CopyFields[]): 
   return row.wantedFormat ? normalizePlatforms([row.wantedFormat]) : [];
 }
 
+/** The series a comic or manga is filed under, before the list it's on adds a year to tell runs apart. */
+function readSeriesLabel(row: ProgressWithMediaItem): string | undefined {
+  if (row.mediaItem.mediaType === "MANGA") return getDisplayTitle(row);
+  if (row.mediaItem.mediaType !== "COMIC") return undefined;
+  return readComicSeries(row.mediaItem, row.seriesOverride)?.name;
+}
+
+function automaticSeriesName({ mediaItem }: ProgressWithMediaItem): string | null {
+  if (mediaItem.mediaType !== "COMIC") return automaticSeries(mediaItem)?.name ?? null;
+  const series = readComicSeries(mediaItem);
+  return series && describeComicSeries(series);
+}
+
 const toComic = (comic: NonNullable<MediaItemWithComic["comic"]>) => ({
   ...comic,
   coverDate: comic.coverDate?.toISOString() ?? null,
@@ -70,6 +85,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
   const isbns = mediaType === "BOOK" ? copyIsbns(row.mediaItem.isbn, readCopies) : null;
   const copies = isbns ? readCopies.map((copy, index) => ({ ...copy, isbn: isbns[index] ?? null })) : readCopies;
   const seriesNumber = effectiveSeries(row.mediaItem, row.seriesOverride)?.numberLabel;
+  const seriesLabel = readSeriesLabel(row);
   return {
     id: row.id,
     ownership: row.ownership as OwnershipStatus,
@@ -91,6 +107,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     seriesOverride: row.seriesOverride,
     seriesPosition: row.seriesPosition,
     ...(seriesNumber && { seriesNumber }),
+    ...(seriesLabel && { seriesLabel }),
     bookKindOverride: row.bookKindOverride,
     wantedFormat: row.wantedFormat,
     mediaItem: {
@@ -112,7 +129,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       imdbId: row.mediaItem.imdbId,
       imdbRating: row.mediaItem.imdbRating,
       imdbVotes: row.mediaItem.imdbVotes,
-      seriesName: automaticSeries(row.mediaItem)?.name ?? null,
+      seriesName: automaticSeriesName(row),
       comic: row.mediaItem.comic && toComic(row.mediaItem.comic),
       keyReasons: row.mediaItem.keyReasons,
     },
