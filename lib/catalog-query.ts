@@ -33,7 +33,7 @@ const MAX_PAGE_SIZE = 2000;
 export interface CatalogQueryParams {
   ownership: OwnershipStatus;
   mediaType?: MediaType;
-  // A game platform or disc format; only sections with a platform filter use it.
+  // A game platform, a disc format, or a book's kind; only sections with a platform filter use it.
   platform?: string;
   q?: string;
   sort?: CatalogSort;

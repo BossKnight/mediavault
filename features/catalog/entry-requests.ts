@@ -1,6 +1,6 @@
 import { apiErrorMessage } from "@/lib/session-expired";
 import type { CopyFields } from "@/lib/copies";
-import type { CatalogEntry, CatalogPhoto, OwnershipStatus } from "@/types/media";
+import type { BookKind, CatalogEntry, CatalogPhoto, OwnershipStatus } from "@/types/media";
 
 export interface EntryChanges {
   ownership: OwnershipStatus;
@@ -10,6 +10,7 @@ export interface EntryChanges {
   coverUrlOverride: string | null;
   seriesOverride: string | null;
   seriesPosition: number | null;
+  bookKindOverride: BookKind | null;
   wantedFormat: string | null;
   // Left out unless edited: saving them stores an older entry's guessed
   // seasons as fact.

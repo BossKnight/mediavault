@@ -1,10 +1,29 @@
 import { copiesSummary, legacyCopies } from "@/lib/copies";
 import { prisma } from "@/lib/prisma";
-import { PHYSICAL_FORMATS, type MediaType, type PlatformCount } from "@/types/media";
+import { readBookKind } from "@/lib/book-kind";
+import {
+  BOOK_KIND_LABELS,
+  PHYSICAL_FORMATS,
+  bookKindLabel,
+  type MediaType,
+  type PlatformCount,
+} from "@/types/media";
 
 export interface EntryPlatforms {
   id: string;
   platforms: string[];
+}
+
+/** Books are filtered by kind instead, with "Not set" for those nothing is known about. */
+async function loadBookKinds(userId: string): Promise<EntryPlatforms[]> {
+  const rows = await prisma.userMediaProgress.findMany({
+    where: { userId, ownership: "OWNED", mediaItem: { mediaType: "BOOK" } },
+    select: { id: true, bookKindOverride: true, mediaItem: { select: { title: true, genres: true } } },
+  });
+  return rows.map(({ id, bookKindOverride, mediaItem }) => ({
+    id,
+    platforms: [bookKindLabel(bookKindOverride ?? readBookKind(mediaItem))],
+  }));
 }
 
 /**
@@ -13,6 +32,7 @@ export interface EntryPlatforms {
  * ("PlayStation 2" for "PS2"), which a database filter would miss.
  */
 export async function loadEntryPlatforms(userId: string, mediaType: MediaType): Promise<EntryPlatforms[]> {
+  if (mediaType === "BOOK") return loadBookKinds(userId);
   const rows = await prisma.userMediaProgress.findMany({
     where: { userId, ownership: "OWNED", mediaItem: { mediaType } },
     select: {
@@ -35,13 +55,20 @@ export function isOnPlatform({ platforms }: Pick<EntryPlatforms, "platforms">, p
   return platforms.some((name) => name.toLowerCase() === platform.toLowerCase());
 }
 
+/** The options a section always lists, even with nothing in them. */
+function usualPlatforms(mediaType: MediaType): readonly string[] {
+  if (mediaType === "GAME") return [];
+  return mediaType === "BOOK" ? Object.values(BOOK_KIND_LABELS) : PHYSICAL_FORMATS;
+}
+
 /**
  * How many entries each platform has; one with copies on two platforms counts
- * for both. Movies and TV shows always list the usual formats, oldest first.
+ * for both. Movies and TV shows always list the usual formats, oldest first,
+ * and books always list fiction and non-fiction.
  * Other names follow from A to Z.
  */
 export function countPlatforms(entries: EntryPlatforms[], mediaType: MediaType): PlatformCount[] {
-  const usual = mediaType === "GAME" ? [] : PHYSICAL_FORMATS.map((platform) => ({ platform, count: 0 }));
+  const usual = usualPlatforms(mediaType).map((platform) => ({ platform, count: 0 }));
   const counts = new Map<string, PlatformCount>(usual.map((entry) => [entry.platform.toLowerCase(), entry]));
   for (const platform of entries.flatMap(({ platforms }) => platforms)) {
     const key = platform.toLowerCase();

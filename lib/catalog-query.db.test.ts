@@ -80,6 +80,27 @@ describe("fetchCatalogPage", () => {
     ]);
   });
 
+  it("filters books by kind, with the user's own choice winning", async () => {
+    await addEntry(userId, "Dracula", {}, "BOOK");
+    await addEntry(userId, "Mislabeled", { bookKindOverride: "NONFICTION" }, "BOOK");
+    await prisma.mediaItem.updateMany({ data: { genres: ["Fiction"] } });
+    await addEntry(userId, "CompTIA A+ Study Guide", {}, "BOOK");
+    await addEntry(userId, "Unknown", {}, "BOOK");
+
+    const showBooks = async (platform: string) =>
+      titles(await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "BOOK", platform, sort: "title" }));
+    const stats = await fetchCatalogStats(userId, "OWNED");
+
+    expect(await showBooks("Fiction")).toEqual(["Dracula"]);
+    expect(await showBooks("Non-fiction")).toEqual(["CompTIA A+ Study Guide", "Mislabeled"]);
+    expect(await showBooks("Not set")).toEqual(["Unknown"]);
+    expect(stats.platforms.BOOK).toEqual([
+      { platform: "Fiction", count: 1 },
+      { platform: "Non-fiction", count: 2 },
+      { platform: "Not set", count: 1 },
+    ]);
+  });
+
   it("sorts unrated entries after rated ones", async () => {
     await addEntry(userId, "Unrated");
     await addEntry(userId, "Low", { rating: 1 });

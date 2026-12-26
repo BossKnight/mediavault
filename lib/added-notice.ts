@@ -1,4 +1,10 @@
-import type { CatalogEntry, MediaType, OwnershipStatus } from "@/types/media";
+import {
+  bookKindLabel,
+  getBookKind,
+  type CatalogEntry,
+  type MediaType,
+  type OwnershipStatus,
+} from "@/types/media";
 
 export const LIST_NAMES: Record<OwnershipStatus, string> = { OWNED: "vault", WISHLIST: "wishlist" };
 
@@ -37,7 +43,8 @@ export function entryMatchesFilters(
   const titles = [entry.mediaItem.title, entry.titleOverride ?? ""];
   if (query && !titles.some((title) => title.toLowerCase().includes(query))) return false;
   if (mediaType && entry.mediaItem.mediaType !== mediaType) return false;
-  if (platform && !entry.platforms.some((name) => name.toLowerCase() === platform.toLowerCase())) return false;
+  const platforms = entry.mediaItem.mediaType === "BOOK" ? [bookKindLabel(getBookKind(entry))] : entry.platforms;
+  if (platform && !platforms.some((name) => name.toLowerCase() === platform.toLowerCase())) return false;
   return true;
 }
 
