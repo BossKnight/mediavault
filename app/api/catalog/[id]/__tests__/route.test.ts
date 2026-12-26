@@ -84,6 +84,19 @@ describe("PUT /api/catalog/[id]", () => {
     expect(update.mock.calls[0]![0].data).toMatchObject({ seriesOverride: "Alien", seriesPosition: 2 });
   });
 
+  it.each(["FICTION", "NONFICTION", null])("saves %j as a book's kind", async (bookKindOverride) => {
+    await put({ bookKindOverride });
+
+    expect(update.mock.calls[0]![0].data).toEqual({ bookKindOverride });
+  });
+
+  it("rejects an unknown book kind", async () => {
+    const response = await put({ bookKindOverride: "POETRY" });
+
+    expect(response.status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it.each([0, 1.5, "2"])("rejects %j as a place in a series", async (seriesPosition) => {
     const response = await put({ seriesPosition });
 

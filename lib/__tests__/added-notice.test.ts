@@ -56,6 +56,21 @@ describe("entryMatchesFilters", () => {
   });
 });
 
+describe("entryMatchesFilters for books", () => {
+  it("matches the user's own kind over the automatic one", () => {
+    const book = entry("Mislabeled", "BOOK");
+    const corrected = {
+      ...book,
+      bookKindOverride: "NONFICTION" as const,
+      mediaItem: { ...book.mediaItem, bookKind: "FICTION" as const },
+    };
+
+    expect(entryMatchesFilters(corrected, { platform: "Non-fiction" })).toBe(true);
+    expect(entryMatchesFilters(corrected, { platform: "Fiction" })).toBe(false);
+    expect(entryMatchesFilters(book, { platform: "Not set" })).toBe(true);
+  });
+});
+
 describe("distinctTitles", () => {
   const entry = (title: string, releaseDate: string | null) =>
     ({ mediaItem: { title, releaseDate } }) as unknown as CatalogEntry;

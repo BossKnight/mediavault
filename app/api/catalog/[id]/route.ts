@@ -30,6 +30,8 @@ const updateCatalogSchema = z.object({
   removedImageIds: z.array(z.string()).max(MAX_PHOTOS).optional(),
   // null follows the automatic series; "" takes the movie out of it.
   seriesOverride: z.string().trim().max(200).nullable().optional(),
+  // null follows the automatic one.
+  bookKindOverride: z.enum(["FICTION", "NONFICTION"]).nullable().optional(),
   seriesPosition: z.number().int().min(1).max(999).nullable().optional(),
 });
 

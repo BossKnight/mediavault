@@ -14,7 +14,7 @@ export interface CatalogFilters {
   q: string;
   // The section on screen: movies, TV shows, games, books and comics are kept apart.
   mediaType: MediaType;
-  // A game platform or disc format; null for all of them.
+  // A game platform, a disc format, or a book's kind; null for all of them.
   platform: string | null;
   sort: CatalogSort;
 }

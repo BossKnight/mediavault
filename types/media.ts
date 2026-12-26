@@ -184,6 +184,18 @@ export interface CatalogPhoto {
   url: string;
 }
 
+export type BookKind = "FICTION" | "NONFICTION";
+
+export const BOOK_KIND_LABELS: Record<BookKind, string> = {
+  FICTION: "Fiction",
+  NONFICTION: "Non-fiction",
+};
+
+/** What a book's kind is called, in its details and in the filter. */
+export function bookKindLabel(kind: BookKind | null): string {
+  return kind ? BOOK_KIND_LABELS[kind] : "Not set";
+}
+
 /** A book's author, tidied so that one author's books share one name. */
 export interface BookAuthor {
   // "R.L. Stine"
@@ -233,6 +245,8 @@ export interface CatalogEntry {
   seriesPosition: number | null;
   // A numbered book's place in its published series, e.g. "Goosebumps #21".
   seriesNumber?: string;
+  // Books only: the user's own choice. Null means automatic.
+  bookKindOverride: BookKind | null;
   // Wishlist only: the format or platform to look for.
   wantedFormat: string | null;
   mediaItem: {
@@ -248,6 +262,8 @@ export interface CatalogEntry {
     creator: string | null;
     // Books only. Null when the author is unknown.
     author?: BookAuthor | null;
+    // Books only: read from the title and subjects. Null when they don't say.
+    bookKind?: BookKind | null;
     isbn: string | null;
     imdbId: string | null;
     imdbRating: number | null;
@@ -310,6 +326,15 @@ export function getDisplayCoverUrl(entry: DisplayCoverSource): string | null {
   return entry.coverUrlOverride?.trim() || entry.mediaItem.coverUrl;
 }
 
+type BookKindSource = Pick<CatalogEntry, "bookKindOverride"> & {
+  mediaItem: Pick<CatalogEntry["mediaItem"], "bookKind">;
+};
+
+/** A book's kind: the user's choice if they made one, else the automatic one. */
+export function getBookKind(entry: BookKindSource): BookKind | null {
+  return entry.bookKindOverride ?? entry.mediaItem.bookKind ?? null;
+}
+
 /** How many titles each section of the vault or wishlist holds. */
 export interface PlatformCount {
   platform: string;
@@ -318,7 +343,8 @@ export interface PlatformCount {
 
 export interface CatalogStats {
   byMediaType: Record<MediaType, number>;
-  // The vault sections that can be filtered by game platform or disc format.
+  // The vault sections that can be filtered: by game platform, by disc
+  // format, or books by fiction and non-fiction.
   platforms: Partial<Record<MediaType, PlatformCount[]>>;
 }
 

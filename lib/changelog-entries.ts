@@ -16,6 +16,16 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     ],
   },
   {
+    id: "fiction-filter",
+    date: "2026-12-25",
+    title: "Fiction and non-fiction books",
+    sections: ["BOOK"],
+    added: [
+      "Show only fiction or only non-fiction in your vault’s Books section.",
+      "Books are labeled automatically. Use Edit to correct one, or to choose for a book marked “Not set”.",
+    ],
+  },
+  {
     id: "exact-game-versions",
     date: "2026-12-25",
     title: "Find the exact game you own",

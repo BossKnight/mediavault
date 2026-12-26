@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EntryEditForm } from "@/features/catalog/entry-edit-form";
 import { copy, makeEntry } from "@/features/catalog/__tests__/entry-fixtures";
-import type { CatalogEntry } from "@/types/media";
+import type { BookKind, CatalogEntry } from "@/types/media";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -160,6 +160,44 @@ describe("EntryEditForm series", () => {
     renderForm(makeEntry("GAME"));
 
     expect(screen.queryByRole("button", { name: /wrong series/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("EntryEditForm book kind", () => {
+  const makeBook = (bookKind: BookKind | null, bookKindOverride: BookKind | null = null) => {
+    const book = makeEntry("BOOK", { bookKindOverride });
+    return { ...book, mediaItem: { ...book.mediaItem, bookKind } };
+  };
+
+  it("shows the automatic kind and keeps following it", async () => {
+    renderForm(makeBook("FICTION"));
+
+    expect(screen.getByRole("button", { name: "Fiction", pressed: true })).toBeInTheDocument();
+    expect(await savedBody()).toMatchObject({ bookKindOverride: null });
+  });
+
+  it("saves a choice for a book that isn't set", async () => {
+    renderForm(makeBook(null));
+    expect(screen.getByText(/^Not set/)).toBeInTheDocument();
+
+    clickButton("Non-fiction");
+
+    expect(await savedBody()).toMatchObject({ bookKindOverride: "NONFICTION" });
+  });
+
+  it("goes back to the automatic kind", async () => {
+    renderForm(makeBook("FICTION", "NONFICTION"));
+
+    clickButton("Reset to automatic (Fiction)");
+
+    expect(screen.getByRole("button", { name: "Fiction", pressed: true })).toBeInTheDocument();
+    expect(await savedBody()).toMatchObject({ bookKindOverride: null });
+  });
+
+  it("is offered for books only", () => {
+    renderForm(makeEntry("MOVIE"));
+
+    expect(screen.queryByRole("group", { name: "Category" })).not.toBeInTheDocument();
   });
 });
 

@@ -55,13 +55,22 @@ describe("useCatalogFilters format", () => {
   });
 
   it("ignores a format in a section without that filter", () => {
-    navigation.query = "type=BOOK&format=Hardcover";
+    navigation.query = "type=COMIC&format=Hardcover";
 
     expect(renderFilters().result.current.applied.platform).toBeNull();
   });
 });
 
 describe("useCatalogFilters sort", () => {
+  it("keeps the sort when books are narrowed to non-fiction", () => {
+    navigation.query = "type=BOOK";
+    const { result } = renderFilters();
+
+    act(() => result.current.setPlatform("Non-fiction"));
+
+    expect(result.current.applied).toMatchObject({ platform: "Non-fiction", sort: "author" });
+  });
+
   it("drops the IMDb sort in a section IMDb doesn't cover", () => {
     navigation.query = "sort=imdb";
     const { result } = renderFilters();
