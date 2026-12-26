@@ -32,7 +32,7 @@ export function useCatalogFilters(ownership: OwnershipStatus) {
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [mediaType, setMediaTypeState] = useState(() => readSectionParam(searchParams.get("type")));
   const [choices, setChoices] = useState(() =>
-    readFilterChoices((key) => searchParams.get(key), ownership, mediaType),
+    readFilterChoices((key) => searchParams.get(key), mediaType),
   );
   const [sort, setSort] = useState<CatalogSort>(() =>
     readSectionSort(searchParams.get("sort"), ownership, mediaType),
@@ -63,9 +63,11 @@ export function useCatalogFilters(ownership: OwnershipStatus) {
     setSort((current) => readSectionSort(current === defaultSort(mediaType) ? null : current, ownership, next));
   }
 
+  const clearChoices = () => setChoices({});
+
   function clearFilters() {
     setSearch("");
-    setChoices({});
+    clearChoices();
   }
 
   /** Narrows one filter to an option, or null for all of them, keeping the others. */
@@ -74,5 +76,5 @@ export function useCatalogFilters(ownership: OwnershipStatus) {
   }
 
   const applied: CatalogFilters = { q, mediaType, choices, sort };
-  return { search, setSearch, setMediaType, setChoice, setSort, clearFilters, applied };
+  return { search, setSearch, setMediaType, setChoice, setSort, clearChoices, clearFilters, applied };
 }

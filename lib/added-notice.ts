@@ -1,9 +1,12 @@
 import {
   FILTER_KEYS,
+  NOT_SET,
+  NO_GENRE,
   NO_SERIES,
   UNKNOWN_AUTHOR,
   bookKindLabel,
   getBookKind,
+  releasePeriods,
   type CatalogEntry,
   type FilterChoices,
   type FilterKey,
@@ -39,7 +42,13 @@ export interface ListFilters {
 function filterValues(entry: CatalogEntry, key: FilterKey): string[] {
   if (key === "author") return [entry.mediaItem.author?.name ?? UNKNOWN_AUTHOR];
   if (key === "series") return [entry.seriesLabel ?? NO_SERIES];
-  return entry.mediaItem.mediaType === "BOOK" ? [bookKindLabel(getBookKind(entry))] : entry.platforms;
+  if (key === "date") return releasePeriods(entry.mediaItem.releaseDate);
+  if (key === "genre") {
+    const genres = entry.shortGenres ?? entry.mediaItem.genres;
+    return genres.length > 0 ? genres : [NO_GENRE];
+  }
+  if (entry.mediaItem.mediaType === "BOOK") return [bookKindLabel(getBookKind(entry))];
+  return entry.ownership === "WISHLIST" ? [entry.wantedFormat ?? NOT_SET] : entry.platforms;
 }
 
 function matchesChoice(entry: CatalogEntry, key: FilterKey, choice: string): boolean {

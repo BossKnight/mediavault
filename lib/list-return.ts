@@ -1,8 +1,10 @@
-import type { CatalogEntry, OwnershipStatus } from "@/types/media";
+import type { CatalogEntry, OwnershipStatus, SectionFilter } from "@/types/media";
 
 export interface LoadedPages {
   entries: CatalogEntry[];
   nextCursor: string | null;
+  // Counted for the choices made; missing when there are none.
+  filters?: SectionFilter[];
 }
 
 // What a list and an item's page need to tell each other. Kept in memory, not

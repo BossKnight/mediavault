@@ -110,13 +110,14 @@ describe("CatalogView format filter", () => {
 describe("CatalogView filter button on phones", () => {
   it("opens the list, then closes and shows the choice", async () => {
     renderVault();
-    fireEvent.click(screen.getByRole("button", { name: "Format All" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Format" }));
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Filters" }));
 
     fireEvent.click(dialog.getByRole("button", { name: "DVD 1" }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Format DVD" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Filters 1 in use" })).toHaveFocus());
+    expect(screen.getByRole("button", { name: "Remove filter Format: DVD" })).toBeInTheDocument();
   });
 });
 

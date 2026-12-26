@@ -100,7 +100,7 @@ describe("fetchCatalogPage", () => {
     expect(await showBooks("Fiction")).toEqual(["Dracula"]);
     expect(await showBooks("Non-fiction")).toEqual(["CompTIA A+ Study Guide", "Mislabeled"]);
     expect(await showBooks("Not set")).toEqual(["Unknown"]);
-    expect(stats.filters.BOOK?.[0]?.options).toEqual([
+    expect(stats.filters.BOOK?.find(({ key }) => key === "format")?.options).toEqual([
       { value: "Fiction", label: "Fiction", count: 1 },
       { value: "Non-fiction", label: "Non-fiction", count: 2 },
       { value: "Not set", label: "Not set", count: 1 },
@@ -205,10 +205,53 @@ describe("fetchCatalogPage", () => {
       choices: { author: "Stephen King", format: "Non-fiction" },
     });
 
-    expect(filters.MANGA).toEqual([{ key: "series", total: 3, options: [{ value: "Naruto", label: "Naruto", count: 3 }] }]);
-    expect(filters.BOOK?.[1]?.options.map(({ label }) => label)).toEqual(["Joe Hill", "Stephen King", "Unknown author"]);
+    expect(filters.MANGA).toEqual([
+      { key: "series", total: 3, countsVolumes: true, options: [{ value: "Naruto", label: "Naruto", count: 3 }] },
+    ]);
+    expect(filters.BOOK?.[0]?.options.map(({ label }) => label)).toEqual(["Joe Hill", "Stephen King", "Unknown author"]);
     expect(titles(byKing)).toEqual(["It"]);
     expect(titles(combined)).toEqual([]);
+  });
+
+  it("narrows by genre and release date together, counting what each leaves", async () => {
+    await addEntry(userId, "Alien", {});
+    await addEntry(userId, "The Thing", {});
+    await addEntry(userId, "Undated", {});
+    const describeItem = (title: string, year: number | null, genres: string[]) =>
+      prisma.mediaItem.updateMany({
+        where: { title },
+        data: { genres, releaseDate: year === null ? null : new Date(`${year}-01-01`) },
+      });
+    await describeItem("Alien", 1979, ["Horror", "Science Fiction"]);
+    await describeItem("The Thing", 1982, ["Horror"]);
+    await describeItem("Undated", null, []);
+    const query = { ownership: "OWNED", mediaType: "MOVIE", sort: "title" } as const;
+
+    const eighties = await fetchCatalogPage(userId, { ...query, choices: { genre: "Horror", date: "1980s" } });
+    const byYear = await fetchCatalogPage(userId, { ...query, choices: { date: "1979" } });
+    const undated = await fetchCatalogPage(userId, { ...query, choices: { date: "No date", genre: "No genre" } });
+    const everything = await fetchCatalogPage(userId, query);
+
+    expect(titles(eighties)).toEqual(["The Thing"]);
+    expect(eighties.filters?.find(({ key }) => key === "date")?.options.map(({ value }) => value)).toEqual(["1980s", "1970s"]);
+    expect(titles(byYear)).toEqual(["Alien"]);
+    expect(titles(undated)).toEqual(["Undated"]);
+    expect(everything.filters).toBeUndefined();
+  });
+
+  it("filters the wishlist by the format wanted, apart from the vault", async () => {
+    await addEntry(userId, "Wanted", { ownership: "WISHLIST", wantedFormat: "PS2" }, "GAME");
+    await addEntry(userId, "Any", { ownership: "WISHLIST" }, "GAME");
+    await addEntry(userId, "Owned", { copies: { create: { format: "PS2" } } }, "GAME");
+
+    const page = await fetchCatalogPage(userId, { ownership: "WISHLIST", mediaType: "GAME", choices: { format: "PS2" } });
+    const { filters } = await fetchCatalogStats(userId, "WISHLIST");
+
+    expect(titles(page)).toEqual(["Wanted"]);
+    expect(filters.GAME?.[0]?.options).toEqual([
+      { value: "PS2", label: "PlayStation 2", count: 1 },
+      { value: "Not set", label: "Not set", count: 1 },
+    ]);
   });
 
   it("sorts titles without a leading The, using the name the user gave them", async () => {
