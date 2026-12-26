@@ -42,7 +42,8 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
         ],
         fixed: [
           "Games without a release date now get one in the daily check, when it’s known.",
-          "Sorted by title, Forza Horizon games come after every Forza Motorsport game.",
+          "Sorted by title, Forza Horizon games come after every Forza Motorsport game, and Dragon Quest Builders and Heroes after the main Dragon Quest games.",
+          "Originals such as Dragon Quest III and Tetris no longer sort as remakes, while Resident Evil 3 (2020) and Final Fantasy VII Remake Intergrade now do.",
         ],
       },
       BOOK: {

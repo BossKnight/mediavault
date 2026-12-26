@@ -93,7 +93,14 @@ const earliest = (dates: (number | undefined)[]) => {
   return known.length > 0 ? Math.min(...known) : undefined;
 };
 
-export function readGameSeries(game: IgdbSeriesRecord, title: string): GameSeries {
+const yearOf = (seconds: number | undefined) =>
+  seconds === undefined ? null : new Date(seconds * 1000).getUTCFullYear();
+
+/**
+ * A game's series and first release. `year` is when the wanted game came out, for one matched by
+ * title: a record from later years is another version, so its remake label and date don't apply.
+ */
+export function readGameSeries(game: IgdbSeriesRecord, title: string, year: number | null = null): GameSeries {
   const isNewEdition = Boolean(game.version_parent) || NEW_EDITIONS.includes(game.game_type ?? 0);
   const original = isNewEdition ? (game.version_parent ?? game.parent_game) : undefined;
   const collections = game.collections?.length ? game.collections : (original?.collections ?? []);
@@ -105,6 +112,10 @@ export function readGameSeries(game: IgdbSeriesRecord, title: string): GameSerie
     collections.some(({ name }) => REMAKE_SERIES.test(name));
   const name = pickSeries(collections, title);
   const firstReleased = earliest([game.first_release_date, original?.first_release_date]);
+  // Regions and platforms can be a year apart.
+  const isLaterVersion = year !== null && (yearOf(firstReleased) ?? year) > year + 1;
+  if (isLaterVersion) return { seriesName: name, originalReleaseDate: null };
+
   return {
     seriesName: name && isRemake ? `${name} (Remake)` : name,
     originalReleaseDate: toIsoDate(firstReleased),

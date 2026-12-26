@@ -70,6 +70,17 @@ describe("games", () => {
     ]);
   });
 
+  it("list Dragon Quest Builders and Heroes after the main Dragon Quest games", () => {
+    const order = sortedGames([
+      { title: "DRAGON QUEST BUILDERS", year: 2016, series: "Dragon Quest Builders" },
+      { title: "DRAGON QUEST HEROES", year: 2015, series: "Dragon Quest Heroes" },
+      { title: "DRAGON QUEST XI S", year: 2019, original: 2017, series: "Dragon Quest" },
+      { title: "Dragon Quest VIII", year: 2004, series: "Dragon Quest" },
+    ]);
+
+    expect(order).toEqual(["Dragon Quest VIII", "DRAGON QUEST XI S", "DRAGON QUEST HEROES", "DRAGON QUEST BUILDERS"]);
+  });
+
   it("keep a spin-off line apart when its main series isn't listed for it", () => {
     const order = sortedGames([
       { title: "Super Mario Bros.", year: 1985, series: "Super Mario" },
