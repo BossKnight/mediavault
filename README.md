@@ -131,7 +131,7 @@ Each vault entry holds the copies owned, in the `Copy` table: a format or platfo
 edition, and for a TV show, the seasons that copy holds. A movie on Blu-Ray (Collector's Edition)
 and 4K UHD (Anniversary Edition) is one entry with two copies, as is a show with season 4 on
 Blu-Ray and season 5 on DVD. An entry's formats and seasons owned are worked out from its copies
-(`lib/copies.ts`).
+(`lib/copies.ts`). A game's copy also has its region, completeness, box and manual.
 
 Copies are edited in an item's dialog, and recorded when adding it. Adding a title that's already
 in the vault offers to add another copy to it.

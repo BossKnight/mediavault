@@ -32,6 +32,8 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "Editing a game opens a wide window with Main, Personal, Cover and Description tabs. On a phone it fills the screen.",
           "Move through your games with Previous and Next without closing Edit.",
           "Choose a copy’s platform from one menu that lists them all.",
+          "Record whether each copy is loose, complete in box (CIB) or new, whether it has its box and manual, its region and its barcode.",
+          "Correct a game’s release date, developer, publisher, genres or description, and set its age rating. Automatic updates won’t change what you type.",
         ],
       },
       BOOK: {

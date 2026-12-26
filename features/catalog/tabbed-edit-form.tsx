@@ -3,6 +3,7 @@ import { ErrorMessage } from "@/components/ui/error-message";
 import { Camera, FileText, Gamepad, User } from "@/components/ui/icons";
 import { type Tab, Tabs } from "@/components/ui/tabs";
 import { EditCoverTab } from "@/features/catalog/edit-cover-tab";
+import { EditDescriptionTab } from "@/features/catalog/edit-description-tab";
 import { EditMainTab } from "@/features/catalog/edit-main-tab";
 import { EditPersonalTab } from "@/features/catalog/edit-personal-tab";
 import { StepButtons, type StepDirection } from "@/features/catalog/step-buttons";
@@ -49,12 +50,7 @@ export function TabbedEditForm({
       id: "description",
       label: "Description",
       icon: FileText,
-      readOnly: true,
-      content: (
-        <p className="whitespace-pre-line text-sm leading-relaxed text-surface-foreground">
-          {entry.mediaItem.overview ?? "No description yet."}
-        </p>
-      ),
+      content: <EditDescriptionTab entry={entry} fields={fields} setField={setField} />,
     },
   ];
   // Rating and notes belong to things the user owns.

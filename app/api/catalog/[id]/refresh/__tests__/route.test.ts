@@ -50,6 +50,7 @@ const entry = {
   platforms: [],
   copies: [],
   images: [],
+  genresOverride: [],
   platform: null,
   hoursPlayed: null,
   startedAt: null,

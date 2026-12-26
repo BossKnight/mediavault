@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { StarRating } from "@/components/ui/star-rating";
 import { MissingVolumes } from "@/features/catalog/missing-volumes";
 import { describeCopy } from "@/lib/describe-copy";
+import { describeGameCopy } from "@/lib/game-copy";
 import { ownedVolumes } from "@/lib/volumes";
 import { formatPublicationDate } from "@/lib/publication-date";
 import { bookKindLabel, getBookKind, type CatalogCopy, type CatalogEntry } from "@/types/media";
@@ -58,12 +59,14 @@ export function YourCopySection({ entry, releasedVolumes }: YourCopySectionProps
   );
 }
 
-/** A copy's printing, for a book, and the number it was scanned by. */
-function copyDetails({ isbn, barcode, publisher, pageCount, publicationDate }: CatalogCopy): string[] {
+/** A copy's printing, for a book, what a game's comes with, and its barcode. */
+function copyDetails(copy: CatalogCopy): string[] {
+  const { isbn, barcode, publisher, pageCount, publicationDate } = copy;
   const pages = pageCount && `${pageCount} ${pageCount === 1 ? "page" : "pages"}`;
   const printing = [publisher, pages, publicationDate && formatPublicationDate(publicationDate)];
   return [
     printing.filter(Boolean).join(" · "),
+    describeGameCopy(copy),
     isbn ? `ISBN ${isbn}` : "",
     barcode && barcode !== isbn ? `Barcode ${barcode}` : "",
   ].filter(Boolean);

@@ -12,6 +12,7 @@ import { authorsMatching, sortByAuthor } from "@/lib/book-author";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { sectionFilterKeys } from "@/lib/catalog-params";
 import { loadComicSeries } from "@/lib/comic-series";
+import { correctedReleaseDate } from "@/lib/detail-corrections";
 import { joinSeriesByTitle, knownGame } from "@/lib/game-series";
 import { automaticSeries, effectiveSeries, type TitleSeries } from "@/lib/movie-series";
 import { buildSectionFilters, loadSectionFilters, matchesChoices } from "@/lib/section-filters";
@@ -109,6 +110,7 @@ const sortSelect = {
   titleOverride: true,
   seriesOverride: true,
   seriesPosition: true,
+  releaseDateOverride: true,
   mediaItem: {
     select: {
       id: true,
@@ -137,7 +139,7 @@ function toSortable(
     id: row.id,
     title: getDisplayTitle(row),
     creator: mediaItem.creator,
-    releaseDate: mediaItem.releaseDate,
+    releaseDate: correctedReleaseDate(row),
     originalReleaseDate: knownGame(mediaItem)?.originalReleaseDate ?? mediaItem.originalReleaseDate,
     // A series the user typed, or cleared, wins over the comic's name.
     series:

@@ -2,17 +2,17 @@ import { identifiesCopy } from "@/lib/barcode-input";
 import { sortedUnique } from "@/lib/number-runs";
 import { normalizePlatforms, storedPlatforms } from "@/lib/platforms";
 import { ownedVolumes } from "@/lib/volumes";
-import type { BookPrinting, MediaType } from "@/types/media";
+import type { BookPrinting, GameCopyDetails, MediaType } from "@/types/media";
 
 /** A copy's own fields, as stored (lib/catalog.ts adds the id). */
-export interface CopyFields extends Partial<BookPrinting> {
+export interface CopyFields extends Partial<BookPrinting>, Partial<GameCopyDetails> {
   format: string | null;
   edition: string | null;
   seasons: number[];
   completeSeries: boolean;
   // Manga only.
   volumes?: number[];
-  // What it was scanned by, if it was.
+  // What it was scanned by, or for a game, what was typed.
   barcode?: string | null;
 }
 
@@ -28,6 +28,8 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
       const volumes = mediaType === "MANGA" ? { volumes: sortedUnique(copy.volumes ?? []) } : {};
       const { publisher = null, pageCount = null, publicationDate = null } = copy;
       const printing = mediaType === "BOOK" ? { publisher, pageCount, publicationDate } : {};
+      const { completeness = null, hasBox = false, hasManual = false, region = null } = copy;
+      const gameDetails = mediaType === "GAME" ? { completeness, hasBox, hasManual, region } : {};
       const completeSeries = isTv && copy.completeSeries;
       const barcode = copy.barcode && identifiesCopy(copy.barcode, mediaType) ? { barcode: copy.barcode } : {};
       return {
@@ -37,6 +39,7 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
         completeSeries,
         ...volumes,
         ...printing,
+        ...gameDetails,
         ...barcode,
       };
     })
@@ -50,7 +53,11 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
         copy.publisher ||
         copy.pageCount ||
         copy.publicationDate ||
-        copy.barcode,
+        copy.barcode ||
+        copy.completeness ||
+        copy.hasBox ||
+        copy.hasManual ||
+        copy.region,
     );
 }
 

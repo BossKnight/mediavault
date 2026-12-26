@@ -71,6 +71,7 @@ function progressRow(data: Record<string, unknown>) {
     updatedAt: new Date("2026-01-01"),
     platforms: [],
     images: [],
+    genresOverride: [],
     boxes: [],
     ...fields,
     copies: (copies?.create ?? []).map((copy, index) => ({
@@ -218,7 +219,7 @@ describe("POST /api/catalog", () => {
     expect(create.mock.calls[0]![0].data.copies.create).toEqual([]);
 
     await POST(addRequest({ ...validBody, copies: [{ format: "PS2", seasons: [1] }] }));
-    expect(create.mock.calls[1]![0].data.copies.create).toEqual([copy({ format: "PS2" })]);
+    expect(create.mock.calls[1]![0].data.copies.create).toMatchObject([copy({ format: "PS2" })]);
   });
 
   it("returns 409 with the existing entry when the title is already in the vault", async () => {

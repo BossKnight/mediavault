@@ -196,12 +196,26 @@ export interface BookPrinting {
   publicationDate: string | null;
 }
 
-/** Longest publisher name. */
+/** Longest publisher or developer name. */
 export const MAX_PUBLISHER_LENGTH = 120;
 export const MAX_PAGE_COUNT = 20_000;
+export const MAX_GENRES = 20;
+export const MAX_GENRE_LENGTH = 60;
+export const MAX_OVERVIEW_LENGTH = 10_000;
+
+export type Completeness = "LOOSE" | "CIB" | "NEW";
+
+/** What sets one copy of a game apart from another. */
+export interface GameCopyDetails {
+  completeness: Completeness | null;
+  hasBox: boolean;
+  hasManual: boolean;
+  // One of GAME_REGIONS (lib/game-copy.ts).
+  region: string | null;
+}
 
 /** One physical copy of an entry's title. */
-export interface CatalogCopy extends Partial<BookPrinting> {
+export interface CatalogCopy extends Partial<BookPrinting>, Partial<GameCopyDetails> {
   // null for a copy read from an entry saved before copies existed; it
   // gets an id when the entry is next saved.
   id: string | null;
@@ -211,7 +225,7 @@ export interface CatalogCopy extends Partial<BookPrinting> {
   completeSeries: boolean;
   // Manga only.
   volumes?: number[];
-  // What it was scanned by. null for a copy added another way.
+  // What it was scanned by, or for a game, what was typed. null when not recorded.
   barcode?: string | null;
   // Books only: from its barcode, or the title's own ISBN.
   isbn?: string | null;
@@ -322,6 +336,11 @@ export interface CatalogEntry {
   bookKindOverride: BookKind | null;
   // Wishlist only: the format or platform to look for.
   wantedFormat: string | null;
+  // Games only. No provider gives one, so it's the user's own.
+  ageRating?: string | null;
+  // Games only: the provider's own values for the details the user corrected.
+  // `mediaItem` holds the corrected ones, so everything shows and files by them.
+  automaticDetails?: Partial<CorrectableDetails>;
   mediaItem: {
     id: string;
     source: MetadataSource;
@@ -350,6 +369,12 @@ export interface CatalogEntry {
     keyReasons: KeyReason[];
   };
 }
+
+/** What the user can correct about a game, besides its title, cover and series. */
+export type CorrectableDetails = Pick<
+  CatalogEntry["mediaItem"],
+  "releaseDate" | "creator" | "publisher" | "genres" | "overview"
+>;
 
 /** Movies and TV shows are the only types IMDb covers. */
 export function hasImdbData(mediaType: MediaType): boolean {

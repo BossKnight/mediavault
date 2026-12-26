@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { cleanBarcodeInput, withoutEanZero } from "@/lib/barcode-input";
+import { GAME_REGIONS } from "@/lib/game-copy";
 import { sortedUnique } from "@/lib/number-runs";
 import { MAX_PLATFORM_LENGTH, canonicalPlatform } from "@/lib/platforms";
 import { parsePublicationDate } from "@/lib/publication-date";
@@ -64,6 +65,10 @@ const copyInputSchema = z.object({
     .nullish()
     .transform((value) => value ?? null),
   publicationDate: publicationDateSchema,
+  completeness: z.enum(["LOOSE", "CIB", "NEW"]).nullish(),
+  hasBox: z.boolean().optional(),
+  hasManual: z.boolean().optional(),
+  region: z.enum(GAME_REGIONS, "Choose a region from the list.").nullish(),
 });
 
 export const copiesInputSchema = z
