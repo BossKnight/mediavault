@@ -1,5 +1,7 @@
+import { withoutYear } from "@/lib/comparable-title";
 import { automaticBookSeries } from "@/lib/book-series";
 import { automaticGodzillaSeries, typedGodzillaSeries } from "@/lib/godzilla-series";
+import { knownGame } from "@/lib/game-series";
 import type { MediaType } from "@/types/media";
 
 export interface TitleSeries {
@@ -51,18 +53,21 @@ export function collectionSeriesName(collectionName: string | null | undefined):
 
 /** Reads a collection's name, or a series typed by hand in the same form. */
 function readSeriesName(seriesName: string): TitleSeries {
-  const version = seriesName.trim().toLowerCase();
-  const joined = JOINED_COLLECTIONS[version];
-  if (joined) return joined;
+  return JOINED_COLLECTIONS[seriesName.trim().toLowerCase()] ?? readVersion(seriesName);
+}
 
+/** Reads the telling a series' name ends with, such as "(Remake)". */
+function readVersion(seriesName: string): TitleSeries {
+  const version = seriesName.trim().toLowerCase();
   const [, name, label] = seriesName.trim().match(VERSION_SUFFIX) ?? [];
   if (!name || !label) return { name: seriesName.trim(), followsMainFilms: false };
   if (SPIN_OFF_LABEL.test(label)) return { name, followsMainFilms: true };
   return { name, followsMainFilms: false, version, isRemake: REMAKE_LABEL.test(label) };
 }
 
-/** The series a movie or book belongs to by itself, before any correction by the user. */
+/** The series a movie, book or game belongs to by itself, before any correction by the user. */
 export function automaticSeries(item: {
+  source?: string;
   mediaType: MediaType;
   title: string;
   externalId: string;
@@ -70,6 +75,10 @@ export function automaticSeries(item: {
   creator?: string | null;
 }): TitleSeries | null {
   if (item.mediaType === "BOOK") return automaticBookSeries(item);
+  if (item.mediaType === "GAME") {
+    const seriesName = knownGame(item)?.seriesName ?? item.seriesName;
+    return seriesName ? readVersion(seriesName) : null;
+  }
   if (item.mediaType !== "MOVIE") return null;
   const unlisted = UNLISTED_FILMS[item.externalId];
   if (unlisted) return unlisted;
@@ -79,8 +88,8 @@ export function automaticSeries(item: {
 }
 
 /**
- * The series to sort a movie or book under. A movie without one counts as a series of
- * its own title, so an original and its remake meet. An empty override keeps it apart.
+ * The series to sort a movie, book or game under. A movie or game without one counts as a
+ * series of its own title, so an original and its remake meet. An empty override keeps it apart.
  */
 export function effectiveSeries(
   item: Parameters<typeof automaticSeries>[0],
@@ -89,6 +98,10 @@ export function effectiveSeries(
   if (seriesOverride === "") return null;
   if (item.mediaType === "BOOK") {
     return seriesOverride ? { name: seriesOverride, followsMainFilms: false } : automaticSeries(item);
+  }
+  if (item.mediaType === "GAME") {
+    if (seriesOverride) return readVersion(seriesOverride);
+    return automaticSeries(item) ?? { name: withoutYear(item.title), followsMainFilms: false };
   }
   if (item.mediaType !== "MOVIE") return null;
   if (seriesOverride) return typedGodzillaSeries(seriesOverride) ?? readSeriesName(seriesOverride);

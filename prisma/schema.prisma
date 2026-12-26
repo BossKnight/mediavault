@@ -73,30 +73,33 @@ model User {
 }
 
 model MediaItem {
-  id          String         @id @default(cuid())
-  source      MetadataSource
-  externalId  String
-  mediaType   MediaType
-  title       String
-  releaseDate DateTime?
-  coverUrl    String?
-  overview    String?
-  genres      String[]
+  id                  String         @id @default(cuid())
+  source              MetadataSource
+  externalId          String
+  mediaType           MediaType
+  title               String
+  releaseDate         DateTime?
+  // Games only: when the game first came out, for sorting a later port or remaster
+  // with its series. Null when IGDB hasn't said (lib/game-updates.ts).
+  originalReleaseDate DateTime?
+  coverUrl            String?
+  overview            String?
+  genres              String[]
   // Director (movie), showrunner/network (TV), developer (game), or writer (comic).
-  creator     String?
+  creator             String?
   // Books and comics only: the barcode-lookup key.
-  isbn        String?
+  isbn                String?
   // Movies and TV only. The id comes from TMDB; the rating and votes come
   // from IMDb's daily files (lib/imdb), which write them with raw SQL so
   // that updatedAt keeps tracking the provider's details alone.
-  imdbId      String?
-  imdbRating  Float?
-  imdbVotes   Int?
-  // Movies only: the name of TMDB's collection. Empty when TMDB lists none,
-  // null when it hasn't been asked yet (lib/imdb/update.ts fills those in).
-  seriesName  String?
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  imdbId              String?
+  imdbRating          Float?
+  imdbVotes           Int?
+  // Movies and games only: the name of TMDB's collection or IGDB's series. Empty when
+  // there is none, null when nobody has asked yet (the daily updates fill those in).
+  seriesName          String?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
 
   progress   UserMediaProgress[]
   credits    Credit[]
@@ -226,10 +229,10 @@ model UserMediaProgress {
   titleOverride    String?
   coverUrlOverride String?
 
-  // Movies only: the user's own series, when the automatic one is wrong. Null
+  // Movies, books and games: the user's own series, when the automatic one is wrong. Null
   // means automatic, and empty means it isn't in a series.
   seriesOverride String?
-  // Its place among the series' films on the list, from 1. Null means
+  // Its place among the series' titles on the list, from 1. Null means
   // release order.
   seriesPosition Int?
 

@@ -11,7 +11,8 @@ import { prisma } from "@/lib/prisma";
 import { authorsMatching, sortByAuthor } from "@/lib/book-author";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { hasPlatformFilter } from "@/lib/catalog-params";
-import { effectiveSeries } from "@/lib/movie-series";
+import { joinSeriesByTitle, knownGame } from "@/lib/game-series";
+import { automaticSeries, effectiveSeries } from "@/lib/movie-series";
 import { countPlatforms, isOnPlatform, loadEntryPlatforms } from "@/lib/platform-counts";
 import { sortBySeries } from "@/lib/series-order";
 import { loadStandUpGroups } from "@/lib/stand-up";
@@ -96,6 +97,49 @@ function buildOrderBy(
 
 type ListRow = Prisma.UserMediaProgressGetPayload<{ include: typeof catalogEntryInclude }>;
 
+const sortSelect = {
+  id: true,
+  titleOverride: true,
+  seriesOverride: true,
+  seriesPosition: true,
+  mediaItem: {
+    select: {
+      id: true,
+      title: true,
+      mediaType: true,
+      source: true,
+      externalId: true,
+      releaseDate: true,
+      originalReleaseDate: true,
+      seriesName: true,
+      creator: true,
+      comic: { select: { seriesName: true, seriesStartYear: true, issueOrder: true } },
+    },
+  },
+} satisfies Prisma.UserMediaProgressSelect;
+
+type SortRow = Prisma.UserMediaProgressGetPayload<{ select: typeof sortSelect }>;
+
+/** What an entry's place in the title and author sorts depends on. */
+function toSortable(row: SortRow, standUpGroups: Awaited<ReturnType<typeof loadStandUpGroups>>) {
+  const { mediaItem, seriesOverride, seriesPosition } = row;
+  const { mediaType, comic } = mediaItem;
+  return {
+    id: row.id,
+    title: getDisplayTitle(row),
+    creator: mediaItem.creator,
+    // A manga entry is the whole series, so the user's own title for it counts.
+    comic: mediaType === "MANGA" && comic ? { ...comic, seriesName: getDisplayTitle(row) } : comic,
+    releaseDate: mediaItem.releaseDate,
+    originalReleaseDate: knownGame(mediaItem)?.originalReleaseDate ?? mediaItem.originalReleaseDate,
+    // A series the user typed, or cleared, wins over the comic's name.
+    series:
+      (seriesOverride === null && standUpGroups.get(mediaItem.id)) || effectiveSeries(mediaItem, seriesOverride),
+    isWithoutSeries: mediaType === "GAME" && seriesOverride === null && !automaticSeries(mediaItem),
+    seriesPosition,
+  };
+}
+
 /**
  * Up to `take` rows from A to Z, by title or author, after the cursor's, with
  * each series kept together. The database can't skip a leading "The" or place a series by its first
@@ -112,45 +156,12 @@ async function findRowsByName(
   const candidatesQuery = prisma.userMediaProgress.findMany({
     // The cursor's own row may have left the list since, but still marks the place.
     where: cursor ? { OR: [where, { id: cursor, userId }] } : where,
-    select: {
-      id: true,
-      titleOverride: true,
-      seriesOverride: true,
-      seriesPosition: true,
-      mediaItem: {
-        select: {
-          id: true,
-          title: true,
-          mediaType: true,
-          externalId: true,
-          releaseDate: true,
-          seriesName: true,
-          creator: true,
-          comic: { select: { seriesName: true, seriesStartYear: true, issueOrder: true } },
-        },
-      },
-    },
+    select: sortSelect,
   });
   const [candidates, standUpGroups] = await Promise.all([candidatesQuery, loadStandUpGroups(userId)]);
   const sortEntries = sort === "author" ? sortByAuthor : sortBySeries;
-  const sortedIds = sortEntries(
-    candidates.map((row) => ({
-      id: row.id,
-      title: getDisplayTitle(row),
-      creator: row.mediaItem.creator,
-      // A manga entry is the whole series, so the user's own title for it counts.
-      comic:
-        row.mediaItem.mediaType === "MANGA" && row.mediaItem.comic
-          ? { ...row.mediaItem.comic, seriesName: getDisplayTitle(row) }
-          : row.mediaItem.comic,
-      releaseDate: row.mediaItem.releaseDate,
-      // A series the user typed, or cleared, wins over the comic's name.
-      series:
-        (row.seriesOverride === null && standUpGroups.get(row.mediaItem.id)) ||
-        effectiveSeries(row.mediaItem, row.seriesOverride),
-      seriesPosition: row.seriesPosition,
-    })),
-  ).map(({ id }) => id);
+  const entries = joinSeriesByTitle(candidates.map((row) => toSortable(row, standUpGroups)));
+  const sortedIds = sortEntries(entries).map(({ id }) => id);
 
   const cursorIndex = cursor ? sortedIds.indexOf(cursor) : -1;
   if (cursor && cursorIndex === -1) return [];

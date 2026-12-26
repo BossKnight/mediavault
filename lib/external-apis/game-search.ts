@@ -1,9 +1,9 @@
-import { comparableTitle, squashedTitle } from "@/lib/comparable-title";
+import { comparableTitle, squashedTitle, withoutYear } from "@/lib/comparable-title";
 import { isBoxCover } from "@/lib/covers";
 import { canonicalPlatform, withJapanesePlatforms } from "@/lib/platforms";
 import type { UnifiedSearchResult } from "@/types/media";
 import { isVersionId, separateVersions } from "./game-versions";
-import { findBoxCoversByName, looseTitle, withoutYear } from "./igdb";
+import { findBoxCoversByName, looseTitle } from "./igdb";
 import { isIgdbConfigured } from "./igdb-client";
 import { type NamedGame, searchIgdb } from "./igdb-games";
 import { searchRawg } from "./rawg";

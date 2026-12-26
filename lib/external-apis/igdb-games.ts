@@ -5,6 +5,7 @@ import { withoutSentences } from "./game-versions";
 import { igdbCoverUrl } from "./igdb";
 import { askIgdb, quotable } from "./igdb-client";
 import { toGameGenres } from "./igdb-genres";
+import { type IgdbSeriesRecord, readGameSeries, SERIES_FIELDS } from "./igdb-series";
 
 interface IgdbRelease {
   // Seconds since 1970. Missing when only the platform is known.
@@ -13,11 +14,9 @@ interface IgdbRelease {
   release_region?: number;
 }
 
-export interface IgdbGameRecord {
+export interface IgdbGameRecord extends IgdbSeriesRecord {
   id: number;
   name: string;
-  first_release_date?: number;
-  game_type?: number;
   summary?: string;
   cover?: { image_id: string };
   genres?: { name: string }[];
@@ -209,7 +208,10 @@ const IGDB_ID = /^(\d+)(?::japan)?$/;
 export async function getIgdbDetails(externalId: string): Promise<UnifiedSearchResult | null> {
   const id = externalId.match(IGDB_ID)?.[1];
   if (!id) return null;
-  const [game] = await askIgdb<IgdbGameRecord>("games", `fields ${FIELDS.join(",")}; where id = ${id};`);
-  const releases = game ? toNamedGames(game) : [];
-  return releases.find(({ result }) => result.externalId === externalId)?.result ?? null;
+  const [game] = await askIgdb<IgdbGameRecord>("games", `fields ${[...FIELDS, ...SERIES_FIELDS].join(",")}; where id = ${id};`);
+  const release = game && toNamedGames(game).find(({ result }) => result.externalId === externalId)?.result;
+  if (!release) return null;
+  const { seriesName, originalReleaseDate } = readGameSeries(game, game.name);
+  // A Japanese release came out on its own date, often before the Western one.
+  return { ...release, seriesName, originalReleaseDate: release.isJapaneseRelease ? release.releaseDate : originalReleaseDate };
 }

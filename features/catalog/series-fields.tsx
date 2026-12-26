@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import type { CatalogEntry } from "@/types/media";
+import type { CatalogEntry, MediaType } from "@/types/media";
 
 interface SeriesFieldsProps {
   entry: CatalogEntry;
@@ -10,11 +10,23 @@ interface SeriesFieldsProps {
   onPositionChange: (value: string) => void;
 }
 
+// What the list calls the titles of each type that sorts by series.
+const SERIES_TITLES: Partial<Record<MediaType, { one: string; many: string }>> = {
+  MOVIE: { one: "movie", many: "movies" },
+  GAME: { one: "game", many: "games" },
+  BOOK: { one: "book", many: "books" },
+};
+
+export const hasSeries = (mediaType: MediaType) => mediaType in SERIES_TITLES;
+
 const onlyDigits = (value: string) => value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 3);
 
-/** The series a movie or book sorts with and its place there, for when the automatic ones are wrong. */
+/** The series a movie, book or game sorts with and its place there, for when the automatic ones are wrong. */
 export function SeriesFields({ entry, series, position, onSeriesChange, onPositionChange }: SeriesFieldsProps) {
-  const isMovie = entry.mediaItem.mediaType === "MOVIE";
+  const { mediaType } = entry.mediaItem;
+  const titles = SERIES_TITLES[mediaType];
+  // Books follow their numbers or typed series, not release dates.
+  const isByRelease = mediaType === "MOVIE" || mediaType === "GAME";
   const automatic = entry.mediaItem.seriesName ?? "";
   // Like the title and cover, open only when there's a correction to manage.
   const [open, setOpen] = useState(() => entry.seriesOverride !== null || entry.seriesPosition !== null);
@@ -40,12 +52,12 @@ export function SeriesFields({ entry, series, position, onSeriesChange, onPositi
                 onChange={(event) => onSeriesChange(event.target.value)}
                 placeholder="Not in a series"
                 maxLength={200}
-                aria-describedby={isMovie ? "series-name-hint" : undefined}
+                aria-describedby={isByRelease ? "series-name-hint" : undefined}
               />
             </label>
-            {isMovie && (
+            {isByRelease && (
               <span id="series-name-hint" className="text-xs text-muted-foreground">
-                End it with (Reboot) or (Remake) to list the movie after the originals.
+                End it with (Reboot) or (Remake) to list the {titles?.one} after the originals.
               </span>
             )}
             {series.trim() !== automatic && (
@@ -65,13 +77,13 @@ export function SeriesFields({ entry, series, position, onSeriesChange, onPositi
                 inputMode="numeric"
                 value={position}
                 onChange={(event) => onPositionChange(onlyDigits(event.target.value))}
-                placeholder={isMovie ? "Release order" : "Automatic"}
+                placeholder={isByRelease ? "Release order" : "Automatic"}
                 disabled={!series.trim()}
                 aria-describedby="series-place-hint"
               />
             </label>
             <span id="series-place-hint" className="text-xs text-muted-foreground">
-              Counts the {isMovie ? "movies" : "books"} on this list. 1 is first.
+              Counts the {titles?.many} on this list. 1 is first.
             </span>
           </div>
         </div>
