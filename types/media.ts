@@ -106,8 +106,9 @@ export interface PublicationDetails {
   // The youngest reader the publisher suggests.
   minAge?: number | null;
   publisherLogoUrl?: string | null;
-  // Manga only: "Completed" or "Ongoing", and when its volumes came out.
+  // Manga only: "Completed" or "Ongoing", how many volumes are out, and when they came out.
   seriesStatus?: string | null;
+  volumeCount?: number | null;
   firstVolumeDate?: string | null;
   latestVolumeDate?: string | null;
 }

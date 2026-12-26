@@ -136,6 +136,7 @@ describe("a manga's details", () => {
         seriesStatus: "Completed",
         language: "en",
         minAge: 13,
+        volumeCount: 2,
         firstVolumeDate: "2020-04-14",
         latestVolumeDate: "2020-09-01",
         publisherLogoUrl: logo,

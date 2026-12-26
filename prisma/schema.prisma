@@ -162,8 +162,9 @@ model ComicDetail {
   minAge           Int?
   // Loaded from the provider, never stored here.
   publisherLogoUrl String?
-  // Manga only: "Completed" or "Ongoing", and when its volumes came out.
+  // Manga only: "Completed" or "Ongoing", how many volumes are out, and when they came out.
   seriesStatus     String?
+  volumeCount      Int?
   firstVolumeDate  DateTime?
   latestVolumeDate DateTime?
 }

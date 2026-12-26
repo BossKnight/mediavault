@@ -67,7 +67,7 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
       MANGA: {
         new: [
           "On computers, List shows manga as a table: series, the volumes you own, publisher and release date. Choose a heading to sort by it, and again to turn the order around. The pencil opens Edit.",
-          "Cards is a new view with each series’ cover, the volumes you own, release date and publisher.",
+          "Cards is a new view with each series’ cover, the volumes you own out of those released, such as 2 of 15, release date and publisher.",
           "Sort by series, and see how many volumes you own of each in the series list.",
           "Details sit over a faded version of the cover, with how many of the released volumes you own beside the title.",
           "See when the first and latest volumes came out, and whether the series is complete. Manga you already have get these in the daily check.",

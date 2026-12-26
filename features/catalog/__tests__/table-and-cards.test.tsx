@@ -135,6 +135,20 @@ describe("Cards", () => {
     expect(layouts().getByRole("button", { pressed: true })).toHaveTextContent("Thumbnails");
   });
 
+  it.each([
+    { volumeCount: 15, expected: "Vol. 1–2 (2 of 15)" },
+    { volumeCount: null, expected: "Vol. 1–2" },
+    { volumeCount: 1, expected: "Vol. 1–2" },
+  ])("show the manga volumes owned when $volumeCount are known to be out", ({ volumeCount, expected }) => {
+    const comic = { seriesName: "Naruto", seriesStartYear: null, issueNumber: null, publisher: null, volumeCount };
+    const base = makeEntry("MANGA", { volumeRuns: "1–2", copies: [copy({ volumes: [1, 2] })] });
+    const entry = { ...base, mediaItem: { ...base.mediaItem, comic } };
+
+    render(<CatalogCards entries={[entry]} onSelect={vi.fn()} highlightedIds={new Set()} selectedId={null} />);
+
+    expect(screen.getByText(expected)).toBeInTheDocument();
+  });
+
   it("name a comic by its series and number, with the publisher's logo", () => {
     const comic = { seriesName: "Avengers", seriesStartYear: 2016, issueNumber: "8", publisher: "Marvel", publisherLogoUrl: "https://media.versedb.com/m.png" };
     const base = makeEntry("COMIC", { seriesLabel: "Avengers" });
