@@ -34,8 +34,8 @@ describe("toCatalogEntry", () => {
       row({
         platforms: ["VHS"], // stale older value, ignored once copies exist
         copies: [
-          { id: "c1", progressId: "entry-1", format: "Blu-Ray", edition: null, seasons: [4], completeSeries: false, volumes: [], barcode: "043396530218", createdAt: new Date() },
-          { id: "c2", progressId: "entry-1", format: "DVD", edition: "Box set", seasons: [5], completeSeries: false, volumes: [], barcode: null, createdAt: new Date() },
+          { id: "c1", progressId: "entry-1", format: "Blu-Ray", edition: null, seasons: [4], completeSeries: false, volumes: [], barcode: "043396530218", publisher: null, pageCount: null, publicationDate: null, createdAt: new Date() },
+          { id: "c2", progressId: "entry-1", format: "DVD", edition: "Box set", seasons: [5], completeSeries: false, volumes: [], barcode: null, publisher: null, pageCount: null, publicationDate: null, createdAt: new Date() },
         ],
       }),
     );
@@ -57,7 +57,7 @@ describe("toCatalogEntry", () => {
 
   it("writes out the volumes of a manga across its copies, and nothing for other types", () => {
     const copies = [[1, 2, 3], [3, 6]].map((volumes, index) => ({
-      id: `c${index}`, progressId: "entry-1", format: null, edition: null, seasons: [], completeSeries: false, volumes, barcode: null, createdAt: new Date(),
+      id: `c${index}`, progressId: "entry-1", format: null, edition: null, seasons: [], completeSeries: false, volumes, barcode: null, publisher: null, pageCount: null, publicationDate: null, createdAt: new Date(),
     }));
 
     const manga = toCatalogEntry(row({ copies }, "MANGA"));

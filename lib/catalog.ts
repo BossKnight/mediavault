@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { readAuthor } from "@/lib/book-author";
 import { readBookKind } from "@/lib/book-kind";
+import { copyIsbns } from "@/lib/copy-isbns";
 import { bestCoverUrl } from "@/lib/covers";
 import { copiesSummary, legacyCopies } from "@/lib/copies";
 import { describeRuns } from "@/lib/number-runs";
@@ -44,9 +45,9 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
   const mediaType = row.mediaItem.mediaType as MediaType;
   // An entry with no stored copies yet is read from its older fields.
   const legacy = row.copies.length === 0 ? legacyCopies(row, mediaType) : null;
-  const copies = legacy
+  const readCopies = legacy
     ? legacy.copies.map((copy) => ({ id: null, ...copy }))
-    : row.copies.map(({ id, format, edition, seasons, completeSeries, volumes, barcode }) => ({
+    : row.copies.map(({ id, format, edition, seasons, completeSeries, volumes, barcode, publisher, pageCount, publicationDate }) => ({
         id,
         format,
         edition,
@@ -54,7 +55,10 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
         completeSeries,
         barcode,
         ...(mediaType === "MANGA" ? { volumes } : {}),
+        ...(mediaType === "BOOK" ? { publisher, pageCount, publicationDate } : {}),
       }));
+  const isbns = mediaType === "BOOK" ? copyIsbns(row.mediaItem.isbn, readCopies) : null;
+  const copies = isbns ? readCopies.map((copy, index) => ({ ...copy, isbn: isbns[index] ?? null })) : readCopies;
   const seriesNumber = effectiveSeries(row.mediaItem, row.seriesOverride)?.numberLabel;
   return {
     id: row.id,

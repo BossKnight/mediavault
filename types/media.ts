@@ -180,8 +180,20 @@ export interface UnifiedSearchResult {
   seasonCount?: number;
 }
 
+/** What belongs to one printing of a book, rather than to the book itself. */
+export interface BookPrinting {
+  publisher: string | null;
+  pageCount: number | null;
+  // As much as is known: "2009", "2009-03" or "2009-03-05".
+  publicationDate: string | null;
+}
+
+/** Longest publisher name. */
+export const MAX_PUBLISHER_LENGTH = 120;
+export const MAX_PAGE_COUNT = 20_000;
+
 /** One physical copy of an entry's title. */
-export interface CatalogCopy {
+export interface CatalogCopy extends Partial<BookPrinting> {
   // null for a copy read from an entry saved before copies existed; it
   // gets an id when the entry is next saved.
   id: string | null;
@@ -193,6 +205,8 @@ export interface CatalogCopy {
   volumes?: number[];
   // What it was scanned by. null for a copy added another way.
   barcode?: string | null;
+  // Books only: from its barcode, or the title's own ISBN.
+  isbn?: string | null;
 }
 
 /** The most photos one entry can hold. */

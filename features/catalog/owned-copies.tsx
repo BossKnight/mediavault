@@ -51,6 +51,7 @@ export function OwnedCopies({ mediaItem, copies, seasonsNeedReview, onChange }: 
       <CopiesEditor
         mediaType={mediaItem.mediaType}
         initialCopies={copies}
+        printings={mediaItem.mediaType === "BOOK" ? (mediaItem.source === "MANUAL" ? "typed" : "looked-up") : undefined}
         seasonCount={seasonCount}
         releasedVolumes={releasedVolumes}
         onChange={onChange}

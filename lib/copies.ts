@@ -2,10 +2,10 @@ import { identifiesCopy } from "@/lib/barcode-input";
 import { sortedUnique } from "@/lib/number-runs";
 import { normalizePlatforms, storedPlatforms } from "@/lib/platforms";
 import { ownedVolumes } from "@/lib/volumes";
-import type { MediaType } from "@/types/media";
+import type { BookPrinting, MediaType } from "@/types/media";
 
 /** A copy's own fields, as stored (lib/catalog.ts adds the id). */
-export interface CopyFields {
+export interface CopyFields extends Partial<BookPrinting> {
   format: string | null;
   edition: string | null;
   seasons: number[];
@@ -26,6 +26,8 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
     .map((copy) => {
       const isTv = mediaType === "TV";
       const volumes = mediaType === "MANGA" ? { volumes: sortedUnique(copy.volumes ?? []) } : {};
+      const { publisher = null, pageCount = null, publicationDate = null } = copy;
+      const printing = mediaType === "BOOK" ? { publisher, pageCount, publicationDate } : {};
       const completeSeries = isTv && copy.completeSeries;
       const barcode = copy.barcode && identifiesCopy(copy.barcode, mediaType) ? { barcode: copy.barcode } : {};
       return {
@@ -34,6 +36,7 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
         seasons: isTv && !completeSeries ? sortedUnique(copy.seasons) : [],
         completeSeries,
         ...volumes,
+        ...printing,
         ...barcode,
       };
     })
@@ -44,6 +47,9 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
         copy.seasons.length > 0 ||
         copy.completeSeries ||
         copy.volumes?.length ||
+        copy.publisher ||
+        copy.pageCount ||
+        copy.publicationDate ||
         copy.barcode,
     );
 }

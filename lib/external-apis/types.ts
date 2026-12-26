@@ -77,10 +77,10 @@ export interface OpenLibraryBookData {
   subtitle?: string;
   authors?: { name: string }[];
   publish_date?: string;
+  publishers?: { name?: string }[];
+  number_of_pages?: number;
   cover?: { small?: string; medium?: string; large?: string };
   subjects?: { name: string }[];
-  publishers?: { name: string }[];
-  number_of_pages?: number;
   // Used by some editions in place of the number: "160" or "xii, 160 p."
   pagination?: string;
 }
@@ -124,11 +124,11 @@ export interface GoogleBooksVolumeInfo {
   subtitle?: string;
   authors?: string[];
   publishedDate?: string;
+  publisher?: string;
+  pageCount?: number;
   description?: string;
   imageLinks?: { thumbnail?: string; smallThumbnail?: string };
   categories?: string[];
-  publisher?: string;
-  pageCount?: number;
   language?: string;
   industryIdentifiers?: { identifier: string }[];
 }

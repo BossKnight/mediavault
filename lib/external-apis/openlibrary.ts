@@ -10,6 +10,7 @@ import { lookupGoogleBooksByIsbn } from "./googlebooks";
 import { findOtherEditionCover } from "./openlibrary-covers";
 import type {
   OpenLibraryAuthor,
+  OpenLibraryBookData,
   OpenLibraryIsbnResponse,
   OpenLibrarySearchResponse,
   OpenLibraryWork,
@@ -56,14 +57,8 @@ export async function searchOpenLibrary(query: string): Promise<UnifiedSearchRes
   return data.docs.map(normalizeOpenLibrarySearchDoc);
 }
 
-/**
- * Resolves a single ISBN to a book: the barcode-scan lookup path. Open
- * Library is the primary source; when its result has blanks (or it has no
- * edition on file at all), Google Books is queried to fill just those in. A
- * cover neither has comes from another printing of the book. Returns null only
- * if neither provider has anything for this ISBN.
- */
-export async function lookupIsbn(isbn: string): Promise<UnifiedSearchResult | null> {
+/** The edition Open Library has for an ISBN, or null when it has none. */
+export async function fetchOpenLibraryEdition(isbn: string, signal?: AbortSignal): Promise<OpenLibraryBookData | null> {
   const url = new URL(`${OPEN_LIBRARY_BASE_URL}/api/books`);
   url.searchParams.set("bibkeys", `ISBN:${isbn}`);
   url.searchParams.set("format", "json");
@@ -71,6 +66,7 @@ export async function lookupIsbn(isbn: string): Promise<UnifiedSearchResult | nu
 
   const response = await fetch(url, {
     headers: { Accept: "application/json" },
+    signal,
     // An ISBN's edition data almost never changes, so this can live longer
     // than search results.
     next: { revalidate: 24 * 60 * 60 },
@@ -84,7 +80,18 @@ export async function lookupIsbn(isbn: string): Promise<UnifiedSearchResult | nu
   }
 
   const data = (await response.json()) as OpenLibraryIsbnResponse;
-  const bookData = data[`ISBN:${isbn}`];
+  return data[`ISBN:${isbn}`] ?? null;
+}
+
+/**
+ * Resolves a single ISBN to a book: the barcode-scan lookup path. Open
+ * Library is the primary source; when its result has blanks (or it has no
+ * edition on file at all), Google Books is queried to fill just those in. A
+ * cover neither has comes from another printing of the book. Returns null only
+ * if neither provider has anything for this ISBN.
+ */
+export async function lookupIsbn(isbn: string): Promise<UnifiedSearchResult | null> {
+  const bookData = await fetchOpenLibraryEdition(isbn);
   const result = bookData ? normalizeOpenLibraryBookData(isbn, bookData) : null;
   if (result && !hasBlanks(result)) return result;
 

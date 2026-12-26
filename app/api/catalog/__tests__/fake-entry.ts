@@ -1,7 +1,7 @@
 // A stand-in for the Prisma rows the catalog routes read and write, with
 // copies, for route tests that mock Prisma.
 
-type CopyInput = { format?: string | null; edition?: string | null; seasons?: number[]; completeSeries?: boolean; volumes?: number[]; barcode?: string | null };
+type CopyInput = { format?: string | null; edition?: string | null; seasons?: number[]; completeSeries?: boolean; volumes?: number[]; barcode?: string | null; publisher?: string | null; pageCount?: number | null; publicationDate?: string | null };
 
 const storedCopy = (copy: CopyInput, index: number) => ({
   id: `copy-${index + 1}`,
@@ -12,6 +12,9 @@ const storedCopy = (copy: CopyInput, index: number) => ({
   completeSeries: copy.completeSeries ?? false,
   volumes: copy.volumes ?? [],
   barcode: copy.barcode ?? null,
+  publisher: copy.publisher ?? null,
+  pageCount: copy.pageCount ?? null,
+  publicationDate: copy.publicationDate ?? null,
   createdAt: new Date("2026-01-01"),
 });
 

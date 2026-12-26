@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUserId } from "@/lib/session";
 import { consumeRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { toCatalogEntry } from "@/lib/catalog";
+import { fillEntryPrintings } from "@/lib/book-printing";
 import { loadOwnedEntry } from "@/lib/owned-entry";
 import { PROVIDER_NAMES, refreshMediaItem } from "@/lib/media-metadata";
 
@@ -59,5 +60,5 @@ export async function POST(
     );
   }
 
-  return NextResponse.json({ entry: toCatalogEntry({ ...entry, mediaItem }) });
+  return NextResponse.json({ entry: toCatalogEntry(await fillEntryPrintings({ ...entry, mediaItem })) });
 }
