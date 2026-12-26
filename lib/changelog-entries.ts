@@ -9,10 +9,11 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
     id: "add-by-hand",
     date: "2026-12-25",
-    title: "Add items by hand",
+    title: "Add items that search can’t find",
     added: [
-      "When Add item can’t find something, such as a cheat cartridge or an adapter, choose “Add it by hand” and type its title, year, platform or format, and edition.",
-      "Use your own photo as its cover.",
+      "Add something search doesn’t list, such as a Super Game Boy. Choose “Add item”, search for it, then choose “Add it by hand” below the results.",
+      "Type its title, year, platform or format, and edition, and use your own photo as the cover.",
+      "Automatic updates never change an item you added by hand.",
     ],
   },
   {
