@@ -39,4 +39,11 @@ describe("knownGame", () => {
     expect(knownGame({ source: "IGDB", externalId: "392157" })).toBeNull();
     expect(knownGame({ source: "RAWG", externalId: "1" })).toBeNull();
   });
+
+  it("tells apart originals and remakes that IGDB labels wrong or leaves out", () => {
+    const seriesOf = (externalId: string) => knownGame({ source: "RAWG", externalId })?.seriesName;
+
+    expect(["54821", "52623"].map(seriesOf)).toEqual(["Dragon Quest", "Tetris"]);
+    expect(["397477", "586199"].map(seriesOf)).toEqual(["Resident Evil (Remake)", "Final Fantasy (Remake)"]);
+  });
 });

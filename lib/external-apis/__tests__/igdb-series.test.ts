@@ -71,4 +71,18 @@ describe("readGameSeries", () => {
     expect(readGameSeries(bundle, "God of War Saga").originalReleaseDate).toBe("2012-01-01");
     expect(readGameSeries({}, "Unknown")).toEqual({ seriesName: "", originalReleaseDate: null });
   });
+
+  it("ignores the date and remake label of a version from years after the wanted game", () => {
+    const phoneRemake = { game_type: 8, first_release_date: released(2009), collections: DRAGON_QUEST };
+
+    expect(readGameSeries(phoneRemake, "Dragon Quest III (1988)", 1988)).toEqual({
+      seriesName: "Dragon Quest",
+      originalReleaseDate: null,
+    });
+    expect(readGameSeries(phoneRemake, "Dragon Quest III", 2008)).toEqual({
+      seriesName: "Dragon Quest (Remake)",
+      originalReleaseDate: "2009-01-01",
+    });
+    expect(readGameSeries(phoneRemake, "Dragon Quest III", null).seriesName).toBe("Dragon Quest (Remake)");
+  });
 });

@@ -77,12 +77,14 @@ interface WantedGame {
   releaseDate: string | null;
 }
 
+const wantedYear = ({ releaseDate }: WantedGame) => (releaseDate ? Number(releaseDate.slice(0, 4)) : null);
+
 const coverUrlOf = ({ cover }: IgdbGame) => igdbCoverUrl(cover.image_id);
 
 /** IGDB's game with a cover for this one, or null when it has none or it isn't clear which game is meant. */
 async function findGame(game: WantedGame): Promise<IgdbGame | null> {
   const title = withoutYear(game.title);
-  const year = game.releaseDate ? Number(game.releaseDate.slice(0, 4)) : null;
+  const year = wantedYear(game);
   const pick = (games: IgdbGame[]) => pickGame(games, title, year) ?? pickSimilarGame(games, title, year);
 
   // Titles that run two words together, such as "PocketBike", are listed apart.
@@ -102,7 +104,7 @@ export async function findBoxDetails(game: WantedGame): Promise<BoxDetails | nul
     match && {
       coverUrl: coverUrlOf(match),
       publisher: findCompany(match.involved_companies, "publisher"),
-      ...readGameSeries(match, game.title),
+      ...readGameSeries(match, game.title, wantedYear(game)),
     }
   );
 }
@@ -126,7 +128,7 @@ export async function findBoxCoversByName(games: WantedGame[]): Promise<(string 
   const names = games.map(({ title }) => `name ~ "${quotable(title)}"`).join(" | ");
   const found = await findGames(`where cover != null & (${names});`);
   return games.map(({ title, releaseDate }) => {
-    const match = pickGame(found, title, releaseDate ? Number(releaseDate.slice(0, 4)) : null);
+    const match = pickGame(found, title, wantedYear({ title, releaseDate }));
     return match && coverUrlOf(match);
   });
 }
