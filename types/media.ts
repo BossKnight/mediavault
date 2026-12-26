@@ -84,6 +84,15 @@ export interface ComicInfo {
   publisher: string | null;
 }
 
+/** Longest variant name. VerseDB's say who drew the cover, which shop sold it and how many were printed. */
+export const MAX_VARIANT_NAME_LENGTH = 200;
+
+/** A cover an issue was also sold with. */
+export interface ComicVariant {
+  name: string;
+  coverUrl: string | null;
+}
+
 /** How a comic or manga was published. Each part is missing or null when the provider doesn't say. */
 export interface PublicationDetails {
   // ISO dates. The cover date is the month printed on the cover, often later than the release.
@@ -160,6 +169,10 @@ export interface UnifiedSearchResult {
   publication?: PublicationDetails & { publisher?: string | null };
   keyReasons?: KeyReason[];
   creators?: Credit[];
+  // Comics only: the other covers it was sold with, from the details lookup, and
+  // the one a barcode names. Neither is stored on the title.
+  variants?: ComicVariant[];
+  variant?: ComicVariant;
   // Comics only: a graphic novel or collected edition, not a single issue.
   // Labels search results. Not stored (the catalog API ignores it).
   isGraphicNovel?: boolean;
@@ -205,6 +218,9 @@ export interface CatalogCopy extends Partial<BookPrinting> {
   completeSeries: boolean;
   // Manga only.
   volumes?: number[];
+  // Comics only. null for the standard cover.
+  variantName?: string | null;
+  variantCoverUrl?: string | null;
   // What it was scanned by. null for a copy added another way.
   barcode?: string | null;
   // Books only: from its barcode, or the title's own ISBN.

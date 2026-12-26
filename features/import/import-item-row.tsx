@@ -40,12 +40,13 @@ export function ImportItemRow({
   onDismiss,
 }: ImportItemRowProps) {
   const { row, status, result, outcome, error } = item;
+  const coverUrl = result?.variant?.coverUrl ?? result?.coverUrl;
 
   return (
     <li className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <div className="relative h-[72px] w-12 shrink-0 overflow-hidden rounded bg-surface-raised">
-          {result?.coverUrl && <CoverImage src={result.coverUrl} sizes="48px" className="object-cover" />}
+          {coverUrl && <CoverImage src={coverUrl} sizes="48px" className="object-cover" />}
         </div>
         <div className="min-w-0">
           <p className="font-medium text-foreground">{result ? result.title : "No match found"}</p>

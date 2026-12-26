@@ -1,9 +1,17 @@
 // Pure functions that turn VerseDB payloads into UnifiedSearchResults.
 
-import type { Credit, KeyCategory, KeyReason, UnifiedSearchResult } from "@/types/media";
+import {
+  MAX_VARIANT_NAME_LENGTH,
+  type ComicVariant,
+  type Credit,
+  type KeyCategory,
+  type KeyReason,
+  type UnifiedSearchResult,
+} from "@/types/media";
 import { CREATOR_ROLES } from "@/lib/creator-roles";
 import { languageCode, positiveInteger } from "@/lib/publication";
-import type { VerseDbBarcodeMatch, VerseDbIssue, VerseDbIssueDetails, VerseDbSeries } from "./types";
+import { isVerseDbImage } from "@/lib/versedb-image";
+import type { VerseDbBarcodeMatch, VerseDbIssue, VerseDbIssueDetails, VerseDbSeries, VerseDbVariant } from "./types";
 
 const COLLECTED_TYPES = ["collected_edition", "graphic_novel", "graphic_novel_series"];
 const ISSUE_TYPES = ["regular_series", "limited_series", "one_shot"];
@@ -210,6 +218,15 @@ export function normalizeVerseDbDetails(issue: VerseDbIssueDetails): UnifiedSear
       minAge: positiveInteger(issue.min_age ?? issue.series?.min_age),
     },
   };
+}
+
+/** Null when VerseDB doesn't name it, since a copy is told apart by the name. */
+export function normalizeVerseDbVariant({ variant_name, cover_url }: VerseDbVariant): ComicVariant | null {
+  const name = variant_name?.trim().slice(0, MAX_VARIANT_NAME_LENGTH);
+  if (!name) return null;
+  // Barcode lookups give a smaller picture than the issue's own list.
+  const coverUrl = cover_url?.replace(/-cover_(?:sm|md)\./, "-cover_lg.");
+  return { name, coverUrl: coverUrl && isVerseDbImage(coverUrl) ? coverUrl : null };
 }
 
 /** "12" is volume 12. Special numbers, such as "10.5", aren't volumes the app can list. */

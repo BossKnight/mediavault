@@ -16,6 +16,7 @@ import { LIST_NAMES } from "@/lib/added-notice";
 import type { CopyFields } from "@/lib/copies";
 import { isIsbn } from "@/lib/isbn";
 import { newManualItem } from "@/lib/manual-item";
+import { scannedPart } from "@/lib/scanned-part";
 import {
   hasPublisher,
   type BarcodeMatches,
@@ -155,9 +156,9 @@ export function AddItemModal({
   }
 
   function pick(result: UnifiedSearchResult, barcode = scannedCode, format = scannedGame?.platform ?? null) {
-    // A manga's barcode says which volume it's on.
-    const volumes = result.volumeNumber === undefined ? {} : { volumes: [result.volumeNumber] };
-    if (barcode) setCopies([{ format, edition: null, seasons: [], completeSeries: false, barcode, ...volumes }]);
+    if (barcode) {
+      setCopies([{ format, edition: null, seasons: [], completeSeries: false, barcode, ...scannedPart(result) }]);
+    }
     setSelected(result);
     setStep("confirm");
   }

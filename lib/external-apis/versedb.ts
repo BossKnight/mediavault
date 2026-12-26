@@ -1,12 +1,21 @@
-import type { UnifiedSearchResult } from "@/types/media";
+import type { ComicVariant, UnifiedSearchResult } from "@/types/media";
 import { comparableTitle } from "@/lib/comparable-title";
-import type { VerseDbBarcodeMatch, VerseDbIssue, VerseDbIssueDetails, VerseDbPublisher, VerseDbSeries } from "./types";
+import { isVerseDbImage } from "@/lib/versedb-image";
+import type {
+  VerseDbBarcodeMatch,
+  VerseDbIssue,
+  VerseDbIssueDetails,
+  VerseDbPublisher,
+  VerseDbSeries,
+  VerseDbVariant,
+} from "./types";
 import {
   normalizeVerseDbDetails,
   normalizeVerseDbIssue,
   normalizeVerseDbMatch,
   normalizeVerseDbSeries,
   normalizeVerseDbSeriesDetails,
+  normalizeVerseDbVariant,
   normalizeVerseDbVolume,
   parseComicQuery,
   pickIssues,
@@ -21,6 +30,7 @@ const SERIES_LIMIT = "20";
 const HOUR_SECONDS = 60 * 60;
 const VOLUMES_PER_PAGE = 100;
 const MAX_VOLUME_PAGES = 5;
+const VARIANT_LIMIT = 100;
 
 export const VERSEDB_LIMIT_MESSAGE =
   "Comic and manga lookups have reached VerseDB's hourly limit. Wait a while, then try again.";
@@ -82,9 +92,6 @@ export async function searchVerseDb(query: string): Promise<UnifiedSearchResult[
   return sortByTitle(await searchIssues(query), query).map(normalizeVerseDbIssue);
 }
 
-// The only host VerseDB keeps pictures on, and the only one next/image may load them from.
-const VERSEDB_MEDIA = "https://media.versedb.com/";
-
 /** A publisher's logo, which is worth having but not worth failing over. */
 async function findPublisherLogo(publisher: VerseDbPublisher | null | undefined): Promise<string | null> {
   if (!publisher?.id) return null;
@@ -92,7 +99,7 @@ async function findPublisherLogo(publisher: VerseDbPublisher | null | undefined)
     const url = new URL(`${VERSEDB_BASE_URL}/publishers/${publisher.id}`);
     const found = await fetchData<{ logo_url?: string | null }>(url, 24 * HOUR_SECONDS);
     const logoUrl = found?.logo_url;
-    return logoUrl?.startsWith(VERSEDB_MEDIA) ? logoUrl : null;
+    return logoUrl && isVerseDbImage(logoUrl) ? logoUrl : null;
   } catch (error) {
     console.warn(`Couldn't find the logo of VerseDB publisher ${publisher.id}`, error);
     return null;
@@ -107,8 +114,21 @@ async function withPublisherLogo(
   return { ...title, publication: { ...title.publication, publisherLogoUrl } };
 }
 
+/** The other covers an issue was sold with. Without them, a variant's name can still be typed. */
+async function listVariants(issueId: string): Promise<ComicVariant[]> {
+  try {
+    const url = new URL(`${VERSEDB_BASE_URL}/issues/${encodeURIComponent(issueId)}/variants`);
+    url.searchParams.set("limit", String(VARIANT_LIMIT));
+    const variants = (await fetchData<VerseDbVariant[]>(url, 24 * HOUR_SECONDS)) ?? [];
+    return variants.filter((variant) => !variant.is_nsfw).flatMap((variant) => normalizeVerseDbVariant(variant) ?? []);
+  } catch (error) {
+    console.warn(`Couldn't list the variants of VerseDB issue ${issueId}`, error);
+    return [];
+  }
+}
+
 /**
- * Fetches one issue with its key facts and creators. Returns null when
+ * Fetches one issue with its key facts, creators and variant covers. Returns null when
  * VerseDB has no such issue; throws when it can't be reached.
  */
 export async function getVerseDbIssue(id: string): Promise<UnifiedSearchResult | null> {
@@ -119,7 +139,11 @@ export async function getVerseDbIssue(id: string): Promise<UnifiedSearchResult |
     throw new VerseDbApiError(`VerseDB details failed with status ${response.status}`, response.status);
   }
   const { data } = (await response.json()) as { data: VerseDbIssueDetails };
-  return withPublisherLogo(normalizeVerseDbDetails(data), data.publisher);
+  const [issue, variants] = await Promise.all([
+    withPublisherLogo(normalizeVerseDbDetails(data), data.publisher),
+    listVariants(id),
+  ]);
+  return { ...issue, variants };
 }
 
 type SeriesResult = VerseDbSeries & { id: number };
@@ -207,7 +231,7 @@ type CodeKind = "upc" | "isbn";
 async function fetchCode(
   kind: CodeKind,
   code: string,
-): Promise<{ issue: VerseDbIssueDetails | null; matches: VerseDbBarcodeMatch[] }> {
+): Promise<{ issue: VerseDbIssueDetails | null; variant?: VerseDbVariant; matches: VerseDbBarcodeMatch[] }> {
   const url = new URL(`${VERSEDB_BASE_URL}/lookup/${kind}/${encodeURIComponent(code)}`);
   const response = await fetchVerseDb(url, { next: { revalidate: 24 * HOUR_SECONDS } });
   if (response.status === 404) return { issue: null, matches: [] };
@@ -218,18 +242,28 @@ async function fetchCode(
   if (!response.ok) {
     throw new VerseDbApiError(`VerseDB barcode lookup failed with status ${response.status}`, response.status);
   }
-  const { data } = (await response.json()) as { data: VerseDbIssueDetails };
-  return { issue: data, matches: [] };
+  const { data, variants, suggested_variant_id } = (await response.json()) as {
+    data: VerseDbIssueDetails;
+    // The standard cover is listed too, without an id.
+    variants?: VerseDbVariant[];
+    suggested_variant_id?: number | null;
+  };
+  const variant = suggested_variant_id
+    ? variants?.find(({ variant_id }) => variant_id === suggested_variant_id)
+    : undefined;
+  return { issue: data, variant, matches: [] };
 }
 
 /**
  * Looks up a comic's barcode or ISBN. A barcode with its 5-digit add-on names
- * one issue. Without it, or on comics from before the mid-1990s, issues share
+ * one issue, and often which of its covers. Without it, or on comics from before the mid-1990s, issues share
  * a code, so every match comes back for the user to choose from.
  */
 export async function lookupVerseDbCode(kind: CodeKind, code: string): Promise<UnifiedSearchResult[]> {
-  const { issue, matches } = await fetchCode(kind, code);
-  return issue ? [normalizeVerseDbDetails(issue)] : matches.map(normalizeVerseDbMatch);
+  const { issue, variant: scanned, matches } = await fetchCode(kind, code);
+  if (!issue) return matches.map(normalizeVerseDbMatch);
+  const variant = scanned && normalizeVerseDbVariant(scanned);
+  return [{ ...normalizeVerseDbDetails(issue), ...(variant && { variant }) }];
 }
 
 /** Looks up a manga volume's barcode or ISBN, giving its series with the volume's number. */

@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { BookPrintingFields } from "@/features/catalog/book-printing-fields";
 import { FormatPicker } from "@/features/catalog/format-picker";
 import { SeasonPicker } from "@/features/catalog/season-picker";
+import type { ComicCover } from "@/features/catalog/use-comic-covers";
+import { VariantPicker } from "@/features/catalog/variant-picker";
 import { VolumePicker } from "@/features/catalog/volume-picker";
 import type { CopyFields } from "@/lib/copies";
 import { MAX_COPIES, MAX_EDITION_LENGTH, type MediaType } from "@/types/media";
@@ -25,6 +27,8 @@ interface CopiesEditorProps {
   seasonCount?: number | null;
   // Manga only; see VolumePicker.
   releasedVolumes?: number[] | null;
+  // Comics only; see VariantPicker.
+  covers?: ComicCover[];
 }
 
 /**
@@ -40,6 +44,7 @@ export function CopiesEditor({
   printings,
   seasonCount,
   releasedVolumes,
+  covers,
 }: CopiesEditorProps) {
   const [rows, setRows] = useState(() =>
     (initialCopies.length > 0 ? initialCopies : [BLANK_COPY]).map((copy, index) => ({ key: index, copy })),
@@ -70,6 +75,7 @@ export function CopiesEditor({
           printings={printings}
           seasonCount={seasonCount}
           releasedVolumes={releasedVolumes}
+          covers={covers}
           onChange={(changed) => update(rows.map((row) => (row.key === key ? { key, copy: changed } : row)))}
           onRemove={() => removeRow(key)}
         />
@@ -97,6 +103,7 @@ interface CopyRowProps {
   printings?: "looked-up" | "typed";
   seasonCount?: number | null;
   releasedVolumes?: number[] | null;
+  covers?: ComicCover[];
   onChange: (copy: CopyFields) => void;
   onRemove: () => void;
 }
@@ -109,6 +116,7 @@ function CopyRow({
   printings,
   seasonCount,
   releasedVolumes,
+  covers = [],
   onChange,
   onRemove,
 }: CopyRowProps) {
@@ -132,6 +140,16 @@ function CopyRow({
         availablePlatforms={availablePlatforms}
         onChange={(format) => onChange({ ...copy, format })}
       />
+
+      {mediaType === "COMIC" && (
+        <VariantPicker
+          covers={covers}
+          value={copy.variantName ?? null}
+          onChange={(variant) =>
+            onChange({ ...copy, variantName: variant?.name ?? null, variantCoverUrl: variant?.coverUrl ?? null })
+          }
+        />
+      )}
 
       <div className="flex flex-col gap-1.5 text-sm">
         <label htmlFor={editionId} className="font-medium text-surface-foreground">

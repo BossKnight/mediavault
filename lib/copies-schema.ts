@@ -3,8 +3,15 @@ import { cleanBarcodeInput, withoutEanZero } from "@/lib/barcode-input";
 import { sortedUnique } from "@/lib/number-runs";
 import { MAX_PLATFORM_LENGTH, canonicalPlatform } from "@/lib/platforms";
 import { parsePublicationDate } from "@/lib/publication-date";
+import { isVerseDbImage } from "@/lib/versedb-image";
 import { MAX_VOLUME } from "@/lib/volumes";
-import { MAX_COPIES, MAX_EDITION_LENGTH, MAX_PAGE_COUNT, MAX_PUBLISHER_LENGTH } from "@/types/media";
+import {
+  MAX_COPIES,
+  MAX_EDITION_LENGTH,
+  MAX_PAGE_COUNT,
+  MAX_PUBLISHER_LENGTH,
+  MAX_VARIANT_NAME_LENGTH,
+} from "@/types/media";
 
 // Separate from lib/copies.ts because browser code imports that file, and
 // Zod would add about 32 KB to every vault and wishlist visit.
@@ -64,6 +71,17 @@ const copyInputSchema = z.object({
     .nullish()
     .transform((value) => value ?? null),
   publicationDate: publicationDateSchema,
+  variantName: z
+    .string()
+    .max(MAX_VARIANT_NAME_LENGTH, `Keep each variant name under ${MAX_VARIANT_NAME_LENGTH} characters`)
+    .nullish()
+    .transform((value) => value?.trim() || null),
+  variantCoverUrl: z
+    .string()
+    .max(500, "That cover address is too long.")
+    .refine(isVerseDbImage, "Choose a variant cover from the list.")
+    .nullish()
+    .transform((value) => value ?? null),
 });
 
 export const copiesInputSchema = z

@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CopiesEditor } from "@/features/catalog/copies-editor";
+import { useComicCovers } from "@/features/catalog/use-comic-covers";
 import { useReleasedVolumes } from "@/features/catalog/use-released-volumes";
 import { useSeasonCount } from "@/features/catalog/use-season-count";
 import type { CopyFields } from "@/lib/copies";
@@ -21,6 +22,7 @@ export function OwnedCopies({ mediaItem, copies, seasonsNeedReview, onChange }: 
   const headingId = useId();
   const seasonCount = useSeasonCount(mediaItem);
   const releasedVolumes = useReleasedVolumes(mediaItem);
+  const covers = useComicCovers(mediaItem);
   const [seasonsConfirmed, setSeasonsConfirmed] = useState(false);
 
   function confirmSeasons() {
@@ -54,6 +56,7 @@ export function OwnedCopies({ mediaItem, copies, seasonsNeedReview, onChange }: 
         printings={mediaItem.mediaType === "BOOK" ? (mediaItem.source === "MANUAL" ? "typed" : "looked-up") : undefined}
         seasonCount={seasonCount}
         releasedVolumes={releasedVolumes}
+        covers={covers}
         onChange={onChange}
       />
     </section>
