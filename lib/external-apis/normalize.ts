@@ -7,6 +7,7 @@ import { bestCoverUrl } from "@/lib/covers";
 import { americanGodzillaName } from "@/lib/godzilla-series";
 import { collectionSeriesName } from "@/lib/movie-series";
 import { normalizePlatforms } from "@/lib/platforms";
+import { languageCode, positiveInteger } from "@/lib/publication";
 import type { UnifiedSearchResult } from "@/types/media";
 import type {
   GoogleBooksVolumeInfo,
@@ -199,6 +200,10 @@ export function bookTitle({ title, subtitle }: { title?: string; subtitle?: stri
   return `${mainTitle}: ${bookName}`;
 }
 
+/** "Scholastic, Incorporated" is just Scholastic. */
+const publisherName = (name: string | undefined) =>
+  name?.replace(/,?\s+(?:incorporated|inc\.?|llc|ltd\.?)$/i, "").trim() || null;
+
 export function normalizeOpenLibraryBookData(isbn: string, data: OpenLibraryBookData): UnifiedSearchResult {
   return {
     source: "OPENLIBRARY",
@@ -214,6 +219,10 @@ export function normalizeOpenLibraryBookData(isbn: string, data: OpenLibraryBook
     ),
     creator: data.authors?.[0]?.name ?? null,
     isbn,
+    publication: {
+      publisher: publisherName(data.publishers?.[0]?.name),
+      pageCount: positiveInteger(data.number_of_pages) ?? positiveInteger(Number(data.pagination)),
+    },
   };
 }
 
@@ -233,5 +242,10 @@ export function normalizeGoogleBooksVolume(isbn: string, info: GoogleBooksVolume
     genres: pickSubjects(bookTitle(info), info.categories ?? []),
     creator: info.authors?.[0] ?? null,
     isbn,
+    publication: {
+      publisher: publisherName(info.publisher),
+      pageCount: positiveInteger(info.pageCount),
+      language: languageCode(info.language),
+    },
   };
 }

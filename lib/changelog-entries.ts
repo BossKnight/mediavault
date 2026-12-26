@@ -8,7 +8,7 @@ import type { ChangelogDay } from "@/lib/changelog";
 export const CHANGELOG_ENTRIES: ChangelogDay[] = [
   {
     date: "2026-12-26",
-    title: "Book publishers and page counts, and What’s new once a day",
+    title: "Richer details for books, comics and manga",
     sections: {
       APP: {
         new: [
@@ -23,6 +23,20 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
         ],
         fixed: [
           "Scanning a book you added by title now offers to save the ISBN to that book, instead of adding it a second time.",
+        ],
+      },
+      COMIC: {
+        new: [
+          "Details sit over a faded version of the cover, with the issue number beside the title.",
+          "See release and cover dates, the publisher’s logo, language, suggested age and page count, wherever they’re known. Comics you already have get these in the daily check.",
+          "Creators are listed by job, such as Writer or Colorist.",
+        ],
+      },
+      MANGA: {
+        new: [
+          "Details sit over a faded version of the cover, with how many of the released volumes you own beside the title.",
+          "See when the first and latest volumes came out, and whether the series is complete. Manga you already have get these in the daily check.",
+          "Creators are listed by job, and the plot describes the whole series where possible. Use “Refresh details” to update a plot you already have.",
         ],
       },
     },

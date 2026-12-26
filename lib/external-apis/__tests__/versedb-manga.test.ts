@@ -108,6 +108,41 @@ describe("a manga's details", () => {
     });
   });
 
+  it("describes the whole series and dates its first and latest released volumes", async () => {
+    const volume = (id: number, release_date: string, fields = {}) => ({ id, issue_number: String(id), release_date, ...fields });
+    const logo = "https://media.versedb.com/viz.webp";
+    serve({
+      "/series/7/issues": {
+        data: [volume(1, "2020-04-14"), volume(2, "2020-09-01"), volume(3, "2030-01-08", { is_unreleased: true })],
+      },
+      "/series/7": {
+        data: series(7, "Naruto", {
+          publisher: { id: 5, name: "VIZ Media" },
+          publisher_description: "A whole series.",
+          status: "Completed",
+          language: "en",
+          min_age: 13,
+        }),
+      },
+      "/issues/1": { data: volume(1, "2020-04-14", { solicitation: "Only volume 1." }) },
+      "/publishers/5": { data: { logo_url: logo } },
+    });
+
+    const result = await lookupMediaDetails({ source: "VERSEDB", externalId: "7", mediaType: "MANGA" });
+
+    expect(result).toMatchObject({
+      overview: "A whole series.",
+      publication: {
+        seriesStatus: "Completed",
+        language: "en",
+        minAge: 13,
+        firstVolumeDate: "2020-04-14",
+        latestVolumeDate: "2020-09-01",
+        publisherLogoUrl: logo,
+      },
+    });
+  });
+
   it("is null for a series VerseDB doesn't have", async () => {
     serve({});
     expect(await lookupMediaDetails({ source: "VERSEDB", externalId: "7", mediaType: "MANGA" })).toBeNull();

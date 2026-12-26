@@ -2,6 +2,7 @@ import type { MediaItem, Prisma } from "@prisma/client";
 import { mediaItemInclude, type MediaItemWithComic } from "@/lib/catalog";
 import { isBoxCover } from "@/lib/covers";
 import { prisma } from "@/lib/prisma";
+import { publicationData } from "@/lib/publication";
 import { lookupMediaDetails } from "@/lib/external-apis";
 import { hasPublisher, type ComicInfo, type MetadataSource, type UnifiedSearchResult } from "@/types/media";
 
@@ -30,17 +31,24 @@ const comicData = (comic: ComicInfo) => ({ ...comic, issueOrder: issueOrder(comi
 
 const withPositions = <T>(rows: T[]) => rows.map((row, position) => ({ ...row, position }));
 
-/** What only comics and manga store. One without details still gets a row, so it sorts by its title. */
+/** One without details still gets a row, so it sorts by its title. */
+const comicRow = ({ title, comic, publication }: UnifiedSearchResult) => ({
+  ...publicationData(publication),
+  ...comicData(
+    comic ?? {
+      seriesName: title,
+      seriesStartYear: null,
+      issueNumber: null,
+      publisher: publication?.publisher ?? null,
+    },
+  ),
+});
+
+/** What only comics and manga store. */
 function comicCreateData(result: UnifiedSearchResult) {
   if (!hasPublisher(result.mediaType)) return {};
-  const comic = result.comic ?? {
-    seriesName: result.title,
-    seriesStartYear: null,
-    issueNumber: null,
-    publisher: null,
-  };
   return {
-    comic: { create: comicData(comic) },
+    comic: { create: comicRow(result) },
     keyReasons: { create: withPositions(result.keyReasons ?? []) },
     credits: { create: withPositions(creatorCredits(result)) },
   };
@@ -51,11 +59,12 @@ const creatorCredits = (result: UnifiedSearchResult) =>
 
 /** Like the plain columns, a list the provider sends empty keeps what's stored. */
 function comicUpdateData(fresh: UnifiedSearchResult): Prisma.MediaItemUpdateInput {
-  if (!fresh.comic) return {};
-  const comic = comicData(fresh.comic);
+  if (!hasPublisher(fresh.mediaType)) return {};
+  const comic = comicRow(fresh);
   const credits = creatorCredits(fresh);
   return {
-    comic: { upsert: { create: comic, update: comic } },
+    // An Open Library book knows its publisher and pages, but no series to replace the stored one with.
+    comic: { upsert: { create: comic, update: fresh.comic ? comic : publicationData(fresh.publication) } },
     ...(fresh.keyReasons?.length
       ? { keyReasons: { deleteMany: {}, create: withPositions(fresh.keyReasons) } }
       : {}),
