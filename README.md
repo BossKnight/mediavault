@@ -332,7 +332,8 @@ changed since the last time, and on Sundays for new scans. A new game shows its 
 
 Games sort by series like movies. The series comes from IGDB's collections in the same request as the box
 cover (`lib/external-apis/igdb-series.ts`), along with the date the game first came out, so a port sorts by its
-original. Remakes go after the originals, and spin-off lines such as Mario Kart stay apart. Use Edit to correct one.
+original. Remakes go after the originals, and spin-off lines such as Mario Kart stay apart. Lines listed in
+`lib/game-series.ts`, such as Forza Horizon, follow their main series instead. Use Edit to correct one.
 
 ## Game search
 

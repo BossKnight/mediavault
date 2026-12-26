@@ -48,6 +48,37 @@ describe("games", () => {
     expect(order).toEqual(["Dragon Quest", "Dragon Quest II", "Dragon Quest VIII", "Dragon Quest VIII 3DS"]);
   });
 
+  it("list Forza Horizon after every Forza Motorsport, even a newer one", () => {
+    const order = sortedGames([
+      { title: "Forza Horizon 5", year: 2021, series: "Forza Horizon" },
+      { title: "Forza Motorsport", year: 2023 },
+      { title: "Forza Horizon 3: Ultimate Edition", year: 2016 },
+      { title: "Fortnite", year: 2017 },
+      { title: "Forza Horizon", year: 2012, typed: "Forza Horizon" },
+      { title: "Forza Motorsport (2005)", year: 2005, series: "Forza Motorsport" },
+      { title: "Fossil Fighters", year: 2008 },
+    ]);
+
+    expect(order).toEqual([
+      "Fortnite",
+      "Forza Motorsport (2005)",
+      "Forza Motorsport",
+      "Forza Horizon",
+      "Forza Horizon 3: Ultimate Edition",
+      "Forza Horizon 5",
+      "Fossil Fighters",
+    ]);
+  });
+
+  it("keep a spin-off line apart when its main series isn't listed for it", () => {
+    const order = sortedGames([
+      { title: "Super Mario Bros.", year: 1985, series: "Super Mario" },
+      { title: "Mario Kart 8", year: 2014, series: "Mario Kart" },
+    ]);
+
+    expect(order).toEqual(["Mario Kart 8", "Super Mario Bros."]);
+  });
+
   it("list remakes after every original, and unknown dates last among those", () => {
     const order = sortedGames([
       { title: "Resident Evil 2", year: 2019, series: "Resident Evil (Remake)" },
