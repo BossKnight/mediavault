@@ -51,7 +51,7 @@ describe("lookupMediaDetails", () => {
 
     const result = await lookupMediaDetails({ source: "TMDB", externalId: "603", mediaType: "MOVIE" });
 
-    expect(requestedUrl().searchParams.get("append_to_response")).toBe("external_ids");
+    expect(requestedUrl().searchParams.get("append_to_response")).toContain("external_ids");
     expect(result?.imdbId).toBe(expected);
   });
 

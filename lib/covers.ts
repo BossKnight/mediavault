@@ -53,6 +53,14 @@ const SIZED_PROVIDERS: SizedProvider[] = [
   },
 ];
 
+const BACKDROP_WIDTHS = [300, 780, 1280];
+
+/** TMDB has backdrops at other widths than its covers. */
+export const backdropLoader: ImageLoader = ({ src, width }) => {
+  const size = BACKDROP_WIDTHS.find((candidate) => candidate >= width) ?? BACKDROP_WIDTHS.at(-1);
+  return src.replace(/\/t\/p\/w\d+\//, `/t/p/w${size}/`);
+};
+
 // LaunchBox only has its scans at full size, up to 11 MB. One size for every
 // place a box shows costs one of the 5,000 images Vercel resizes free each month.
 const BOX_SCAN_ADDRESS = /^https:\/\/(?:gamesdb-)?images\.launchbox-app\.com\//;

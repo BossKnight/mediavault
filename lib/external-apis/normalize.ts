@@ -10,6 +10,7 @@ import { collectionSeriesName } from "@/lib/movie-series";
 import { normalizePlatforms } from "@/lib/platforms";
 import { languageCode, positiveInteger } from "@/lib/publication";
 import type { UnifiedSearchResult } from "@/types/media";
+import { readScreenDetails } from "./tmdb-screen";
 import type {
   GoogleBooksVolumeInfo,
   OpenLibraryBookData,
@@ -100,6 +101,7 @@ export function normalizeTmdbDetails(
     ...normalizeTmdbResult({ ...details, genre_ids: [] }, mediaType),
     genres: (details.genres ?? []).map((genre) => genre.name),
     imdbId: IMDB_ID.test(imdbId) ? imdbId : null,
+    screen: readScreenDetails(details, mediaType),
     ...(mediaType === "MOVIE" ? { seriesName: movieSeriesName(details) } : {}),
     ...(mediaType === "TV" && Number.isInteger(seasons) && seasons > 0 ? { seasonCount: seasons } : {}),
   };
