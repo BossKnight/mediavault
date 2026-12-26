@@ -9,6 +9,7 @@ import { BookKindField } from "@/features/catalog/book-kind-field";
 import { OwnedCopies } from "@/features/catalog/owned-copies";
 import { OwnershipField } from "@/features/catalog/ownership-field";
 import { PhotoFields } from "@/features/catalog/photo-fields";
+import { PlotField } from "@/features/catalog/plot-field";
 import { RemoveEntry } from "@/features/catalog/remove-entry";
 import { CollapsibleSortingFields } from "@/features/catalog/sorting-fields";
 import { TitleCoverFields } from "@/features/catalog/title-cover-fields";
@@ -104,6 +105,8 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
           </label>
         </>
       )}
+
+      <PlotField entry={entry} label="Plot" rows={5} fields={fields} setField={setField} />
 
       {error && <ErrorMessage message={error} />}
 
