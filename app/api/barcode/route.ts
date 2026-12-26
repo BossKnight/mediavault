@@ -5,6 +5,7 @@ import { consumeRateLimit, RATE_LIMITS, type RateLimitRule } from "@/lib/rate-li
 import { cleanBarcodeInput, withoutEanZero } from "@/lib/barcode-input";
 import { bookBarcodeProblem } from "@/lib/book-barcode";
 import { isIsbn, withSbnZero } from "@/lib/isbn";
+import { withBooksAddedByTitle } from "@/lib/books-added-by-title";
 import { copiesWithBarcode } from "@/lib/owned-copies";
 import { lookupUpc } from "@/lib/external-apis/upcitemdb";
 import { findScannedGame } from "@/lib/scanned-game";
@@ -60,6 +61,9 @@ function lookupErrorResponse(error: unknown): NextResponse {
  * issues to choose from. A game comes with `game`: what its product name says,
  * and whether the first result is surely it.
  *
+ * A book the user added by title comes first, with `ownedEntryId`, so its copy
+ * can take the ISBN.
+ *
  * A barcode that's on a copy in the vault isn't looked up: `ownedCopies` names
  * those copies instead.
  */
@@ -87,7 +91,8 @@ export async function GET(request: Request) {
     if (isIsbn(code) || mediaType === "BOOK") {
       const limited = await rateLimitResponse(`isbn:${userId}`, RATE_LIMITS.isbn);
       if (limited) return limited;
-      return NextResponse.json({ results: await searchByIsbn(code, mediaType) });
+      const [results] = await withBooksAddedByTitle(userId, [await searchByIsbn(code, mediaType)]);
+      return NextResponse.json({ results });
     }
 
     if (!mediaType) {

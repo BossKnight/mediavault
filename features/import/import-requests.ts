@@ -58,7 +58,8 @@ function newVolumeCopies(copies: CopyFields[], existing: CopyFields[] = []): Cop
 }
 
 function describeChange(before: CopyFields[], after: CopyFields[]): SaveOutcome {
-  if (after.length > before.length) return "copy-added";
+  // One added by title may have no copy yet, so the scan's is the copy the user has.
+  if (before.length > 0 && after.length > before.length) return "copy-added";
   const countBarcodes = (copies: CopyFields[]) => copies.filter(({ barcode }) => barcode).length;
   return countBarcodes(after) > countBarcodes(before) ? "barcode-saved" : "already-there";
 }

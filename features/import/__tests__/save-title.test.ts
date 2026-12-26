@@ -73,3 +73,17 @@ describe("scanned manga", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("a scanned book that was added by title", () => {
+  it("reports a saved barcode, not a second copy, when no copy was recorded", async () => {
+    const book: UnifiedSearchResult = { ...naruto, source: "OPENLIBRARY", mediaType: "BOOK", title: "Dracula" };
+    const scanned = copy({ barcode: "9781435159570" });
+    fetchMock
+      .mockResolvedValueOnce(alreadyThere(makeEntry("BOOK", { copies: [] })))
+      .mockResolvedValue(Response.json({ entry: makeEntry("BOOK", { copies: [scanned] }) }, { status: 201 }));
+
+    expect(await saveTitle(book, [scanned])).toBe("barcode-saved");
+
+    expect(sent()[1]).toMatchObject({ url: "/api/catalog/entry-1/copies", body: { matchScans: true } });
+  });
+});
