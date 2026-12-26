@@ -3,6 +3,8 @@ import type { UnifiedSearchResult } from "@/types/media";
 import { normalizeTmdbDetails, normalizeTmdbResult } from "./normalize";
 import type { TmdbDetails, TmdbSearchResponse } from "./types";
 
+// Season 1 says how long an episode runs when the show itself doesn't.
+const APPENDED = { MOVIE: "external_ids,release_dates", TV: "external_ids,content_ratings,season/1" };
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 
 class TmdbApiError extends Error {
@@ -100,7 +102,7 @@ export async function getTmdbDetails(
   const endpoint = mediaType === "MOVIE" ? "movie" : "tv";
   const url = new URL(`${TMDB_BASE_URL}/${endpoint}/${encodeURIComponent(id)}`);
   url.searchParams.set("api_key", apiKey);
-  url.searchParams.set("append_to_response", "external_ids");
+  url.searchParams.set("append_to_response", APPENDED[mediaType]);
 
   // Only called when adding a new title or refreshing one on request, so
   // it should see TMDB's current data rather than a cached copy.

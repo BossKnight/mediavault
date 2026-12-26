@@ -1,14 +1,12 @@
 import type { ReactNode } from "react";
 import { CoverGallery } from "@/features/catalog/cover-gallery";
-import { CreditsSection } from "@/features/catalog/credits-section";
 import { GameOverview } from "@/features/catalog/game-overview";
-import { ImdbSummary } from "@/features/catalog/imdb-summary";
 import { PublicationOverview } from "@/features/catalog/publication-overview";
+import { ScreenOverview } from "@/features/catalog/screen-overview";
 import { YourCopySection } from "@/features/catalog/your-copy-section";
 import {
   formatLabel,
   getDisplayTitle,
-  hasCredits,
   hasImdbData,
   hasPublisher,
   platformName,
@@ -27,6 +25,7 @@ export interface EntryOverviewProps {
 export function EntryOverview(props: EntryOverviewProps) {
   const { mediaType } = props.entry.mediaItem;
   if (hasPublisher(mediaType)) return <PublicationOverview {...props} />;
+  if (hasImdbData(mediaType)) return <ScreenOverview {...props} />;
   return mediaType === "GAME" ? <GameOverview {...props} /> : <TitleOverview {...props} />;
 }
 
@@ -51,14 +50,12 @@ function TitleOverview({ entry, headingLevel: Heading, actions }: EntryOverviewP
       </div>
       <div className="flex flex-wrap items-center gap-x-1 gap-y-2">{actions}</div>
 
-      {hasImdbData(mediaType) && <ImdbSummary mediaItem={mediaItem} />}
       {mediaItem.overview && (
         <section aria-label="Plot" className="flex flex-col gap-1.5 text-sm">
           <h3 className="font-medium text-surface-foreground">Plot</h3>
           <p className="whitespace-pre-line leading-relaxed text-muted-foreground">{mediaItem.overview}</p>
         </section>
       )}
-      {hasCredits(mediaType) && <CreditsSection entryId={entry.id} mediaType={mediaType} />}
       {entry.ownership === "WISHLIST" && entry.wantedFormat && (
         <p className="text-sm text-surface-foreground">
           <span className="font-medium">{formatLabel(mediaType)} you want:</span> {platformName(entry.wantedFormat)}

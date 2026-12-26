@@ -11,10 +11,12 @@ import { shownBoxes } from "@/lib/game-boxes/shown-boxes";
 import { describeRuns } from "@/lib/number-runs";
 import { toCatalogPhoto } from "@/lib/photo-url";
 import { normalizePlatforms } from "@/lib/platforms";
+import { shownScreenDetails } from "@/lib/screen-details";
 import { ownedVolumes } from "@/lib/volumes";
 import { automaticSeries, effectiveSeries } from "@/lib/movie-series";
 import {
   getDisplayTitle,
+  hasImdbData,
   type CatalogEntry,
   type MediaType,
   type OwnershipStatus,
@@ -140,6 +142,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       seriesName: automaticSeriesName(row),
       comic: row.mediaItem.comic && toComic(row.mediaItem.comic),
       keyReasons: row.mediaItem.keyReasons,
+      ...(hasImdbData(mediaType) && { screen: shownScreenDetails(row.mediaItem) }),
     },
   };
 }

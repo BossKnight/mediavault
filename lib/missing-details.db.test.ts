@@ -279,10 +279,37 @@ describe("fillMissingDetails", () => {
   });
 
   it("leaves a movie alone when only its creator is missing", async () => {
-    const details = { releaseDate: ADDED, coverUrl: "x", overview: "x", genres: ["x"] };
+    const details = { releaseDate: ADDED, coverUrl: "x", overview: "x", genres: ["x"], language: "en" };
     await addTitle({ source: "TMDB", mediaType: "MOVIE", externalId: "603", ...details });
 
     expect(await fillMissingDetails(ADDED)).toEqual({ checked: 0, updated: 0 });
+  });
+
+  const SCREEN = { source: "TMDB", externalId: "603", releaseDate: ADDED, coverUrl: "x", overview: "x", genres: ["x"] } as const;
+  const NOT_DUE = new Date("2026-01-10");
+
+  it("gives a movie saved before its studio and duration were kept both, without waiting for its day", async () => {
+    vi.spyOn(answers, "api.themoviedb.org").mockImplementation(() =>
+      Response.json({ id: 603, title: "x", original_language: "en", runtime: 136, production_companies: [{ name: "Warner Bros." }] }),
+    );
+    const id = await addTitle({ ...SCREEN, genres: ["x"], mediaType: "MOVIE" });
+
+    expect(await fillMissingDetails(NOT_DUE)).toEqual({ checked: 1, updated: 1 });
+
+    expect(await stored(id)).toMatchObject({ runtimeMinutes: 136, studios: ["Warner Bros."], overview: "x", updatedAt: ADDED });
+    expect(await fillMissingDetails(NOT_DUE)).toEqual({ checked: 0, updated: 0 });
+  });
+
+  it("notices on a show's day that it has ended", async () => {
+    vi.spyOn(answers, "api.themoviedb.org").mockImplementation(() =>
+      Response.json({ id: 603, name: "x", original_language: "en", status: "Ended" }),
+    );
+    const id = await addTitle({ ...SCREEN, genres: ["x"], mediaType: "TV", language: "en", showStatus: "Returning" });
+
+    expect(await fillMissingDetails(NOT_DUE)).toEqual({ checked: 0, updated: 0 });
+    await fillMissingDetails(new Date("2026-01-31T13:00:00Z"));
+
+    expect(await stored(id)).toMatchObject({ showStatus: "Ended" });
   });
 
   it("leaves an item added by hand alone, even with a barcode scanned", async () => {
