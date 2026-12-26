@@ -28,6 +28,39 @@ const GAME_NOISE = /\b(?:(?:standard|day one|launch) edition|platinum hits|great
 const PUBLISHER =
   /^(?:warner home video|warner bros\.?|universal studios|20th century fox|activision|bethesda|capcom|electronic arts|konami|square enix|ubisoft) (?!vs\b|anthology|arcade|classics?\b|collection|fighting)/i;
 
+// Names that no game's own title starts or ends with, except after "vs.".
+const GAME_COMPANIES = [
+  "2k games",
+  "505 games",
+  "activision",
+  "bandai namco(?: entertainment| games)?",
+  "bethesda(?: softworks)?",
+  "capcom",
+  "crave entertainment",
+  "deep silver",
+  "electronic arts",
+  "gamemill(?: entertainment)?",
+  "koei tecmo",
+  "konami",
+  "limited run games",
+  "majesco(?: entertainment)?",
+  "maximum games",
+  "microids",
+  "namco bandai(?: games)?",
+  "nighthawk interactive",
+  "nis america",
+  "outright games",
+  "rockstar games",
+  "square enix",
+  "take-two(?: interactive)?",
+  "thq(?: nordic)?",
+  "ubisoft",
+  "warner bros\\.? games",
+  "xseed(?: games)?",
+].join("|");
+const ENDING_COMPANY = new RegExp(`(?<!\\bvs\\.?)[\\s,–-]+(?:by )?(?:${GAME_COMPANIES})(?:,? (?:llc|inc|ltd))?\\.?$`, "i");
+const LEADING_COMPANY = /^(?:maximum games|microids|505 games|gamemill entertainment|outright games|thq nordic) (?=\S)/i;
+
 const SEASON_WORDS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
 const SEASON_NOISE = new RegExp(
   `(?:\\bthe )?(?:\\bcomplete )?\\b(?:(?:${SEASON_WORDS.join("|")}) season|seasons? \\d|series \\d|complete (?:tv )?series)\\b`,
@@ -92,8 +125,9 @@ function readGame(name: string): Pick<ProductDetails, "title" | "formats"> {
   const rest = withoutBarcode.replace(LEADING_PLATFORM, "");
   const pattern = [GAME_PLATFORM, CLEAR_PLATFORM].find((candidate) => candidate.test(rest)) ?? ENDING_PLATFORM;
   const platform = leadingPlatform ?? rest.match(pattern)?.[1];
+  const title = tidyTitle(cutAt(cutAt(rest, pattern), GAME_NOISE));
   return {
-    title: tidyTitle(cutAt(cutAt(rest, pattern), GAME_NOISE)) || name,
+    title: tidyTitle(title.replace(LEADING_COMPANY, "").replace(ENDING_COMPANY, "")) || name,
     formats: platform ? [canonicalPlatform(platform)] : [],
   };
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { lookupLimit, readScannedGame, searchByProductName, searchByIsbn, searchComicByCode, searchMangaByCode } from "@/lib/barcode-lookup";
+import { lookupLimit, searchByProductName, searchByIsbn, searchComicByCode, searchMangaByCode } from "@/lib/barcode-lookup";
 import { getCurrentUserId } from "@/lib/session";
 import { consumeRateLimit, RATE_LIMITS, type RateLimitRule } from "@/lib/rate-limit";
 import { cleanBarcodeInput, withoutEanZero } from "@/lib/barcode-input";
@@ -7,6 +7,7 @@ import { bookBarcodeProblem } from "@/lib/book-barcode";
 import { isIsbn, withSbnZero } from "@/lib/isbn";
 import { copiesWithBarcode } from "@/lib/owned-copies";
 import { lookupUpc } from "@/lib/external-apis/upcitemdb";
+import { findScannedGame } from "@/lib/scanned-game";
 import type { BarcodeMatches, MediaType } from "@/types/media";
 
 // Accepts the same lowercase `movie|tv|game|book|comic|manga` values as /api/search.
@@ -32,8 +33,8 @@ async function rateLimitResponse(key: string, rule: RateLimitRule): Promise<Next
 async function searchByUpc(code: string, mediaType: MediaType): Promise<BarcodeMatches> {
   const productName = await lookupUpc(code);
   if (!productName) return { results: [] };
-  const results = await searchByProductName(productName, mediaType);
-  return mediaType === "GAME" ? { results, game: readScannedGame(productName, results) } : { results };
+  if (mediaType === "GAME") return findScannedGame(productName);
+  return { results: await searchByProductName(productName, mediaType) };
 }
 
 function lookupErrorResponse(error: unknown): NextResponse {

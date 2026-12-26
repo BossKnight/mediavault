@@ -51,7 +51,11 @@ describe("readProductName for games", () => {
     ["Who Wants to be a Millionaire? Edition - PlayStation 5, Pre-Owned", "Who Wants to be a Millionaire? Edition", ["PS5"]],
     ["850024479340 Who Wants to Be a Millionaire Edition PS5 Game", "Who Wants to Be a Millionaire Edition", ["PS5"]],
     ["PS5 WHO WANTS TO BE A MILLIONAIRE? NEW ED", "WHO WANTS TO BE A MILLIONAIRE? NEW ED", ["PS5"]],
-    ["Wheel of Fortune Ubisoft Xbox One 50012", "Wheel of Fortune Ubisoft", ["Xbox One"]],
+    ["Wheel of Fortune Ubisoft Xbox One 50012", "Wheel of Fortune", ["Xbox One"]],
+    ["Who Wants to be a Millionaire?: New Edition Maximum Games PlayStation 5 85002", "Who Wants to be a Millionaire?: New Edition", ["PS5"]],
+    ["Maximum Games Who Wants to be a Millionaire?: New Edition for PlayStation 5, Trivia Game", "Who Wants to be a Millionaire?: New Edition", ["PS5"]],
+    ["Tomb Raider - Square Enix, Inc. - Xbox 360", "Tomb Raider", ["Xbox 360"]],
+    ["Marvel vs. Capcom - Dreamcast", "Marvel vs. Capcom", ["Dreamcast"]],
     ["Skyrim Special Edition - PlayStation 4", "Skyrim Special Edition", ["PS4"]],
   ])("reads %s", (name, title, formats) => {
     expect(readProductName(name, "GAME")).toMatchObject({ title, formats });
