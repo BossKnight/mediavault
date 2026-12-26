@@ -1,7 +1,9 @@
+import Image from "next/image";
 import { type ReactNode, useState } from "react";
 import { Check } from "@/components/ui/icons";
 import { CoverGallery } from "@/features/catalog/cover-gallery";
 import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
+import { backdropLoader } from "@/lib/covers";
 import { cn } from "@/lib/utils";
 import { getDisplayCoverUrl, type CatalogEntry } from "@/types/media";
 
@@ -9,6 +11,8 @@ interface DetailsShowcaseProps {
   entry: CatalogEntry;
   // Whether it's a page of its own, rather than inside the vault's details pane or drawer.
   isPage: boolean;
+  // Wide art across the top. Movies and TV only.
+  backdropUrl?: string | null;
   actions: ReactNode;
   heading: ReactNode;
   // Beside the cover.
@@ -22,7 +26,7 @@ const PANEL_CLASS = "-mx-5 -mb-5 min-h-full p-5 xl:-mt-5";
 const PAGE_CLASS = "overflow-hidden rounded-card border border-border bg-surface p-4 sm:p-6";
 
 /** A title's details over its own faded cover: a large heading, the cover beside its facts, then the rest. */
-export function DetailsShowcase({ entry, isPage, actions, heading, facts, children }: DetailsShowcaseProps) {
+export function DetailsShowcase({ entry, isPage, backdropUrl, actions, heading, facts, children }: DetailsShowcaseProps) {
   return (
     <div
       className={cn(
@@ -31,6 +35,7 @@ export function DetailsShowcase({ entry, isPage, actions, heading, facts, childr
       )}
     >
       <Backdrop key={getDisplayCoverUrl(entry)} entry={entry} />
+      {backdropUrl && <BackdropBanner key={backdropUrl} url={backdropUrl} isPage={isPage} />}
       <div className="flex flex-wrap items-center gap-x-1 gap-y-2">{actions}</div>
       <div className="flex items-start justify-between gap-3">
         {heading}
@@ -46,6 +51,32 @@ export function DetailsShowcase({ entry, isPage, actions, heading, facts, childr
         <div className="flex min-w-0 flex-1 flex-col gap-3 text-sm">{facts}</div>
       </div>
       {children}
+    </div>
+  );
+}
+
+/** Fades out at the bottom. Nothing is written over it, so its colors can't hurt contrast. */
+function BackdropBanner({ url, isPage }: { url: string; isPage: boolean }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "relative [mask-image:linear-gradient(#000_55%,transparent)]",
+        isPage ? "-mx-4 -mt-4 h-44 sm:-mx-6 sm:-mt-6 sm:h-72" : "-mx-5 -mt-5 h-44 sm:h-52",
+      )}
+    >
+      <Image
+        src={url}
+        alt=""
+        fill
+        priority
+        loader={backdropLoader}
+        sizes={isPage ? "(min-width: 1024px) 1024px, 100vw" : "(min-width: 640px) 480px, 100vw"}
+        onError={() => setFailed(true)}
+        className="object-cover object-[center_25%]"
+      />
     </div>
   );
 }

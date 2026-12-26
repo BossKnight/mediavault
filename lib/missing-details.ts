@@ -9,7 +9,8 @@ import { VerseDbLimitError, lookupVerseDbCode } from "@/lib/external-apis/versed
 import { isIsbn } from "@/lib/isbn";
 import { prisma } from "@/lib/prisma";
 import { type Publication, fillPublication, publicationData } from "@/lib/publication";
-import type { MediaType } from "@/types/media";
+import { screenData } from "@/lib/screen-details";
+import type { MediaType, ScreenDetails } from "@/types/media";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // A provider that has nothing today rarely has it tomorrow.
@@ -18,6 +19,8 @@ const RETRY_EVERY_DAYS = 30;
 // Leaves a scheduled run, which gets five minutes, time for books' printings and to finish its last title.
 const TIME_LIMIT_MS = 3.5 * 60 * 1000;
 const TITLE_INTERVAL_MS = 1000;
+// TMDB allows about 40 requests a second, and a big collection has hundreds of its titles.
+const TMDB_INTERVAL_MS = 200;
 const PRINTED_TYPES: string[] = ["BOOK", "COMIC", "MANGA"];
 const VERSEDB_TYPES: string[] = ["COMIC", "MANGA"];
 
@@ -68,6 +71,15 @@ function needsVolumeCount({ source, mediaType, comic, createdAt }: Title, now: D
   return comic.volumeCount === null || (comic.seriesStatus !== "Completed" && isDueToday(createdAt, now));
 }
 
+const isOnTmdb = ({ source }: Title) => source === "TMDB";
+
+/** Titles saved before studios, durations and the like were kept don't wait for their day. */
+const lacksScreenDetails = (title: Title) => isOnTmdb(title) && title.language === null;
+
+/** A show is checked again now and then, because it may have ended or come back. */
+const needsScreenDetails = (title: Title, now: Date) =>
+  lacksScreenDetails(title) || (isOnTmdb(title) && title.mediaType === "TV" && isDueToday(title.createdAt, now));
+
 const needsPublication = (title: Title, now: Date) => lacksPublication(title) || needsVolumeCount(title, now);
 
 /** Whether a title lacks something worth looking for. Movies and TV shows are all stored without a creator. */
@@ -82,7 +94,7 @@ function findIsbn({ isbn, progress }: Title): string | null {
   return [isbn, ...scanned].find((code) => code && isIsbn(code)) ?? null;
 }
 
-type LookedUpDetails = FillableDetails & { publication?: Publication };
+type LookedUpDetails = FillableDetails & { publication?: Publication; screen?: ScreenDetails };
 
 /** Where to look, in order: the title's own provider, then whatever else knows it. */
 function lookupsFor(title: Title): (() => Promise<LookedUpDetails | null>)[] {
@@ -110,12 +122,14 @@ function lookupsFor(title: Title): (() => Promise<LookedUpDetails | null>)[] {
 interface FoundDetails {
   details: Partial<FillableDetails>;
   publication: Publication;
+  screen?: ScreenDetails;
 }
 
 async function findMissing(title: Title, now: Date): Promise<FoundDetails> {
   const known = detailsOf(title);
   let found: Partial<FillableDetails> = {};
   let publication: Publication = {};
+  let screen: ScreenDetails | undefined;
   const wantsPublication = needsPublication(title, now);
   for (const lookUp of lookupsFor(title)) {
     const current = { ...known, ...found };
@@ -125,23 +139,24 @@ async function findMissing(title: Title, now: Date): Promise<FoundDetails> {
       if (!result) continue;
       found = { ...found, ...fillBlanks(current, result) };
       if (wantsPublication) publication = fillPublication(publication, result.publication);
+      if (needsScreenDetails(title, now)) screen = result.screen;
     } catch (error) {
       if (error instanceof VerseDbLimitError) throw error;
       console.warn(`Couldn't look up missing details for ${title.source} ${title.externalId}`, error);
     }
   }
-  return { details: found, publication };
+  return { details: found, publication, screen };
 }
 
 /** Returns whether anything was found. */
 async function fillTitle(title: Title, now: Date): Promise<boolean> {
-  const { details, publication } = await findMissing(title, now);
+  const { details, publication, screen } = await findMissing(title, now);
   const { releaseDate, ...found } = details;
   const { publisher, ...published } = publicationData(publication);
   const hasPublication = Object.keys(publication).length > 0;
-  if (!releaseDate && Object.keys(found).length === 0 && !hasPublication) return false;
+  if (!releaseDate && Object.keys(found).length === 0 && !hasPublication && !screen) return false;
 
-  const data = { ...found, ...(releaseDate && { releaseDate: new Date(releaseDate) }) };
+  const data = { ...found, ...screenData(screen), ...(releaseDate && { releaseDate: new Date(releaseDate) }) };
   // updatedAt says how old the title's own details are, and those haven't been replaced.
   await prisma.mediaItem.updateMany({ where: { id: title.id }, data: { ...data, updatedAt: title.updatedAt } });
   if (hasPublication) {
@@ -162,8 +177,13 @@ export async function fillMissingDetails(now = new Date()): Promise<MissingDetai
     orderBy: { createdAt: "desc" },
   });
   const due = titles.filter(
-    (title) => needsPublication(title, now) || (isIncomplete(title) && isDueToday(title.createdAt, now)),
+    (title) =>
+      needsPublication(title, now) ||
+      needsScreenDetails(title, now) ||
+      (isIncomplete(title) && isDueToday(title.createdAt, now)),
   );
+  // Hundreds of older titles can lack these at once, so they come after everything else.
+  due.sort((a, b) => Number(lacksScreenDetails(a)) - Number(lacksScreenDetails(b)));
 
   const summary: MissingDetailsSummary = { checked: 0, updated: 0 };
   let isVerseDbUsedUp = false;
@@ -179,7 +199,7 @@ export async function fillMissingDetails(now = new Date()): Promise<MissingDetai
       console.warn("VerseDB's hourly limit is used up, so the remaining comics and manga were skipped", error);
       isVerseDbUsedUp = true;
     }
-    await new Promise((resolve) => setTimeout(resolve, TITLE_INTERVAL_MS));
+    await new Promise((resolve) => setTimeout(resolve, isOnTmdb(title) ? TMDB_INTERVAL_MS : TITLE_INTERVAL_MS));
   }
   return summary;
 }

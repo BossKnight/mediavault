@@ -113,6 +113,31 @@ export interface PublicationDetails {
   latestVolumeDate?: string | null;
 }
 
+/** What only movies and TV shows have. For a show, the runtime is one episode's and the studios are its networks. */
+export interface ScreenDetails {
+  runtimeMinutes: number | null;
+  studios: string[];
+  countries: string[];
+  // A language code, such as "en".
+  language: string | null;
+  // The US audience rating, such as "PG-13" or "TV-MA".
+  certification: string | null;
+  // Only when it differs from the title.
+  originalTitle: string | null;
+  tagline: string | null;
+  backdropUrl: string | null;
+  tvdbId: string | null;
+  wikidataId: string | null;
+  // TV only.
+  showStatus: "Returning" | "Ended" | null;
+}
+
+/** The ones the details show. The rest wait on the server until something needs them. */
+export type ShownScreenDetails = Pick<
+  ScreenDetails,
+  "runtimeMinutes" | "studios" | "certification" | "backdropUrl"
+> & { showStatus: string | null };
+
 export type KeyCategory = "FIRST_APPEARANCE" | "CAMEO" | "DEATH" | "ORIGIN" | "ICONIC_COVER" | "OTHER";
 
 /** Every kind of key fact, in the order the app lists them. */
@@ -163,6 +188,7 @@ export interface UnifiedSearchResult {
   ownedEntryId?: string;
   // Movies and TV only, from the details lookup: links to IMDb's data.
   imdbId?: string | null;
+  screen?: ScreenDetails;
   // Movies and games only, from the details lookup: TMDB's collection or IGDB's series, or empty for none.
   seriesName?: string;
   // Games only, from the details lookup: when the game first came out, on any platform.
@@ -385,6 +411,8 @@ export interface CatalogEntry {
     seriesName: string | null;
     // null and empty for everything but comics and manga.
     comic: (ComicInfo & PublicationDetails) | null;
+    // Movies and TV only.
+    screen?: ShownScreenDetails;
     keyReasons: KeyReason[];
   };
 }
@@ -408,11 +436,6 @@ export function listsPlatforms(mediaType: MediaType): boolean {
 /** Comics and manga show who published them. */
 export function hasPublisher(mediaType: MediaType): boolean {
   return mediaType === "COMIC" || mediaType === "MANGA";
-}
-
-/** Movies and TV shows list a cast and crew, comics and manga their creators. */
-export function hasCredits(mediaType: MediaType): boolean {
-  return hasImdbData(mediaType) || hasPublisher(mediaType);
 }
 
 /** One person in a title's cast or crew. */
