@@ -44,6 +44,8 @@ const updateCatalogSchema = z.object({
   // null follows the automatic one.
   bookKindOverride: z.enum(["FICTION", "NONFICTION"]).nullable().optional(),
   seriesPosition: z.number().int().min(1).max(999).nullable().optional(),
+  // null follows the provider's plot.
+  overviewOverride: detailCorrectionFields.overviewOverride,
 });
 
 const updateGameSchema = updateCatalogSchema.extend(detailCorrectionFields);

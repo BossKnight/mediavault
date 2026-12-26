@@ -75,6 +75,37 @@ describe("EntryEditForm saving", () => {
   });
 });
 
+describe("EntryEditForm plot", () => {
+  const book = makeEntry("BOOK");
+  book.mediaItem.overview = "A leather-look edition.";
+  const plotField = () => screen.getByLabelText("Plot");
+
+  it("saves the user's own plot, on the wishlist too", async () => {
+    renderForm({ ...book, ownership: "WISHLIST" });
+    fireEvent.change(plotField(), { target: { value: " A count leaves home. " } });
+
+    expect(await savedBody()).toMatchObject({ overviewOverride: "A count leaves home." });
+  });
+
+  it("keeps following the automatic plot when it isn't changed", async () => {
+    renderForm(book);
+
+    const body = await savedBody();
+
+    expect(body.overviewOverride).toBeNull();
+    expect(body).not.toHaveProperty("developerOverride");
+  });
+
+  it("goes back to the automatic plot", () => {
+    const own = { ...book, mediaItem: { ...book.mediaItem, overview: "Mine." }, automaticDetails: { overview: "Theirs." } };
+    renderForm(own);
+
+    clickButton("Reset to the original plot");
+
+    expect(plotField()).toHaveValue("Theirs.");
+  });
+});
+
 describe("EntryEditForm unsaved changes", () => {
   it("reports an edit, and that it's gone when undone", () => {
     const { onUnsavedChange } = renderForm(makeEntry("MOVIE"));

@@ -17,6 +17,8 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "Use several filters at once. Each one shows as a tag above your titles, with a button to remove it, and the counts follow what you’ve chosen.",
           "Release dates are listed by decade. Open one to choose a single year.",
           "Search the platform, genre, author or series list, and sort it from A to Z or by count.",
+          "Add or change the plot of anything in your collection. Press Edit and type it under Plot, or under Description for games. Automatic updates won’t change what you type.",
+          "Plots added or refreshed from now on are one short paragraph, and most wording about the edition is left out.",
         ],
         fixed: [
           "Copies or volumes saved to one title from two devices at the same moment are now all kept.",

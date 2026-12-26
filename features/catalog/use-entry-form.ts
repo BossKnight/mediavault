@@ -45,6 +45,7 @@ function toChanges(
 ): EntryChanges {
   const { mediaItem: automatic } = entry;
   const details = { releaseDate, developer, publisher, ageRating, genres, overview };
+  const corrections = toDetailCorrections(details, entry);
   const seriesName = series.trim();
   const title = fields.titleOverride.trim();
   return {
@@ -56,7 +57,8 @@ function toChanges(
     reviewNotes: fields.reviewNotes.trim() || null,
     titleOverride: title === automatic.title ? null : title || null,
     coverUrlOverride: fields.coverUrlOverride.trim() || null,
-    ...(automatic.mediaType === "GAME" && toDetailCorrections(details, entry)),
+    // The other corrections are only offered for games.
+    ...(automatic.mediaType === "GAME" ? corrections : { overviewOverride: corrections.overviewOverride }),
     ...(copies && { copies }),
     removedImageIds,
     ...(chosenBoxes.length > 0 && { chosenBoxIds: chosenBoxes.map(({ id }) => id) }),
