@@ -46,6 +46,8 @@ Rules:
 - Prefer short paragraphs and scannable structure
 - Avoid jargon
 - When a change is visible to users, add it to `lib/changelog-entries.ts` in the same pull request, dated in Pacific time. Leave out internal work
+- Keep one entry per section per day there: add to that section's entry for the day instead of starting another. An update that affects every section keeps its own entry
+- Before adding to it, check the earlier entries. Update or remove any that the change refines, replaces or contradicts
 
 ## Testing and Quality
 While working, run the tests relevant to the modified logic. Before pushing:
