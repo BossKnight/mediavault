@@ -19,6 +19,7 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
       GAME: {
         new: [
           "Platforms show their full names, such as PlayStation 4 and Nintendo Switch. Searching the platform list for “PS4” still works.",
+          "Scanning finds games made for one platform, such as Minecraft: Wii U Edition. If the barcode doesn’t say which version you have, pick it from a list.",
           "Details sit over a faded version of the cover, with a badge for each platform you own the game on.",
           "See the full release date, publisher and developer, wherever they’re known. Games you already have get their publisher in the daily check.",
         ],
@@ -29,6 +30,9 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "Books with an ISBN show their publisher, page count and publication date. These fill in automatically, usually within a day, or right away with “Refresh details”.",
           "No ISBN saved? Type it in Edit, and saving looks up the rest. You can also type any of these details yourself, and automatic updates won’t change them.",
           "Two copies of a book from different printings each keep their own details.",
+        ],
+        fixed: [
+          "Scanning a book you added by title now offers to save the ISBN to that book, instead of adding it a second time.",
         ],
       },
       COMIC: {

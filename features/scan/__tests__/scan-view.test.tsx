@@ -149,6 +149,16 @@ describe("ScanView lookups", () => {
     ).toBeInTheDocument();
   });
 
+  it("asks before saving the ISBN of a book that was added by title", () => {
+    const printing = { ...film("Dracula"), source: "OPENLIBRARY" as const, mediaType: "BOOK" as const };
+    const results = [{ ...printing, externalId: "OL1W", ownedEntryId: "entry-1" }, printing];
+
+    render(<ScanView initialScans={[scanOf("9781435159570", { mediaType: "BOOK", results })]} />);
+
+    expect(screen.getByText("You added this book by title. If it’s the same book, the ISBN is saved to your copy.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Use Dracula" })).toBeInTheDocument();
+  });
+
   it("finds waiting titles one after another, then adds them and clears the scans", async () => {
     answerLookup = (id) =>
       Response.json({ scan: id.endsWith(ALIEN) ? found(ALIEN, "Alien") : found(HEAT, "Heat") });
@@ -226,5 +236,20 @@ describe("ScanView books", () => {
 
     expect(screen.getByText("1 to check, 1 ready to add")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Use Nemesis" })).toHaveLength(1);
+  });
+});
+
+describe("ScanView games", () => {
+  it("asks to confirm the version made for the scanned platform, rather than adding the plain game", () => {
+    const game = (title: string) => ({
+      ...film(title),
+      source: "IGDB" as const,
+      mediaType: "GAME" as const,
+      availablePlatforms: ["Wii U"],
+    });
+    const results = [game("Minecraft: Wii U Edition"), game("Minecraft")];
+    render(<ScanView initialScans={[scanOf(HEAT, { mediaType: "GAME", productName: "Minecraft - Wii U", results })]} />);
+
+    expect(screen.getByRole("button", { name: "Use Minecraft: Wii U Edition" })).toBeInTheDocument();
   });
 });

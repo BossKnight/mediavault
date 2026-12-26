@@ -190,9 +190,9 @@ export function AddItemModal({
     pick(first, code, game?.platform);
   }
 
-  const addedMessage = added
-    ? `Added “${added.mediaItem.title}” to your ${LIST_NAMES[added.ownership]}.`
-    : "";
+  let addedMessage = "";
+  if (added && selected?.ownedEntryId) addedMessage = `Saved the ISBN to “${added.mediaItem.title}”.`;
+  else if (added) addedMessage = `Added “${added.mediaItem.title}” to your ${LIST_NAMES[added.ownership]}.`;
   // One live region for the whole dialog, always mounted so changes to it
   // are announced (a region that mounts with its message often isn't).
   // On the confirm step it follows the save: "Saving..." while the spinner
@@ -260,7 +260,7 @@ export function AddItemModal({
             copies={copies}
             onCopiesChange={setCopies}
             save={save}
-            primaryOwnership={primaryOwnership}
+            primaryOwnership={selected.ownedEntryId ? "OWNED" : primaryOwnership}
             onOpenExisting={
               onOpenExisting &&
               ((entry) => {
