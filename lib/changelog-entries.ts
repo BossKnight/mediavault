@@ -7,6 +7,15 @@ import type { ChangelogEntry } from "@/lib/changelog";
  */
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "novelist-memoirs",
+    date: "2026-12-25",
+    title: "Novelists’ memoirs are non-fiction",
+    sections: ["BOOK"],
+    changed: [
+      "A memoir by a novelist, such as Stephen King’s On Writing, is now labeled non-fiction. For one already in your vault, use “Refresh details”.",
+    ],
+  },
+  {
     id: "fiction-filter",
     date: "2026-12-25",
     title: "Fiction and non-fiction books",

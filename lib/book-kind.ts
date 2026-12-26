@@ -8,9 +8,9 @@ const EXAM_PREP_TITLE =
 const NONFICTION = /\bnon[- ]?fiction\b/i;
 const FICTION = /\bfiction\b|\bfictitious character/i;
 // Books about novels and how to write them, such as "Horror fiction--Technique".
-const ABOUT_FICTION = /\b(?:criticism|authorship|technique)\b/i;
-// Also a subject of its authors' biographies, unlike "Fiction, science fiction, general".
-const SCIENCE_FICTION = /^science fiction$/i;
+const ABOUT_FICTION = /\b(?:criticism|authorship|technique|fiction writing)\b/i;
+// Also put on novelists' memoirs, for what they write, unlike "Fiction, horror" or "Biographical fiction".
+const GENRE_NAME = /^(?:[\w-]+ )?(?:science|horror|fantasy|crime|detective|mystery) fiction$/i;
 // "Juvenile literature" isn't here because Open Library puts it on novels too.
 const FACTUAL_SUBJECTS = [
   /\b(?:auto)?biograph(?:y|ies)\b|\bmemoirs?\b/i,
@@ -25,7 +25,7 @@ export function readBookKind({ title, genres }: { title: string; genres: string[
   if (EXAM_PREP_TITLE.test(title) || genres.some((genre) => NONFICTION.test(genre))) return "NONFICTION";
 
   const fiction = genres.filter((genre) => FICTION.test(genre) && !ABOUT_FICTION.test(genre));
-  if (fiction.some((genre) => !SCIENCE_FICTION.test(genre))) return "FICTION";
+  if (fiction.some((genre) => !GENRE_NAME.test(genre))) return "FICTION";
   if (genres.some((genre) => FACTUAL_SUBJECTS.some((subject) => subject.test(genre)))) return "NONFICTION";
   return fiction.length > 0 ? "FICTION" : null;
 }

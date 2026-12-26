@@ -8,6 +8,8 @@ describe("readBookKind", () => {
     ["a novel", "Dracula", ["English literature", "Horror", "Fiction"]],
     ["a children's novel", "The Haunted Mask", ["Masks", "Juvenile fiction"]],
     ["a novel about a real person", "Wolf Hall", ["Biography", "Biographical fiction", "History"]],
+    ["a horror novel about a real person", "Drood", ["Horror fiction", "Biography", "Fiction, biographical"]],
+    ["a novel known only by its genre", "Carrie", ["Horror fiction", "Telekinesis"]],
     ["a science fiction novel", "Dune", ["Science fiction", "Deserts"]],
     ["a book with a fictitious character", "Emma", ["Woodhouse, emma (fictitious character)"]],
   ])("reads %s as fiction", (_description, title, genres) => {
@@ -18,6 +20,8 @@ describe("readBookKind", () => {
     ["a biography", "Steve Jobs", ["Computer engineers", "Biography"]],
     ["an autobiography", "Becoming", ["BIOGRAPHY & AUTOBIOGRAPHY / Political"]],
     ["a novelist's autobiography", "I. Asimov", ["Biography", "Science fiction"]],
+    ["a horror novelist's memoir", "On Writing", ["science fiction", "Horror fiction", "Memoir"]],
+    ["a guide to writing novels", "Story Craft", ["Language Arts / Writing / Fiction Writing", "Authorship"]],
     ["a book about writing novels", "On Horror", ["Authorship", "Horror fiction--Technique"]],
     ["an exam guide without subjects", "CompTIA Security+ Study Guide", []],
     ["a practice test book", "Network+ Practice Tests", ["Computer networks"]],
