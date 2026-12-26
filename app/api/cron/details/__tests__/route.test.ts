@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { findMany, jobRun } = vi.hoisted(() => ({
+const { findMany, findEntries, jobRun } = vi.hoisted(() => ({
   findMany: vi.fn(),
+  findEntries: vi.fn(),
   jobRun: { deleteMany: vi.fn(), create: vi.fn(), update: vi.fn() },
 }));
-vi.mock("@/lib/prisma", () => ({ prisma: { mediaItem: { findMany }, jobRun } }));
+vi.mock("@/lib/prisma", () => ({ prisma: { mediaItem: { findMany }, userMediaProgress: { findMany: findEntries }, jobRun } }));
 
 import { GET } from "@/app/api/cron/details/route";
 
@@ -14,6 +15,7 @@ const run = (authorization?: string) =>
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", "secret");
   findMany.mockReset().mockResolvedValue([]);
+  findEntries.mockReset().mockResolvedValue([]);
   jobRun.create.mockReset().mockResolvedValue({ id: "run" });
   vi.spyOn(console, "info").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -28,7 +30,7 @@ describe("GET /api/cron/details", () => {
     const response = await run("Bearer secret");
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ checked: 0, updated: 0 });
+    expect(await response.json()).toEqual({ checked: 0, updated: 0, printings: { checked: 0, updated: 0 } });
   });
 
   it("records the run", async () => {

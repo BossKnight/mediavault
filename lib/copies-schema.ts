@@ -2,8 +2,9 @@ import { z } from "zod";
 import { cleanBarcodeInput, withoutEanZero } from "@/lib/barcode-input";
 import { sortedUnique } from "@/lib/number-runs";
 import { MAX_PLATFORM_LENGTH, canonicalPlatform } from "@/lib/platforms";
+import { parsePublicationDate } from "@/lib/publication-date";
 import { MAX_VOLUME } from "@/lib/volumes";
-import { MAX_COPIES, MAX_EDITION_LENGTH } from "@/types/media";
+import { MAX_COPIES, MAX_EDITION_LENGTH, MAX_PAGE_COUNT, MAX_PUBLISHER_LENGTH } from "@/types/media";
 
 // Separate from lib/copies.ts because browser code imports that file, and
 // Zod would add about 32 KB to every vault and wishlist visit.
@@ -14,6 +15,16 @@ export const formatInputSchema = z
   .max(MAX_PLATFORM_LENGTH, `Keep each format or platform under ${MAX_PLATFORM_LENGTH} characters`)
   .nullable()
   .transform((value) => (value?.trim() ? canonicalPlatform(value) : null));
+
+const publicationDateSchema = z
+  .string()
+  .nullish()
+  .transform((value, context) => {
+    if (!value?.trim()) return null;
+    const date = parsePublicationDate(value);
+    if (!date) context.addIssue("Enter the publication date like Mar 5, 2009, or just the year.");
+    return date;
+  });
 
 /** One copy as the API accepts it. Blank strings mean "not set". */
 const copyInputSchema = z.object({
@@ -40,6 +51,19 @@ const copyInputSchema = z.object({
     .optional()
     .transform((value) => withoutEanZero(cleanBarcodeInput(value ?? "")) || null),
   volumes: z.array(z.number().int().min(0).max(MAX_VOLUME)).max(MAX_VOLUME + 1).optional(),
+  publisher: z
+    .string()
+    .max(MAX_PUBLISHER_LENGTH, `Keep the publisher under ${MAX_PUBLISHER_LENGTH} characters`)
+    .nullish()
+    .transform((value) => value?.trim() || null),
+  pageCount: z
+    .number()
+    .int()
+    .min(1, "Enter at least 1 page.")
+    .max(MAX_PAGE_COUNT, `Enter at most ${MAX_PAGE_COUNT} pages.`)
+    .nullish()
+    .transform((value) => value ?? null),
+  publicationDate: publicationDateSchema,
 });
 
 export const copiesInputSchema = z

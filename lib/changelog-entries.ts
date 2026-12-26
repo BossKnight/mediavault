@@ -7,6 +7,17 @@ import type { ChangelogEntry } from "@/lib/changelog";
  */
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "books-dec-26",
+    date: "2026-12-26",
+    title: "See the publisher, pages and publication date of your books",
+    sections: ["BOOK"],
+    added: [
+      "Books with an ISBN now show their publisher, page count and publication date. They fill in automatically, usually within a day, and “Refresh details” fills them in right away.",
+      "No ISBN saved? Type it in Edit, and saving looks up the rest. You can also type any of the details yourself, and automatic updates won’t change them.",
+      "Two copies of a book from different printings each keep their own details.",
+    ],
+  },
+  {
     id: "add-by-hand",
     date: "2026-12-25",
     title: "Add items that search can’t find",
