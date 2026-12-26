@@ -51,7 +51,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     sections: ["GAME"],
     added: [
       "Search, scan and import now look in a second game catalog, IGDB, so more games turn up, such as Outlaw Golf: Holiday Golf.",
-      "A game sold under another title in Japan is listed on its own, with its Japanese box: search for “Mother 2” to add it instead of EarthBound.",
+      "A game sold under another title in Japan is listed on its own, with its Japanese box, or no cover when that box isn’t available: search for “Mother 2” to add it instead of EarthBound.",
     ],
     changed: [
       "Game results show the box cover, up to six platforms and the full title, and exact matches come first.",
