@@ -25,14 +25,14 @@ interface CoverTileProps {
 
 /** A title in the thumbnail view: only its cover, with the name for screen readers and on hover. */
 export function CoverTile({ entry, onSelect, priority, highlighted, selected }: CoverTileProps) {
-  const title = getDisplayTitle(entry);
+  const name = [getDisplayTitle(entry), entry.seriesNumber].filter(Boolean).join(", ");
 
   return (
     <button
       type="button"
       onClick={() => onSelect(entry)}
-      title={title}
-      aria-label={title}
+      title={name}
+      aria-label={name}
       aria-current={selected || undefined}
       className={cn(
         "focus-ring block overflow-hidden rounded-lg border border-border transition-colors hover:border-muted-foreground",

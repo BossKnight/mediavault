@@ -228,6 +228,8 @@ export interface CatalogEntry {
   // not in one. The position counts from 1; null means release order.
   seriesOverride: string | null;
   seriesPosition: number | null;
+  // A numbered book's place in its published series, e.g. "Goosebumps #21".
+  seriesNumber?: string;
   // Wishlist only: the format or platform to look for.
   wantedFormat: string | null;
   mediaItem: {

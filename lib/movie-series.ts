@@ -13,6 +13,8 @@ export interface TitleSeries {
   isRemake?: boolean;
   // Its place in the story, for books, whose dates are only their edition's.
   order?: number;
+  // Its published number to show, naming the series that counts it: "Goosebumps #21".
+  numberLabel?: string;
   // The name to alphabetize the group by, when it isn't its first title.
   filedUnder?: string;
 }

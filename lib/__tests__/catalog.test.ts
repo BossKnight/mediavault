@@ -66,4 +66,13 @@ describe("toCatalogEntry", () => {
     expect(manga.volumeRuns).toBe("1–3, 6");
     expect(comic).not.toHaveProperty("volumeRuns");
   });
+
+  it("numbers a Goosebumps book unless the user moved it out of the series", () => {
+    const book = row({ seriesOverride: null }, "BOOK");
+    book.mediaItem = { ...book.mediaItem, title: "Go Eat Worms!", creator: "Robert Lawrence Stine" };
+
+    expect(toCatalogEntry(book).seriesNumber).toBe("Goosebumps #21");
+    expect(toCatalogEntry({ ...book, seriesOverride: "" })).not.toHaveProperty("seriesNumber");
+    expect(toCatalogEntry({ ...book, seriesOverride: "Slappy" })).not.toHaveProperty("seriesNumber");
+  });
 });

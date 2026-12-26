@@ -33,6 +33,7 @@ export function EntryOverview({ entry, headingLevel: Heading, actions }: EntryOv
         <CoverGallery entry={entry} />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <Heading className="break-words text-xl font-semibold text-foreground">{title}</Heading>
+          {entry.seriesNumber && <p className="text-sm text-surface-foreground">{entry.seriesNumber}</p>}
           <p className="text-sm text-muted-foreground">{facts.filter(Boolean).join(" · ")}</p>
           {mediaItem.genres.length > 0 && (
             <p className="text-sm text-muted-foreground">{mediaItem.genres.join(", ")}</p>
