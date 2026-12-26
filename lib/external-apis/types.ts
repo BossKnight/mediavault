@@ -79,6 +79,10 @@ export interface OpenLibraryBookData {
   publish_date?: string;
   cover?: { small?: string; medium?: string; large?: string };
   subjects?: { name: string }[];
+  publishers?: { name: string }[];
+  number_of_pages?: number;
+  // Used by some editions in place of the number: "160" or "xii, 160 p."
+  pagination?: string;
 }
 
 // Open Library's /books/{id}.json and /works/{id}/editions.json endpoints.
@@ -123,11 +127,20 @@ export interface GoogleBooksVolumeInfo {
   description?: string;
   imageLinks?: { thumbnail?: string; smallThumbnail?: string };
   categories?: string[];
+  publisher?: string;
+  pageCount?: number;
+  language?: string;
   industryIdentifiers?: { identifier: string }[];
 }
 
 export interface GoogleBooksResponse {
   items?: { volumeInfo?: GoogleBooksVolumeInfo }[];
+}
+
+// The publisher on a series or an issue. Its logo needs /publishers/{id}.
+export interface VerseDbPublisher {
+  id?: number;
+  name: string;
 }
 
 export interface VerseDbSeries {
@@ -141,8 +154,13 @@ export interface VerseDbSeries {
   publisher_name?: string | null;
   cover_url?: string | null;
   is_nsfw?: boolean;
+  language?: string | null;
+  min_age?: number | null;
   // Details only.
-  publisher?: { name: string } | null;
+  status?: string | null;
+  // About the whole series, unlike an issue's solicitation.
+  publisher_description?: string | null;
+  publisher?: VerseDbPublisher | null;
   genres?: { id: number; name: string }[];
 }
 
@@ -164,7 +182,9 @@ export interface VerseDbIssue {
 export interface VerseDbIssueDetails extends VerseDbIssue {
   solicitation?: string | null;
   isbn?: string | null;
-  publisher?: { name: string } | null;
+  page_count?: number | null;
+  min_age?: number | null;
+  publisher?: VerseDbPublisher | null;
   creators?: { name: string; role?: string | null }[];
   characters?: { name: string }[];
   key_issue_reasons?: { name: string; category?: string | null }[];

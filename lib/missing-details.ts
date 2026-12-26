@@ -8,6 +8,7 @@ import { lookupIsbn } from "@/lib/external-apis/openlibrary";
 import { VerseDbLimitError, lookupVerseDbCode } from "@/lib/external-apis/versedb";
 import { isIsbn } from "@/lib/isbn";
 import { prisma } from "@/lib/prisma";
+import { type Publication, fillPublication, publicationData } from "@/lib/publication";
 import type { MediaType } from "@/types/media";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -21,6 +22,7 @@ const PRINTED_TYPES: string[] = ["BOOK", "COMIC", "MANGA"];
 const VERSEDB_TYPES: string[] = ["COMIC", "MANGA"];
 
 const titleInclude = {
+  comic: true,
   progress: { where: { ownership: "OWNED" }, select: { copies: { select: { barcode: true } } } },
 } satisfies Prisma.MediaItemInclude;
 type Title = Prisma.MediaItemGetPayload<{ include: typeof titleInclude }>;
@@ -48,6 +50,15 @@ const detailsOf = ({ releaseDate, coverUrl, overview, genres, creator }: Title):
   creator,
 });
 
+/**
+ * Whether a comic or manga says nothing about how it was published. Titles saved
+ * before those details were kept don't wait for their day.
+ */
+function lacksPublication({ comic }: Title): boolean {
+  if (!comic) return false;
+  return [comic.pageCount, comic.coverDate, comic.language, comic.firstVolumeDate].every((detail) => detail === null);
+}
+
 /** Whether a title lacks something worth looking for. Movies and TV shows are all stored without a creator. */
 function isIncomplete(title: Title): boolean {
   const isPrinted = PRINTED_TYPES.includes(title.mediaType);
@@ -60,8 +71,10 @@ function findIsbn({ isbn, progress }: Title): string | null {
   return [isbn, ...scanned].find((code) => code && isIsbn(code)) ?? null;
 }
 
+type LookedUpDetails = FillableDetails & { publication?: Publication };
+
 /** Where to look, in order: the title's own provider, then whatever else knows it. */
-function lookupsFor(title: Title): (() => Promise<FillableDetails | null>)[] {
+function lookupsFor(title: Title): (() => Promise<LookedUpDetails | null>)[] {
   const mediaType = title.mediaType as MediaType;
   const ownProvider = () => lookupMediaDetails({ ...title, mediaType });
   if (mediaType === "GAME") {
@@ -83,31 +96,49 @@ function lookupsFor(title: Title): (() => Promise<FillableDetails | null>)[] {
   return mediaType === "COMIC" ? [ownProvider, verseDb, bookProviders] : [ownProvider, bookProviders];
 }
 
-async function findMissing(title: Title): Promise<Partial<FillableDetails>> {
+interface FoundDetails {
+  details: Partial<FillableDetails>;
+  publication: Publication;
+}
+
+async function findMissing(title: Title): Promise<FoundDetails> {
   const known = detailsOf(title);
   let found: Partial<FillableDetails> = {};
+  let publication: Publication = {};
+  const needsPublication = lacksPublication(title);
   for (const lookUp of lookupsFor(title)) {
     const current = { ...known, ...found };
-    if (!hasBlanks(current)) break;
+    if (!hasBlanks(current) && !(needsPublication && Object.keys(publication).length === 0)) break;
     try {
       const result = await lookUp();
-      if (result) found = { ...found, ...fillBlanks(current, result) };
+      if (!result) continue;
+      found = { ...found, ...fillBlanks(current, result) };
+      if (needsPublication) publication = fillPublication(publication, result.publication);
     } catch (error) {
       if (error instanceof VerseDbLimitError) throw error;
       console.warn(`Couldn't look up missing details for ${title.source} ${title.externalId}`, error);
     }
   }
-  return found;
+  return { details: found, publication };
 }
 
 /** Returns whether anything was found. */
 async function fillTitle(title: Title): Promise<boolean> {
-  const { releaseDate, ...found } = await findMissing(title);
-  if (!releaseDate && Object.keys(found).length === 0) return false;
+  const { details, publication } = await findMissing(title);
+  const { releaseDate, ...found } = details;
+  const { publisher, ...published } = publicationData(publication);
+  const hasPublication = Object.keys(publication).length > 0;
+  if (!releaseDate && Object.keys(found).length === 0 && !hasPublication) return false;
 
   const data = { ...found, ...(releaseDate && { releaseDate: new Date(releaseDate) }) };
   // updatedAt says how old the title's own details are, and those haven't been replaced.
   await prisma.mediaItem.updateMany({ where: { id: title.id }, data: { ...data, updatedAt: title.updatedAt } });
+  if (hasPublication) {
+    await prisma.comicDetail.update({
+      where: { mediaItemId: title.id },
+      data: { ...published, publisher: title.comic?.publisher ?? publisher },
+    });
+  }
   return true;
 }
 
@@ -119,7 +150,9 @@ export async function fillMissingDetails(now = new Date()): Promise<MissingDetai
     include: titleInclude,
     orderBy: { createdAt: "desc" },
   });
-  const due = titles.filter((title) => isIncomplete(title) && isDueToday(title.createdAt, now));
+  const due = titles.filter(
+    (title) => lacksPublication(title) || (isIncomplete(title) && isDueToday(title.createdAt, now)),
+  );
 
   const summary: MissingDetailsSummary = { checked: 0, updated: 0 };
   let isVerseDbUsedUp = false;

@@ -1,4 +1,5 @@
 import { fillBlanks, hasBlanks } from "@/lib/blank-details";
+import { fillPublication } from "@/lib/publication";
 import type { UnifiedSearchResult } from "@/types/media";
 import {
   normalizeOpenLibraryBookData,
@@ -90,7 +91,11 @@ export async function lookupIsbn(isbn: string): Promise<UnifiedSearchResult | nu
   const googleResult = await lookupGoogleBooksByIsbn(isbn).catch(() => null);
   if (!result) return googleResult;
   if (!googleResult) return withCover(result);
-  return withCover({ ...result, ...fillBlanks(result, googleResult) });
+  return withCover({
+    ...result,
+    ...fillBlanks(result, googleResult),
+    publication: fillPublication(result.publication, googleResult.publication),
+  });
 }
 
 async function withCover(book: UnifiedSearchResult): Promise<UnifiedSearchResult> {

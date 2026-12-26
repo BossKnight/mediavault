@@ -243,6 +243,45 @@ describe("a comic's details", () => {
     });
   });
 
+  describe("how it was published", () => {
+    const issue = {
+      id: 87828,
+      issue_number: "8",
+      cover_date: "2017-08-01",
+      page_count: 32,
+      min_age: 12,
+      series: { name: "Avengers", language: "en" },
+      publisher: { id: 1, name: "Marvel Comics" },
+    };
+    const serve = (publisher: () => Response) =>
+      fetchMock.mockImplementation(async (url) =>
+        String(url).includes("/publishers/1") ? publisher() : Response.json({ data: issue }),
+      );
+
+    it("reads the cover date, pages, language, age and publisher's logo", async () => {
+      const logo = "https://media.versedb.com/marvel.webp";
+      serve(() => Response.json({ data: { logo_url: logo } }));
+
+      expect((await lookup())?.publication).toEqual({
+        coverDate: "2017-08-01",
+        pageCount: 32,
+        language: "en",
+        minAge: 12,
+        publisherLogoUrl: logo,
+      });
+    });
+
+    it.each([
+      ["can't be loaded", () => new Response(null, { status: 500 })],
+      ["is on a host the app doesn't load pictures from", () => Response.json({ data: { logo_url: "https://example.com/a.png" } })],
+    ])("goes without a logo that %s", async (_reason, answer) => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      serve(answer);
+
+      expect((await lookup())?.publication).toMatchObject({ pageCount: 32, publisherLogoUrl: null });
+    });
+  });
+
   it("is null for an issue VerseDB doesn't have", async () => {
     fetchMock.mockResolvedValue(new Response("{}", { status: 404 }));
 

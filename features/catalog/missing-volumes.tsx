@@ -1,17 +1,13 @@
-"use client";
-
-import { useReleasedVolumes } from "@/features/catalog/use-released-volumes";
 import { describeRuns } from "@/lib/number-runs";
-import type { CatalogEntry } from "@/types/media";
 
 interface MissingVolumesProps {
-  mediaItem: CatalogEntry["mediaItem"];
+  // `undefined` while looking, `null` when they aren't known.
+  released: number[] | null | undefined;
   owned: number[];
 }
 
 /** The released volumes of a manga the user doesn't own yet. */
-export function MissingVolumes({ mediaItem, owned }: MissingVolumesProps) {
-  const released = useReleasedVolumes(mediaItem);
+export function MissingVolumes({ released, owned }: MissingVolumesProps) {
   if (released === undefined) return "Checking...";
   if (!released?.length) return "Couldn't check which volumes are out";
   const missing = released.filter((volume) => !owned.includes(volume));

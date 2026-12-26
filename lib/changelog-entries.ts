@@ -7,6 +7,22 @@ import type { ChangelogEntry } from "@/lib/changelog";
  */
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "comic-manga-details",
+    date: "2026-12-26",
+    title: "A richer look at comics and manga",
+    sections: ["COMIC", "MANGA"],
+    added: [
+      "Comics show their release and cover dates, publisher’s logo, language, suggested age and page count, wherever they’re known.",
+      "Manga show how many of the released volumes you own, when the first and latest came out, and whether the series is complete.",
+      "Titles you already have get these details in the daily check.",
+    ],
+    changed: [
+      "Details sit over a faded version of the cover, with the issue or volume number beside the title.",
+      "Creators are listed by job, such as Writer or Colorist.",
+      "A manga’s plot describes the whole series where possible, not only its first volume. Use “Refresh details” to update one you already have.",
+    ],
+  },
+  {
     id: "add-by-hand",
     date: "2026-12-25",
     title: "Add items that search can’t find",
