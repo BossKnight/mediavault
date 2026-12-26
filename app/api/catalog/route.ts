@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserId } from "@/lib/session";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
+import { fillEntryPrintings } from "@/lib/book-printing";
 import { cleanCopies } from "@/lib/copies";
 import { copiesInputSchema, formatInputSchema } from "@/lib/copies-schema";
 import { fetchCatalogPage, type CatalogQueryParams } from "@/lib/catalog-query";
@@ -174,7 +175,7 @@ async function createEntry(userId: string, data: z.infer<typeof createCatalogSch
       },
       include: catalogEntryInclude,
     });
-    return NextResponse.json({ entry: toCatalogEntry(progress) }, { status: 201 });
+    return NextResponse.json({ entry: toCatalogEntry(await fillEntryPrintings(progress)) }, { status: 201 });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       const existing = await prisma.userMediaProgress.findUnique({

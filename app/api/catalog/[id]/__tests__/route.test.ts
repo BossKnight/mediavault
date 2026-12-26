@@ -116,4 +116,33 @@ describe("PUT /api/catalog/[id]", () => {
     findUnique.mockResolvedValue(entryRow({ userId: "someone-else" }));
     expect((await put({ rating: 4 })).status).toBe(404);
   });
+
+  describe("a book's printing details", () => {
+    const book = entryRow({ mediaType: "BOOK", copies: [{ format: "Paperback" }] });
+    beforeEach(() => findUnique.mockResolvedValue(book));
+
+    it("stores them with the date in one form, and cleans the ISBN", async () => {
+      const copies = [
+        { publisher: " Bantam ", pageCount: 835, publicationDate: "August 4, 1997", barcode: "978-0-553-57340-4" },
+      ];
+
+      await put({ copies });
+
+      expect(update.mock.calls[0]![0].data.copies.create).toMatchObject([
+        { publisher: "Bantam", pageCount: 835, publicationDate: "1997-08-04", barcode: "9780553573404" },
+      ]);
+    });
+
+    it.each([
+      [{ barcode: "9780553573405" }, "That ISBN isn't valid. Check the number and try again."],
+      [{ publicationDate: "next week" }, "Enter the publication date like Mar 5, 2009, or just the year."],
+      [{ pageCount: 0 }, "Enter at least 1 page."],
+    ])("refuses %o", async (copy, error) => {
+      const response = await put({ copies: [copy] });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error });
+      expect(update).not.toHaveBeenCalled();
+    });
+  });
 });

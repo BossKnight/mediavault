@@ -3,7 +3,8 @@ import { StarRating } from "@/components/ui/star-rating";
 import { MissingVolumes } from "@/features/catalog/missing-volumes";
 import { describeCopy } from "@/lib/describe-copy";
 import { ownedVolumes } from "@/lib/volumes";
-import { bookKindLabel, getBookKind, type CatalogEntry } from "@/types/media";
+import { formatPublicationDate } from "@/lib/publication-date";
+import { bookKindLabel, getBookKind, type CatalogCopy, type CatalogEntry } from "@/types/media";
 
 /** What the user recorded about an item they own: rating, copies and notes. */
 export function YourCopySection({ entry }: { entry: CatalogEntry }) {
@@ -23,7 +24,11 @@ export function YourCopySection({ entry }: { entry: CatalogEntry }) {
             : entry.copies.map((copy, index) => (
                 <span key={index}>
                   {describeCopy(copy)}
-                  {copy.barcode && <span className="block text-xs text-muted-foreground">Barcode {copy.barcode}</span>}
+                  {copyDetails(copy).map((detail) => (
+                    <span key={detail} className="block text-xs text-muted-foreground">
+                      {detail}
+                    </span>
+                  ))}
                 </span>
               ))}
           {entry.seasonsNeedReview && (
@@ -45,6 +50,17 @@ export function YourCopySection({ entry }: { entry: CatalogEntry }) {
       </dl>
     </section>
   );
+}
+
+/** A copy's printing, for a book, and the number it was scanned by. */
+function copyDetails({ isbn, barcode, publisher, pageCount, publicationDate }: CatalogCopy): string[] {
+  const pages = pageCount && `${pageCount} ${pageCount === 1 ? "page" : "pages"}`;
+  const printing = [publisher, pages, publicationDate && formatPublicationDate(publicationDate)];
+  return [
+    printing.filter(Boolean).join(" · "),
+    isbn ? `ISBN ${isbn}` : "",
+    barcode && barcode !== isbn ? `Barcode ${barcode}` : "",
+  ].filter(Boolean);
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {

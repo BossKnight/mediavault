@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserId } from "@/lib/session";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
+import { fillEntryPrintings } from "@/lib/book-printing";
 import { cleanCopies, mergeVolumes, replaceCopiesData, type CopyFields } from "@/lib/copies";
 import { placeScannedCopies } from "@/lib/scanned-copies";
 import type { loadOwnedEntry } from "@/lib/owned-entry";
@@ -72,5 +73,5 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const updated = await prisma.userMediaProgress.update({ where: { id }, data, include: catalogEntryInclude });
-  return NextResponse.json({ entry: toCatalogEntry(updated) }, { status: 201 });
+  return NextResponse.json({ entry: toCatalogEntry(await fillEntryPrintings(updated)) }, { status: 201 });
 }

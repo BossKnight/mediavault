@@ -9,14 +9,19 @@ const GOOGLE_BOOKS_BASE_URL = "https://www.googleapis.com/books/v1/volumes";
 const hasIsbn = ({ industryIdentifiers }: GoogleBooksVolumeInfo, isbn: string) =>
   industryIdentifiers?.some(({ identifier }) => toIsbn13(identifier) === toIsbn13(isbn)) ?? false;
 
+/** Fills in what Open Library is missing for an ISBN. */
+export async function lookupGoogleBooksByIsbn(isbn: string): Promise<UnifiedSearchResult | null> {
+  const info = await fetchGoogleBooksVolume(isbn);
+  return info && normalizeGoogleBooksVolume(isbn, info);
+}
+
 /**
- * Looks up a single ISBN against Google Books, to fill in what Open Library
- * is missing. Open Library stays the primary source since it needs no API key;
+ * Looks up a single ISBN against Google Books. Open Library stays the primary source since it needs no API key;
  * Google refuses every request without GOOGLE_BOOKS_API_KEY. Returns null on
  * any failure rather than throwing, since the book is still worth having
  * without these details.
  */
-export async function lookupGoogleBooksByIsbn(isbn: string): Promise<UnifiedSearchResult | null> {
+export async function fetchGoogleBooksVolume(isbn: string, signal?: AbortSignal): Promise<GoogleBooksVolumeInfo | null> {
   const apiKey = process.env.GOOGLE_BOOKS_API_KEY;
   if (!apiKey) return null;
   const url = new URL(GOOGLE_BOOKS_BASE_URL);
@@ -25,6 +30,7 @@ export async function lookupGoogleBooksByIsbn(isbn: string): Promise<UnifiedSear
 
   const response = await fetch(url, {
     headers: { Accept: "application/json" },
+    signal,
     // Not cached: Google's API terms only allow caching for as long as the
     // response's cache headers permit, and Next's revalidate ignores them.
     cache: "no-store",
@@ -35,6 +41,5 @@ export async function lookupGoogleBooksByIsbn(isbn: string): Promise<UnifiedSear
   }
 
   const data = (await response.json()) as GoogleBooksResponse;
-  const info = data.items?.map(({ volumeInfo }) => volumeInfo).find((volume) => volume && hasIsbn(volume, isbn));
-  return info ? normalizeGoogleBooksVolume(isbn, info) : null;
+  return data.items?.map(({ volumeInfo }) => volumeInfo).find((volume) => volume && hasIsbn(volume, isbn)) ?? null;
 }

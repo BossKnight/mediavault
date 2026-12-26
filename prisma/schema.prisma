@@ -280,6 +280,14 @@ model Copy {
   // unique: a box set's films can share one.
   barcode        String?
 
+  // Books only: what belongs to this copy's printing, typed by the user or
+  // looked up by its ISBN, which only fills in blanks (lib/book-printing.ts).
+  publisher       String?
+  pageCount       Int?
+  // As much as is known: "2009", "2009-03" or "2009-03-05". A date column
+  // would turn a lone year into January 1.
+  publicationDate String?
+
   createdAt DateTime @default(now())
 
   @@index([progressId])
