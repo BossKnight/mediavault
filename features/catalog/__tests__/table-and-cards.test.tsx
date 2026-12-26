@@ -65,6 +65,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("the table's rows", () => {
+  it("show a numbered book's place in its series under its title", async () => {
+    await renderVault("list", [...books(), entryOf("Ghost Camp", "BOOK", { seriesNumber: "Goosebumps #45" })]);
+
+    const cell = table().getByRole("button", { name: "Ghost Camp" }).closest("td")!;
+
+    expect(within(cell).getByText("Goosebumps #45")).toBeInTheDocument();
+  });
+});
+
 describe("the table's headings", () => {
   it("sort by a column, then turn it around", async () => {
     await renderVault("list");

@@ -1,194 +1,98 @@
 import { comparableTitle } from "@/lib/comparable-title";
+import { GOOSEBUMPS_LINES } from "@/lib/goosebumps-books";
 import type { TitleSeries } from "@/lib/movie-series";
 
-// Every numbered book, in order, from Scholastic's lists. Providers store
-// neither the series nor the number, and a title's own prefix can be wrong:
-// "Goosebumps - Bride of the Living Dummy" is a Series 2000 book.
-const ORIGINAL_SERIES = [
-  "Welcome to Dead House",
-  "Stay Out of the Basement",
-  "Monster Blood",
-  "Say Cheese and Die!",
-  "The Curse of the Mummy's Tomb",
-  "Let's Get Invisible!",
-  "Night of the Living Dummy",
-  "The Girl Who Cried Monster",
-  "Welcome to Camp Nightmare",
-  "The Ghost Next Door",
-  "The Haunted Mask",
-  "Be Careful What You Wish For...",
-  "Piano Lessons Can Be Murder",
-  "The Werewolf of Fever Swamp",
-  "You Can't Scare Me!",
-  "One Day at HorrorLand",
-  "Why I'm Afraid of Bees",
-  "Monster Blood II",
-  "Deep Trouble",
-  "The Scarecrow Walks at Midnight",
-  "Go Eat Worms!",
-  "Ghost Beach",
-  "Return of the Mummy",
-  "Phantom of the Auditorium",
-  "Attack of the Mutant",
-  "My Hairiest Adventure",
-  "A Night in Terror Tower",
-  "The Cuckoo Clock of Doom",
-  "Monster Blood III",
-  "It Came from Beneath the Sink!",
-  "Night of the Living Dummy II",
-  "The Barking Ghost",
-  "The Horror at Camp Jellyjam",
-  "Revenge of the Lawn Gnomes",
-  "A Shocker on Shock Street",
-  "The Haunted Mask II",
-  "The Headless Ghost",
-  "The Abominable Snowman of Pasadena",
-  "How I Got My Shrunken Head",
-  "Night of the Living Dummy III",
-  "Bad Hare Day",
-  "Egg Monsters from Mars",
-  "The Beast from the East",
-  "Say Cheese and Die - Again!",
-  "Ghost Camp",
-  "How to Kill a Monster",
-  "Legend of the Lost Legend",
-  "Attack of the Jack-O'-Lanterns",
-  "Vampire Breath",
-  "Calling All Creeps!",
-  "Beware, the Snowman",
-  "How I Learned to Fly",
-  "Chicken Chicken",
-  "Don't Go to Sleep!",
-  "The Blob That Ate Everyone",
-  "The Curse of Camp Cold Lake",
-  "My Best Friend Is Invisible",
-  "Deep Trouble II",
-  "The Haunted School",
-  "Werewolf Skin",
-  "I Live in Your Basement!",
-  "Monster Blood IV",
-];
-
-const GIVE_YOURSELF_GOOSEBUMPS = [
-  "Escape from the Carnival of Horrors",
-  "Tick Tock, You're Dead!",
-  "Trapped in Bat Wing Hall",
-  "The Deadly Experiments of Dr. Eeek",
-  "Night in Werewolf Woods",
-  "Beware of the Purple Peanut Butter",
-  "Under the Magician's Spell",
-  "The Curse of the Creeping Coffin",
-  "The Knight in Screaming Armor",
-  "Diary of a Mad Mummy",
-  "Deep in the Jungle of Doom",
-  "Welcome to the Wicked Wax Museum",
-  "Scream of the Evil Genie",
-  "The Creepy Creations of Professor Shock",
-  "Please Don't Feed the Vampire!",
-  "Secret Agent Grandma",
-  "Little Comic Shop of Horrors",
-  "Attack of the Beastly Babysitter",
-  "Escape from Camp Run-for-Your-Life",
-  "Toy Terror: Batteries Included",
-  "The Twisted Tale of Tiki Island",
-  "Return to the Carnival of Horrors",
-  "Zapped in Space",
-  "Lost in Stinkeye Swamp",
-  "Shop Till You Drop... Dead!",
-  "Alone in Snakebite Canyon",
-  "Checkout Time at the Dead-End Hotel",
-  "Night of a Thousand Claws",
-  "Invaders from the Big Screen",
-  "You're Plant Food!",
-  "The Werewolf of Twisted Tree Lodge",
-  "It's Only a Nightmare!",
-  "It Came from the Internet",
-  "Elevator to Nowhere",
-  "Hocus-Pocus Horror",
-  "Ship of Ghouls",
-  "Escape from Horror House",
-  "Into the Twister of Terror",
-  "Scary Birthday to You!",
-  "Zombie School",
-  "Danger Time",
-  "All-Day Nightmare",
-];
-
-const GIVE_YOURSELF_SPECIAL_EDITIONS = [
-  "Into the Jaws of Doom",
-  "Return to Terror Tower",
-  "Trapped in the Circus of Fear",
-  "One Night in Payne House",
-  "The Curse of the Cave Creatures",
-  "Revenge of the Body Squeezers",
-  "Trick or... Trapped!",
-  "Weekend at Poison Lake",
-];
-
-const SERIES_2000 = [
-  "Cry of the Cat",
-  "Bride of the Living Dummy",
-  "Creature Teacher",
-  "Invasion of the Body Squeezers Part 1",
-  "Invasion of the Body Squeezers Part 2",
-  "I Am Your Evil Twin",
-  "Revenge R Us",
-  "Fright Camp",
-  "Are You Terrified Yet?",
-  "Headless Halloween",
-  "Attack of the Graveyard Ghouls",
-  "Brain Juice",
-  "Return to HorrorLand",
-  "Jekyll and Heidi",
-  "Scream School",
-  "The Mummy Walks",
-  "The Werewolf in the Living Room",
-  "Horrors of the Black Ring",
-  "Return to Ghost Camp",
-  "Be Afraid - Be Very Afraid!",
-  "The Haunted Car",
-  "Full Moon Fever",
-  "Slappy's Nightmare",
-  "Earth Geeks Must Go!",
-  "Ghost in the Mirror",
-];
-
-const SERIES_PREFIX =
-  /^(?:(give yourself goosebumps)|goosebumps (?:series )?2000|(?:classic )?goosebumps)(?:\s+special edition)?\b[\s:#\d.–-]*/i;
+const LINE = String.raw`(?:(?<yourself>give yourself goosebumps)|(?<classic>classic )?goosebumps(?: series)?(?<line> 2000| horrorland| hall of horrors| most wanted| slappy ?world)?)(?<special>:? special edition)?`;
+// A bare number only counts at the end, so "Goosebumps 12 Tales" keeps its 12.
+const NUMBER = String.raw`(?:,?\s*(?:#|no\.?|number|book)\s*#?\s*(?<number>\d+)|\s+(?<bareNumber>\d+)(?=\s*(?:[:)\]–—-]|$)))`;
+const AT_THE_START = new RegExp(String.raw`^${LINE}\b${NUMBER}?[\s:.–—-]*`, "i");
+const AT_THE_END = new RegExp(String.raw`(?:\s*[:,]|\s+[-–—])\s*${LINE}\b${NUMBER}?$`, "i");
+const NUMBERED_AT_THE_END = new RegExp(String.raw`\s+${LINE}\b${NUMBER}$`, "i");
+const IN_BRACKETS = new RegExp(String.raw`\s*[([]${LINE}\b${NUMBER}?\s*[)\]]`, "i");
 const BRACKETED_NOTE = /\s*[([][^)\]]*[)\]]/g;
 
-/** Spacing varies too: "Baby-Sitter" and "Babysitter" are one book. */
-const titleKey = (title: string) => comparableTitle(title).replaceAll(" ", "");
+const ROMAN_NUMERALS: Record<string, string> = { ii: "2", iii: "3", iv: "4" };
 
-const RELEASED_BOOKS = [
-  { series: "Goosebumps", titles: ORIGINAL_SERIES },
-  { series: "Give Yourself Goosebumps", titles: GIVE_YOURSELF_GOOSEBUMPS },
-  { series: "Give Yourself Goosebumps Special Edition", titles: GIVE_YOURSELF_SPECIAL_EDITIONS },
-  { series: "Goosebumps Series 2000", titles: SERIES_2000 },
-].flatMap(({ series, titles }) => titles.map((title, index) => ({ title, numberLabel: `${series} #${index + 1}` })));
+/** Spacing and numerals vary: "Baby-Sitter" and "Babysitter" are one book, and so are "Mask 2" and "Mask II". */
+const titleKey = (title: string) =>
+  comparableTitle(title)
+    .split(" ")
+    .map((word) => ROMAN_NUMERALS[word] ?? word)
+    .join("");
+
+const LINES = GOOSEBUMPS_LINES.map((line, index) => ({
+  ...line,
+  start: GOOSEBUMPS_LINES.slice(0, index).reduce((count, { titles }) => count + titles.length, 0),
+}));
 const PLACES = new Map(
-  RELEASED_BOOKS.map(({ title, numberLabel }, index) => [titleKey(title), { order: index + 1, numberLabel }]),
+  LINES.flatMap(({ name, titles, start }) =>
+    titles.map((title, index) => [titleKey(title), { order: start + index + 1, numberLabel: `${name} #${index + 1}` }]),
+  ),
 );
+const END_OF_ALL = PLACES.size + 1;
 
-// A book whose title isn't listed goes after the numbered ones of the series its title names.
-const END_OF_GIVE_YOURSELF = RELEASED_BOOKS.length - SERIES_2000.length + 0.5;
-const END_OF_ALL = RELEASED_BOOKS.length + 1;
+interface GoosebumpsNote {
+  ownTitle: string;
+  // Null when the title only says "Goosebumps", which any line's books can.
+  lineName: string | null;
+  number: number | null;
+}
+
+function readLineName({ yourself, line, special }: Record<string, string | undefined>): string | null {
+  if (!yourself && !line) return null;
+  const words = comparableTitle(line ?? "").replace(" ", "");
+  const name = yourself ? "Give Yourself Goosebumps" : LINES.find((known) => titleKey(known.name).endsWith(words))?.name;
+  return special ? `${name} Special Edition` : (name ?? null);
+}
+
+/** Splits "The Barking Ghost: Goosebumps #32" into the book's own title, its line of books and its number. */
+function readGoosebumpsNote(title: string): GoosebumpsNote | null {
+  const trimmed = title.trim();
+  const match = [IN_BRACKETS, AT_THE_END, NUMBERED_AT_THE_END, AT_THE_START]
+    .map((pattern) => trimmed.match(pattern))
+    .find((found) => found !== null);
+  if (!match?.groups) return null;
+  const { number, bareNumber, classic } = match.groups;
+  const digits = number ?? bareNumber;
+  return {
+    ownTitle: trimmed.replace(match[0], "").trim(),
+    lineName: readLineName(match.groups),
+    // Classic Goosebumps are reprints with numbers of their own.
+    number: digits && !classic ? Number(digits) : null,
+  };
+}
+
+/** The count of books up to the end of a line, with its special editions. */
+function endOf(lineName: string): number {
+  const { start, titles } = LINES.findLast(({ name }) => name === lineName || name === `${lineName} Special Edition`)!;
+  return start + titles.length;
+}
+
+/** Where a book goes when its title isn't listed: by its number if it has one, otherwise after its line's numbered books. */
+function unlistedPlace({ lineName, number }: GoosebumpsNote): Pick<TitleSeries, "order" | "numberLabel"> {
+  const line = LINES.find(({ name }) => name === (lineName ?? "Goosebumps"))!;
+  if (!number) return { order: lineName ? endOf(line.name) + 0.9 : END_OF_ALL };
+  const isListedNumber = number <= line.titles.length;
+  return {
+    order: isListedNumber ? line.start + number : endOf(line.name) + Math.min(number, 899) / 1000,
+    numberLabel: `${line.name} #${number}`,
+  };
+}
 
 /**
- * An R.L. Stine book's place among the Goosebumps books: the original series,
- * then Give Yourself Goosebumps, then Series 2000, each by number. Null when it
- * isn't a Goosebumps book.
+ * An R.L. Stine book's place among the Goosebumps books, each line by number.
+ * A listed title wins over the line or number written beside it, which can be
+ * wrong. Null when it isn't a Goosebumps book.
  */
 export function automaticGoosebumpsSeries(title: string): TitleSeries | null {
-  const [prefix, isGiveYourself] = title.trim().match(SERIES_PREFIX) ?? [];
-  const ownTitle = title.trim().slice(prefix?.length ?? 0).replace(BRACKETED_NOTE, "");
-  const place = PLACES.get(titleKey(ownTitle));
-  if (place === undefined && !prefix) return null;
+  const note = readGoosebumpsNote(title);
+  const place = PLACES.get(titleKey((note?.ownTitle ?? title).replace(BRACKETED_NOTE, "")));
+  if (!place && !note) return null;
+  return { name: "Goosebumps", filedUnder: "Goosebumps", followsMainFilms: false, ...(place ?? unlistedPlace(note!)) };
+}
 
-  return {
-    name: "Goosebumps",
-    filedUnder: "Goosebumps",
-    followsMainFilms: false,
-    ...(place ?? { order: isGiveYourself ? END_OF_GIVE_YOURSELF : END_OF_ALL }),
-  };
+/** The title without its series, kept whole when the book has no number to show in its place. */
+export function goosebumpsOwnTitle(title: string): string {
+  const ownTitle = readGoosebumpsNote(title)?.ownTitle;
+  return ownTitle && automaticGoosebumpsSeries(title)?.numberLabel ? ownTitle : title;
 }
