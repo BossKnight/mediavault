@@ -9,7 +9,7 @@ import { type NamedGame, searchIgdb } from "./igdb-games";
 import { searchRawg } from "./rawg";
 
 /** RAWG's art shows a game's versions together, so each one's cover can only come from IGDB. */
-export async function withVersionCovers(games: UnifiedSearchResult[]): Promise<UnifiedSearchResult[]> {
+async function withVersionCovers(games: UnifiedSearchResult[]): Promise<UnifiedSearchResult[]> {
   // A Japanese release's id looks like a version's, but its title would find the Western box.
   const versions = games.filter(
     ({ source, externalId, coverUrl }) => source === "RAWG" && isVersionId(externalId) && !isBoxCover(coverUrl),

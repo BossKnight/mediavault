@@ -1,6 +1,6 @@
 # MediaVault
 
-Keep your movies, TV shows, games, books, comics, and manga in one vault. Search TMDB, RAWG,
+Keep your movies, TV shows, games, books, comics, and manga in one vault. Search TMDB, RAWG, IGDB,
 Open Library, and VerseDB to add titles — or scan a barcode — then record your copies, rating, and notes.
 
 ## Features
@@ -21,8 +21,9 @@ Open Library, and VerseDB to add titles — or scan a barcode — then record yo
 - **Database:** PostgreSQL via Prisma
 - **Auth:** NextAuth (Auth.js) with email/password credentials
 - **External metadata:** [TMDB](https://www.themoviedb.org/documentation/api) (movies & TV),
-  [RAWG](https://rawg.io/apidocs) (games), [Open Library](https://openlibrary.org/developers/api)
-  (books), [VerseDB](https://versedb.com) (comics and manga). Barcode scanning also draws on [UPCitemdb](https://www.upcitemdb.com/wp/docs/main/)
+  [RAWG](https://rawg.io/apidocs) and [IGDB](https://api-docs.igdb.com) (games), [Open Library](https://openlibrary.org/developers/api)
+  (books), [VerseDB](https://versedb.com) (comics and manga), [IMDb](https://data.imdb.com/non-commercial-datasets) (ratings, cast and crew) and the
+  [LaunchBox Games Database](https://gamesdb.launchbox-app.com) (game boxes). Barcode scanning also draws on [UPCitemdb](https://www.upcitemdb.com/wp/docs/main/)
   (movie/TV/game UPCs) and [Google Books](https://developers.google.com/books) (backfills a
   book's cover or description when Open Library is missing one).
 
@@ -131,8 +132,8 @@ on purpose, raise the limit in the same pull request and say why.
 ## Project structure
 
 - `app/` — routes, layouts, and API route handlers
-- `features/` — feature-specific components (catalog discovery, item detail, auth
-  forms, shared navigation)
+- `features/` — feature-specific components (catalog and item details, scanning,
+  importing, auth forms, What's new, shared navigation)
 - `components/ui/` — shared, reusable UI primitives
 - `lib/` — utilities, Prisma client, auth config, and the external API service layer
 - `types/` — shared TypeScript types
@@ -159,32 +160,8 @@ user to check them, and saving other fields leaves the flag in place.
 
 ## Migrations
 
-Migrations are committed in `prisma/migrations`, starting from a baseline (`0_init`) of the
-schema as it stood before copies. A new database gets everything from `npm run prisma:migrate`
-(development) or `npm run prisma:deploy` (production).
-
-### Upgrading an existing database
-
-Databases created before migrations were committed already have the baseline's tables. Tell
-Prisma so, then apply the rest:
-
-```bash
-npx prisma migrate resolve --applied 0_init
-npm run prisma:deploy
-```
-
-In development, `npm run prisma:migrate` will then list your old, locally generated migrations
-as "missing from the local migrations directory" and offer to reset the database. Don't: remove
-their records instead (the committed migrations cover the same schema), and it carries on normally:
-
-```sql
-DELETE FROM "_prisma_migrations" WHERE migration_name NOT IN (
-  '0_init',
-  '20261004000000_copies',
-  '20261223000000_metadata_overrides',
-  '20261224061924_imdb'
-);
-```
+Migrations are committed in `prisma/migrations`, starting from a baseline (`0_init`). A new database
+gets everything from `npm run prisma:migrate` (development) or `npm run prisma:deploy` (production).
 
 ## Hosting
 
@@ -263,7 +240,7 @@ turned on. A number counts once its check digit is right and two frames agree.
 ## Title details
 
 A title's shared details (name, cover, overview, genres, creator) come from its provider (TMDB,
-RAWG or Open Library), fetched by the server, not from what the browser sends. If the provider
+RAWG, IGDB, Open Library or VerseDB), fetched by the server, not from what the browser sends. If the provider
 can't be reached or isn't configured when a new title is added, the search result is used
 instead, and only for that new title. A title is re-fetched when someone adds it after 30 days,
 or on demand with **Refresh details** in its dialog (rate limited per user).
@@ -395,7 +372,7 @@ Each title is tried on its first three days, then every 30 days.
 
 ## Daily update history
 
-Each run of the three daily updates adds a row to the `JobRun` table when it starts, and fills in when
+Each run of the four daily updates adds a row to the `JobRun` table when it starts, and fills in when
 it finished, whether it worked and what it counted. A row with no finish time after five minutes was cut
 off. Rows are deleted after 90 days. If the row can't be written, the update still runs
 (`lib/job-runs.ts`).

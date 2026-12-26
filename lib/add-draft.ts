@@ -63,7 +63,7 @@ function write(update: (storage: Storage) => void) {
   try {
     update(window.sessionStorage);
   } catch {
-    // Not stored: closing the dialog loses the pick, as it always did.
+    // Not stored: closing the dialog loses the pick.
   }
   listeners.forEach((listener) => listener());
 }
