@@ -84,6 +84,22 @@ export interface ComicInfo {
   publisher: string | null;
 }
 
+/** How a comic or manga was published. Each part is missing or null when the provider doesn't say. */
+export interface PublicationDetails {
+  // ISO dates. The cover date is the month printed on the cover, often later than the release.
+  coverDate?: string | null;
+  pageCount?: number | null;
+  // A language code, such as "en".
+  language?: string | null;
+  // The youngest reader the publisher suggests.
+  minAge?: number | null;
+  publisherLogoUrl?: string | null;
+  // Manga only: "Completed" or "Ongoing", and when its volumes came out.
+  seriesStatus?: string | null;
+  firstVolumeDate?: string | null;
+  latestVolumeDate?: string | null;
+}
+
 export type KeyCategory = "FIRST_APPEARANCE" | "CAMEO" | "DEATH" | "ORIGIN" | "ICONIC_COVER" | "OTHER";
 
 /** Every kind of key fact, in the order the app lists them. */
@@ -138,6 +154,8 @@ export interface UnifiedSearchResult {
   // Comics and manga only. The key facts and creators come from the details lookup;
   // search results don't have them.
   comic?: ComicInfo;
+  // From the details lookup. The publisher is here only when `comic` isn't, as for an Open Library book.
+  publication?: PublicationDetails & { publisher?: string | null };
   keyReasons?: KeyReason[];
   creators?: Credit[];
   // Comics only: a graphic novel or collected edition, not a single issue.
@@ -288,7 +306,7 @@ export interface CatalogEntry {
     // The automatic series (lib/movie-series.ts), for movies, TV, books and games.
     seriesName: string | null;
     // null and empty for everything but comics and manga.
-    comic: ComicInfo | null;
+    comic: (ComicInfo & PublicationDetails) | null;
     keyReasons: KeyReason[];
   };
 }

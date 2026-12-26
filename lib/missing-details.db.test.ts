@@ -20,7 +20,15 @@ const igdbGame = {
 
 const answers: Record<string, () => Response> = {
   "openlibrary.org": () =>
-    Response.json({ [`ISBN:${ISBN}`]: { key: "/books/OL1M", title: "From Open Library", publish_date: "2025" } }),
+    Response.json({
+      [`ISBN:${ISBN}`]: {
+        key: "/books/OL1M",
+        title: "From Open Library",
+        publish_date: "2025",
+        publishers: [{ name: "Scholastic, Incorporated" }],
+        pagination: "160",
+      },
+    }),
   "www.googleapis.com": () =>
     Response.json({
       items: [{ volumeInfo: { title: "x", description: "Green slime.", industryIdentifiers: [{ identifier: ISBN }] } }],
@@ -105,6 +113,22 @@ describe("fillMissingDetails", () => {
       releaseDate: new Date("2025-01-01"),
       updatedAt: ADDED,
     });
+  });
+
+  it("adds how a comic was published, whatever day it is, and only once", async () => {
+    const complete = { releaseDate: ADDED, coverUrl: "x", overview: "x", genres: ["x"], creator: "x" };
+    const comic = { create: { seriesName: "Monster Blood" } };
+    const id = await addTitle({ isbn: ISBN, ...complete, comic });
+    const notDue = new Date("2026-01-10");
+
+    expect(await fillMissingDetails(notDue)).toEqual({ checked: 1, updated: 1 });
+    expect(await prisma.comicDetail.findUnique({ where: { mediaItemId: id } })).toMatchObject({
+      seriesName: "Monster Blood",
+      publisher: "Scholastic",
+      pageCount: 160,
+    });
+    expect(await stored(id)).toMatchObject({ overview: "x", updatedAt: ADDED });
+    expect(await fillMissingDetails(notDue)).toEqual({ checked: 0, updated: 0 });
   });
 
   it("uses the ISBN scanned on a copy when the title has none", async () => {

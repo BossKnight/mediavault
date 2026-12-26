@@ -31,7 +31,15 @@ describe("CreditsSection", () => {
 
     renderCredits(Response.json({ credits }), "COMIC");
 
-    expect(await screen.findByRole("region", { name: "Creators" })).toHaveTextContent("Penciller, Inker");
+    expect(await screen.findByRole("region", { name: "Creators" })).toHaveTextContent("PencillerTodd McFarlaneInkerTodd McFarlane");
+  });
+
+  it("names a comic's author when nobody is credited with a job", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({ credits: { cast: [], crew: [] } }));
+
+    render(<CreditsSection entryId="entry-1" mediaType="COMIC" author="Matt Dinniman" />);
+
+    expect(await screen.findByRole("region", { name: "Creators" })).toHaveTextContent("AuthorMatt Dinniman");
   });
 
   it("shows nothing for a title without credits", async () => {
