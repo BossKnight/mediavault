@@ -23,6 +23,7 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "Pick a platform and every game shows that platform’s box. A game you own on several has each box on its page.",
           "Prefer another version or region’s box? Press Edit, then “Choose box”. You can also go back to the old cover, and a cover or photo you chose yourself is never replaced.",
           "Boxes are looked up once a day, so a new game shows its usual cover first. A game with no box on file keeps that cover.",
+          "Scanning finds games made for one platform, such as Minecraft: Wii U Edition. If the barcode doesn’t say which version you have, pick it from a list.",
           "Details sit over a faded version of the cover, with a badge for each platform you own the game on.",
           "See the full release date, publisher and developer, wherever they’re known. Games you already have get their publisher in the daily check.",
         ],

@@ -32,7 +32,12 @@ function readRow({ code, mediaType, format, productName, results }: Scan): Impor
 
 function matchScan({ code, mediaType, results }: Scan, row: ImportRow): TitleMatch | null {
   if (!results?.[0]) return null;
-  if (barcodeKind(code, mediaType) === "product") return matchTitle(row, results);
+  if (barcodeKind(code, mediaType) === "product") {
+    const match = matchTitle(row, results);
+    // A game's version for the scanned platform is listed ahead of the one whose title fits.
+    const hasBetterFit = mediaType === "GAME" && match?.result !== results[0];
+    return hasBetterFit ? { result: results[0], isCertain: false } : match;
+  }
   // The number itself names a book, a comic or a manga volume, unless several share it. An older
   // paperback's ISBN is worked out from its publisher, so its title needs a look.
   const isWorkedOut = mediaType === "BOOK" && !isIsbn(code);
