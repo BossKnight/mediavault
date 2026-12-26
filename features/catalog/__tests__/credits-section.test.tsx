@@ -23,7 +23,19 @@ describe("CreditsSection", () => {
     renderCredits(Response.json({ credits }));
 
     expect(await screen.findByRole("region", { name: "Cast" })).toHaveTextContent("Sigourney WeaverRipley");
-    expect(screen.getByRole("region", { name: "Crew" })).toHaveTextContent("Ridley ScottDirector");
+    expect(screen.getByRole("region", { name: "Crew" })).toHaveTextContent("DirectorRidley Scott");
+  });
+
+  it("lists people who share a job together", async () => {
+    const crew = [
+      { name: "Robert Zemeckis", role: "Director, Writer" },
+      { name: "Bob Gale", role: "Writer" },
+    ];
+
+    renderCredits(Response.json({ credits: { cast: [], crew } }));
+
+    const table = await screen.findByRole("region", { name: "Crew" });
+    expect(table).toHaveTextContent("DirectorRobert ZemeckisWritersRobert Zemeckis, Bob Gale");
   });
 
   it("calls a comic's credits its creators", async () => {
