@@ -17,60 +17,43 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     ],
   },
   {
-    id: "novelist-memoirs",
+    id: "books-dec-25",
     date: "2026-12-25",
-    title: "Novelists’ memoirs are non-fiction",
-    sections: ["BOOK"],
-    changed: [
-      "A memoir by a novelist, such as Stephen King’s On Writing, is now labeled non-fiction. For one already in your vault, use “Refresh details”.",
-    ],
-  },
-  {
-    id: "goosebumps-numbers",
-    date: "2026-12-25",
-    title: "Goosebumps book numbers",
+    title: "Sort, filter and scan books",
     sections: ["BOOK"],
     added: [
-      "Goosebumps books show their number in the list and in their details, such as “Goosebumps #21” or “Give Yourself Goosebumps #10”.",
+      "Books now open sorted by the author’s last name, with each author’s name above their books. The list view shows authors too.",
+      "Search finds books by author as well as title.",
+      "Show only fiction or only non-fiction. Books are labeled automatically, and memoirs by novelists, such as Stephen King’s On Writing, count as non-fiction.",
+      "If a memoir already in your vault has the wrong label, use “Refresh details”. Use Edit to correct any book’s label, or to choose one for a book marked “Not set”.",
+      "Goosebumps books stay together in numbered order and show their number, such as “Goosebumps #21”. The original series comes first, then Give Yourself Goosebumps, then Series 2000.",
+      "The scanner reads the barcodes on older paperbacks, then asks you to confirm the title.",
+      "No barcode? Choose “Read a printed ISBN” and point the camera at the copyright page.",
+      "You can type the 9-digit numbers printed in books from before ISBNs, and add an X to the end of an ISBN.",
+      "A book with no cover of its own borrows one from another printing.",
+    ],
+    fixed: [
+      "Books added or imported by title now get the year they first came out. Those already saved without a year get one in the daily check for missing details.",
+      "Scanned books keep their subtitle.",
+      "Searching for a very short title, such as It, now works.",
     ],
   },
   {
-    id: "fiction-filter",
-    date: "2026-12-25",
-    title: "Fiction and non-fiction books",
-    sections: ["BOOK"],
-    added: [
-      "Show only fiction or only non-fiction in your vault’s Books section.",
-      "Books are labeled automatically. Use Edit to correct one, or to choose for a book marked “Not set”.",
-    ],
-  },
-  {
-    id: "exact-game-versions",
+    id: "games-dec-25",
     date: "2026-12-25",
     title: "Find the exact game you own",
     sections: ["GAME"],
     added: [
       "Search, scan and import now look in a second game catalog, IGDB, so more games turn up, such as Outlaw Golf: Holiday Golf.",
       "A game sold under another title in Japan is listed on its own, with its Japanese box: search for “Mother 2” to add it instead of EarthBound.",
+      "Pokémon versions sold separately, such as Pokémon X and Pokémon Y, are now separate games with their own covers and plots.",
+      "Famicom and Super Famicom are now platforms of their own, offered beside NES and SNES. Import lists accept both names.",
+      "Games show their box cover instead of wide promo art, wherever a match is found. Games you already added get theirs automatically.",
     ],
     changed: [
       "Game results show the box cover, up to six platforms and the full title, and exact matches come first.",
       "Scanning a game fills in its platform when the barcode says which it is.",
       "When a scanned game could be several versions, Add item lists them for you to pick from, with your platform’s first.",
-    ],
-  },
-  {
-    id: "books-by-author",
-    date: "2026-12-25",
-    title: "Books sorted by author",
-    sections: ["BOOK"],
-    added: [
-      "Books now open sorted by the author’s last name, with each author’s name above their books.",
-      "Search finds books by author as well as title.",
-      "The list view shows each book’s author.",
-    ],
-    changed: [
-      "Goosebumps books stay together in numbered order: the original series, then Give Yourself Goosebumps, then Series 2000.",
     ],
   },
   {
@@ -89,26 +72,6 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     title: "Simpler Add item on computers",
     changed: [
       "“Scan barcode” in Add item now shows only on phones and tablets. On a computer, use “Scan barcodes” in your vault.",
-    ],
-  },
-  {
-    id: "famicom",
-    date: "2026-12-25",
-    title: "Famicom and Super Famicom",
-    sections: ["GAME"],
-    added: [
-      "Famicom and Super Famicom are now platforms of their own, offered beside NES and SNES when you add or edit a game.",
-      "Import lists accept both names.",
-    ],
-  },
-  {
-    id: "book-years",
-    date: "2026-12-25",
-    title: "Years for books added by title",
-    sections: ["BOOK"],
-    fixed: [
-      "Books added or imported by title now get the year they first came out.",
-      "Books already saved without a year get one in the daily check for missing details.",
     ],
   },
   {
@@ -140,31 +103,6 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     fixed: ["Numbers in titles sort by value, so 8 Mile comes before 21 Jump Street."],
   },
   {
-    id: "older-books",
-    date: "2026-12-25",
-    title: "Scan older books",
-    sections: ["BOOK"],
-    added: [
-      "The scanner reads the barcodes on older paperbacks, then asks you to confirm the title.",
-      "No barcode? Choose “Read a printed ISBN” and point the camera at the copyright page.",
-      "You can type the 9-digit numbers printed in books from before ISBNs, and add an X to the end of an ISBN.",
-      "A book with no cover of its own borrows one from another printing.",
-    ],
-    fixed: [
-      "Scanned books keep their subtitle.",
-      "Searching for a very short title, such as It, now works.",
-    ],
-  },
-  {
-    id: "pokemon-versions",
-    date: "2026-12-25",
-    title: "Each Pokémon version is its own game",
-    sections: ["GAME"],
-    added: [
-      "Versions sold separately, such as Pokémon X and Pokémon Y, are now separate games with their own covers and plots.",
-    ],
-  },
-  {
     id: "already-owned-scans",
     date: "2026-12-25",
     title: "See what you own as you scan",
@@ -172,16 +110,6 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
       "Scanning a barcode that is already in your vault says “You own this” and shows which copy.",
       "If you own the title in another copy, the scan tells you that too.",
       "Wishlist items can record the format you want.",
-    ],
-  },
-  {
-    id: "game-box-covers",
-    date: "2026-12-25",
-    title: "Box covers for games",
-    sections: ["GAME"],
-    added: [
-      "Games show their box cover instead of wide promo art, wherever a match is found.",
-      "Games you already added get theirs automatically.",
     ],
   },
   {
