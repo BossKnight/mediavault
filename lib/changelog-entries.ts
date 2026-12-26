@@ -59,6 +59,17 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     ],
   },
   {
+    id: "tv-dec-25",
+    date: "2026-12-25",
+    title: "Keep TV series together",
+    sections: ["TV"],
+    added: [
+      "Sorting by title keeps shows with the same name together, oldest first, such as the 1987 and 2003 Teenage Mutant Ninja Turtles.",
+      "Some related shows with different names stay together too: The Adventures of Super Mario Bros. 3 now follows The Super Mario Bros. Super Show!",
+      "If a show sorts in the wrong place, set its series, and its place in it, in Edit.",
+    ],
+  },
+  {
     id: "own-photos",
     date: "2026-12-25",
     title: "Use your own photos",

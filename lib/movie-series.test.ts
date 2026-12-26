@@ -60,6 +60,6 @@ describe("effectiveSeries", () => {
 
   it("counts a movie without a series as one of its own title", () => {
     expect(effectiveSeries(movie(""), null)).toMatchObject({ name: "Example", version: "film 1" });
-    expect(effectiveSeries({ ...movie(""), mediaType: "TV" }, null)).toBeNull();
+    expect(effectiveSeries({ ...movie(""), mediaType: "COMIC" }, null)).toBeNull();
   });
 });

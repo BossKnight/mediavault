@@ -2,6 +2,7 @@ import { withoutYear } from "@/lib/comparable-title";
 import { automaticBookSeries } from "@/lib/book-series";
 import { automaticGodzillaSeries, typedGodzillaSeries } from "@/lib/godzilla-series";
 import { knownGame } from "@/lib/game-series";
+import { automaticShowSeries } from "@/lib/tv-series";
 import type { MediaType } from "@/types/media";
 
 export interface TitleSeries {
@@ -65,7 +66,7 @@ function readVersion(seriesName: string): TitleSeries {
   return { name, followsMainFilms: false, version, isRemake: REMAKE_LABEL.test(label) };
 }
 
-/** The series a movie, book or game belongs to by itself, before any correction by the user. */
+/** The series a movie, show, book or game belongs to by itself, before any correction by the user. */
 export function automaticSeries(item: {
   source?: string;
   mediaType: MediaType;
@@ -79,6 +80,7 @@ export function automaticSeries(item: {
     const seriesName = knownGame(item)?.seriesName ?? item.seriesName;
     return seriesName ? readVersion(seriesName) : null;
   }
+  if (item.mediaType === "TV") return automaticShowSeries(item);
   if (item.mediaType !== "MOVIE") return null;
   const unlisted = UNLISTED_FILMS[item.externalId];
   if (unlisted) return unlisted;
@@ -88,7 +90,7 @@ export function automaticSeries(item: {
 }
 
 /**
- * The series to sort a movie, book or game under. A movie or game without one counts as a
+ * The series to sort a movie, show, book or game under. One without a series, unless it is a book, counts as a
  * series of its own title, so an original and its remake meet. An empty override keeps it apart.
  */
 export function effectiveSeries(
@@ -102,6 +104,10 @@ export function effectiveSeries(
   if (item.mediaType === "GAME") {
     if (seriesOverride) return readVersion(seriesOverride);
     return automaticSeries(item) ?? { name: withoutYear(item.title), followsMainFilms: false };
+  }
+  if (item.mediaType === "TV") {
+    if (seriesOverride) return { name: seriesOverride, followsMainFilms: false };
+    return automaticSeries(item) ?? { name: item.title, followsMainFilms: false };
   }
   if (item.mediaType !== "MOVIE") return null;
   if (seriesOverride) return typedGodzillaSeries(seriesOverride) ?? readSeriesName(seriesOverride);

@@ -272,6 +272,10 @@ the earliest first. A remake with a new name needs its series typed in the Edit 
 "Evil Dead (Reboot)". Books are grouped by the series typed in the Edit form. The Hobbit and The Lord of
 the Rings are grouped without that (`lib/book-series.ts`).
 
+TMDB has no collections for TV, so shows with the same title sort together, oldest first. Families whose
+shows have different titles, such as Super Mario, are listed in `lib/tv-series.ts`. Shows that only share
+a word are never grouped; the Edit form can set the series of any other show.
+
 Stand-up shows sort under the comic's name in release order, with sets such as An Evening with Kevin
 Smith kept together (`lib/stand-up.ts`). They are recognized by genre and by IMDb's cast, where the
 comic plays "Self", so a new show may sort by its own title until the next daily update. Godzilla films run in

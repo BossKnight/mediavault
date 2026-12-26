@@ -242,7 +242,7 @@ export interface CatalogEntry {
   // display site respects an override the same way.
   titleOverride: string | null;
   coverUrlOverride: string | null;
-  // Movies, books and games. The user's own series: null means automatic, and empty means
+  // Movies, TV, books and games. The user's own series: null means automatic, and empty means
   // not in one. The position counts from 1; null means release order.
   seriesOverride: string | null;
   seriesPosition: number | null;
@@ -271,7 +271,7 @@ export interface CatalogEntry {
     imdbId: string | null;
     imdbRating: number | null;
     imdbVotes: number | null;
-    // The automatic series (lib/movie-series.ts) of a movie, book or game.
+    // The automatic series (lib/movie-series.ts), for movies, TV, books and games.
     seriesName: string | null;
     // null and empty for everything but comics and manga.
     comic: ComicInfo | null;

@@ -10,23 +10,25 @@ interface SeriesFieldsProps {
   onPositionChange: (value: string) => void;
 }
 
-// What the list calls the titles of each type that sorts by series.
-const SERIES_TITLES: Partial<Record<MediaType, { one: string; many: string }>> = {
-  MOVIE: { one: "movie", many: "movies" },
-  GAME: { one: "game", many: "games" },
-  BOOK: { one: "book", many: "books" },
+const TITLES_COUNTED: Partial<Record<MediaType, string>> = {
+  MOVIE: "movies",
+  TV: "shows",
+  GAME: "games",
+  BOOK: "books",
 };
 
-export const hasSeries = (mediaType: MediaType) => mediaType in SERIES_TITLES;
+/** Whether the user can correct the series that titles of this type sort with. */
+export const hasSeriesFields = (mediaType: MediaType) => mediaType in TITLES_COUNTED;
+
+// The types that list a series typed with (Remake) after the originals.
+const REMAKES_LAST: Partial<Record<MediaType, string>> = { MOVIE: "movie", GAME: "game" };
 
 const onlyDigits = (value: string) => value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 3);
 
-/** The series a movie, book or game sorts with and its place there, for when the automatic ones are wrong. */
+/** The series a movie, show, game or book sorts with and its place there, for when the automatic ones are wrong. */
 export function SeriesFields({ entry, series, position, onSeriesChange, onPositionChange }: SeriesFieldsProps) {
   const { mediaType } = entry.mediaItem;
-  const titles = SERIES_TITLES[mediaType];
-  // Books follow their numbers or typed series, not release dates.
-  const isByRelease = mediaType === "MOVIE" || mediaType === "GAME";
+  const remakeTitle = REMAKES_LAST[mediaType];
   const automatic = entry.mediaItem.seriesName ?? "";
   // Like the title and cover, open only when there's a correction to manage.
   const [open, setOpen] = useState(() => entry.seriesOverride !== null || entry.seriesPosition !== null);
@@ -52,12 +54,12 @@ export function SeriesFields({ entry, series, position, onSeriesChange, onPositi
                 onChange={(event) => onSeriesChange(event.target.value)}
                 placeholder="Not in a series"
                 maxLength={200}
-                aria-describedby={isByRelease ? "series-name-hint" : undefined}
+                aria-describedby={remakeTitle ? "series-name-hint" : undefined}
               />
             </label>
-            {isByRelease && (
+            {remakeTitle && (
               <span id="series-name-hint" className="text-xs text-muted-foreground">
-                End it with (Reboot) or (Remake) to list the {titles?.one} after the originals.
+                End it with (Reboot) or (Remake) to list the {remakeTitle} after the originals.
               </span>
             )}
             {series.trim() !== automatic && (
@@ -77,13 +79,13 @@ export function SeriesFields({ entry, series, position, onSeriesChange, onPositi
                 inputMode="numeric"
                 value={position}
                 onChange={(event) => onPositionChange(onlyDigits(event.target.value))}
-                placeholder={isByRelease ? "Release order" : "Automatic"}
+                placeholder={mediaType === "BOOK" ? "Automatic" : "Release order"}
                 disabled={!series.trim()}
                 aria-describedby="series-place-hint"
               />
             </label>
             <span id="series-place-hint" className="text-xs text-muted-foreground">
-              Counts the {titles?.many} on this list. 1 is first.
+              Counts the {TITLES_COUNTED[mediaType]} on this list. 1 is first.
             </span>
           </div>
         </div>
