@@ -228,3 +228,18 @@ describe("ScanView books", () => {
     expect(screen.getAllByRole("button", { name: "Use Nemesis" })).toHaveLength(1);
   });
 });
+
+describe("ScanView games", () => {
+  it("asks to confirm the version made for the scanned platform, rather than adding the plain game", () => {
+    const game = (title: string) => ({
+      ...film(title),
+      source: "IGDB" as const,
+      mediaType: "GAME" as const,
+      availablePlatforms: ["Wii U"],
+    });
+    const results = [game("Minecraft: Wii U Edition"), game("Minecraft")];
+    render(<ScanView initialScans={[scanOf(HEAT, { mediaType: "GAME", productName: "Minecraft - Wii U", results })]} />);
+
+    expect(screen.getByRole("button", { name: "Use Minecraft: Wii U Edition" })).toBeInTheDocument();
+  });
+});

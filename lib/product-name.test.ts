@@ -55,6 +55,13 @@ describe("readProductName for games", () => {
     ["Who Wants to be a Millionaire?: New Edition Maximum Games PlayStation 5 85002", "Who Wants to be a Millionaire?: New Edition", ["PS5"]],
     ["Maximum Games Who Wants to be a Millionaire?: New Edition for PlayStation 5, Trivia Game", "Who Wants to be a Millionaire?: New Edition", ["PS5"]],
     ["Tomb Raider - Square Enix, Inc. - Xbox 360", "Tomb Raider", ["Xbox 360"]],
+    ["Minecraft: Wii U Edition - Nintendo Wii U", "Minecraft: Wii U Edition", ["Wii U"]],
+    ["Minecraft - PS3 Edition", "Minecraft: PlayStation 3 Edition", ["PS3"]],
+    ["Minecraft: New Nintendo 3DS Edition", "Minecraft: New Nintendo 3DS Edition", ["3DS"]],
+    ["Resident Evil 4: Wii Edition (Nintendo Wii)", "Resident Evil 4: Wii Edition", ["Wii"]],
+    ["Halo 4 Limited Edition - Xbox 360", "Halo 4 Limited Edition", ["Xbox 360"]],
+    ["Mario Kart Wii - Nintendo Wii", "Mario Kart Wii", ["Wii"]],
+    ["Super Mario 3D World (Nintendo Wii U)", "Super Mario 3D World", ["Wii U"]],
     ["Marvel vs. Capcom - Dreamcast", "Marvel vs. Capcom", ["Dreamcast"]],
     ["Skyrim Special Edition - PlayStation 4", "Skyrim Special Edition", ["PS4"]],
   ])("reads %s", (name, title, formats) => {

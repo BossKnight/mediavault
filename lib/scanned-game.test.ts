@@ -63,6 +63,44 @@ describe("findScannedGame", () => {
     expect(found.game.isCertain).toBe(false);
   });
 
+  describe("for a game with a version named after its platform", () => {
+    const minecraft = game("Minecraft", 2009, "Wii U");
+    const wiiUEdition = game("Minecraft: Wii U Edition", 2015, "Wii U");
+    beforeEach(() => {
+      resultsByTitle = { Minecraft: [minecraft], "Minecraft Wii U": [wiiUEdition], "Minecraft: Wii U Edition": [wiiUEdition] };
+    });
+
+    it("lists that version first when the shop only names the platform", async () => {
+      const found = await findScannedGame("Minecraft - Wii U");
+
+      expect(found.results).toEqual([wiiUEdition, minecraft]);
+      expect(found.game).toEqual({ title: "Minecraft", platform: "Wii U", isCertain: false });
+    });
+
+    it("is certain when the shop names the version", async () => {
+      const found = await findScannedGame("Minecraft: Wii U Edition - Nintendo Wii U");
+
+      expect(found.results).toEqual([wiiUEdition]);
+      expect(found.game.isCertain).toBe(true);
+      expect(searchMedia).toHaveBeenCalledTimes(1);
+    });
+
+    it("finds one titled \"for\" its platform, and leaves out other games", async () => {
+      const original = game("Super Smash Bros.", 1999, "Wii U");
+      const forWiiU = game("Super Smash Bros. for Wii U", 2014, "Wii U");
+      resultsByTitle = { "Super Smash Bros.": [original], "Super Smash Bros. Wii U": [game("Smash Wii U Pack", 2015, "Wii U"), forWiiU] };
+
+      expect((await findScannedGame("Super Smash Bros. (Wii U)")).results).toEqual([forWiiU, original]);
+    });
+
+    it("stays certain of the plain game when the extra search fails", async () => {
+      vi.spyOn(console, "warn").mockImplementationOnce(() => {});
+      searchMedia.mockResolvedValueOnce([minecraft]).mockRejectedValueOnce(new Error("down"));
+
+      expect((await findScannedGame("Minecraft - Wii U")).game.isCertain).toBe(true);
+    });
+  });
+
   it("gives up after a few tries and keeps the full name", async () => {
     resultsByTitle = {};
     searchMedia.mockResolvedValue([]);

@@ -19,6 +19,7 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
       GAME: {
         new: [
           "Platforms show their full names, such as PlayStation 4 and Nintendo Switch. Searching the platform list for “PS4” still works.",
+          "Scanning finds games made for one platform, such as Minecraft: Wii U Edition. If the barcode doesn’t say which version you have, pick it from a list.",
         ],
       },
       BOOK: {
