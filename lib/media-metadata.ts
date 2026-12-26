@@ -1,4 +1,4 @@
-import type { MediaItem, Prisma } from "@prisma/client";
+import { type MediaItem, Prisma } from "@prisma/client";
 import { mediaItemInclude, type MediaItemWithComic } from "@/lib/catalog";
 import { isBoxCover } from "@/lib/covers";
 import { prisma } from "@/lib/prisma";
@@ -91,6 +91,19 @@ export function metadataCreateData(result: UnifiedSearchResult): Prisma.MediaIte
     originalReleaseDate: result.originalReleaseDate ? new Date(result.originalReleaseDate) : null,
     ...comicCreateData(result),
   };
+}
+
+/** Stores a new title. One that's already stored, by an earlier or simultaneous request, is kept as it is. */
+export async function storeMediaItem(result: UnifiedSearchResult): Promise<MediaItem> {
+  const { source, mediaType, externalId } = result;
+  const where = { source_mediaType_externalId: { source, mediaType, externalId } };
+  try {
+    return await prisma.mediaItem.upsert({ where, update: {}, create: metadataCreateData(result) });
+  } catch (error) {
+    // Prisma looks for the title before creating it, so another request can create it in between.
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
+    return prisma.mediaItem.findUniqueOrThrow({ where });
+  }
 }
 
 /** RAWG's art only stands in for a box cover, so it never replaces one IGDB couldn't confirm this time. */

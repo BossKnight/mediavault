@@ -34,6 +34,7 @@ const found = (code: string, title: string) =>
 let sent: string[];
 let savedCodes: string[];
 let answerLookup: (id: string) => Response;
+let answerSave: () => Response;
 let codeInView: string | null;
 let ownedCopies: string[];
 const stopTrack = vi.fn();
@@ -48,7 +49,8 @@ async function fetchStub(url: string, init?: RequestInit): Promise<Response> {
     if (ownedCopies.length > 0) return Response.json({ ownedCopies });
     return Response.json({ scan: scanOf(code), isNew: true }, { status: 201 });
   }
-  return Response.json({ entry: {} }, { status: method === "DELETE" ? 200 : 201 });
+  if (url === "/api/catalog") return answerSave();
+  return Response.json({ ok: true });
 }
 
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
@@ -60,6 +62,7 @@ beforeEach(() => {
   codeInView = null;
   ownedCopies = [];
   answerLookup = () => Response.json({ error: "Later", retryAfterSeconds: 86400 }, { status: 429 });
+  answerSave = () => Response.json({ entry: {} }, { status: 201 });
   stopTrack.mockClear();
   vi.stubGlobal("fetch", fetchStub);
   vi.stubGlobal(
@@ -171,6 +174,35 @@ describe("ScanView lookups", () => {
     expect(sent.filter((request) => request === "POST /api/catalog")).toHaveLength(2);
     expect(sent).toContain(`DELETE /api/scans/scan-${ALIEN}`);
     expect(screen.getByText("All done")).toBeInTheDocument();
+  });
+
+  it("keeps the scan of a title that couldn't be saved, to add again", async () => {
+    answerSave = () => Response.json({ error: "Try again later" }, { status: 500 });
+    render(<ScanView initialScans={[found(ALIEN, "Alien")]} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Add 1 title" }));
+    await wait(100);
+    expect(sent).toEqual(["POST /api/catalog"]);
+    expect(screen.getByRole("button", { name: "Add 1 title" })).toBeEnabled();
+
+    answerSave = () => Response.json({ entry: {} }, { status: 201 });
+    fireEvent.click(screen.getByRole("button", { name: "Add 1 title" }));
+    await wait(100);
+    expect(sent).toContain(`DELETE /api/scans/scan-${ALIEN}`);
+  });
+
+  it("keeps every scan when the connection drops while adding", async () => {
+    answerSave = () => {
+      throw new TypeError("Failed to fetch");
+    };
+    render(<ScanView initialScans={[found(ALIEN, "Alien"), found(HEAT, "Heat")]} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Add 2 titles" }));
+    await wait(100);
+
+    expect(screen.getByText("The connection dropped. Check it, then continue.")).toBeInTheDocument();
+    expect(sent.filter((request) => request.startsWith("DELETE"))).toEqual([]);
+    expect(screen.getByRole("button", { name: "Add 2 titles" })).toBeEnabled();
   });
 
   it("carries on by itself after a short pause", async () => {

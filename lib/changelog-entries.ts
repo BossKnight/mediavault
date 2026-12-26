@@ -18,6 +18,9 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "Release dates are listed by decade. Open one to choose a single year.",
           "Search the platform, genre, author or series list, and sort it from A to Z or by count.",
         ],
+        fixed: [
+          "Copies or volumes saved to one title from two devices at the same moment are now all kept.",
+        ],
       },
       MOVIE: {
         new: [

@@ -13,7 +13,7 @@ import { lookupMediaDetails } from "@/lib/external-apis";
 import { manualItemDetails, manualItemSchema } from "@/lib/manual-item";
 import {
   isMetadataStale,
-  metadataCreateData,
+  storeMediaItem,
   PROVIDER_NAMES,
   refreshMediaItem,
 } from "@/lib/media-metadata";
@@ -100,7 +100,8 @@ export async function POST(request: Request) {
     if (!manual.success) {
       return NextResponse.json({ error: manual.error.issues[0]?.message ?? "Invalid request" }, { status: 400 });
     }
-    return createEntry(userId, data, await saveManualItem(manualItemDetails(userId, data.mediaType, manual.data)));
+    // Saving again after a lost response finds the item it already stored.
+    return createEntry(userId, data, await storeMediaItem(manualItemDetails(userId, data.mediaType, manual.data)));
   }
 
   const where = {
@@ -142,25 +143,13 @@ export async function POST(request: Request) {
       // change one; the title is refreshed from the provider later.
       console.warn(`Couldn't fetch ${data.source} ${data.externalId}; using the submitted details`, error);
     }
-    // An upsert that never updates: if another request created the title
-    // in the meantime, theirs is kept.
-    mediaItem = await prisma.mediaItem.upsert({ where, update: {}, create: metadataCreateData(metadata) });
+    mediaItem = await storeMediaItem(metadata);
   } else if (isMetadataStale(mediaItem)) {
     // Best effort: an outdated title is still worth adding as-is.
     mediaItem = (await refreshMediaItem(mediaItem).catch(() => null)) ?? mediaItem;
   }
 
   return createEntry(userId, data, mediaItem);
-}
-
-/** Saving again after a lost response finds the item it already stored. */
-function saveManualItem(item: UnifiedSearchResult) {
-  const { source, mediaType, externalId } = item;
-  return prisma.mediaItem.upsert({
-    where: { source_mediaType_externalId: { source, mediaType, externalId } },
-    update: {},
-    create: metadataCreateData(item),
-  });
 }
 
 /** Puts a stored title on the user's list. When it's on one already, answers with that entry. */
