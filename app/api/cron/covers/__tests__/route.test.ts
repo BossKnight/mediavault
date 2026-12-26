@@ -30,7 +30,7 @@ describe("GET /api/cron/covers", () => {
     const response = await run("Bearer secret");
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ checked: 0, updated: 0 });
+    expect(await response.json()).toEqual({ checked: 0, updated: 0, grouped: 0 });
   });
 
   it("records the run", async () => {

@@ -4,12 +4,15 @@ import { sortByTitle, type TitleSortable } from "@/lib/title-order";
 
 export interface SeriesSortable extends TitleSortable {
   releaseDate: Date | null;
+  // When a game first came out, if this is a later port or remaster.
+  originalReleaseDate?: Date | null;
   series: TitleSeries | null;
   // The place the user gave it among the series' films on the list, from 1.
   seriesPosition: number | null;
 }
 
-const releasedAt = ({ releaseDate }: SeriesSortable) => releaseDate?.getTime() ?? Number.MAX_SAFE_INTEGER;
+const timeOf = (date: Date | null) => date?.getTime() ?? Number.MAX_SAFE_INTEGER;
+const releasedAt = ({ originalReleaseDate, releaseDate }: SeriesSortable) => timeOf(originalReleaseDate ?? releaseDate);
 const storyOrder = ({ series }: SeriesSortable) => series?.order ?? Number.MAX_SAFE_INTEGER;
 const versionOf = ({ series }: SeriesSortable) => series?.version ?? "";
 
@@ -30,7 +33,8 @@ function orderSeries<Entry extends SeriesSortable>(films: Entry[]): Entry[] {
     versionOf(a).localeCompare(versionOf(b)) ||
     Number(a.series?.followsMainFilms) - Number(b.series?.followsMainFilms) ||
     storyOrder(a) - storyOrder(b) ||
-    releasedAt(a) - releasedAt(b);
+    releasedAt(a) - releasedAt(b) ||
+    timeOf(a.releaseDate) - timeOf(b.releaseDate);
 
   const titled = sortByTitle(films);
   const ordered = titled.filter((film) => film.seriesPosition === null).sort(byRelease);

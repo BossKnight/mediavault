@@ -177,6 +177,30 @@ describe("fetchCatalogPage", () => {
     expect(page.entries[1]?.copies[0]?.volumes).toEqual([0, 1, 2]);
   });
 
+  it("sorts games by series and original date, with one IGDB can't place joining by its title", async () => {
+    const addGame = async (title: string, year: number, seriesName: string | null, originalYear?: number) => {
+      await addEntry(userId, title, {});
+      await prisma.mediaItem.updateMany({
+        where: { title },
+        data: {
+          mediaType: "GAME",
+          seriesName,
+          releaseDate: new Date(`${year}-01-01`),
+          originalReleaseDate: originalYear ? new Date(`${originalYear}-01-01`) : null,
+        },
+      });
+    };
+    await addGame("Halo 2", 2004, "Halo");
+    await addGame("Halo Collection", 2014, "");
+    await addGame("Halo Anniversary", 2011, "Halo", 2001);
+    await addGame("Halo: Combat Evolved", 2001, "Halo");
+    await addGame("Grandia", 1997, null);
+
+    const page = await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "GAME", sort: "title" });
+
+    expect(titles(page)).toEqual(["Grandia", "Halo: Combat Evolved", "Halo Anniversary", "Halo 2", "Halo Collection"]);
+  });
+
   it("keeps a movie series together, following the user's own series and place", async () => {
     const addFilm = async (
       title: string,

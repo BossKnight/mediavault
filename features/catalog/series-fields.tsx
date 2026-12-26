@@ -10,17 +10,25 @@ interface SeriesFieldsProps {
   onPositionChange: (value: string) => void;
 }
 
-const TITLES_COUNTED: Partial<Record<MediaType, string>> = { MOVIE: "movies", TV: "shows", BOOK: "books" };
+const TITLES_COUNTED: Partial<Record<MediaType, string>> = {
+  MOVIE: "movies",
+  TV: "shows",
+  GAME: "games",
+  BOOK: "books",
+};
 
 /** Whether the user can correct the series that titles of this type sort with. */
 export const hasSeriesFields = (mediaType: MediaType) => mediaType in TITLES_COUNTED;
 
+// The types that list a series typed with (Remake) after the originals.
+const REMAKES_LAST: Partial<Record<MediaType, string>> = { MOVIE: "movie", GAME: "game" };
+
 const onlyDigits = (value: string) => value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 3);
 
-/** The series a movie, show or book sorts with and its place there, for when the automatic ones are wrong. */
+/** The series a movie, show, game or book sorts with and its place there, for when the automatic ones are wrong. */
 export function SeriesFields({ entry, series, position, onSeriesChange, onPositionChange }: SeriesFieldsProps) {
   const { mediaType } = entry.mediaItem;
-  const isMovie = mediaType === "MOVIE";
+  const remakeTitle = REMAKES_LAST[mediaType];
   const automatic = entry.mediaItem.seriesName ?? "";
   // Like the title and cover, open only when there's a correction to manage.
   const [open, setOpen] = useState(() => entry.seriesOverride !== null || entry.seriesPosition !== null);
@@ -46,12 +54,12 @@ export function SeriesFields({ entry, series, position, onSeriesChange, onPositi
                 onChange={(event) => onSeriesChange(event.target.value)}
                 placeholder="Not in a series"
                 maxLength={200}
-                aria-describedby={isMovie ? "series-name-hint" : undefined}
+                aria-describedby={remakeTitle ? "series-name-hint" : undefined}
               />
             </label>
-            {isMovie && (
+            {remakeTitle && (
               <span id="series-name-hint" className="text-xs text-muted-foreground">
-                End it with (Reboot) or (Remake) to list the movie after the originals.
+                End it with (Reboot) or (Remake) to list the {remakeTitle} after the originals.
               </span>
             )}
             {series.trim() !== automatic && (

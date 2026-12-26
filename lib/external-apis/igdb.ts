@@ -1,27 +1,28 @@
 import type { FillableDetails } from "@/lib/blank-details";
-import { comparableTitle } from "@/lib/comparable-title";
+import { comparableTitle, withoutYear } from "@/lib/comparable-title";
 import { askIgdb, quotable } from "./igdb-client";
 import { toGameGenres } from "./igdb-genres";
+import { type GameSeries, type IgdbSeriesRecord, readGameSeries, SERIES_FIELDS } from "./igdb-series";
 
 // The largest upright size, about 810 pixels wide. lib/covers.ts asks for smaller ones.
 const COVER_BASE_URL = "https://images.igdb.com/igdb/image/upload/t_1080p";
 
 export const igdbCoverUrl = (imageId: string) => `${COVER_BASE_URL}/${imageId}.jpg`;
 
-interface IgdbGame {
+interface IgdbGame extends IgdbSeriesRecord {
   name: string;
-  // Seconds since 1970.
-  first_release_date?: number;
   alternative_names?: { name: string }[];
   cover: { image_id: string };
   summary?: string;
   genres?: { name: string }[];
 }
 
+const FIELDS = ["name", "alternative_names.name", "cover.image_id", "summary", "genres.name", ...SERIES_FIELDS];
+
 const findGames = (selection: string) =>
   askIgdb<IgdbGame>(
     "games",
-    `${selection} fields name,first_release_date,alternative_names.name,cover.image_id,summary,genres.name; limit 50;`,
+    `${selection} fields ${FIELDS.join(",")}; limit 50;`,
   );
 
 const searchGames = (title: string) => findGames(`search "${quotable(title)}"; where cover != null;`);
@@ -32,8 +33,6 @@ const gamesStartingWith = (title: string) => findGames(`where cover != null & na
 const releaseYear = ({ first_release_date }: IgdbGame) =>
   first_release_date === undefined ? null : new Date(first_release_date * 1000).getUTCFullYear();
 
-/** RAWG adds the year to some titles that others share, such as "DOOM (2016)". */
-export const withoutYear = (title: string) => title.replace(/\s*\((?:19|20)\d{2}\)$/, "");
 
 /**
  * The game with this title. Remakes and reboots share a title, so with several
@@ -89,9 +88,14 @@ async function findGame(game: WantedGame): Promise<IgdbGame | null> {
   return pick(await searchGames(title)) ?? pick(await gamesStartingWith(beginning));
 }
 
-export async function findBoxCover(game: WantedGame): Promise<string | null> {
+export interface CoverAndSeries extends GameSeries {
+  coverUrl: string;
+}
+
+/** A game's box cover and series, or null when IGDB doesn't have the game or it isn't clear which one it is. */
+export async function findCoverAndSeries(game: WantedGame): Promise<CoverAndSeries | null> {
   const match = await findGame(game);
-  return match && coverUrlOf(match);
+  return match && { coverUrl: coverUrlOf(match), ...readGameSeries(match, game.title) };
 }
 
 /** What IGDB can add to a game that RAWG describes only in part. */

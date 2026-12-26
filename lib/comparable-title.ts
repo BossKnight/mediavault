@@ -14,3 +14,6 @@ export function comparableTitle(title: string): string {
 
 /** Also ignores spaces, which Japanese titles use differently: "MOTHER2" and "Mother 2". */
 export const squashedTitle = (title: string) => comparableTitle(title).replaceAll(" ", "");
+
+/** RAWG adds the year to some titles that others share, such as "DOOM (2016)". */
+export const withoutYear = (title: string) => title.replace(/\s*\((?:19|20)\d{2}\)$/, "");

@@ -1,8 +1,8 @@
 import type { MediaType, MetadataSource, UnifiedSearchResult } from "@/types/media";
 import { isIsbn } from "@/lib/isbn";
-import { searchGames, withVersionCovers } from "./game-search";
+import { searchGames } from "./game-search";
 import { isVersionId, rawgIdOf, versionsOf } from "./game-versions";
-import { findBoxCover } from "./igdb";
+import { findCoverAndSeries } from "./igdb";
 import { isIgdbConfigured } from "./igdb-client";
 import { getIgdbDetails } from "./igdb-games";
 import { getTmdbDetails, searchTmdb } from "./tmdb";
@@ -48,25 +48,24 @@ export async function searchMedia(
 // both looked up by ISBN.
 const OPEN_LIBRARY_WORK_ID = /^OL\d+W$/;
 
-/** RAWG's art is wide promo art, so a game's cover comes from IGDB when it has one. */
-async function withBoxCover(game: UnifiedSearchResult | null): Promise<UnifiedSearchResult | null> {
+/** RAWG's art is wide promo art and it has no series, so a game's cover and series come from IGDB. */
+async function withCoverAndSeries(game: UnifiedSearchResult | null): Promise<UnifiedSearchResult | null> {
   if (!game || !isIgdbConfigured()) return game;
   try {
-    return { ...game, coverUrl: (await findBoxCover(game)) ?? game.coverUrl };
+    const found = await findCoverAndSeries(game);
+    // Without a match the series stays unknown, so a refresh can't blank one found before.
+    return found ? { ...game, ...found } : game;
   } catch (error) {
-    // A missing cover isn't worth failing over. The daily update tries again.
-    console.warn(`Couldn't find a box cover for RAWG ${game.externalId}`, error);
+    // A missing cover or series isn't worth failing over. The daily update tries again.
+    console.warn(`Couldn't find a box cover and series for RAWG ${game.externalId}`, error);
     return game;
   }
 }
 
 async function getGameDetails(externalId: string): Promise<UnifiedSearchResult | null> {
   const game = await getRawgDetails(rawgIdOf(externalId));
-  if (!game || !isVersionId(externalId)) return withBoxCover(game);
-  const version = versionsOf(game).find((candidate) => candidate.externalId === externalId);
-  if (!version) return null;
-  const [withCover] = await withVersionCovers([version]);
-  return withCover ?? version;
+  if (!game || !isVersionId(externalId)) return withCoverAndSeries(game);
+  return withCoverAndSeries(versionsOf(game).find((version) => version.externalId === externalId) ?? null);
 }
 
 /**
