@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUserId } from "@/lib/session";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { loadOwnedEntry } from "@/lib/owned-entry";
+import { fillEntryPrintings } from "@/lib/book-printing";
+import { findInvalidIsbn } from "@/lib/copy-isbns";
 import { cleanCopies, replaceCopiesData } from "@/lib/copies";
 import { deletePhotoFiles } from "@/lib/photo-storage";
 import { availableCover, isPhotoUrl } from "@/lib/photo-url";
@@ -60,6 +62,9 @@ export async function PUT(
   }
 
   const { copies, removedImageIds = [], coverUrlOverride = existing.coverUrlOverride, ...data } = parsed.data;
+  if (copies && existing.mediaItem.mediaType === "BOOK" && findInvalidIsbn(copies, existing.copies)) {
+    return NextResponse.json({ error: "That ISBN isn't valid. Check the number and try again." }, { status: 400 });
+  }
   const removedImages = existing.images.filter((image) => removedImageIds.includes(image.id));
   const keptImages = existing.images.filter((image) => !removedImageIds.includes(image.id));
 
@@ -81,7 +86,7 @@ export async function PUT(
   });
   await deletePhotoFiles(removedImages);
 
-  return NextResponse.json({ entry: toCatalogEntry(updated) });
+  return NextResponse.json({ entry: toCatalogEntry(copies ? await fillEntryPrintings(updated) : updated) });
 }
 
 export async function DELETE(

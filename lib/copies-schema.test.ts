@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { copiesInputSchema } from "@/lib/copies-schema";
 import { MAX_COPIES } from "@/types/media";
 
+const noPrinting = { publisher: null, pageCount: null, publicationDate: null };
+
 describe("copiesInputSchema", () => {
   it("tidies what's sent: short platform names, trimmed editions, sorted seasons, blanks as null", () => {
     expect(
@@ -10,8 +12,8 @@ describe("copiesInputSchema", () => {
         { format: "", edition: "   " },
       ]),
     ).toEqual([
-      { format: "PS2", edition: "Greatest Hits", seasons: [4, 5], completeSeries: false, barcode: null },
-      { format: null, edition: null, seasons: [], completeSeries: false, barcode: null },
+      { format: "PS2", edition: "Greatest Hits", seasons: [4, 5], completeSeries: false, ...noPrinting, barcode: null },
+      { format: null, edition: null, seasons: [], completeSeries: false, ...noPrinting, barcode: null },
     ]);
   });
 

@@ -1,6 +1,6 @@
 import type { CopyFields } from "@/lib/copies";
 import { GAME_PLATFORM_ALIASES, canonicalPlatform } from "@/lib/platforms";
-import { platformName, type MediaType } from "@/types/media";
+import type { MediaType } from "@/types/media";
 
 /** What a shop's name for a product says about the title and the copy. */
 export interface ProductDetails {

@@ -1,0 +1,24 @@
+import { isReadableBarcode } from "@/lib/barcode-input";
+import { isIsbn, toIsbn13 } from "@/lib/isbn";
+
+type WithBarcode = { barcode?: string | null };
+
+/**
+ * The ISBN of each of a book's copies. A copy's own barcode comes first. The
+ * title's ISBN names one printing, so only one copy can take it: the first
+ * without an ISBN, as when an older paperback's barcode isn't an ISBN itself.
+ */
+export function copyIsbns(titleIsbn: string | null, copies: WithBarcode[]): (string | null)[] {
+  const own = copies.map(({ barcode }) => (barcode && isIsbn(barcode) ? barcode : null));
+  if (!titleIsbn || own.some((isbn) => isbn && toIsbn13(isbn) === toIsbn13(titleIsbn))) return own;
+  const firstWithout = own.indexOf(null);
+  return own.map((isbn, index) => (index === firstWithout ? titleIsbn : isbn));
+}
+
+/** A number typed as a book's ISBN that can't be one. A barcode saved before is left alone. */
+export function findInvalidIsbn(copies: WithBarcode[], stored: WithBarcode[]): string | undefined {
+  const known = new Set(stored.map(({ barcode }) => barcode));
+  return copies
+    .flatMap(({ barcode }) => barcode ?? [])
+    .find((barcode) => !known.has(barcode) && !isIsbn(barcode) && !isReadableBarcode(barcode, "BOOK"));
+}

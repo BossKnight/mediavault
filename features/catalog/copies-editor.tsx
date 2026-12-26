@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { BookPrintingFields } from "@/features/catalog/book-printing-fields";
 import { FormatPicker } from "@/features/catalog/format-picker";
 import { SeasonPicker } from "@/features/catalog/season-picker";
 import { VolumePicker } from "@/features/catalog/volume-picker";
@@ -17,6 +18,9 @@ interface CopiesEditorProps {
   initialCopies: CopyFields[];
   onChange: (copies: CopyFields[]) => void;
   availablePlatforms?: string[];
+  // Books only: offers each copy's ISBN, publisher, pages and publication date.
+  // An item added by hand has them only as typed.
+  printings?: "looked-up" | "typed";
   // TV only; see SeasonPicker.
   seasonCount?: number | null;
   // Manga only; see VolumePicker.
@@ -33,6 +37,7 @@ export function CopiesEditor({
   initialCopies,
   onChange,
   availablePlatforms,
+  printings,
   seasonCount,
   releasedVolumes,
 }: CopiesEditorProps) {
@@ -62,6 +67,7 @@ export function CopiesEditor({
           mediaType={mediaType}
           copy={copy}
           availablePlatforms={availablePlatforms}
+          printings={printings}
           seasonCount={seasonCount}
           releasedVolumes={releasedVolumes}
           onChange={(changed) => update(rows.map((row) => (row.key === key ? { key, copy: changed } : row)))}
@@ -88,6 +94,7 @@ interface CopyRowProps {
   mediaType: MediaType;
   copy: CopyFields;
   availablePlatforms?: string[];
+  printings?: "looked-up" | "typed";
   seasonCount?: number | null;
   releasedVolumes?: number[] | null;
   onChange: (copy: CopyFields) => void;
@@ -99,6 +106,7 @@ function CopyRow({
   mediaType,
   copy,
   availablePlatforms,
+  printings,
   seasonCount,
   releasedVolumes,
   onChange,
@@ -138,6 +146,9 @@ function CopyRow({
         />
       </div>
 
+      {printings && (
+        <BookPrintingFields copy={copy} isLookedUp={printings === "looked-up"} onChange={onChange} />
+      )}
       {mediaType === "TV" && (
         <SeasonPicker
           seasonCount={seasonCount}

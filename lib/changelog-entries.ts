@@ -8,7 +8,7 @@ import type { ChangelogDay } from "@/lib/changelog";
 export const CHANGELOG_ENTRIES: ChangelogDay[] = [
   {
     date: "2026-12-26",
-    title: "Browse by platform, author or series",
+    title: "Browse by platform, author or series, and more book details",
     sections: {
       APP: {
         new: [
@@ -24,6 +24,9 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
       BOOK: {
         new: [
           "Choose an author from the list to see only their books. Authors are filed by last name, and you can combine one with fiction or non-fiction.",
+          "Books with an ISBN show their publisher, page count and publication date. These fill in automatically, usually within a day, or right away with “Refresh details”.",
+          "No ISBN saved? Type it in Edit, and saving looks up the rest. You can also type any of these details yourself, and automatic updates won’t change them.",
+          "Two copies of a book from different printings each keep their own details.",
         ],
       },
       COMIC: {
