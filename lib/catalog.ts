@@ -5,9 +5,11 @@ import { readBookKind } from "@/lib/book-kind";
 import { copyIsbns } from "@/lib/copy-isbns";
 import { bestCoverUrl } from "@/lib/covers";
 import { describeComicSeries, readComicSeries } from "@/lib/comic-series";
-import { copiesSummary, legacyCopies } from "@/lib/copies";
+import { type CopyFields, copiesSummary, legacyCopies } from "@/lib/copies";
+import { shownBoxes } from "@/lib/game-boxes/shown-boxes";
 import { describeRuns } from "@/lib/number-runs";
 import { toCatalogPhoto } from "@/lib/photo-url";
+import { normalizePlatforms } from "@/lib/platforms";
 import { ownedVolumes } from "@/lib/volumes";
 import { automaticSeries, effectiveSeries } from "@/lib/movie-series";
 import {
@@ -30,11 +32,19 @@ export const catalogEntryInclude = {
   mediaItem: { include: mediaItemInclude },
   copies: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
   images: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+  // Only those to show. The rest are loaded when choosing one (lib/game-boxes/choices.ts).
+  boxes: { where: { OR: [{ isDefault: true }, { isChosen: true }] } },
 } satisfies Prisma.UserMediaProgressInclude;
 
 type ProgressWithMediaItem = Prisma.UserMediaProgressGetPayload<{
   include: typeof catalogEntryInclude;
 }>;
+
+/** The platforms whose boxes matter: those owned, or the one wanted. */
+export function boxPlatforms(row: ProgressWithMediaItem, copies: CopyFields[]): string[] {
+  if (row.ownership === "OWNED") return copiesSummary(copies).platforms;
+  return row.wantedFormat ? normalizePlatforms([row.wantedFormat]) : [];
+}
 
 /** The series a comic or manga is filed under, before the list it's on adds a year to tell runs apart. */
 function readSeriesLabel(row: ProgressWithMediaItem): string | undefined {
@@ -87,6 +97,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     copies,
     ...(mediaType === "MANGA" && { volumeRuns: describeRuns(ownedVolumes(copies)) }),
     images: row.images.map(toCatalogPhoto),
+    ...(mediaType === "GAME" && { boxes: shownBoxes(row.boxes, boxPlatforms(row, copies)) }),
     seasonsNeedReview: legacy?.seasonsGuessed ?? false,
     hoursPlayed: row.hoursPlayed,
     startedAt: row.startedAt?.toISOString() ?? null,

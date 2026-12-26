@@ -1,13 +1,13 @@
-import { COVER_GRID, CoverTile } from "@/features/catalog/cover-tile";
+import { BlankTile, COVER_GRID, COVER_ROWS, CoverTile, WIDE_COVER_GRID } from "@/features/catalog/cover-tile";
 import { chunkEntries, useChunkReveal, type EntryChunk, type EntryGrouping } from "@/features/catalog/use-entry-chunks";
-import { coverAspect } from "@/features/catalog/cover-frame";
-import { cn } from "@/lib/utils";
 import type { CatalogEntry } from "@/types/media";
 
 // One row where the grid is widest; see CoverTile's `priority` prop.
 const PRIORITY_ROW_SIZE = 6;
 
 interface TileProps {
+  // Every thumbnail's width over its height, or null when each keeps its own.
+  shape: number | null;
   highlightedIds: ReadonlySet<string>;
   selectedId: string | null;
   onSelect: (entry: CatalogEntry) => void;
@@ -19,10 +19,16 @@ interface CatalogGridProps extends TileProps {
   groupBy?: EntryGrouping | null;
 }
 
+/** Lays out one part of the grid. Covers of mixed shapes run on from one part to the next, so no row ends early. */
+function chunkLayout(shape: number | null): string {
+  if (shape === null) return "contents";
+  return shape > 1.2 ? WIDE_COVER_GRID : COVER_GRID;
+}
+
 /** A section's titles as cover thumbnails. */
 export function CatalogGrid({ entries, groupBy, ...tileProps }: CatalogGridProps) {
   return (
-    <div className="flex flex-col gap-3 sm:gap-4">
+    <div className={tileProps.shape === null ? COVER_ROWS : "flex flex-col gap-3 sm:gap-4"}>
       {chunkEntries(entries, groupBy).map((chunk) => (
         <GridChunk key={chunk.start} chunk={chunk} {...tileProps} />
       ))}
@@ -30,11 +36,11 @@ export function CatalogGrid({ entries, groupBy, ...tileProps }: CatalogGridProps
   );
 }
 
-function GridChunk({ chunk, highlightedIds, selectedId, onSelect }: TileProps & { chunk: EntryChunk }) {
+function GridChunk({ chunk, shape, highlightedIds, selectedId, onSelect }: TileProps & { chunk: EntryChunk }) {
   const { chunkRef, revealed } = useChunkReveal<HTMLDivElement>(chunk);
 
   return (
-    <div ref={chunkRef} className={COVER_GRID}>
+    <div ref={chunkRef} className={chunkLayout(shape)}>
       {chunk.heading && (
         <h2 className="col-span-full border-b border-border pb-1.5 text-sm font-semibold text-foreground [div+div>&]:mt-4">
           {chunk.heading}
@@ -45,15 +51,14 @@ function GridChunk({ chunk, highlightedIds, selectedId, onSelect }: TileProps & 
           <CoverTile
             key={entry.id}
             entry={entry}
+            shape={shape}
             onSelect={onSelect}
             priority={chunk.start + index < PRIORITY_ROW_SIZE}
             highlighted={highlightedIds.has(entry.id)}
             selected={entry.id === selectedId}
           />
         ) : (
-          <div key={entry.id} className="rounded-lg border border-border">
-            <div className={cn("bg-surface-raised", coverAspect(entry.mediaItem.mediaType))} />
-          </div>
+          <BlankTile key={entry.id} entry={entry} shape={shape} />
         ),
       )}
     </div>

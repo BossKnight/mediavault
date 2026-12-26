@@ -224,6 +224,28 @@ export interface CatalogPhoto {
   url: string;
 }
 
+/** The real box front of a game on one platform. */
+export interface GameBox {
+  platform: string;
+  url: string;
+  // Its width over its height. Null until it has been measured.
+  shape: number | null;
+}
+
+/** A box a game's cover can be changed to. */
+export interface ChoosableBox extends GameBox {
+  id: string;
+  // Where it was sold, if known.
+  region: string | null;
+  isShown: boolean;
+}
+
+export interface BoxChoices {
+  platform: string;
+  // Best match first.
+  boxes: ChoosableBox[];
+}
+
 export type BookKind = "FICTION" | "NONFICTION";
 
 export const BOOK_KIND_LABELS: Record<BookKind, string> = {
@@ -263,6 +285,10 @@ export interface CatalogEntry {
   volumeRuns?: string;
   // The user's own photos of the item, oldest first.
   images: CatalogPhoto[];
+  // Games only: one for each platform owned or wanted, in the order of the copies.
+  boxes?: GameBox[];
+  // Games only: the platform the list is filtered to, whose box is the one to show.
+  boxPlatform?: string;
   // True when an older entry's seasons were put on its first copy without
   // knowing which copy holds them; the user should check.
   seasonsNeedReview: boolean;
@@ -363,13 +389,20 @@ export function getDisplayTitle(entry: DisplayTitleSource): string {
   return entry.titleOverride?.trim() || entry.mediaItem.title;
 }
 
-type DisplayCoverSource = Pick<CatalogEntry, "coverUrlOverride"> & {
+type DisplayCoverSource = Pick<CatalogEntry, "coverUrlOverride" | "boxes" | "boxPlatform"> & {
   mediaItem: Pick<CatalogEntry["mediaItem"], "coverUrl">;
 };
 
-/** The cover URL to show: the user's override if they set one, else the shared cover. */
+/** The box to show for a game: the filtered platform's, or the first copy's. Null when the user set their own cover. */
+export function getDisplayBox({ coverUrlOverride, boxes = [], boxPlatform }: Omit<DisplayCoverSource, "mediaItem">): GameBox | null {
+  if (coverUrlOverride?.trim()) return null;
+  const isShown = ({ platform }: GameBox) => !boxPlatform || platform.toLowerCase() === boxPlatform.toLowerCase();
+  return boxes.find(isShown) ?? null;
+}
+
+/** The cover URL to show: the user's override if they set one, then a game's real box, then the shared cover. */
 export function getDisplayCoverUrl(entry: DisplayCoverSource): string | null {
-  return entry.coverUrlOverride?.trim() || entry.mediaItem.coverUrl;
+  return entry.coverUrlOverride?.trim() || getDisplayBox(entry)?.url || entry.mediaItem.coverUrl;
 }
 
 type BookKindSource = Pick<CatalogEntry, "bookKindOverride"> & {

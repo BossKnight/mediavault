@@ -152,6 +152,7 @@ export function CatalogView({
               mediaType={mediaType}
               layout={layout}
               sort={sort}
+              platform={choices.format}
               entries={entries}
               pages={pages}
               highlightedIds={list.highlighted}

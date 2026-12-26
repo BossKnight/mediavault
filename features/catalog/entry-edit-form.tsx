@@ -6,6 +6,7 @@ import { ErrorMessage } from "@/components/ui/error-message";
 import { StarRating } from "@/components/ui/star-rating";
 import { Textarea } from "@/components/ui/textarea";
 import { BookKindField } from "@/features/catalog/book-kind-field";
+import { BoxChooser } from "@/features/catalog/box-chooser";
 import { OwnedCopies } from "@/features/catalog/owned-copies";
 import { OwnershipField } from "@/features/catalog/ownership-field";
 import { PhotoFields } from "@/features/catalog/photo-fields";
@@ -14,7 +15,7 @@ import { TitleCoverFields } from "@/features/catalog/title-cover-fields";
 import { WantedFormatField } from "@/features/catalog/wanted-format-field";
 import { useEntryForm } from "@/features/catalog/use-entry-form";
 import { LIST_NAMES } from "@/lib/added-notice";
-import { getDisplayTitle, type CatalogEntry } from "@/types/media";
+import { getDisplayBox, getDisplayTitle, type CatalogEntry } from "@/types/media";
 
 interface EntryEditFormProps {
   entry: CatalogEntry;
@@ -29,6 +30,9 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
   const form = useEntryForm({ entry, onSaved, onDeleted, onUnsavedChange });
   const { fields, setField, pending, error } = form;
   const headingRef = useRef<HTMLHeadingElement>(null);
+
+  const savedBox = getDisplayBox({ ...entry, coverUrlOverride: null });
+  const coverBox = form.chosenBoxes.find(({ platform }) => platform === savedBox?.platform) ?? savedBox;
 
   let saveLabel = "Save changes";
   if (fields.ownership !== entry.ownership) saveLabel = `Move to ${LIST_NAMES[fields.ownership]}`;
@@ -51,11 +55,21 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
 
       <PhotoFields
         title={entry.mediaItem}
+        box={coverBox}
         photos={form.photos}
         coverUrl={fields.coverUrlOverride}
         disabled={pending !== null}
         onCoverUrlChange={(coverUrl) => setField("coverUrlOverride", coverUrl)}
-      />
+      >
+        {entry.mediaItem.mediaType === "GAME" && entry.mediaItem.source !== "MANUAL" && (
+          <BoxChooser
+            entryId={entry.id}
+            chosen={form.chosenBoxes}
+            disabled={pending !== null}
+            onChoose={form.chooseBox}
+          />
+        )}
+      </PhotoFields>
 
       {fields.ownership === "WISHLIST" && (
         <WantedFormatField

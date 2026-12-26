@@ -239,6 +239,9 @@ model UserMediaProgress {
   // coverUrlOverride by its address (lib/photo-url.ts).
   images EntryImage[]
 
+  // Games only: the box fronts known for each platform owned or wanted.
+  boxes GameBox[]
+
   // Per-user corrections for when the shared MediaItem's title or cover is
   // missing or wrong: free-tier metadata providers (especially Open
   // Library for books) often don't have one. Null means "use MediaItem's
@@ -326,6 +329,31 @@ model EntryImage {
   @@index([progressId])
 }
 
+// A scan of a game's box front on one platform, from the LaunchBox Games
+// Database (lib/game-boxes). It belongs to the entry rather than to a copy,
+// because saving copies replaces them all.
+model GameBox {
+  id         String            @id @default(cuid())
+  progressId String
+  progress   UserMediaProgress @relation(fields: [progressId], references: [id], onDelete: Cascade)
+  // As copies name it: "PS2".
+  platform   String
+  url        String
+  // "North America"; empty when the source doesn't say.
+  region     String
+  // Its place among the platform's boxes, best first.
+  position   Int
+  // In pixels. Null until the image has been measured.
+  width      Int?
+  height     Int?
+  // Shown unless the user chose another.
+  isDefault  Boolean           @default(false)
+  // The user's own choice, which updates never change.
+  isChosen   Boolean           @default(false)
+
+  @@unique([progressId, platform, url])
+}
+
 // A barcode scanned while going through a shelf, kept until its title is
 // added or the scan is removed. Lookups are limited per day, so a scan can
 // wait here for days before its title is known.
@@ -351,7 +379,7 @@ model ScannedBarcode {
 // so a run that was cut off is left with no finishedAt.
 model JobRun {
   id         String    @id @default(cuid())
-  // The last part of its route: "imdb", "covers" or "details".
+  // The last part of its route: "imdb", "covers", "details" or "boxes".
   job        String
   startedAt  DateTime  @default(now())
   finishedAt DateTime?
