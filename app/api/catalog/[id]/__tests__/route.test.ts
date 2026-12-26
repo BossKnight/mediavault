@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { entryRow, fakeUpdate } from "@/app/api/catalog/__tests__/fake-entry";
 
-const { findUnique, update, getCurrentUserId } = vi.hoisted(() => ({
+const { findUnique, findBoxes, update, getCurrentUserId } = vi.hoisted(() => ({
   findUnique: vi.fn(),
+  findBoxes: vi.fn(),
   update: vi.fn(),
   getCurrentUserId: vi.fn(),
 }));
-vi.mock("@/lib/prisma", () => ({ prisma: { userMediaProgress: { findUnique, update } } }));
+vi.mock("@/lib/prisma", () => ({ prisma: { userMediaProgress: { findUnique, update }, gameBox: { findMany: findBoxes } } }));
 vi.mock("@/lib/session", () => ({ getCurrentUserId }));
 
 import { PUT } from "@/app/api/catalog/[id]/route";
@@ -31,6 +32,25 @@ beforeEach(() => {
 });
 
 describe("PUT /api/catalog/[id]", () => {
+  it("shows the box chosen for a platform", async () => {
+    findBoxes.mockResolvedValue([{ id: "box-1", platform: "PS2" }]);
+
+    const response = await put({ chosenBoxIds: ["box-1"] });
+
+    expect(response.status).toBe(200);
+    expect(update.mock.calls[0]![0].data.boxes.updateMany).toEqual([
+      { where: { platform: { in: ["PS2"] } }, data: { isChosen: false } },
+      { where: { id: { in: ["box-1"] } }, data: { isChosen: true } },
+    ]);
+  });
+
+  it("refuses a box that isn't the entry's", async () => {
+    findBoxes.mockResolvedValue([]);
+
+    expect((await put({ chosenBoxIds: ["box-9"] })).status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("replaces every copy when given copies", async () => {
     const response = await put({ copies: [{ format: "DVD", edition: "Criterion Collection" }] });
     const { entry } = await response.json();

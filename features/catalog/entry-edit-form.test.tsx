@@ -167,16 +167,6 @@ describe("EntryEditForm series", () => {
     expect(await savedBody()).toMatchObject({ seriesOverride: "Star Trek", seriesPosition: null });
   });
 
-  it("groups a game with its series, by release order", async () => {
-    renderForm(makeEntry("GAME"));
-    openSeries();
-    expect(screen.getByText(/list the game after the originals/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Place in the series")).toHaveAttribute("placeholder", "Release order");
-    fireEvent.change(screen.getByLabelText("Series"), { target: { value: "Halo" } });
-
-    expect(await savedBody()).toMatchObject({ seriesOverride: "Halo", seriesPosition: null });
-  });
-
   it("corrects a comic's series, naming the year that tells runs apart", async () => {
     const comic = makeEntry("COMIC");
     renderForm({ ...comic, mediaItem: { ...comic.mediaItem, seriesName: "Batman (1940)" } });
@@ -263,14 +253,6 @@ describe("EntryEditForm copies", () => {
     clickButton("Owned");
 
     expect(screen.getByRole("button", { name: "Blu-Ray", pressed: true })).toBeInTheDocument();
-  });
-
-  it("takes a game platform outside the common ones", async () => {
-    renderForm(makeEntry("GAME", { copies: [copy({ format: "PS5" })] }));
-    fireEvent.change(screen.getByLabelText("Other platform"), { target: { value: "Atari Lynx" } });
-
-    expect(screen.queryByRole("button", { name: "PS5", pressed: true })).not.toBeInTheDocument();
-    expect((await savedBody()).copies).toMatchObject([{ format: "Atari Lynx" }]);
   });
 });
 

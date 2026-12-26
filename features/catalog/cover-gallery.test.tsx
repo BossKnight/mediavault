@@ -22,4 +22,16 @@ describe("CoverGallery", () => {
 
     expect(screen.queryByRole("button")).toBeNull();
   });
+
+  it("shows a game's boxes for its other platforms before the photos", () => {
+    const boxes = ["PS2", "Xbox"].map((platform) => ({
+      platform,
+      url: `https://images.launchbox-app.com/${platform}.jpg`,
+      shape: 0.71,
+    }));
+    render(<CoverGallery entry={makeEntry("GAME", { boxes, images: [back] })} />);
+
+    const labels = screen.getAllByRole("img", { name: /./ }).map((slide) => slide.getAttribute("aria-label"));
+    expect(labels).toEqual(["Cover", "Xbox box", "Photo 1"]);
+  });
 });

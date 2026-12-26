@@ -7,10 +7,11 @@ import { clearSavedPages } from "@/lib/list-return";
 import type { CatalogEntry, MediaType } from "@/types/media";
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
+const searchParams = vi.hoisted(() => new URLSearchParams());
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
   usePathname: () => "/vault",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => searchParams,
 }));
 
 function entry(title: string, mediaType: MediaType): CatalogEntry {
@@ -28,13 +29,13 @@ function setScreen(screen: "wide window" | "narrow window" | "phone") {
   }));
 }
 
-function renderVault(entries = [entry("Alien", "MOVIE")]) {
+function renderVault(entries = [entry("Alien", "MOVIE")], gameCount = 0) {
   render(
     <CatalogView
       ownership="OWNED"
       initialEntries={entries}
       initialNextCursor={null}
-      initialStats={{ byMediaType: { MOVIE: 1, TV: 0, GAME: 0, BOOK: 1, MANGA: 0, COMIC: 0 }, filters: { MOVIE: [{ key: "format", total: 1, options: [{ value: "VHS", label: "VHS", count: 0 }, { value: "DVD", label: "DVD", count: 1 }] }] } }}
+      initialStats={{ byMediaType: { MOVIE: 1, TV: 0, GAME: gameCount, BOOK: 1, MANGA: 0, COMIC: 0 }, filters: { MOVIE: [{ key: "format", total: 1, options: [{ value: "VHS", label: "VHS", count: 0 }, { value: "DVD", label: "DVD", count: 1 }] }] } }}
       initialLayout="list"
     />,
   );
@@ -50,6 +51,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   clearSavedPages();
+  searchParams.delete("type");
   vi.unstubAllGlobals();
 });
 
@@ -110,13 +112,14 @@ describe("CatalogView format filter", () => {
 describe("CatalogView filter button on phones", () => {
   it("opens the list, then closes and shows the choice", async () => {
     renderVault();
-    fireEvent.click(screen.getByRole("button", { name: "Format All" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Format" }));
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Filters" }));
 
     fireEvent.click(dialog.getByRole("button", { name: "DVD 1" }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Format DVD" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Filters 1 in use" })).toHaveFocus());
+    expect(screen.getByRole("button", { name: "Remove filter Format: DVD" })).toBeInTheDocument();
   });
 });
 
@@ -178,5 +181,21 @@ describe("CatalogView opening a title", () => {
     confirm.mockReturnValue(true);
     fireEvent.click(screen.getByRole("button", { name: "Heat" }));
     expect(await pane().findByText("The plot of Heat")).toBeInTheDocument();
+  });
+});
+
+describe("CatalogView editing a game", () => {
+  it("shows the game that editing ended on, with its Edit button focused", async () => {
+    setScreen("wide window");
+    searchParams.set("type", "GAME");
+    renderVault([entry("Halo", "GAME"), entry("Mario", "GAME")], 2);
+    const pane = within(screen.getByRole("complementary", { name: "Details" }));
+    fireEvent.click(await pane.findByRole("button", { name: "Edit" }));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(await pane.findByText("The plot of Mario")).toBeInTheDocument();
+    await waitFor(() => expect(pane.getByRole("button", { name: "Edit" })).toHaveFocus());
   });
 });

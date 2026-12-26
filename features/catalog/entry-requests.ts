@@ -1,6 +1,7 @@
 import { apiErrorMessage } from "@/lib/session-expired";
 import type { CopyFields } from "@/lib/copies";
-import type { BookKind, CatalogEntry, CatalogPhoto, OwnershipStatus } from "@/types/media";
+import type { LoadedPages } from "@/lib/list-return";
+import type { BookKind, BoxChoices, CatalogEntry, CatalogPhoto, OwnershipStatus } from "@/types/media";
 
 export interface EntryChanges {
   ownership: OwnershipStatus;
@@ -16,6 +17,8 @@ export interface EntryChanges {
   // seasons as fact.
   copies?: CopyFields[];
   removedImageIds: string[];
+  // The boxes picked for a game, one for each platform changed.
+  chosenBoxIds?: string[];
 }
 
 type Result<T> = (T & { error?: undefined }) | { error: string };
@@ -37,12 +40,23 @@ async function requestEntry<T = { entry: CatalogEntry }>(
   }
 }
 
+/** Fetches one page of a list. `params` holds its filters, and the cursor to continue from. */
+export async function fetchCatalogPage(params: URLSearchParams, signal?: AbortSignal): Promise<LoadedPages> {
+  const response = await fetch(`/api/catalog?${params}`, { signal });
+  if (!response.ok) throw new Error(`The catalog answered with status ${response.status}`);
+  return (await response.json()) as LoadedPages;
+}
+
 export function uploadPhoto(entryId: string, jpeg: Blob): Promise<Result<{ photo: CatalogPhoto }>> {
   return requestEntry<{ photo: CatalogPhoto }>(
     `${entryId}/images`,
     { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: jpeg },
     "Couldn't upload your photo.",
   );
+}
+
+export function loadBoxChoices(id: string): Promise<Result<{ choices: BoxChoices[] }>> {
+  return requestEntry<{ choices: BoxChoices[] }>(`${id}/boxes`, {}, "Couldn't load the boxes.");
 }
 
 export function saveEntry(id: string, changes: Partial<EntryChanges>): Promise<EntryResult> {

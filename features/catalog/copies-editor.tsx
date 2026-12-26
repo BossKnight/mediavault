@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BookPrintingFields } from "@/features/catalog/book-printing-fields";
 import { FormatPicker } from "@/features/catalog/format-picker";
+import { PlatformSelect } from "@/features/catalog/platform-select";
 import { SeasonPicker } from "@/features/catalog/season-picker";
 import type { ComicCover } from "@/features/catalog/use-comic-covers";
 import { VariantPicker } from "@/features/catalog/variant-picker";
@@ -20,6 +21,8 @@ interface CopiesEditorProps {
   initialCopies: CopyFields[];
   onChange: (copies: CopyFields[]) => void;
   availablePlatforms?: string[];
+  // Games only: picks each copy's platform from a menu instead of buttons.
+  hasPlatformMenu?: boolean;
   // Books only: offers each copy's ISBN, publisher, pages and publication date.
   // An item added by hand has them only as typed.
   printings?: "looked-up" | "typed";
@@ -41,6 +44,7 @@ export function CopiesEditor({
   initialCopies,
   onChange,
   availablePlatforms,
+  hasPlatformMenu,
   printings,
   seasonCount,
   releasedVolumes,
@@ -72,6 +76,7 @@ export function CopiesEditor({
           mediaType={mediaType}
           copy={copy}
           availablePlatforms={availablePlatforms}
+          hasPlatformMenu={hasPlatformMenu}
           printings={printings}
           seasonCount={seasonCount}
           releasedVolumes={releasedVolumes}
@@ -100,6 +105,7 @@ interface CopyRowProps {
   mediaType: MediaType;
   copy: CopyFields;
   availablePlatforms?: string[];
+  hasPlatformMenu?: boolean;
   printings?: "looked-up" | "typed";
   seasonCount?: number | null;
   releasedVolumes?: number[] | null;
@@ -113,6 +119,7 @@ function CopyRow({
   mediaType,
   copy,
   availablePlatforms,
+  hasPlatformMenu,
   printings,
   seasonCount,
   releasedVolumes,
@@ -134,12 +141,16 @@ function CopyRow({
         </Button>
       </div>
 
-      <FormatPicker
-        mediaType={mediaType}
-        value={copy.format}
-        availablePlatforms={availablePlatforms}
-        onChange={(format) => onChange({ ...copy, format })}
-      />
+      {hasPlatformMenu ? (
+        <PlatformSelect label="Platform" value={copy.format} onChange={(format) => onChange({ ...copy, format })} />
+      ) : (
+        <FormatPicker
+          mediaType={mediaType}
+          value={copy.format}
+          availablePlatforms={availablePlatforms}
+          onChange={(format) => onChange({ ...copy, format })}
+        />
+      )}
 
       {mediaType === "COMIC" && (
         <VariantPicker

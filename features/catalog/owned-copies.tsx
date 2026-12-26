@@ -15,10 +15,12 @@ interface OwnedCopiesProps {
   // An older entry whose seasons were put on its first copy as a guess.
   seasonsNeedReview: boolean;
   onChange: (copies: CopyFields[]) => void;
+  // Games only; see CopiesEditor.
+  hasPlatformMenu?: boolean;
 }
 
 /** The copies section of Item Detail. */
-export function OwnedCopies({ mediaItem, copies, seasonsNeedReview, onChange }: OwnedCopiesProps) {
+export function OwnedCopies({ mediaItem, copies, seasonsNeedReview, onChange, hasPlatformMenu }: OwnedCopiesProps) {
   const headingId = useId();
   const seasonCount = useSeasonCount(mediaItem);
   const releasedVolumes = useReleasedVolumes(mediaItem);
@@ -53,6 +55,7 @@ export function OwnedCopies({ mediaItem, copies, seasonsNeedReview, onChange }: 
       <CopiesEditor
         mediaType={mediaItem.mediaType}
         initialCopies={copies}
+        hasPlatformMenu={hasPlatformMenu}
         printings={mediaItem.mediaType === "BOOK" ? (mediaItem.source === "MANUAL" ? "typed" : "looked-up") : undefined}
         seasonCount={seasonCount}
         releasedVolumes={releasedVolumes}

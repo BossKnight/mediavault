@@ -8,25 +8,36 @@ import type { ChangelogDay } from "@/lib/changelog";
 export const CHANGELOG_ENTRIES: ChangelogDay[] = [
   {
     date: "2026-12-26",
-    title: "Browse by platform, author or series, and richer details",
+    title: "Real game boxes, more ways to filter, and richer details",
     sections: {
       APP: {
         new: [
           "What’s new has one entry for each day, grouped by section, with new features and fixes listed apart. Each day’s entry appears after midnight Pacific time.",
-          "In your vault, search the platform, author or series list, and sort it from A to Z or by count. On phones, each filter is a button that opens its list.",
+          "Narrow your vault or wishlist by genre or release date, as well as by platform, format, author or series. Choose which from the menu above the list, or from “Filters” on phones.",
+          "Use several filters at once. Each one shows as a tag above your titles, with a button to remove it, and the counts follow what you’ve chosen.",
+          "Release dates are listed by decade. Open one to choose a single year.",
+          "Search the platform, genre, author or series list, and sort it from A to Z or by count.",
         ],
       },
       GAME: {
         new: [
           "Platforms show their full names, such as PlayStation 4 and Nintendo Switch. Searching the platform list for “PS4” still works.",
+          "Games show the real box for the platform you own, whole and in its true shape, from wide Nintendo 64 boxes to square PlayStation cases. With all games on screen, boxes line up at one height.",
+          "Pick a platform and every game shows that platform’s box. A game you own on several has each box on its page.",
+          "Prefer another version or region’s box? Press Edit, open the Cover tab, then “Choose box”. You can also go back to the old cover, and a cover or photo you chose yourself is never replaced.",
+          "Boxes are looked up once a day, so a new game shows its usual cover first. A game with no box on file keeps that cover.",
           "Scanning finds games made for one platform, such as Minecraft: Wii U Edition. If the barcode doesn’t say which version you have, pick it from a list.",
           "Details sit over a faded version of the cover, with a badge for each platform you own the game on.",
           "See the full release date, publisher and developer, wherever they’re known. Games you already have get their publisher in the daily check.",
+          "Editing a game opens a wide window with Main, Personal, Cover and Description tabs. On a phone it fills the screen.",
+          "Move through your games with Previous and Next without closing Edit.",
+          "Choose a copy’s platform from one menu that lists them all.",
         ],
       },
       BOOK: {
         new: [
           "Choose an author from the list to see only their books. Authors are filed by last name, and you can combine one with fiction or non-fiction.",
+          "Genres come from a short list, such as Horror, Science fiction or Classics.",
           "Books with an ISBN show their publisher, page count and publication date. These fill in automatically, usually within a day, or right away with “Refresh details”.",
           "No ISBN saved? Type it in Edit, and saving looks up the rest. You can also type any of these details yourself, and automatic updates won’t change them.",
           "Two copies of a book from different printings each keep their own details.",
@@ -94,7 +105,6 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "A game sold under another title in Japan is listed on its own, with its Japanese box, or no cover when that box isn’t available: search for “Mother 2” to add it instead of EarthBound.",
           "Pokémon versions sold separately, such as Pokémon X and Pokémon Y, are now separate games with their own covers and plots.",
           "Famicom and Super Famicom are now platforms of their own, offered beside NES and SNES. Import lists accept both names.",
-          "Games show their box cover instead of wide promo art, wherever a match is found. Games you already added get theirs automatically.",
           "Sorted by title, games in a series stay together in the order they first came out, so Halo: Combat Evolved comes before Halo 2. Remakes follow the originals, and spin-off lines such as Mario Kart stay separate.",
           "If a game sorts with the wrong series, correct its series or place in Edit.",
           "Game results show the box cover, up to six platforms and the full title, and exact matches come first.",

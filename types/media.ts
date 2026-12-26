@@ -64,6 +64,9 @@ export const MAX_COPIES = 20;
 /** Longest edition name. */
 export const MAX_EDITION_LENGTH = 80;
 
+/** Longest title a user can give an item. */
+export const MAX_TITLE_LENGTH = 200;
+
 /** Physical book formats, stored in a copy's `format` like those above. */
 export const BOOK_FORMATS = ["Hardcover", "Paperback", "Mass Market Paperback", "Audiobook"] as const;
 
@@ -240,6 +243,28 @@ export interface CatalogPhoto {
   url: string;
 }
 
+/** The real box front of a game on one platform. */
+export interface GameBox {
+  platform: string;
+  url: string;
+  // Its width over its height. Null until it has been measured.
+  shape: number | null;
+}
+
+/** A box a game's cover can be changed to. */
+export interface ChoosableBox extends GameBox {
+  id: string;
+  // Where it was sold, if known.
+  region: string | null;
+  isShown: boolean;
+}
+
+export interface BoxChoices {
+  platform: string;
+  // Best match first.
+  boxes: ChoosableBox[];
+}
+
 export type BookKind = "FICTION" | "NONFICTION";
 
 export const BOOK_KIND_LABELS: Record<BookKind, string> = {
@@ -249,7 +274,7 @@ export const BOOK_KIND_LABELS: Record<BookKind, string> = {
 
 /** What a book's kind is called, in its details and in the filter. */
 export function bookKindLabel(kind: BookKind | null): string {
-  return kind ? BOOK_KIND_LABELS[kind] : "Not set";
+  return kind ? BOOK_KIND_LABELS[kind] : NOT_SET;
 }
 
 /** A book's author, tidied so that one author's books share one name. */
@@ -279,6 +304,10 @@ export interface CatalogEntry {
   volumeRuns?: string;
   // The user's own photos of the item, oldest first.
   images: CatalogPhoto[];
+  // Games only: one for each platform owned or wanted, in the order of the copies.
+  boxes?: GameBox[];
+  // Games only: the platform the list is filtered to, whose box is the one to show.
+  boxPlatform?: string;
   // True when an older entry's seasons were put on its first copy without
   // knowing which copy holds them; the user should check.
   seasonsNeedReview: boolean;
@@ -303,6 +332,8 @@ export interface CatalogEntry {
   seriesNumber?: string;
   // Comics and manga only: the series the list files it under. Missing for a comic outside any.
   seriesLabel?: string;
+  // Books, comics and manga only: from the short list the genre filter offers (lib/book-genres.ts).
+  shortGenres?: string[];
   // Books only: the user's own choice. Null means automatic.
   bookKindOverride: BookKind | null;
   // Wishlist only: the format or platform to look for.
@@ -377,13 +408,20 @@ export function getDisplayTitle(entry: DisplayTitleSource): string {
   return entry.titleOverride?.trim() || entry.mediaItem.title;
 }
 
-type DisplayCoverSource = Pick<CatalogEntry, "coverUrlOverride"> & {
+type DisplayCoverSource = Pick<CatalogEntry, "coverUrlOverride" | "boxes" | "boxPlatform"> & {
   mediaItem: Pick<CatalogEntry["mediaItem"], "coverUrl">;
 };
 
-/** The cover URL to show: the user's override if they set one, else the shared cover. */
+/** The box to show for a game: the filtered platform's, or the first copy's. Null when the user set their own cover. */
+export function getDisplayBox({ coverUrlOverride, boxes = [], boxPlatform }: Omit<DisplayCoverSource, "mediaItem">): GameBox | null {
+  if (coverUrlOverride?.trim()) return null;
+  const isShown = ({ platform }: GameBox) => !boxPlatform || platform.toLowerCase() === boxPlatform.toLowerCase();
+  return boxes.find(isShown) ?? null;
+}
+
+/** The cover URL to show: the user's override if they set one, then a game's real box, then the shared cover. */
 export function getDisplayCoverUrl(entry: DisplayCoverSource): string | null {
-  return entry.coverUrlOverride?.trim() || entry.mediaItem.coverUrl;
+  return entry.coverUrlOverride?.trim() || getDisplayBox(entry)?.url || entry.mediaItem.coverUrl;
 }
 
 type BookKindSource = Pick<CatalogEntry, "bookKindOverride"> & {
@@ -397,11 +435,12 @@ export function getBookKind(entry: BookKindSource): BookKind | null {
 
 /**
  * What a section can be narrowed by, and the URL parameter that holds it.
- * "format" is a game's platform, a disc format, or fiction or non-fiction.
+ * "format" is a game's platform, a disc format, or fiction or non-fiction, and
+ * "date" is a release decade ("1990s") or year ("1994").
  */
-export type FilterKey = "format" | "author" | "series";
+export type FilterKey = "format" | "author" | "series" | "genre" | "date";
 
-export const FILTER_KEYS: readonly FilterKey[] = ["format", "author", "series"];
+export const FILTER_KEYS: readonly FilterKey[] = ["format", "author", "series", "genre", "date"];
 
 /** The option chosen in each filter; one left out shows everything. */
 export type FilterChoices = Partial<Record<FilterKey, string>>;
@@ -412,25 +451,37 @@ export interface FilterOption {
   // As shown, such as "PlayStation 4".
   label: string;
   count: number;
+  // Release decades only: the years in it, newest first.
+  years?: FilterOption[];
 }
 
 export interface SectionFilter {
   key: FilterKey;
-  // From A to Z.
+  // From A to Z, or newest first for dates.
   options: FilterOption[];
-  // Everything in the section: titles, or volumes for manga.
+  // Everything the other filters leave: titles, or volumes for owned manga.
   total: number;
+  countsVolumes?: true;
 }
 
 /** Where books with no known author are listed. */
 export const UNKNOWN_AUTHOR = "Unknown author";
 /** Where comics outside any series are listed. */
 export const NO_SERIES = "No series";
+export const NO_GENRE = "No genre";
+export const NO_DATE = "No date";
+/** Where books of no known kind, and wishlist titles with no format chosen, are listed. */
+export const NOT_SET = "Not set";
+
+/** The decade and year a release date is listed under, such as "1990s" and "1994". */
+export function releasePeriods(releaseDate: string | null): string[] {
+  const year = releaseDate?.slice(0, 4);
+  return year ? [`${year.slice(0, 3)}0s`, year] : [NO_DATE];
+}
 
 /** How many titles each section of the vault or wishlist holds. */
 export interface CatalogStats {
   byMediaType: Record<MediaType, number>;
-  // The vault's only; the wishlist has none.
   filters: Partial<Record<MediaType, SectionFilter[]>>;
 }
 

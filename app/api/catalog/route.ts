@@ -41,7 +41,7 @@ const VALID_OWNERSHIP = ["OWNED", "WISHLIST"];
 
 /**
  * Lists one page of the current user's catalog, with optional ownership /
- * mediaType / format / author / series / q filters and a choice of sort, all applied in
+ * mediaType / format / author / series / genre / date / q filters and a choice of sort, all applied in
  * the database (see lib/catalog-query.ts). Pass the previous response's
  * `nextCursor` back as `cursor` to fetch the next page; a null
  * `nextCursor` means there isn't one. `limit` returns more than one page.
@@ -62,7 +62,7 @@ export async function GET(request: Request) {
   const params: CatalogQueryParams = {
     ownership,
     mediaType,
-    choices: mediaType && readFilterChoices((key) => searchParams.get(key), ownership, mediaType),
+    choices: mediaType && readFilterChoices((key) => searchParams.get(key), mediaType),
     q: searchParams.get("q")?.trim() || undefined,
     sort: readSortParam(searchParams.get("sort")),
   };

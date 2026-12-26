@@ -1,7 +1,6 @@
 import { z } from "zod";
-import type { MediaType, UnifiedSearchResult } from "@/types/media";
+import { MAX_TITLE_LENGTH, type MediaType, type UnifiedSearchResult } from "@/types/media";
 
-const MAX_TITLE_LENGTH = 200;
 const JANUARY_FIRST = "-01-01";
 
 /** An item the user is about to describe, for a title no provider lists. */

@@ -27,7 +27,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const params: CatalogQueryParams = {
     ownership: "OWNED",
     mediaType: section,
-    choices: readFilterChoices((key) => firstValue(sp[key]), "OWNED", section),
+    choices: readFilterChoices((key) => firstValue(sp[key]), section),
     q: firstValue(sp.q)?.trim() || undefined,
     sort: readSectionSort(firstValue(sp.sort), "OWNED", section),
   };
@@ -65,6 +65,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
             ownership="OWNED"
             initialEntries={page.entries}
             initialNextCursor={page.nextCursor}
+            initialFilters={page.filters}
             initialStats={stats}
             initialLayout={layout}
           />

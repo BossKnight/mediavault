@@ -80,6 +80,9 @@ const JAPANESE_PLATFORMS: Record<string, string> = { NES: "Famicom", SNES: "Supe
 /** Every name a known game platform goes by, in lowercase. */
 export const GAME_PLATFORM_ALIASES = Object.keys(GAME_PLATFORM_NAMES);
 
+/** Every platform the app knows, by its short name. */
+export const ALL_GAME_PLATFORMS = [...new Set(Object.values(GAME_PLATFORM_NAMES))];
+
 /** Offered for a game when its own platform list isn't known. */
 export const COMMON_GAME_PLATFORMS = ["PS5", "PS4", "Xbox Series X|S", "Xbox One", "Switch", "PC"];
 

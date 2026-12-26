@@ -6,11 +6,15 @@ import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { loadOwnedEntry } from "@/lib/owned-entry";
 import { fillEntryPrintings } from "@/lib/book-printing";
 import { findInvalidIsbn } from "@/lib/copy-isbns";
+import { chooseBoxesData } from "@/lib/game-boxes/choices";
 import { cleanCopies, replaceCopiesData } from "@/lib/copies";
 import { deletePhotoFiles } from "@/lib/photo-storage";
 import { availableCover, isPhotoUrl } from "@/lib/photo-url";
-import { MAX_PHOTOS } from "@/types/media";
+import { MAX_PHOTOS, MAX_TITLE_LENGTH } from "@/types/media";
 import { copiesInputSchema, formatInputSchema } from "@/lib/copies-schema";
+
+// More platforms than one game comes out on.
+const MAX_CHOSEN_BOXES = 40;
 
 const updateCatalogSchema = z.object({
   ownership: z.enum(["OWNED", "WISHLIST"]).optional(),
@@ -25,11 +29,13 @@ const updateCatalogSchema = z.object({
   // the client is responsible for sending null rather than "" (see
   // features/catalog/use-entry-form.ts), so a URL can be validated here without also
   // having to special-case an empty string.
-  titleOverride: z.string().max(200).nullable().optional(),
+  titleOverride: z.string().max(MAX_TITLE_LENGTH).nullable().optional(),
   // A link, or the address of one of this entry's own photos.
   coverUrlOverride: z.union([z.string().url(), z.string().refine(isPhotoUrl)]).nullable().optional(),
   // The user's own photos to delete.
   removedImageIds: z.array(z.string()).max(MAX_PHOTOS).optional(),
+  // The boxes to show for a game, at most one for each platform.
+  chosenBoxIds: z.array(z.string()).max(MAX_CHOSEN_BOXES).optional(),
   // null follows the automatic series; "" takes the title out of it.
   seriesOverride: z.string().trim().max(200).nullable().optional(),
   // null follows the automatic one.
@@ -61,9 +67,13 @@ export async function PUT(
     );
   }
 
-  const { copies, removedImageIds = [], coverUrlOverride = existing.coverUrlOverride, ...data } = parsed.data;
+  const { copies, chosenBoxIds = [], removedImageIds = [], coverUrlOverride = existing.coverUrlOverride, ...data } = parsed.data;
   if (copies && existing.mediaItem.mediaType === "BOOK" && findInvalidIsbn(copies, existing.copies)) {
     return NextResponse.json({ error: "That ISBN isn't valid. Check the number and try again." }, { status: 400 });
+  }
+  const boxesData = await chooseBoxesData(id, chosenBoxIds);
+  if (!boxesData) {
+    return NextResponse.json({ error: "One of those boxes is no longer available. Choose again." }, { status: 400 });
   }
   const removedImages = existing.images.filter((image) => removedImageIds.includes(image.id));
   const keptImages = existing.images.filter((image) => !removedImageIds.includes(image.id));
@@ -77,6 +87,7 @@ export async function PUT(
     data: {
       ...data,
       ...copiesData,
+      ...boxesData,
       ...(cover !== existing.coverUrlOverride && { coverUrlOverride: cover }),
       ...(removedImages.length > 0 && {
         images: { deleteMany: { id: { in: removedImages.map((image) => image.id) } } },

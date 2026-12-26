@@ -14,6 +14,9 @@ const nextConfig = {
       { protocol: "https", hostname: "covers.openlibrary.org" },
       { protocol: "https", hostname: "books.google.com" },
       { protocol: "https", hostname: "media.versedb.com" },
+      // Game box scans, always at one size (lib/covers.ts).
+      { protocol: "https", hostname: "images.launchbox-app.com" },
+      { protocol: "https", hostname: "gamesdb-images.launchbox-app.com" },
     ],
     // Cover art is the dominant asset on every page. AVIF isn't
     // served by default; it's typically 20-30% smaller than WebP at

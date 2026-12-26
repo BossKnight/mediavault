@@ -42,6 +42,14 @@ describe("providerImageLoader", () => {
     expect(load(url, width)).toBe(expected);
   });
 
+  it("resizes box scans to one size, wherever they show", () => {
+    const scan = "https://gamesdb-images.launchbox-app.com/r2_a.png";
+    const resized = `/_next/image?url=${encodeURIComponent(scan)}&w=640&q=75`;
+
+    expect(load(scan, 128)).toBe(resized);
+    expect(load(scan, 1200)).toBe(resized);
+  });
+
   it("uses the largest size when none is wide enough", () => {
     expect(load("https://covers.openlibrary.org/b/id/1-L.jpg", 640)).toBe("https://covers.openlibrary.org/b/id/1-L.jpg");
   });

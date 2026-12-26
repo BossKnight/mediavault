@@ -2,22 +2,25 @@ import { useEffect, useState } from "react";
 import { deleteEntry, saveEntry, type EntryChanges } from "@/features/catalog/entry-requests";
 import { usePhotoEdits } from "@/features/catalog/use-photo-edits";
 import type { CopyFields } from "@/lib/copies";
-import type { CatalogEntry } from "@/types/media";
+import type { CatalogEntry, ChoosableBox } from "@/types/media";
 
 interface EntryFormOptions {
   entry: CatalogEntry;
+  // Whether the title field starts with the provider's title, rather than
+  // blank until the user corrects it.
+  showsAutomaticTitle?: boolean;
   onSaved: (entry: CatalogEntry) => void;
   onDeleted: () => void;
   // Reports whether closing the form now would lose anything.
   onUnsavedChange?: (unsaved: boolean) => void;
 }
 
-function readFields(entry: CatalogEntry) {
+function readFields(entry: CatalogEntry, showsAutomaticTitle: boolean) {
   return {
     ownership: entry.ownership,
     rating: entry.rating,
     reviewNotes: entry.reviewNotes ?? "",
-    titleOverride: entry.titleOverride ?? "",
+    titleOverride: entry.titleOverride ?? (showsAutomaticTitle ? entry.mediaItem.title : ""),
     coverUrlOverride: entry.coverUrlOverride ?? "",
     series: entry.seriesOverride ?? entry.mediaItem.seriesName ?? "",
     seriesPosition: entry.seriesPosition?.toString() ?? "",
@@ -26,7 +29,7 @@ function readFields(entry: CatalogEntry) {
   };
 }
 
-type EntryFields = ReturnType<typeof readFields>;
+export type EntryFields = ReturnType<typeof readFields>;
 
 // Every field is sent together, so switching lists never discards edits. The
 // owned-only ones are hidden for a wishlist item but still sent, so they
@@ -34,29 +37,41 @@ type EntryFields = ReturnType<typeof readFields>;
 function toChanges(
   { series, seriesPosition, ...fields }: EntryFields,
   copies: CopyFields[] | null,
-  automaticSeries: string | null,
+  automatic: Pick<CatalogEntry["mediaItem"], "title" | "seriesName">,
   removedImageIds: string[],
+  chosenBoxes: ChoosableBox[],
 ): EntryChanges {
   const seriesName = series.trim();
+  const title = fields.titleOverride.trim();
   return {
     ...fields,
     // Matching the automatic series keeps following it.
-    seriesOverride: seriesName === (automaticSeries ?? "") ? null : seriesName,
+    seriesOverride: seriesName === (automatic.seriesName ?? "") ? null : seriesName,
     // A place means nothing outside a series.
     seriesPosition: seriesName && seriesPosition ? Number(seriesPosition) : null,
     reviewNotes: fields.reviewNotes.trim() || null,
-    titleOverride: fields.titleOverride.trim() || null,
+    titleOverride: title === automatic.title ? null : title || null,
     coverUrlOverride: fields.coverUrlOverride.trim() || null,
     ...(copies && { copies }),
     removedImageIds,
+    ...(chosenBoxes.length > 0 && { chosenBoxIds: chosenBoxes.map(({ id }) => id) }),
   };
 }
 
+export type EntryForm = ReturnType<typeof useEntryForm>;
+
 /** The state of an entry's edit form, saving it and removing the entry. */
-export function useEntryForm({ entry, onSaved, onDeleted, onUnsavedChange }: EntryFormOptions) {
-  const [initialFields] = useState(() => readFields(entry));
+export function useEntryForm({
+  entry,
+  showsAutomaticTitle = false,
+  onSaved,
+  onDeleted,
+  onUnsavedChange,
+}: EntryFormOptions) {
+  const [initialFields] = useState(() => readFields(entry, showsAutomaticTitle));
   const [fields, setFields] = useState(initialFields);
   const [editedCopies, setEditedCopies] = useState<CopyFields[] | null>(null);
+  const [chosenBoxes, setChosenBoxes] = useState<ChoosableBox[]>([]);
   const photos = usePhotoEdits(entry.images);
   const [pending, setPending] = useState<"save" | "delete" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +79,7 @@ export function useEntryForm({ entry, onSaved, onDeleted, onUnsavedChange }: Ent
   const unsaved =
     editedCopies !== null ||
     photos.changed ||
+    chosenBoxes.length > 0 ||
     (Object.keys(fields) as (keyof EntryFields)[]).some((key) => fields[key] !== initialFields[key]);
 
   useEffect(() => {
@@ -73,6 +89,12 @@ export function useEntryForm({ entry, onSaved, onDeleted, onUnsavedChange }: Ent
 
   function setField<Key extends keyof EntryFields>(key: Key, value: EntryFields[Key]) {
     setFields((current) => ({ ...current, [key]: value }));
+  }
+
+  /** Shows this box for its platform, in place of any cover of the user's own. */
+  function chooseBox(box: ChoosableBox) {
+    setChosenBoxes((current) => [...current.filter(({ platform }) => platform !== box.platform), box]);
+    setField("coverUrlOverride", "");
   }
 
   /** Uploads the new photos and returns the cover's lasting address, or null when an upload failed. */
@@ -98,8 +120,9 @@ export function useEntryForm({ entry, onSaved, onDeleted, onUnsavedChange }: Ent
     const changes = toChanges(
       { ...fields, coverUrlOverride },
       editedCopies,
-      entry.mediaItem.seriesName,
+      entry.mediaItem,
       photos.removedIds,
+      chosenBoxes,
     );
     const result = await saveEntry(entry.id, changes);
     setPending(null);
@@ -120,6 +143,8 @@ export function useEntryForm({ entry, onSaved, onDeleted, onUnsavedChange }: Ent
     fields,
     setField,
     photos,
+    chosenBoxes,
+    chooseBox,
     copies: editedCopies ?? entry.copies,
     setCopies: setEditedCopies,
     pending,

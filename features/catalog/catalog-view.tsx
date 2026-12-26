@@ -7,6 +7,7 @@ import { ViewToggle } from "@/features/catalog/view-toggle";
 import { AddItemButton } from "@/features/catalog/lazy-modals";
 import { DetailsPane } from "@/features/catalog/details-pane";
 import { EmptyState } from "@/features/catalog/empty-state";
+import { FilterTags } from "@/features/catalog/filter-tags";
 import { SectionFilterControl } from "@/features/catalog/section-filter-control";
 import { MediaTypeTabs } from "@/features/catalog/media-type-tabs";
 import { ListNoticeBar } from "@/features/catalog/list-notice";
@@ -21,12 +22,15 @@ import type {
   CatalogLayout,
   CatalogStats,
   OwnershipStatus,
+  SectionFilter,
 } from "@/types/media";
 
 interface CatalogViewProps {
   ownership: OwnershipStatus;
   initialEntries: CatalogEntry[];
   initialNextCursor: string | null;
+  // Missing when nothing is chosen.
+  initialFilters?: SectionFilter[];
   initialStats: CatalogStats;
   initialLayout: CatalogLayout;
 }
@@ -36,6 +40,7 @@ export function CatalogView({
   ownership,
   initialEntries,
   initialNextCursor,
+  initialFilters,
   initialStats,
   initialLayout,
 }: CatalogViewProps) {
@@ -45,6 +50,7 @@ export function CatalogView({
     ownership,
     initialEntries,
     initialNextCursor,
+    initialFilters,
     onStatsChange: setStats,
   });
   const { filters, pages, entries, notice } = list;
@@ -90,17 +96,14 @@ export function CatalogView({
             onSortChange={filters.setSort}
             sortOptions={sectionSorts(ownership, mediaType)}
           >
-            {sectionFilters
-              .filter(({ options }) => options.length > 0)
-              .map((filter) => (
-                <SectionFilterControl
-                  key={`${mediaType}-${filter.key}`}
-                  mediaType={mediaType}
-                  filter={filter}
-                  value={choices[filter.key] ?? null}
-                  onChange={(value) => filters.setChoice(filter.key, value)}
-                />
-              ))}
+            <SectionFilterControl
+              key={mediaType}
+              mediaType={mediaType}
+              filters={sectionFilters}
+              narrowedFilters={pages.narrowedFilters}
+              choices={choices}
+              onChange={filters.setChoice}
+            />
           </FilterBar>
         )}
       </div>
@@ -136,12 +139,20 @@ export function CatalogView({
             />
           )}
 
+          <FilterTags
+            mediaType={mediaType}
+            choices={choices}
+            onRemove={(key) => filters.setChoice(key, null)}
+            onClear={filters.clearChoices}
+          />
+
           {hasAnyItems ? (
             <SectionResults
               ownership={ownership}
               mediaType={mediaType}
               layout={layout}
               sort={sort}
+              platform={choices.format}
               entries={entries}
               pages={pages}
               highlightedIds={list.highlighted}
@@ -163,6 +174,9 @@ export function CatalogView({
           onDeleted={list.handleDeleted}
           onEdit={list.setSelectedEntry}
           onUnsavedChange={selection.handleUnsavedChange}
+          siblings={{ entries, loadMore: () => void pages.loadMore() }}
+          onShowEntry={selection.showEdited}
+          editedId={selection.editedId}
           display={selection.display}
           onClose={selection.closeDrawer}
         />

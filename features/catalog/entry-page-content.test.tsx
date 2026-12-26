@@ -16,11 +16,17 @@ movie.mediaItem.overview = "A long plot.";
 let updated: CatalogEntry;
 
 // The list a page was opened from is module state, so each test starts afresh.
-async function renderPage(entry: CatalogEntry, openedFrom?: "OWNED" | "WISHLIST") {
+async function renderPage(
+  entry: CatalogEntry,
+  openedFrom?: "OWNED" | "WISHLIST",
+  list?: CatalogEntry[],
+  nextCursor: string | null = null,
+) {
   vi.resetModules();
-  const { rememberListOrigin, isListOutdated } = await import("@/lib/list-return");
+  const { rememberListOrigin, isListOutdated, savePages } = await import("@/lib/list-return");
   const { EntryPageContent } = await import("@/features/catalog/entry-page-content");
   if (openedFrom) rememberListOrigin(openedFrom);
+  if (list) savePages("sort=title", { entries: list, nextCursor });
   render(<EntryPageContent initialEntry={entry} />);
   return { isListOutdated };
 }
@@ -96,5 +102,34 @@ describe("EntryPageContent editing", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/vault"));
+  });
+});
+
+describe("EntryPageContent moving through games", () => {
+  const game = (id: string) => {
+    const entry = makeEntry("GAME", { id });
+    return { ...entry, mediaItem: { ...entry.mediaItem, title: id } };
+  };
+
+  it("opens the page of the game that editing ended on", async () => {
+    await renderPage(game("Halo"), "OWNED", [game("Halo"), game("Mario")]);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Mario" })).toBeInTheDocument();
+    expect(router.replace).toHaveBeenCalledExactlyOnceWith("/item/Mario");
+  });
+
+  it("loads the next page of the list at the end of the first", async () => {
+    vi.stubGlobal("fetch", async (url: string) =>
+      Response.json(url === "/api/catalog?sort=title&cursor=c1" ? { entries: [game("Mario")], nextCursor: null } : {}),
+    );
+    await renderPage(game("Halo"), "OWNED", [game("Halo")], "c1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Next" })).not.toHaveAttribute("aria-disabled"));
   });
 });

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeEntry } from "@/features/catalog/__tests__/entry-fixtures";
 import { SectionResults } from "@/features/catalog/section-results";
 import type { useCatalogPages } from "@/features/catalog/use-catalog-pages";
-import type { CatalogLayout } from "@/types/media";
+import type { CatalogLayout, MediaType } from "@/types/media";
 
 // jsdom has no layout, so a test says which elements come near the screen.
 const watched = new Map<Element, () => void>();
@@ -22,20 +22,25 @@ class FakeIntersectionObserver {
 
 const loadMore = vi.fn();
 
-function renderResults(layout: CatalogLayout, pages: Partial<ReturnType<typeof useCatalogPages>> = {}) {
+function renderResults(
+  layout: CatalogLayout,
+  pages: Partial<ReturnType<typeof useCatalogPages>> = {},
+  mediaType: MediaType = "MOVIE",
+) {
   const entries = Array.from({ length: 70 }, (_, index) =>
-    makeEntry("MOVIE", { id: `entry-${index}`, titleOverride: `Title ${index}` }),
+    makeEntry(mediaType, { id: `entry-${index}`, titleOverride: `Title ${index}` }),
   );
   render(
     <SectionResults
       ownership="OWNED"
-      mediaType="MOVIE"
+      mediaType={mediaType}
       layout={layout}
       sort="recent"
       entries={entries}
       pages={{
         entries,
         nextCursor: "entry-69",
+        narrowedFilters: undefined,
         loadingPage: false,
         loadingMore: false,
         canLoadMore: true,
@@ -76,6 +81,17 @@ describe("SectionResults", () => {
     act(() => [...watched].filter(([element]) => element !== end).forEach(([, comeNear]) => comeNear()));
 
     expect(screen.getByRole("button", { name: "Title 69" })).toBeInTheDocument();
+  });
+
+  it("draws games of mixed shapes once they're near", () => {
+    renderResults("grid", {}, "GAME");
+    expect(screen.queryByRole("button", { name: "Title 60" })).not.toBeInTheDocument();
+
+    const end = endOfList();
+    const lastBlank = [...watched].filter(([element]) => element !== end).at(-1);
+    act(() => lastBlank?.[1]());
+
+    expect(screen.getByRole("button", { name: "Title 60" })).toBeInTheDocument();
   });
 
   it("loads more as the end of the list comes near", () => {
