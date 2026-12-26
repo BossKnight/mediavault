@@ -34,6 +34,9 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "No ISBN saved? Type it in Edit, and saving looks up the rest. You can also type any of these details yourself, and automatic updates won’t change them.",
           "Two copies of a book from different printings each keep their own details.",
         ],
+        fixed: [
+          "Scanning a book you added by title now offers to save the ISBN to that book, instead of adding it a second time.",
+        ],
       },
       COMIC: {
         new: [

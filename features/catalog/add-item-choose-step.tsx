@@ -15,6 +15,12 @@ interface AddItemChooseStepProps {
 export function AddItemChooseStep({ results, addedLists, onSelect, onSearchByTitle, onBack }: AddItemChooseStepProps) {
   return (
     <div className="flex flex-col gap-4">
+      {results.some(({ ownedEntryId }) => ownedEntryId) && (
+        <p className="text-sm text-surface-foreground">
+          You added this book by title. Pick the one marked “In your vault” to save the ISBN to it, or another to add
+          it separately.
+        </p>
+      )}
       <div className="max-h-96 overflow-y-auto rounded-lg">
         <SearchResultList results={results} addedLists={addedLists} onSelect={onSelect} />
       </div>

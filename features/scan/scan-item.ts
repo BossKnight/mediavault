@@ -41,6 +41,7 @@ function matchScan({ code, mediaType, results }: Scan, row: ImportRow): TitleMat
 
 /** What the vault holds of the title a scan matched, when only the title says so. */
 export function describeOwnedTitle({ scan, result }: ScanItem): string | null {
+  if (result?.ownedEntryId) return "You added this book by title. If it’s the same book, the ISBN is saved to your copy.";
   const owned = scan.owned.find(({ source, externalId }) => source === result?.source && externalId === result.externalId);
   if (!owned) return null;
   const copies = owned.copies.length > 0 ? `: ${owned.copies.join(", ")}` : "";
