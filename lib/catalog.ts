@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { readAuthor } from "@/lib/book-author";
 import { readEntryGenres } from "@/lib/book-genres";
 import { readBookKind } from "@/lib/book-kind";
+import { bookOwnTitle } from "@/lib/book-series";
 import { copyIsbns } from "@/lib/copy-isbns";
 import { bestCoverUrl } from "@/lib/covers";
 import { describeComicSeries, readComicSeries } from "@/lib/comic-series";
@@ -123,7 +124,8 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       source: row.mediaItem.source,
       externalId: row.mediaItem.externalId,
       mediaType: row.mediaItem.mediaType as MediaType,
-      title: row.mediaItem.title,
+      // Only books have a number to show instead.
+      title: seriesNumber ? bookOwnTitle(row.mediaItem) : row.mediaItem.title,
       // A comic shows the cover its owner has. With several copies, that's the first one's.
       coverUrl: copies[0]?.variantCoverUrl ?? bestCoverUrl(row.mediaItem.coverUrl),
       ...details,

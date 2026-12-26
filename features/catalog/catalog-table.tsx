@@ -145,7 +145,10 @@ function TableRow({ entry, columns, onSelect, onEdit, highlighted, selected }: T
           )}
         >
           {column.isName ? (
-            <NameButton entry={entry} text={column.read(entry)[0]!} selected={selected} onSelect={onSelect} />
+            <>
+              <NameButton entry={entry} text={column.read(entry)[0]!} selected={selected} onSelect={onSelect} />
+              {entry.seriesNumber && <span className="block">{entry.seriesNumber}</span>}
+            </>
           ) : (
             <CellLines lines={column.read(entry)} />
           )}

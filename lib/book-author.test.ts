@@ -16,6 +16,16 @@ describe("readAuthor", () => {
     ["King, Stephen", "Stephen King", "King, Stephen"],
     ["Van Morrison", "Van Morrison", "Morrison, Van"],
     ["Homer", "Homer", "Homer"],
+    ["Neil Gaiman and Terry Pratchett", "Neil Gaiman", "Gaiman, Neil"],
+    ["Neil Gaiman, Terry Pratchett", "Neil Gaiman", "Gaiman, Neil"],
+    ["Gaiman, Neil & Pratchett, Terry", "Neil Gaiman", "Gaiman, Neil"],
+    ["Gaiman, Neil; Pratchett, Terry", "Neil Gaiman", "Gaiman, Neil"],
+    ["R. L. Stine with Joe Arthur", "R.L. Stine", "Stine, R.L."],
+    ["Kurt Vonnegut, Jr., Joe Hill", "Kurt Vonnegut Jr.", "Vonnegut, Kurt Jr."],
+    ["Le Guin, Ursula K.", "Ursula K. Le Guin", "Le Guin, Ursula K."],
+    ["Garcia Marquez, Gabriel", "Gabriel Garcia Marquez", "Marquez, Gabriel Garcia"],
+    ["Penn & Teller", "Penn & Teller", "Teller, Penn &"],
+    ["Leonard Sandler", "Leonard Sandler", "Sandler, Leonard"],
   ])("files %j", (creator, name, filedAs) => {
     expect(readAuthor(creator)).toEqual({ name, filedAs });
   });

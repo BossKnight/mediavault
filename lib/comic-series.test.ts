@@ -12,6 +12,7 @@ describe("readComicSeries", () => {
     [comic("Haunted Mask", undefined, "Robert Lawrence Stine"), 1],
     [comic("Monster Blood (Goosebumps Graphic Novel #2)", undefined, "R. L. Stine"), 2],
     [comic("Stay Out of the Basement (Goosebumps Graphic Novel #3)"), 3],
+    [comic("Say Cheese and Die: Goosebumps Graphic Novel, Book 4"), 4],
   ])("groups the Goosebumps graphic novels in order", (item, issueOrder) => {
     expect(readComicSeries(item)).toEqual({ name: "Goosebumps Graphic Novels", startYear: null, issueOrder });
   });

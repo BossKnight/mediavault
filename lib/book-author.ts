@@ -34,9 +34,25 @@ function readingOrder(name: string): string {
   return last && first && rest.length === 0 && !SUFFIX.test(first) ? `${first} ${last}` : name.replaceAll(",", " ");
 }
 
-/** An author's name to show and to file by, or null when it's unknown. */
+const isFullName = (name: string) => name.includes(" ") && !PARTICLE.test(name.split(" ")[0]!);
+// "Ursula K." is the rest of a name filed as "Le Guin, Ursula K.", not another author.
+const ENDS_WITH_INITIAL = /(?:^|\s)(?:\p{Lu}\.?)+$/u;
+
+/** The first author of "Neil Gaiman and Terry Pratchett", leaving "King, Stephen" and "Penn & Teller" whole. */
+function firstAuthor(creator: string): string {
+  const [first = "", ...others] = creator.trim().split(/\s*(?:;|&|\band\b|\bwith\b)\s*/i);
+  const names = others.length > 0 && !/[\s,]/.test(first) ? creator : first;
+  const parts = names.split(/\s*,\s*/).filter(Boolean);
+  const [name = "", next = ""] = parts;
+  if (!isFullName(name)) return parts.length > 2 ? `${name}, ${next}` : names;
+  if (SUFFIX.test(next)) return `${name}, ${next}`;
+  const isAnotherAuthor = parts.length > 2 || (isFullName(next) && !ENDS_WITH_INITIAL.test(next));
+  return isAnotherAuthor ? name : names;
+}
+
+/** The author to show and file a book by, or null when it's unknown. With several, that's the first. */
 export function readAuthor(creator: string | null): BookAuthor | null {
-  const tidied = tidyInitials(readingOrder(creator ?? "").split(/\s+/).filter(Boolean)).join(" ");
+  const tidied = tidyInitials(readingOrder(firstAuthor(creator ?? "")).split(/\s+/).filter(Boolean)).join(" ");
   if (!tidied) return null;
   const name = KNOWN_AS[comparableTitle(tidied)] ?? tidied;
 

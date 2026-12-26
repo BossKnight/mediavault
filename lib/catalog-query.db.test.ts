@@ -434,6 +434,9 @@ describe("fetchCatalogPage", () => {
     await addBook("Goosebumps - Bride of the Living Dummy", "Robert Lawrence Stine");
     await addBook("Give Yourself Goosebumps - Diary of a Mad Mummy", "Robert Lawrence Stine");
     await addBook("Monster Blood", "R. L. Stine");
+    await addBook("The Barking Ghost: Goosebumps #32", "Robert Lawrence Stine");
+    await addBook("Caliban's War (The Expanse, Book 2)", "James S. A. Corey");
+    await addBook("The Expanse #1: Leviathan Wakes", "James S. A. Corey and Someone Else");
     await addBook("Beowulf", null);
     await addBook("The Lord of the Rings", "J.R.R. Tolkien");
     await addBook("The Hobbit", "J. R. R. Tolkien");
@@ -442,10 +445,13 @@ describe("fetchCatalogPage", () => {
     const page = await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "BOOK", sort: "author" });
 
     expect(titles(page)).toEqual([
+      "Leviathan Wakes",
+      "Caliban's War",
       "Horns",
       "Monster Blood",
-      "Give Yourself Goosebumps - Diary of a Mad Mummy",
-      "Goosebumps - Bride of the Living Dummy",
+      "The Barking Ghost",
+      "Diary of a Mad Mummy",
+      "Bride of the Living Dummy",
       "The Hobbit",
       "The Lord of the Rings",
       "Beowulf",

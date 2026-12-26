@@ -87,4 +87,13 @@ describe("toCatalogEntry", () => {
     expect(toCatalogEntry({ ...book, seriesOverride: "" })).not.toHaveProperty("seriesNumber");
     expect(toCatalogEntry({ ...book, seriesOverride: "Slappy" })).not.toHaveProperty("seriesNumber");
   });
+
+  it("leaves the series out of a book's title only when its number is shown", () => {
+    const title = "The Barking Ghost: Goosebumps #32";
+    const book = row({ seriesOverride: null }, "BOOK");
+    book.mediaItem = { ...book.mediaItem, title, creator: "Robert Lawrence Stine" };
+
+    expect(toCatalogEntry(book).mediaItem.title).toBe("The Barking Ghost");
+    expect(toCatalogEntry({ ...book, seriesOverride: "" }).mediaItem.title).toBe(title);
+  });
 });
