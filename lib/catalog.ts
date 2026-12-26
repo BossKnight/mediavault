@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { readAuthor } from "@/lib/book-author";
+import { readBookKind } from "@/lib/book-kind";
 import { bestCoverUrl } from "@/lib/covers";
 import { copiesSummary, legacyCopies } from "@/lib/copies";
 import { describeRuns } from "@/lib/number-runs";
@@ -66,6 +67,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     coverUrlOverride: row.coverUrlOverride,
     seriesOverride: row.seriesOverride,
     seriesPosition: row.seriesPosition,
+    bookKindOverride: row.bookKindOverride,
     wantedFormat: row.wantedFormat,
     mediaItem: {
       id: row.mediaItem.id,
@@ -78,7 +80,10 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       overview: row.mediaItem.overview,
       genres: row.mediaItem.genres,
       creator: row.mediaItem.creator,
-      ...(mediaType === "BOOK" && { author: readAuthor(row.mediaItem.creator) }),
+      ...(mediaType === "BOOK" && {
+        author: readAuthor(row.mediaItem.creator),
+        bookKind: readBookKind(row.mediaItem),
+      }),
       isbn: row.mediaItem.isbn,
       imdbId: row.mediaItem.imdbId,
       imdbRating: row.mediaItem.imdbRating,

@@ -17,9 +17,9 @@ interface PlatformFilterProps {
   onChange: (platform: string | null) => void;
 }
 
-/** Narrows a section to one game platform or disc format: a menu on small screens, a list in the filters pane. */
+/** Narrows a section to one game platform or disc format, or books to fiction or non-fiction: a menu on small screens, a list in the filters pane. */
 export function PlatformFilter({ mediaType, platforms, total, value, onChange }: PlatformFilterProps) {
-  const label = formatLabel(mediaType);
+  const label = mediaType === "BOOK" ? "Category" : formatLabel(mediaType);
   const allLabel = `All ${MEDIA_TYPE_NOUNS[mediaType].many}`;
   // Its last copy may have just been edited away.
   const isMissing = value !== null && !platforms.some(({ platform }) => platform === value);

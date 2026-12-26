@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { cn } from "@/lib/utils";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { OWNERSHIP_STATUS_LABELS, type OwnershipStatus } from "@/types/media";
 
 const OWNERSHIP_OPTIONS: OwnershipStatus[] = ["OWNED", "WISHLIST"];
@@ -20,29 +20,14 @@ export function OwnershipField({ value, saved, disabled, onChange }: OwnershipFi
       <span id={labelId} className="font-medium text-surface-foreground">
         Ownership
       </span>
-      <div
-        role="group"
-        aria-labelledby={labelId}
-        className="flex gap-1 rounded-lg border border-border bg-surface p-1"
-      >
-        {OWNERSHIP_OPTIONS.map((option) => (
-          <button
-            key={option}
-            type="button"
-            onClick={() => onChange(option)}
-            disabled={disabled}
-            aria-pressed={value === option}
-            className={cn(
-              "focus-ring min-h-10 flex-1 rounded-md py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-              value === option
-                ? "bg-accent text-accent-foreground"
-                : "text-muted-foreground hover:text-surface-foreground",
-            )}
-          >
-            {OWNERSHIP_STATUS_LABELS[option]}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        labelledBy={labelId}
+        options={OWNERSHIP_OPTIONS}
+        labels={OWNERSHIP_STATUS_LABELS}
+        value={value}
+        disabled={disabled}
+        onChange={onChange}
+      />
       {value !== saved && (
         <p className="text-xs text-muted-foreground">
           {value === "OWNED"

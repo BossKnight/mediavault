@@ -3,7 +3,7 @@ import { StarRating } from "@/components/ui/star-rating";
 import { MissingVolumes } from "@/features/catalog/missing-volumes";
 import { describeCopy } from "@/lib/describe-copy";
 import { ownedVolumes } from "@/lib/volumes";
-import type { CatalogEntry } from "@/types/media";
+import { bookKindLabel, getBookKind, type CatalogEntry } from "@/types/media";
 
 /** What the user recorded about an item they own: rating, copies and notes. */
 export function YourCopySection({ entry }: { entry: CatalogEntry }) {
@@ -14,6 +14,9 @@ export function YourCopySection({ entry }: { entry: CatalogEntry }) {
         <Fact label="Your rating">
           {entry.rating === null ? "Not rated" : <StarRating value={entry.rating} readOnly />}
         </Fact>
+        {entry.mediaItem.mediaType === "BOOK" && (
+          <Fact label="Category">{bookKindLabel(getBookKind(entry))}</Fact>
+        )}
         <Fact label={entry.copies.length > 1 ? "Copies" : "Copy"}>
           {entry.copies.length === 0
             ? "No details yet"

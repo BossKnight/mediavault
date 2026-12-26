@@ -22,6 +22,20 @@ describe("countPlatforms", () => {
   });
 });
 
+describe("countPlatforms for books", () => {
+  it("always lists both kinds, and Not set only when a book needs it", () => {
+    expect(countPlatforms([], "BOOK")).toEqual([
+      { platform: "Fiction", count: 0 },
+      { platform: "Non-fiction", count: 0 },
+    ]);
+    expect(countPlatforms(entries(["Not set"], ["Fiction"]), "BOOK")).toEqual([
+      { platform: "Fiction", count: 1 },
+      { platform: "Non-fiction", count: 0 },
+      { platform: "Not set", count: 1 },
+    ]);
+  });
+});
+
 describe("isOnPlatform", () => {
   it("ignores case", () => {
     expect(isOnPlatform({ platforms: ["atari lynx"] }, "Atari Lynx")).toBe(true);

@@ -21,6 +21,7 @@ function readFields(entry: CatalogEntry) {
     coverUrlOverride: entry.coverUrlOverride ?? "",
     series: entry.seriesOverride ?? entry.mediaItem.seriesName ?? "",
     seriesPosition: entry.seriesPosition?.toString() ?? "",
+    bookKindOverride: entry.bookKindOverride,
     wantedFormat: entry.wantedFormat,
   };
 }

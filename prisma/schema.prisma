@@ -54,6 +54,11 @@ enum OwnershipStatus {
   WISHLIST
 }
 
+enum BookKind {
+  FICTION
+  NONFICTION
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -225,6 +230,10 @@ model UserMediaProgress {
   // Its place among the series' films on the list, from 1. Null means
   // release order.
   seriesPosition Int?
+
+  // Books only: the user's own choice. Null means automatic, read from the
+  // title and subjects (lib/book-kind.ts).
+  bookKindOverride BookKind?
 
   // Wishlist only: the format or platform to look for, such as "4K UHD".
   wantedFormat String?

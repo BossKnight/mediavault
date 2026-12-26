@@ -39,6 +39,7 @@ export function entryRow({
     updatedAt: new Date("2026-01-01"),
     titleOverride: null,
     coverUrlOverride: null,
+    bookKindOverride: null,
     wantedFormat: null,
     images: [],
     ...fields,

@@ -2,6 +2,7 @@
 // payload into a UnifiedSearchResult. Kept dependency-free (no fetch, no env
 // access) so they are trivial to unit test.
 
+import { pickSubjects } from "@/lib/book-kind";
 import { bestCoverUrl } from "@/lib/covers";
 import { americanGodzillaName } from "@/lib/godzilla-series";
 import { collectionSeriesName } from "@/lib/movie-series";
@@ -151,7 +152,7 @@ export function normalizeOpenLibrarySearchDoc(doc: OpenLibrarySearchDoc): Unifie
     releaseDate: doc.first_publish_year ? `${doc.first_publish_year}-01-01` : null,
     coverUrl: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` : null,
     overview: null,
-    genres: (doc.subject ?? []).slice(0, 6),
+    genres: pickSubjects(doc.title ?? "", doc.subject ?? []),
     creator: doc.author_name?.[0] ?? null,
     isbn: null,
   };
@@ -173,7 +174,7 @@ export function normalizeOpenLibraryWork(
     releaseDate: extractYear(work.first_publish_date),
     coverUrl: coverId ? `https://covers.openlibrary.org/b/id/${coverId}-L.jpg` : null,
     overview: description?.trim() || null,
-    genres: (work.subjects ?? []).slice(0, 6),
+    genres: pickSubjects(work.title ?? "", work.subjects ?? []),
     creator: authorName,
     isbn: null,
   };
@@ -207,7 +208,10 @@ export function normalizeOpenLibraryBookData(isbn: string, data: OpenLibraryBook
     releaseDate: extractYear(data.publish_date),
     coverUrl: data.cover?.large ?? data.cover?.medium ?? data.cover?.small ?? null,
     overview: null,
-    genres: (data.subjects ?? []).map((subject) => subject.name).slice(0, 6),
+    genres: pickSubjects(
+      bookTitle(data),
+      (data.subjects ?? []).map((subject) => subject.name),
+    ),
     creator: data.authors?.[0]?.name ?? null,
     isbn,
   };
@@ -226,7 +230,7 @@ export function normalizeGoogleBooksVolume(isbn: string, info: GoogleBooksVolume
     releaseDate: extractYear(info.publishedDate),
     coverUrl: bestCoverUrl(info.imageLinks?.thumbnail?.replace(/^http:/, "https:") ?? null),
     overview: info.description?.trim() || null,
-    genres: (info.categories ?? []).slice(0, 6),
+    genres: pickSubjects(bookTitle(info), info.categories ?? []),
     creator: info.authors?.[0] ?? null,
     isbn,
   };

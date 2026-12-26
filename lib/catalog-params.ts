@@ -35,12 +35,14 @@ export function sectionHref(ownership: OwnershipStatus, section: MediaType): str
   return section === DEFAULT_SECTION ? path : `${path}?type=${section}`;
 }
 
+const FILTERED_SECTIONS: MediaType[] = ["MOVIE", "TV", "GAME", "BOOK"];
+
 /**
- * Whether a section can be narrowed to one platform, or one disc format for
- * movies and TV shows. Only owned copies have one, so the wishlist can't be.
+ * Whether a section can be narrowed to one platform, one disc format for
+ * movies and TV shows, or fiction or non-fiction for books. Only the vault can.
  */
 export function hasPlatformFilter(ownership: OwnershipStatus, section: MediaType): boolean {
-  return ownership === "OWNED" && (section === "GAME" || section === "MOVIE" || section === "TV");
+  return ownership === "OWNED" && FILTERED_SECTIONS.includes(section);
 }
 
 /** The platform to show in a section, or null for all of them. */
