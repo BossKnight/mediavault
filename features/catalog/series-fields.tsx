@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import type { CatalogEntry } from "@/types/media";
+import type { CatalogEntry, MediaType } from "@/types/media";
 
 interface SeriesFieldsProps {
   entry: CatalogEntry;
@@ -10,11 +10,17 @@ interface SeriesFieldsProps {
   onPositionChange: (value: string) => void;
 }
 
+const TITLES_COUNTED: Partial<Record<MediaType, string>> = { MOVIE: "movies", TV: "shows", BOOK: "books" };
+
+/** Whether the user can correct the series that titles of this type sort with. */
+export const hasSeriesFields = (mediaType: MediaType) => mediaType in TITLES_COUNTED;
+
 const onlyDigits = (value: string) => value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 3);
 
-/** The series a movie or book sorts with and its place there, for when the automatic ones are wrong. */
+/** The series a movie, show or book sorts with and its place there, for when the automatic ones are wrong. */
 export function SeriesFields({ entry, series, position, onSeriesChange, onPositionChange }: SeriesFieldsProps) {
-  const isMovie = entry.mediaItem.mediaType === "MOVIE";
+  const { mediaType } = entry.mediaItem;
+  const isMovie = mediaType === "MOVIE";
   const automatic = entry.mediaItem.seriesName ?? "";
   // Like the title and cover, open only when there's a correction to manage.
   const [open, setOpen] = useState(() => entry.seriesOverride !== null || entry.seriesPosition !== null);
@@ -65,13 +71,13 @@ export function SeriesFields({ entry, series, position, onSeriesChange, onPositi
                 inputMode="numeric"
                 value={position}
                 onChange={(event) => onPositionChange(onlyDigits(event.target.value))}
-                placeholder={isMovie ? "Release order" : "Automatic"}
+                placeholder={mediaType === "BOOK" ? "Automatic" : "Release order"}
                 disabled={!series.trim()}
                 aria-describedby="series-place-hint"
               />
             </label>
             <span id="series-place-hint" className="text-xs text-muted-foreground">
-              Counts the {isMovie ? "movies" : "books"} on this list. 1 is first.
+              Counts the {TITLES_COUNTED[mediaType]} on this list. 1 is first.
             </span>
           </div>
         </div>

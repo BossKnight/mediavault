@@ -156,7 +156,18 @@ describe("EntryEditForm series", () => {
     expect(await savedBody()).toMatchObject({ seriesOverride: "The Dark Tower", seriesPosition: null });
   });
 
-  it("is offered for movies and books only", () => {
+  it("groups a show with its series, in release order", async () => {
+    renderForm(makeEntry("TV"));
+    openSeries();
+    expect(screen.queryByText(/Reboot/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Counts the shows on this list/)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Release order")).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Series"), { target: { value: "Star Trek" } });
+
+    expect(await savedBody()).toMatchObject({ seriesOverride: "Star Trek", seriesPosition: null });
+  });
+
+  it("is offered for movies, shows and books only", () => {
     renderForm(makeEntry("GAME"));
 
     expect(screen.queryByRole("button", { name: /wrong series/ })).not.toBeInTheDocument();

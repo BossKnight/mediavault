@@ -198,6 +198,33 @@ describe("fetchCatalogPage", () => {
     expect(titles(page)).toEqual(["Alien", "Prey", "Aliens", "Alien Resurrection", "Alien Nation"]);
   });
 
+  it("keeps TV shows of one series together, oldest first", async () => {
+    const addShow = async (title: string, year: number, entry: { seriesOverride?: string } = {}) => {
+      const releaseDate = new Date(`${year}-01-01`);
+      const mediaItem = { create: { source: "TMDB" as const, externalId: `${title}-${year}`, mediaType: "TV" as const, title, releaseDate } };
+      await prisma.userMediaProgress.create({ data: { ...entry, user: { connect: { id: userId } }, mediaItem } });
+    };
+    await addShow("Teenage Mutant Ninja Turtles", 2003);
+    await addShow("Teenage Mutant Ninja Turtles", 1987);
+    await addShow("The Adventures of Super Mario Bros. 3", 1990);
+    await addShow("The Super Mario Bros. Super Show!", 1989);
+    await addShow("The Hardy Boys", 2020);
+    await addShow("The Boys", 2019);
+    await addShow("Gen V", 2023, { seriesOverride: "The Boys" });
+
+    const page = await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "TV", sort: "title" });
+
+    expect(page.entries.map(({ mediaItem }) => `${mediaItem.title} ${mediaItem.releaseDate?.slice(0, 4)}`)).toEqual([
+      "The Boys 2019",
+      "Gen V 2023",
+      "The Hardy Boys 2020",
+      "The Super Mario Bros. Super Show! 1989",
+      "The Adventures of Super Mario Bros. 3 1990",
+      "Teenage Mutant Ninja Turtles 1987",
+      "Teenage Mutant Ninja Turtles 2003",
+    ]);
+  });
+
   it("files stand-up shows under the comic, in release order with sets kept together", async () => {
     const addShow = async (title: string, date: string, comic: string, seriesName = "", entry = {}) => {
       await addEntry(userId, title, entry);
