@@ -7,6 +7,20 @@ import type { ChangelogEntry } from "@/lib/changelog";
  */
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "exact-game-versions",
+    date: "2026-12-25",
+    title: "Find the exact game you own",
+    sections: ["GAME"],
+    added: [
+      "Search, scan and import now look in a second game catalog, IGDB, so more games turn up, such as Outlaw Golf: Holiday Golf.",
+      "A game sold under another title in Japan is listed on its own, with its Japanese box: search for “Mother 2” to add it instead of EarthBound.",
+    ],
+    changed: [
+      "Game results show the box cover, up to six platforms and the full title, and exact matches come first.",
+      "Scanning a game puts versions for its platform first.",
+    ],
+  },
+  {
     id: "own-photos",
     date: "2026-12-25",
     title: "Use your own photos",

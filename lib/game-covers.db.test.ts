@@ -80,4 +80,11 @@ describe("updateGameCovers", () => {
     await expect(updateGameCovers()).rejects.toThrow("503");
     expect(searches).toHaveLength(1);
   });
+
+  it("doesn't match a game stored from IGDB by title, which could find another region's box", async () => {
+    await prisma.mediaItem.update({ where: { id: await addGame("Mother 2", null) }, data: { source: "IGDB", externalId: "2899:japan" } });
+
+    expect(await updateGameCovers()).toEqual({ checked: 0, updated: 0 });
+    expect(searches).toEqual([]);
+  });
 });

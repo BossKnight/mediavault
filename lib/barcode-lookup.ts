@@ -41,9 +41,19 @@ export function lookupLimit(error: unknown): LookupLimit | null {
   return null;
 }
 
-/** Finds a movie, show or game from its product name, such as "Alien [Blu-ray] [1979]". */
-export function searchByProductName(productName: string, mediaType: MediaType): Promise<UnifiedSearchResult[]> {
-  return searchMedia(readProductName(productName, mediaType).title, mediaType);
+/**
+ * Finds a movie, show or game from its product name, such as "Alien [Blu-ray] [1979]".
+ * Games on `platform`, or the one the name gives, come first among those with the same title.
+ */
+export function searchByProductName(
+  productName: string,
+  mediaType: MediaType,
+  platform?: string | null,
+): Promise<UnifiedSearchResult[]> {
+  const product = readProductName(productName, mediaType);
+  return mediaType === "GAME"
+    ? searchMedia(product.title, mediaType, platform ?? product.formats[0])
+    : searchMedia(product.title, mediaType);
 }
 
 export function searchComicByCode(code: string): Promise<UnifiedSearchResult[]> {

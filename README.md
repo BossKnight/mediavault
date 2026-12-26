@@ -45,7 +45,8 @@ Open Library, and VerseDB to add titles — or scan a barcode — then record yo
    - `TMDB_API_KEY` — a free v3 API key from [TMDB](https://www.themoviedb.org/settings/api)
    - `RAWG_API_KEY` — a free key from [RAWG](https://rawg.io/apidocs)
    - `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` *(optional)* — a free [Twitch app](https://dev.twitch.tv/console/apps),
-     for game box covers. Without it, games show RAWG's promo art
+     for game box covers, Japanese releases and games RAWG lacks. Without it, games
+     show RAWG's promo art
    - `VERSEDB_API_KEY` — a free key from a [VerseDB](https://versedb.com) account, for comics and manga
    - `GOOGLE_BOOKS_API_KEY` *(optional)* — a free [Google Books](https://console.cloud.google.com/apis/library/books.googleapis.com)
      key, which fills in covers, plots and other details Open Library is missing for an ISBN. Google
@@ -307,6 +308,15 @@ without a box cover.
 RAWG lists Pokémon versions sold separately as one game, such as "Pokémon X, Y".
 `lib/external-apis/game-versions.ts` separates them, so each version is its own title with its own box
 cover. When a new pair comes out, add RAWG's title for it there.
+
+## Game search
+
+Search, scan and import ask RAWG and IGDB together (`lib/external-apis/game-search.ts`). A game both have
+is listed once, under its RAWG id. One that only IGDB has is stored with IGDB as its source.
+
+A game sold under another title in Japan is listed twice, as "EarthBound" and "Mother 2". The Japanese
+release's id is IGDB's followed by `:japan`, and its date, platforms and box come only from Japan's. Without
+IGDB's keys, or while it's down, search uses RAWG alone.
 
 ## Your own photos
 
