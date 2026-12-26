@@ -10,6 +10,17 @@ export interface SectionChanges {
   fixed?: string[];
 }
 
+/**
+ * What one pull request changed. Say what people can now do, in plain words,
+ * and leave out internal work. Anyone may read these, so no personal or
+ * security details.
+ */
+export interface ChangelogChange {
+  /** A few words for the day's title, such as "real game boxes". Leave it out for small changes. */
+  headline?: string;
+  sections: Partial<Record<ChangelogSection, SectionChanges>>;
+}
+
 export interface ChangelogDay {
   /** The Pacific day the updates went live (YYYY-MM-DD). Also the entry's address on the page (/changelog#date). */
   date: string;
@@ -28,6 +39,41 @@ export const CHANGE_GROUPS = [
   { key: "new", label: "New", tone: "success" },
   { key: "fixed", label: "Fixed", tone: "warning" },
 ] as const;
+
+const MAX_HEADLINES = 3;
+const UNTITLED_DAY = "Small improvements and fixes";
+const headlineList = new Intl.ListFormat("en-US");
+
+function dayTitle(changes: ChangelogChange[]) {
+  const headlines = changes.flatMap(({ headline }) => headline ?? []).slice(0, MAX_HEADLINES);
+  const title = headlineList.format(headlines);
+  return title ? title.charAt(0).toUpperCase() + title.slice(1) : UNTITLED_DAY;
+}
+
+function combineSections(changes: ChangelogChange[]) {
+  const sections: ChangelogDay["sections"] = {};
+  for (const section of CHANGELOG_SECTIONS) {
+    const inSection = changes.flatMap((change) => change.sections[section] ?? []);
+    if (inSection.length === 0) continue;
+    sections[section] = {
+      new: inSection.flatMap((lines) => lines.new ?? []),
+      fixed: inSection.flatMap((lines) => lines.fixed ?? []),
+    };
+  }
+  return sections;
+}
+
+/** Joins the changes of each day into one entry, newest day first. Each path ends in <day>/<file name>. */
+export function combineChanges(changesByPath: Record<string, ChangelogChange>): ChangelogDay[] {
+  const changesByDate = new Map<string, ChangelogChange[]>();
+  for (const [path, change] of Object.entries(changesByPath)) {
+    const date = path.split("/").at(-2) ?? "";
+    changesByDate.set(date, [...(changesByDate.get(date) ?? []), change]);
+  }
+  return [...changesByDate]
+    .toSorted(([first], [second]) => second.localeCompare(first))
+    .map(([date, changes]) => ({ date, title: dayTitle(changes), sections: combineSections(changes) }));
+}
 
 // The date has no time of day, so it is read and shown in UTC to keep the same day everywhere.
 const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
