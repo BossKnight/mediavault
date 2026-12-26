@@ -167,3 +167,21 @@ export function Camera(props: IconProps) {
     </svg>
   );
 }
+
+export function SortAlphabetical(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M7 4v16M3.5 16.5 7 20l3.5-3.5" />
+      <path d="m14 10 3-7 3 7M15 8h4M14.5 14h5l-5 6h5" />
+    </svg>
+  );
+}
+
+export function SortByCount(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M7 4v16M3.5 16.5 7 20l3.5-3.5" />
+      <path d="M14 5h7M14 10h5.5M14 15h4M14 20h2.5" />
+    </svg>
+  );
+}

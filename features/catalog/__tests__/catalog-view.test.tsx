@@ -34,7 +34,7 @@ function renderVault(entries = [entry("Alien", "MOVIE")]) {
       ownership="OWNED"
       initialEntries={entries}
       initialNextCursor={null}
-      initialStats={{ byMediaType: { MOVIE: 1, TV: 0, GAME: 0, BOOK: 1, MANGA: 0, COMIC: 0 }, platforms: { MOVIE: [{ platform: "VHS", count: 0 }, { platform: "DVD", count: 1 }] } }}
+      initialStats={{ byMediaType: { MOVIE: 1, TV: 0, GAME: 0, BOOK: 1, MANGA: 0, COMIC: 0 }, filters: { MOVIE: [{ key: "format", total: 1, options: [{ value: "VHS", label: "VHS", count: 0 }, { value: "DVD", label: "DVD", count: 1 }] }] } }}
       initialLayout="list"
     />,
   );
@@ -104,6 +104,19 @@ describe("CatalogView format filter", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Clear filters" }));
 
     expect(format.getByRole("button", { name: /^All movies/, hidden: true })).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("CatalogView filter button on phones", () => {
+  it("opens the list, then closes and shows the choice", async () => {
+    renderVault();
+    fireEvent.click(screen.getByRole("button", { name: "Format All" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Format" }));
+
+    fireEvent.click(dialog.getByRole("button", { name: "DVD 1" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Format DVD" })).toHaveFocus());
   });
 });
 

@@ -25,6 +25,14 @@ export const LazyDetailsDrawer = dynamic(
   { ssr: false },
 );
 
+const loadFilterDialog = () => import("@/features/catalog/filter-dialog");
+
+export function preloadFilterDialog() {
+  void loadFilterDialog();
+}
+
+export const LazyFilterDialog = dynamic(() => loadFilterDialog().then((mod) => mod.FilterDialog), { ssr: false });
+
 /** An entry's details, for the pane beside the list. */
 export const LazyEntryDetail = dynamic(
   () => import("@/features/catalog/entry-detail").then((mod) => mod.EntryDetail),

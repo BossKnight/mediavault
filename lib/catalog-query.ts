@@ -10,17 +10,20 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorsMatching, sortByAuthor } from "@/lib/book-author";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
-import { hasPlatformFilter } from "@/lib/catalog-params";
+import { sectionFilterKeys } from "@/lib/catalog-params";
+import { loadComicSeries } from "@/lib/comic-series";
 import { joinSeriesByTitle, knownGame } from "@/lib/game-series";
-import { automaticSeries, effectiveSeries } from "@/lib/movie-series";
-import { countPlatforms, isOnPlatform, loadEntryPlatforms } from "@/lib/platform-counts";
-import { sortBySeries } from "@/lib/series-order";
+import { automaticSeries, effectiveSeries, type TitleSeries } from "@/lib/movie-series";
+import { loadSectionFilters, loadTaggedEntries, matchesChoices } from "@/lib/section-filters";
+import { sortBySeries, type SeriesSortable } from "@/lib/series-order";
 import { loadStandUpGroups } from "@/lib/stand-up";
 import {
   getDisplayTitle,
   MEDIA_TYPES,
+  type CatalogEntry,
   type CatalogSort,
   type CatalogStats,
+  type FilterChoices,
   type MediaType,
   type OwnershipStatus,
 } from "@/types/media";
@@ -34,8 +37,8 @@ const MAX_PAGE_SIZE = 2000;
 export interface CatalogQueryParams {
   ownership: OwnershipStatus;
   mediaType?: MediaType;
-  // A game platform, a disc format, or a book's kind; only sections with a platform filter use it.
-  platform?: string;
+  // Those the section doesn't offer are ignored.
+  choices?: FilterChoices;
   q?: string;
   sort?: CatalogSort;
 }
@@ -73,13 +76,15 @@ async function findAuthors(userId: string, search: string): Promise<string[]> {
   );
 }
 
+type NameSort = "title" | "author" | "series";
+
 // Every branch ends with `id` as a tiebreaker, which is also what makes
 // cursor pagination correct here: Prisma's `cursor: { id }, skip: 1`
 // resumes "immediately after this row" according to whatever `orderBy` is
 // passed alongside it, so a single unique id is enough to page through
 // any of these orders correctly, without needing a compound cursor.
 function buildOrderBy(
-  sort: Exclude<CatalogSort, "title" | "author"> = "recent",
+  sort: Exclude<CatalogSort, NameSort> = "recent",
 ): Prisma.UserMediaProgressOrderByWithRelationInput[] {
   switch (sort) {
     case "imdb":
@@ -113,41 +118,54 @@ const sortSelect = {
       originalReleaseDate: true,
       seriesName: true,
       creator: true,
-      comic: { select: { seriesName: true, seriesStartYear: true, issueOrder: true } },
     },
   },
 } satisfies Prisma.UserMediaProgressSelect;
 
 type SortRow = Prisma.UserMediaProgressGetPayload<{ select: typeof sortSelect }>;
 
-/** What an entry's place in the title and author sorts depends on. */
-function toSortable(row: SortRow, standUpGroups: Awaited<ReturnType<typeof loadStandUpGroups>>) {
+/** What an entry's place in the title, author and series sorts depends on. */
+function toSortable(
+  row: SortRow,
+  standUpGroups: Awaited<ReturnType<typeof loadStandUpGroups>>,
+  comicSeries: Map<string, TitleSeries>,
+) {
   const { mediaItem, seriesOverride, seriesPosition } = row;
-  const { mediaType, comic } = mediaItem;
   return {
     id: row.id,
     title: getDisplayTitle(row),
     creator: mediaItem.creator,
-    // A manga entry is the whole series, so the user's own title for it counts.
-    comic: mediaType === "MANGA" && comic ? { ...comic, seriesName: getDisplayTitle(row) } : comic,
     releaseDate: mediaItem.releaseDate,
     originalReleaseDate: knownGame(mediaItem)?.originalReleaseDate ?? mediaItem.originalReleaseDate,
     // A series the user typed, or cleared, wins over the comic's name.
     series:
+      comicSeries.get(row.id) ||
       (seriesOverride === null && standUpGroups.get(mediaItem.id)) || effectiveSeries(mediaItem, seriesOverride),
-    isWithoutSeries: mediaType === "GAME" && seriesOverride === null && !automaticSeries(mediaItem),
+    isWithoutSeries: mediaItem.mediaType === "GAME" && seriesOverride === null && !automaticSeries(mediaItem),
     seriesPosition,
   };
 }
 
+/** Sorts by series, with what isn't in one last. A manga entry is a whole series, so its title is the series. */
+function sortBySeriesName<Entry extends SeriesSortable>(entries: Entry[]): Entry[] {
+  const sorted = sortBySeries(entries);
+  return [...sorted.filter(({ series }) => series), ...sorted.filter(({ series }) => !series)];
+}
+
+type NameSorter = <Entry extends SeriesSortable & { creator: string | null }>(entries: Entry[]) => Entry[];
+
+const NAME_SORTS: Record<NameSort, NameSorter> = { title: sortBySeries, author: sortByAuthor, series: sortBySeriesName };
+
+const isNameSort = (sort: CatalogSort | undefined): sort is NameSort => sort !== undefined && sort in NAME_SORTS;
+
 /**
- * Up to `take` rows from A to Z, by title or author, after the cursor's, with
+ * Up to `take` rows from A to Z, by title, author or series, after the cursor's, with
  * each series kept together. The database can't skip a leading "The" or place a series by its first
  * film, so every matching title is sorted here, and only the rows on the page
  * are loaded in full.
  */
 async function findRowsByName(
-  sort: "title" | "author",
+  sort: NameSort,
   userId: string,
   where: Prisma.UserMediaProgressWhereInput,
   take: number,
@@ -158,10 +176,13 @@ async function findRowsByName(
     where: cursor ? { OR: [where, { id: cursor, userId }] } : where,
     select: sortSelect,
   });
-  const [candidates, standUpGroups] = await Promise.all([candidatesQuery, loadStandUpGroups(userId)]);
-  const sortEntries = sort === "author" ? sortByAuthor : sortBySeries;
-  const entries = joinSeriesByTitle(candidates.map((row) => toSortable(row, standUpGroups)));
-  const sortedIds = sortEntries(entries).map(({ id }) => id);
+  const [candidates, standUpGroups, comicSeries] = await Promise.all([
+    candidatesQuery,
+    loadStandUpGroups(userId),
+    loadComicSeries(userId),
+  ]);
+  const entries = joinSeriesByTitle(candidates.map((row) => toSortable(row, standUpGroups, comicSeries)));
+  const sortedIds = NAME_SORTS[sort](entries).map(({ id }) => id);
 
   const cursorIndex = cursor ? sortedIds.indexOf(cursor) : -1;
   if (cursor && cursorIndex === -1) return [];
@@ -175,8 +196,18 @@ async function findRowsByName(
   return pageIds.flatMap((id) => rowsById.get(id) ?? []);
 }
 
+/** Names each comic's series the way the sidebar does, which depends on the user's other comics. */
+async function withSeriesLabels(userId: string, entries: CatalogEntry[]): Promise<CatalogEntry[]> {
+  if (!entries.some(({ mediaItem }) => mediaItem.mediaType === "COMIC")) return entries;
+  const comicSeries = await loadComicSeries(userId);
+  return entries.map((entry) => {
+    const seriesLabel = comicSeries.get(entry.id)?.name;
+    return seriesLabel ? { ...entry, seriesLabel } : entry;
+  });
+}
+
 export interface CatalogPage {
-  entries: ReturnType<typeof toCatalogEntry>[];
+  entries: CatalogEntry[];
   nextCursor: string | null;
 }
 
@@ -193,14 +224,14 @@ export async function fetchCatalogPage(
 ): Promise<CatalogPage> {
   const pageSize = Math.min(Math.max(limit, CATALOG_PAGE_SIZE), MAX_PAGE_SIZE);
   const where = await buildWhere(userId, params);
-  const { platform, mediaType, ownership, sort } = params;
-  if (platform && mediaType && hasPlatformFilter(ownership, mediaType)) {
-    const owned = await loadEntryPlatforms(userId, mediaType);
-    where.id = { in: owned.filter((entry) => isOnPlatform(entry, platform)).map(({ id }) => id) };
+  const { choices = {}, mediaType, ownership, sort } = params;
+  if (mediaType && sectionFilterKeys(ownership, mediaType).some((key) => choices[key])) {
+    const owned = await loadTaggedEntries(userId, mediaType);
+    where.id = { in: owned.filter((entry) => matchesChoices(entry, choices)).map(({ id }) => id) };
   }
 
   const rows =
-    sort === "title" || sort === "author"
+    isNameSort(sort)
       ? await findRowsByName(sort, userId, where, pageSize + 1, cursor)
       : await prisma.userMediaProgress.findMany({
           where,
@@ -214,32 +245,29 @@ export async function fetchCatalogPage(
   const pageRows = hasMore ? rows.slice(0, pageSize) : rows;
 
   return {
-    entries: pageRows.map(toCatalogEntry),
+    entries: await withSeriesLabels(userId, pageRows.map(toCatalogEntry)),
     nextCursor: hasMore ? pageRows[pageRows.length - 1]!.id : null,
   };
 }
 
 /**
- * How many titles each section and platform holds, independent of pagination,
+ * How many titles each section and filter option holds, independent of pagination,
  * search and sort, so the counts are always the true totals and switching sections
  * needs no new request.
  */
 export async function fetchCatalogStats(userId: string, ownership: OwnershipStatus): Promise<CatalogStats> {
   const countSection = (mediaType: MediaType) =>
     prisma.userMediaProgress.count({ where: { userId, ownership, mediaItem: { mediaType } } });
-  const filterable = MEDIA_TYPES.filter((mediaType) => hasPlatformFilter(ownership, mediaType));
+  const filterable = MEDIA_TYPES.filter((mediaType) => sectionFilterKeys(ownership, mediaType).length > 0);
 
-  const [counts, platforms] = await Promise.all([
+  const [counts, filters] = await Promise.all([
     Promise.all(MEDIA_TYPES.map(async (mediaType) => [mediaType, await countSection(mediaType)])),
     Promise.all(
-      filterable.map(async (mediaType) => [
-        mediaType,
-        countPlatforms(await loadEntryPlatforms(userId, mediaType), mediaType),
-      ]),
+      filterable.map(async (mediaType) => [mediaType, await loadSectionFilters(userId, mediaType)]),
     ),
   ]);
   return {
     byMediaType: Object.fromEntries(counts) as CatalogStats["byMediaType"],
-    platforms: Object.fromEntries(platforms) as CatalogStats["platforms"],
+    filters: Object.fromEntries(filters) as CatalogStats["filters"],
   };
 }

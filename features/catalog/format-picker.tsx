@@ -10,7 +10,15 @@ import {
   normalizePlatforms,
   withJapanesePlatforms,
 } from "@/lib/platforms";
-import { BOOK_FORMATS, COMIC_FORMATS, MANGA_FORMATS, PHYSICAL_FORMATS, formatLabel, type MediaType } from "@/types/media";
+import {
+  BOOK_FORMATS,
+  COMIC_FORMATS,
+  MANGA_FORMATS,
+  PHYSICAL_FORMATS,
+  formatLabel,
+  platformName,
+  type MediaType,
+} from "@/types/media";
 
 interface FormatPickerProps {
   mediaType: MediaType;
@@ -48,7 +56,7 @@ export function FormatPicker({ mediaType, value, onChange, availablePlatforms }:
           const pressed = value !== null && isSameFormat(choice, value);
           return (
             <ToggleChip key={choice} pressed={pressed} onClick={() => onChange(pressed ? null : choice)}>
-              {choice}
+              {platformName(choice)}
             </ToggleChip>
           );
         })}

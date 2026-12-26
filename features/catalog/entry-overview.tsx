@@ -11,6 +11,7 @@ import {
   hasCredits,
   hasImdbData,
   hasPublisher,
+  platformName,
   type CatalogEntry,
 } from "@/types/media";
 
@@ -60,7 +61,7 @@ function TitleOverview({ entry, headingLevel: Heading, actions }: EntryOverviewP
       {hasCredits(mediaType) && <CreditsSection entryId={entry.id} mediaType={mediaType} />}
       {entry.ownership === "WISHLIST" && entry.wantedFormat && (
         <p className="text-sm text-surface-foreground">
-          <span className="font-medium">{formatLabel(mediaType)} you want:</span> {entry.wantedFormat}
+          <span className="font-medium">{formatLabel(mediaType)} you want:</span> {platformName(entry.wantedFormat)}
         </p>
       )}
       {entry.ownership === "OWNED" && <YourCopySection entry={entry} />}
