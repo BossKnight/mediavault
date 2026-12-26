@@ -50,7 +50,7 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
       />
 
       <PhotoFields
-        entry={entry}
+        title={entry.mediaItem}
         photos={form.photos}
         coverUrl={fields.coverUrlOverride}
         disabled={pending !== null}

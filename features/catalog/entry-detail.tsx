@@ -83,7 +83,9 @@ export function EntryDetail({
           >
             Edit
           </Button>
-          <RefreshDetailsButton entryId={entry.id} onRefreshed={onUpdated} />
+          {entry.mediaItem.source !== "MANUAL" && (
+            <RefreshDetailsButton entryId={entry.id} onRefreshed={onUpdated} />
+          )}
         </>
       }
     />

@@ -84,6 +84,8 @@ export async function lookupMediaDetails(item: {
 }): Promise<UnifiedSearchResult | null> {
   let result: UnifiedSearchResult | null;
   switch (item.source) {
+    case "MANUAL":
+      return null;
     case "TMDB":
       if (item.mediaType !== "MOVIE" && item.mediaType !== "TV") return null;
       result = await getTmdbDetails(item.externalId, item.mediaType);

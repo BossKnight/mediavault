@@ -16,13 +16,15 @@ export type SaveAction = OwnershipStatus | "COPY";
 interface ItemSaveOptions {
   selected: UnifiedSearchResult | null;
   copies: CopyFields[];
+  // Adds to the new entry what its own request can't carry, before it counts as saved.
+  finishEntry: (entry: CatalogEntry) => Promise<CatalogEntry>;
   onSaved: (entry: CatalogEntry) => void;
   // After the button has shown its check.
   onFinished: () => void;
 }
 
 /** Saves the Add Item dialog's pick, and tracks how its save buttons look meanwhile. */
-export function useItemSave({ selected, copies, onSaved, onFinished }: ItemSaveOptions) {
+export function useItemSave({ selected, copies, finishEntry, onSaved, onFinished }: ItemSaveOptions) {
   // The button that was pressed, and its look: loading while saving, success
   // for a moment after, error (a shake) when the input was rejected.
   const [action, setAction] = useState<SaveAction | null>(null);
@@ -91,7 +93,7 @@ export function useItemSave({ selected, copies, onSaved, onFinished }: ItemSaveO
         body: JSON.stringify(body),
       });
       const data = await response.json();
-      if (response.ok) showSuccess(data.entry as CatalogEntry);
+      if (response.ok) showSuccess(await finishEntry(data.entry as CatalogEntry));
       else showRejection(response, data, attempted);
     } catch {
       settle();

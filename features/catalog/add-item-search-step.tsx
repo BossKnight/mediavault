@@ -27,6 +27,7 @@ interface AddItemSearchStepProps {
   addedLists: ReadonlyMap<string, OwnershipStatus>;
   onScan: () => void;
   onSelect: (result: UnifiedSearchResult) => void;
+  onAddByHand: () => void;
 }
 
 /** The Add Item dialog's search step: pick a type, type a title, choose a result. */
@@ -37,6 +38,7 @@ export function AddItemSearchStep({
   addedLists,
   onScan,
   onSelect,
+  onAddByHand,
 }: AddItemSearchStepProps) {
   const { trimmedQuery, visibleResults, searching, searchError, noResults, checkingOtherTypes, foundIn } = search;
   const canScan = !useIsDesktop();
@@ -150,6 +152,15 @@ export function AddItemSearchStep({
 
         <SearchResultList results={visibleResults} addedLists={addedLists} onSelect={onSelect} />
       </div>
+
+      {trimmedQuery && !searching && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-sm text-muted-foreground">
+          <p>Not listed?</p>
+          <Button variant="secondary" size="sm" onClick={onAddByHand}>
+            Add it by hand
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

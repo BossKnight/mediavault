@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { Prisma } from "@prisma/client";
+import { type MediaItem, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserId } from "@/lib/session";
@@ -9,6 +9,7 @@ import { copiesInputSchema, formatInputSchema } from "@/lib/copies-schema";
 import { fetchCatalogPage, type CatalogQueryParams } from "@/lib/catalog-query";
 import { readLimitParam, readMediaTypeParam, readSortParam } from "@/lib/catalog-params";
 import { lookupMediaDetails } from "@/lib/external-apis";
+import { manualItemDetails, manualItemSchema } from "@/lib/manual-item";
 import {
   isMetadataStale,
   metadataCreateData,
@@ -18,7 +19,7 @@ import {
 import { MEDIA_TYPES, type UnifiedSearchResult } from "@/types/media";
 
 const createCatalogSchema = z.object({
-  source: z.enum(["TMDB", "RAWG", "IGDB", "OPENLIBRARY", "VERSEDB"]),
+  source: z.enum(["TMDB", "RAWG", "IGDB", "OPENLIBRARY", "VERSEDB", "MANUAL"]),
   externalId: z.string().min(1),
   mediaType: z.enum(MEDIA_TYPES),
   title: z.string().min(1),
@@ -69,7 +70,8 @@ export async function GET(request: Request) {
 /**
  * Saves a search result into the catalog: creates the shared MediaItem row
  * from the provider's data if it's new (refreshing it if it's stale), then
- * creates the user's personal progress row linking to it.
+ * creates the user's personal progress row linking to it. An item added by
+ * hand has no provider, so its row is built from what the user typed.
  */
 export async function POST(request: Request) {
   const userId = await getCurrentUserId();
@@ -87,6 +89,13 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
+  if (data.source === "MANUAL") {
+    const manual = manualItemSchema.safeParse(data);
+    if (!manual.success) {
+      return NextResponse.json({ error: manual.error.issues[0]?.message ?? "Invalid request" }, { status: 400 });
+    }
+    return createEntry(userId, data, await saveManualItem(manualItemDetails(userId, data.mediaType, manual.data)));
+  }
 
   const where = {
     source_mediaType_externalId: {
@@ -135,6 +144,21 @@ export async function POST(request: Request) {
     mediaItem = (await refreshMediaItem(mediaItem).catch(() => null)) ?? mediaItem;
   }
 
+  return createEntry(userId, data, mediaItem);
+}
+
+/** Saving again after a lost response finds the item it already stored. */
+function saveManualItem(item: UnifiedSearchResult) {
+  const { source, mediaType, externalId } = item;
+  return prisma.mediaItem.upsert({
+    where: { source_mediaType_externalId: { source, mediaType, externalId } },
+    update: {},
+    create: metadataCreateData(item),
+  });
+}
+
+/** Puts a stored title on the user's list. When it's on one already, answers with that entry. */
+async function createEntry(userId: string, data: z.infer<typeof createCatalogSchema>, mediaItem: MediaItem) {
   // A wishlist item has no copies yet: whatever was sent is ignored.
   const ownership = data.ownership ?? "OWNED";
   const copies = ownership === "OWNED" ? cleanCopies(data.copies ?? [], data.mediaType) : [];

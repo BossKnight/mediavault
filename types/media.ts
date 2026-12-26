@@ -7,7 +7,8 @@ export type MediaType = "MOVIE" | "TV" | "GAME" | "BOOK" | "COMIC" | "MANGA";
 /** Every media type, in the order the app lists them. */
 export const MEDIA_TYPES: readonly MediaType[] = ["MOVIE", "TV", "GAME", "BOOK", "COMIC", "MANGA"];
 
-export type MetadataSource = "TMDB" | "RAWG" | "IGDB" | "OPENLIBRARY" | "VERSEDB";
+/** Where a title's details come from. MANUAL is an item the user added by hand. */
+export type MetadataSource = "TMDB" | "RAWG" | "IGDB" | "OPENLIBRARY" | "VERSEDB" | "MANUAL";
 
 /** Whether the user owns a title or just wants to. */
 export type OwnershipStatus = "OWNED" | "WISHLIST";

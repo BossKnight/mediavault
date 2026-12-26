@@ -318,6 +318,12 @@ A game sold under another title in Japan is listed twice, as "EarthBound" and "M
 release's id is IGDB's followed by `:japan`, and its date, platforms and box come only from Japan's. Without
 IGDB's keys, or while it's down, search uses RAWG alone.
 
+## Items added by hand
+
+When Add item can't find something, it can be added by hand (`lib/manual-item.ts`). Its source is `MANUAL`,
+which no provider answers for, so Refresh details, the daily updates, scanning and import leave it alone. Its
+id includes the user's, so nobody else can add it, and removing it from the vault deletes it.
+
 ## Your own photos
 
 Photos added in Edit are cropped and shrunk in the browser, then kept in a **private** Vercel Blob store.

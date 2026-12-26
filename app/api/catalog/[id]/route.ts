@@ -99,7 +99,12 @@ export async function DELETE(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  await prisma.userMediaProgress.delete({ where: { id } });
+  if (existing.mediaItem.source === "MANUAL") {
+    // Nobody else can have an item added by hand, so its title goes too, and takes the entry with it.
+    await prisma.mediaItem.delete({ where: { id: existing.mediaItemId } });
+  } else {
+    await prisma.userMediaProgress.delete({ where: { id } });
+  }
   await deletePhotoFiles(existing.images);
   return NextResponse.json({ success: true });
 }
