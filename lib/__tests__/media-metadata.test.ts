@@ -60,6 +60,13 @@ describe("isMetadataStale", () => {
 });
 
 describe("metadataUpdateData", () => {
+  it("keeps the stored plot when the provider's is only about the edition", () => {
+    const book = { ...fresh, mediaType: "BOOK" as const, overview: "A new series in flexi leather-look binding." };
+
+    expect(metadataUpdateData(existing, book).overview).toBe("Old overview");
+    expect(metadataCreateData(book).overview).toBeNull();
+  });
+
   it("takes the provider's values but keeps stored ones it leaves empty", () => {
     expect(metadataUpdateData(existing, fresh)).toEqual({
       title: "Destroy All Humans! (2005)",
