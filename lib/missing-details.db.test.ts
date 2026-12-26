@@ -148,6 +148,23 @@ describe("fillMissingDetails", () => {
     expect(await stored(id)).toMatchObject({ title: "Pokémon Sword", overview: null, genres: ["RPG"] });
   });
 
+  it("fills a Japanese release only with its own details, never the American box", async () => {
+    const earthBound = {
+      id: 2899,
+      name: "EarthBound",
+      cover: { image_id: "american" },
+      summary: "EarthBound is an RPG. Ness leaves home.",
+      genres: [{ name: "Role-playing (RPG)" }],
+      game_localizations: [{ name: "Mother 2 ギーグの逆襲", region: 3 }],
+    };
+    vi.spyOn(answers, "api.igdb.com").mockImplementation(() => Response.json([earthBound]));
+    const id = await addTitle({ source: "IGDB", mediaType: "GAME", externalId: "2899:japan", title: "Mother 2" });
+
+    await fillMissingDetails(ADDED);
+
+    expect(await stored(id)).toMatchObject({ title: "Mother 2", coverUrl: null, overview: "Ness leaves home.", genres: ["RPG"] });
+  });
+
   it("fills a movie's cover, plot and genres from TMDB", async () => {
     const id = await addTitle({ source: "TMDB", mediaType: "MOVIE", externalId: "603", title: "The Matrix" });
 

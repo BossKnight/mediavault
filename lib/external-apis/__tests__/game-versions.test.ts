@@ -23,7 +23,10 @@ async function fetchStub(input: string | URL, init?: RequestInit): Promise<Respo
   const { hostname, pathname } = new URL(input);
   if (hostname === "id.twitch.tv") return Response.json({ access_token: "token", expires_in: 5_000_000 });
   if (hostname === "api.igdb.com") {
-    igdbQueries.push(String(init?.body));
+    const query = String(init?.body);
+    // These games are only asked for by name, to find their covers.
+    if (query.startsWith("search") || pathname.endsWith("multiquery")) return Response.json([]);
+    igdbQueries.push(query);
     return answerIgdb();
   }
   rawgPaths.push(pathname);

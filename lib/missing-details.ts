@@ -2,7 +2,8 @@ import type { Prisma } from "@prisma/client";
 import { type FillableDetails, fillBlanks, hasBlanks } from "@/lib/blank-details";
 import { lookupMediaDetails } from "@/lib/external-apis";
 import { isVersionId } from "@/lib/external-apis/game-versions";
-import { findGameDetails, isIgdbConfigured } from "@/lib/external-apis/igdb";
+import { findGameDetails } from "@/lib/external-apis/igdb";
+import { isIgdbConfigured } from "@/lib/external-apis/igdb-client";
 import { lookupIsbn } from "@/lib/external-apis/openlibrary";
 import { VerseDbLimitError, lookupVerseDbCode } from "@/lib/external-apis/versedb";
 import { isIsbn } from "@/lib/isbn";
@@ -66,7 +67,9 @@ function lookupsFor(title: Title): (() => Promise<FillableDetails | null>)[] {
   if (mediaType === "GAME") {
     const igdb = () => findGameDetails({ ...title, releaseDate: title.releaseDate?.toISOString() ?? null });
     // RAWG describes versions sold together as one, and what was left out of that for one version stays out.
-    return isIgdbConfigured() && !isVersionId(title.externalId) ? [ownProvider, igdb] : [ownProvider];
+    // A game stored from IGDB is looked up by its id, since its title could lead to another region's release.
+    const canMatchByTitle = title.source === "RAWG" && !isVersionId(title.externalId);
+    return isIgdbConfigured() && canMatchByTitle ? [ownProvider, igdb] : [ownProvider];
   }
   const isbn = findIsbn(title);
   // A manga is a whole series, and an ISBN names one volume of it.

@@ -18,7 +18,7 @@ import {
 import { MEDIA_TYPES, type UnifiedSearchResult } from "@/types/media";
 
 const createCatalogSchema = z.object({
-  source: z.enum(["TMDB", "RAWG", "OPENLIBRARY", "VERSEDB"]),
+  source: z.enum(["TMDB", "RAWG", "IGDB", "OPENLIBRARY", "VERSEDB"]),
   externalId: z.string().min(1),
   mediaType: z.enum(MEDIA_TYPES),
   title: z.string().min(1),

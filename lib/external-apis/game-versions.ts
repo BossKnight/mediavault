@@ -50,15 +50,12 @@ const versionsByTitle = new Map(SHARED_LISTINGS.map(([title, versions]) => [comp
 
 const mentions = (text: string, { word }: GameVersion) => new RegExp(`\\b${word}\\b`).test(text);
 
-/**
- * The shared description, without the sentences that name a version other than
- * this one. Many of RAWG's break lines in the middle of a sentence.
- */
-function describeVersion(overview: string | null, others: GameVersion[]): string | null {
+/** A description without the sentences that fail a check. Many of RAWG's break lines in the middle of a sentence. */
+export function withoutSentences(overview: string | null, isUnwanted: (sentence: string) => boolean): string | null {
   const paragraphs = (overview ?? "").split(/\r?\n\s*\n/).map((paragraph) =>
     paragraph
       .split(/(?<=[.!?])\s+(?=[\p{Lu}"“])/u)
-      .filter((sentence) => !others.some((other) => mentions(sentence, other)))
+      .filter((sentence) => !isUnwanted(sentence))
       .join(" "),
   );
   return paragraphs.filter(Boolean).join("\n\n") || null;
@@ -73,7 +70,9 @@ export function versionsOf(game: UnifiedSearchResult): UnifiedSearchResult[] {
     title: current.title,
     // RAWG's art shows every version.
     coverUrl: null,
-    overview: describeVersion(game.overview, versions.filter((other) => other !== current)),
+    overview: withoutSentences(game.overview, (sentence) =>
+      versions.some((other) => other !== current && mentions(sentence, other)),
+    ),
   }));
 }
 

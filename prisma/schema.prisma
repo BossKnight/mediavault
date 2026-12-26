@@ -1,8 +1,8 @@
 // Prisma schema for MediaVault.
 //
 // Three tables at the heart of the app:
-//   - MediaItem is global, shared metadata pulled from TMDB / RAWG / Open
-//     Library / VerseDB. It exists once per external title regardless of how many
+//   - MediaItem is global, shared metadata pulled from TMDB / RAWG /
+//     IGDB / Open Library / VerseDB. It exists once per external title regardless of how many
 //     users have catalogued it.
 //   - UserMediaProgress is the per-user join row: status, rating, notes, and
 //     hours played for games.
@@ -33,6 +33,7 @@ enum MediaType {
 enum MetadataSource {
   TMDB
   RAWG
+  IGDB
   OPENLIBRARY
   VERSEDB
 }

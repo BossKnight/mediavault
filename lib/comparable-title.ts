@@ -1,7 +1,7 @@
-/** Ignores what spines and catalogs write differently: case, accents, punctuation and articles. */
+/** Ignores what spines and catalogs write differently: case, accents, punctuation, articles and character width. */
 export function comparableTitle(title: string): string {
   return title
-    .normalize("NFD")
+    .normalize("NFKD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase()
     .replace(/^(.*), (the|a|an)$/, "$2 $1")
@@ -11,3 +11,6 @@ export function comparableTitle(title: string): string {
     .trim()
     .replace(/^(the|a|an) (?=.)/, "");
 }
+
+/** Also ignores spaces, which Japanese titles use differently: "MOTHER2" and "Mother 2". */
+export const squashedTitle = (title: string) => comparableTitle(title).replaceAll(" ", "");

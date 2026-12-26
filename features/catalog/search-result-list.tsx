@@ -28,8 +28,8 @@ export function SearchResultList({ results, addedLists, onSelect }: SearchResult
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-surface-foreground">{result.title}</p>
-              <p className="truncate text-xs text-muted-foreground">{resultMeta(result)}</p>
+              <p className="line-clamp-2 text-sm font-medium text-surface-foreground">{result.title}</p>
+              <p className="line-clamp-2 text-xs text-muted-foreground">{resultMeta(result)}</p>
             </div>
             {addedLists.has(resultKey(result)) && (
               <Badge tone="success" className="shrink-0 gap-1">
