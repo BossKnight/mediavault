@@ -444,6 +444,8 @@ export interface Credit {
   name: string;
   // The character played (cast) or the job done (crew).
   role: string | null;
+  // Movies and TV only. Null when there's no photo.
+  photoUrl?: string | null;
 }
 
 export interface TitleCredits {

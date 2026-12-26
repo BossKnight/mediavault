@@ -91,6 +91,16 @@ describe("updateImdbData", () => {
     expect((await updateImdbData(MONDAY)).credited).toBe(1);
   });
 
+  it("reads the credits files midweek when saved credits don't say who they're for", async () => {
+    const id = await addMovie("100", "tt1");
+    await prisma.credit.create({ data: { mediaItemId: id, kind: "CAST", name: "An Actor", position: 1 } });
+
+    expect((await updateImdbData(MONDAY)).credited).toBe(1);
+    expect((await updateImdbData(MONDAY)).credited).toBeNull();
+
+    expect((await readMovie(id)).credits.map(({ personId }) => personId)).toEqual(["nm1", "nm2"]);
+  });
+
   it("looks up a missing IMDb id on TMDB first", async () => {
     const id = await addMovie("100", null);
     tmdbResponse = () => Response.json({ id: 100, title: "Found", external_ids: { imdb_id: "tt1" } });

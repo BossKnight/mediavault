@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CreditsSection } from "@/features/catalog/credits-section";
 import type { MediaType } from "@/types/media";
@@ -22,7 +22,7 @@ describe("CreditsSection", () => {
 
     renderCredits(Response.json({ credits }));
 
-    expect(await screen.findByRole("region", { name: "Cast" })).toHaveTextContent("Sigourney WeaverRipley");
+    expect(await screen.findByRole("region", { name: "Cast" })).toHaveTextContent("SWSigourney WeaverRipley");
     expect(screen.getByRole("region", { name: "Crew" })).toHaveTextContent("DirectorRidley Scott");
   });
 
@@ -36,6 +36,28 @@ describe("CreditsSection", () => {
 
     const table = await screen.findByRole("region", { name: "Crew" });
     expect(table).toHaveTextContent("DirectorRobert ZemeckisWritersRobert Zemeckis, Bob Gale");
+  });
+
+  it("shows a photo beside each person, and initials when it's missing or fails to load", async () => {
+    const credits = {
+      cast: [{ name: "Sigourney Weaver", role: "Ripley", photoUrl: "https://image.tmdb.org/t/p/w185/w.jpg" }],
+      crew: [
+        { name: "Ridley Scott", role: "Director", photoUrl: null },
+        { name: "Dan O'Bannon", role: "Writer", photoUrl: "https://image.tmdb.org/t/p/w185/o.jpg" },
+        { name: "Ronald Shusett", role: "Writer", photoUrl: null },
+      ],
+    };
+    const { container } = renderCredits(Response.json({ credits }));
+
+    const cast = await screen.findByRole("region", { name: "Cast" });
+    const images = container.querySelectorAll("img");
+    expect(images).toHaveLength(1);
+    expect(images[0]).toHaveAttribute("src", expect.stringContaining("/w.jpg"));
+    expect(screen.getByRole("region", { name: "Crew" })).toHaveTextContent("Ridley ScottRSWritersDan O'Bannon, Ronald Shusett");
+
+    fireEvent.error(images[0]!);
+
+    expect(cast).toHaveTextContent("SWSigourney Weaver");
   });
 
   it("calls a comic's credits its creators", async () => {

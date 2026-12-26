@@ -18,13 +18,20 @@ export const CREW_ROLES = ["Creator", "Director", "Writer", "Producer", "Compose
 export interface RoleCredit {
   role: string;
   names: string[];
+  // Movies and TV only, when one person did the job. Null when there's no photo.
+  photoUrl?: string | null;
 }
 
 /** Turns people with their jobs ("Writer, Artist") into jobs with their people, in the order of `roles`. */
 export function groupByRole(people: Credit[], roles: readonly string[]): RoleCredit[] {
-  const namesByRole = new Map<string, string[]>(roles.map((role) => [role, []]));
-  for (const { name, role } of people) {
-    for (const job of role?.split(", ") ?? []) namesByRole.set(job, [...(namesByRole.get(job) ?? []), name]);
+  const peopleByRole = new Map<string, Credit[]>(roles.map((role) => [role, []]));
+  for (const person of people) {
+    for (const job of person.role?.split(", ") ?? []) peopleByRole.set(job, [...(peopleByRole.get(job) ?? []), person]);
   }
-  return [...namesByRole].map(([role, names]) => ({ role, names })).filter(({ names }) => names.length > 0);
+  return [...peopleByRole]
+    .filter(([, workers]) => workers.length > 0)
+    .map(([role, workers]) => {
+      const photoUrl = workers.length === 1 ? workers[0]?.photoUrl : undefined;
+      return { role, names: workers.map(({ name }) => name), ...(photoUrl !== undefined && { photoUrl }) };
+    });
 }
