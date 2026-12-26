@@ -33,3 +33,14 @@ describe("an adult title's search result line", () => {
     expect(line).toBe("2022 · Adult");
   });
 });
+
+describe("a game's search result line", () => {
+  const game = { ...comic, mediaType: "GAME" as const, comic: undefined, availablePlatforms: ["Super Famicom", "GBA"] };
+
+  it.each([
+    [true, "2022 · Japan · Super Famicom, GBA"],
+    [undefined, "2022 · Super Famicom, GBA"],
+  ])("says when it's the Japanese release (%s)", (isJapaneseRelease, expected) => {
+    expect(resultMeta({ ...game, isJapaneseRelease })).toBe(expected);
+  });
+});

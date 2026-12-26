@@ -7,7 +7,7 @@ export type MediaType = "MOVIE" | "TV" | "GAME" | "BOOK" | "COMIC" | "MANGA";
 /** Every media type, in the order the app lists them. */
 export const MEDIA_TYPES: readonly MediaType[] = ["MOVIE", "TV", "GAME", "BOOK", "COMIC", "MANGA"];
 
-export type MetadataSource = "TMDB" | "RAWG" | "OPENLIBRARY" | "VERSEDB";
+export type MetadataSource = "TMDB" | "RAWG" | "IGDB" | "OPENLIBRARY" | "VERSEDB";
 
 /** Whether the user owns a title or just wants to. */
 export type OwnershipStatus = "OWNED" | "WISHLIST";
@@ -151,6 +151,9 @@ export interface UnifiedSearchResult {
   // Game only: the platforms it was released on, offered as choices when
   // adding it. Not stored (the catalog API ignores it).
   availablePlatforms?: string[];
+  // Game only: set when this is the release sold in Japan under another title.
+  // Labels search results. Not stored either.
+  isJapaneseRelease?: boolean;
   // TV only, from the details lookup (search results don't have it): how
   // many seasons to offer when adding the show. Not stored either.
   seasonCount?: number;

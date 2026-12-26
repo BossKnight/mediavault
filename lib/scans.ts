@@ -69,11 +69,11 @@ export async function saveScan(
   return { scan: await toScan(saved), isNew: true };
 }
 
-async function searchForProduct({ id, code, mediaType, productName }: Scan): Promise<UnifiedSearchResult[]> {
+async function searchForProduct({ id, code, mediaType, format, productName }: Scan): Promise<UnifiedSearchResult[]> {
   const name = productName ?? (await lookupUpc(code));
   if (!name) return [];
   if (!productName) await prisma.scannedBarcode.updateMany({ where: { id }, data: { productName: name } });
-  return searchByProductName(name, mediaType);
+  return searchByProductName(name, mediaType, format);
 }
 
 async function findTitles(scan: Scan): Promise<UnifiedSearchResult[]> {

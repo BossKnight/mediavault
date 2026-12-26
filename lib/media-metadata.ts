@@ -11,6 +11,7 @@ export const METADATA_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 export const PROVIDER_NAMES: Record<MetadataSource, string> = {
   TMDB: "TMDB",
   RAWG: "RAWG",
+  IGDB: "IGDB",
   OPENLIBRARY: "Open Library",
   VERSEDB: "VerseDB",
 };

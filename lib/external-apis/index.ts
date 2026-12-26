@@ -1,9 +1,12 @@
 import type { MediaType, MetadataSource, UnifiedSearchResult } from "@/types/media";
 import { isIsbn } from "@/lib/isbn";
-import { isVersionId, rawgIdOf, separateVersions, versionsOf } from "./game-versions";
-import { findBoxCover, findBoxCoversByName, isIgdbConfigured } from "./igdb";
+import { searchGames, withVersionCovers } from "./game-search";
+import { isVersionId, rawgIdOf, versionsOf } from "./game-versions";
+import { findBoxCover } from "./igdb";
+import { isIgdbConfigured } from "./igdb-client";
+import { getIgdbDetails } from "./igdb-games";
 import { getTmdbDetails, searchTmdb } from "./tmdb";
-import { getRawgDetails, searchRawg } from "./rawg";
+import { getRawgDetails } from "./rawg";
 import { getVerseDbIssue, getVerseDbSeries, searchVerseDb, searchVerseDbManga } from "./versedb";
 import { getOpenLibraryWork, lookupIsbn, searchOpenLibrary } from "./openlibrary";
 
@@ -12,12 +15,14 @@ export type { UnifiedSearchResult };
 /**
  * Unified entry point for the discovery search flow. Proxies to the
  * appropriate external provider based on media type and returns normalized
- * results, so the rest of the app never has to know TMDB, RAWG, Open
- * Library, or VerseDB exist.
+ * results, so the rest of the app never has to know TMDB, RAWG, IGDB,
+ * Open Library, or VerseDB exist. Games on `platform` come first among those
+ * with the same title.
  */
 export async function searchMedia(
   query: string,
   mediaType: MediaType,
+  platform?: string,
 ): Promise<UnifiedSearchResult[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
@@ -28,7 +33,7 @@ export async function searchMedia(
     case "TV":
       return searchTmdb(trimmed, "TV");
     case "GAME":
-      return withVersionCovers(separateVersions(await searchRawg(trimmed), trimmed));
+      return searchGames(trimmed, platform);
     case "BOOK":
       return searchOpenLibrary(trimmed);
     case "COMIC":
@@ -52,20 +57,6 @@ async function withBoxCover(game: UnifiedSearchResult | null): Promise<UnifiedSe
     // A missing cover isn't worth failing over. The daily update tries again.
     console.warn(`Couldn't find a box cover for RAWG ${game.externalId}`, error);
     return game;
-  }
-}
-
-/** RAWG's art shows a game's versions together, so each one's cover can only come from IGDB. */
-async function withVersionCovers(games: UnifiedSearchResult[]): Promise<UnifiedSearchResult[]> {
-  const versions = games.filter(({ externalId }) => isVersionId(externalId));
-  if (versions.length === 0 || !isIgdbConfigured()) return games;
-  try {
-    const covers = await findBoxCoversByName(versions);
-    const coverById = new Map(versions.map(({ externalId }, index) => [externalId, covers[index] ?? null]));
-    return games.map((game) => ({ ...game, coverUrl: coverById.get(game.externalId) ?? game.coverUrl }));
-  } catch (error) {
-    console.warn("Couldn't find box covers for game versions", error);
-    return games;
   }
 }
 
@@ -100,6 +91,10 @@ export async function lookupMediaDetails(item: {
     case "RAWG":
       if (item.mediaType !== "GAME") return null;
       result = await getGameDetails(item.externalId);
+      break;
+    case "IGDB":
+      if (item.mediaType !== "GAME") return null;
+      result = await getIgdbDetails(item.externalId);
       break;
     case "VERSEDB":
       // A comic is one issue there, and a manga a whole series.

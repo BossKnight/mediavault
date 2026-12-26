@@ -1,0 +1,120 @@
+import { comparableTitle, squashedTitle } from "@/lib/comparable-title";
+import { isBoxCover } from "@/lib/covers";
+import { canonicalPlatform, withJapanesePlatforms } from "@/lib/platforms";
+import type { UnifiedSearchResult } from "@/types/media";
+import { isVersionId, separateVersions } from "./game-versions";
+import { findBoxCoversByName, looseTitle, withoutYear } from "./igdb";
+import { isIgdbConfigured } from "./igdb-client";
+import { type NamedGame, searchIgdb } from "./igdb-games";
+import { searchRawg } from "./rawg";
+
+/** RAWG's art shows a game's versions together, so each one's cover can only come from IGDB. */
+export async function withVersionCovers(games: UnifiedSearchResult[]): Promise<UnifiedSearchResult[]> {
+  const versions = games.filter(({ externalId, coverUrl }) => isVersionId(externalId) && !isBoxCover(coverUrl));
+  if (versions.length === 0 || !isIgdbConfigured()) return games;
+  try {
+    const covers = await findBoxCoversByName(versions);
+    const coverById = new Map(versions.map(({ externalId }, index) => [externalId, covers[index] ?? null]));
+    return games.map((game) => ({ ...game, coverUrl: coverById.get(game.externalId) ?? game.coverUrl }));
+  } catch (error) {
+    console.warn("Couldn't find box covers for game versions", error);
+    return games;
+  }
+}
+
+const releaseYear = ({ releaseDate }: UnifiedSearchResult) => (releaseDate ? Number(releaseDate.slice(0, 4)) : null);
+
+function sharesPlatform(a: UnifiedSearchResult, b: UnifiedSearchResult): boolean {
+  const platforms = withJapanesePlatforms(a.availablePlatforms ?? []);
+  const others = withJapanesePlatforms(b.availablePlatforms ?? []);
+  return platforms.length === 0 || others.length === 0 || platforms.some((platform) => others.includes(platform));
+}
+
+function yearsApart(a: UnifiedSearchResult, b: UnifiedSearchResult): number {
+  const [year, otherYear] = [releaseYear(a), releaseYear(b)];
+  return year === null || otherYear === null ? Infinity : Math.abs(year - otherYear);
+}
+
+const plainTitle = ({ title }: UnifiedSearchResult) => squashedTitle(withoutYear(title));
+const isSameTitle = (a: UnifiedSearchResult, b: UnifiedSearchResult) => plainTitle(a) === plainTitle(b);
+
+/**
+ * IGDB's entry for a game RAWG found. Game shows have many games under one
+ * title, so the year has to agree unless both catalogs have only one.
+ */
+function findCounterpart(game: UnifiedSearchResult, rawgGames: UnifiedSearchResult[], igdbGames: NamedGame[]) {
+  const onSharedPlatform = igdbGames.filter(({ result }) => sharesPlatform(result, game));
+  const sameTitle = onSharedPlatform.filter(({ result }) => isSameTitle(result, game));
+  const isAlike = ({ result }: NamedGame) =>
+    looseTitle(result.title) === looseTitle(game.title) && yearsApart(result, game) <= 1;
+  const candidates = sameTitle.length > 0 ? sameTitle : onSharedPlatform.filter(isAlike);
+  const [closest] = candidates.toSorted((a, b) => yearsApart(a.result, game) - yearsApart(b.result, game));
+  if (!closest) return null;
+  const isOnlyOne = candidates.length === 1 && rawgGames.filter((other) => isSameTitle(other, game)).length === 1;
+  // Regions and platforms can be a year apart.
+  return isOnlyOne || yearsApart(closest.result, game) <= 1 ? closest : null;
+}
+
+/** RAWG's games with IGDB's box covers, then the games only IGDB lists. RAWG's id is kept for a game both have. */
+function combine(rawgGames: UnifiedSearchResult[], igdbGames: NamedGame[]): NamedGame[] {
+  const unmatched = new Set(igdbGames);
+  const fromRawg = rawgGames.map((game): NamedGame => {
+    const counterpart = findCounterpart(game, rawgGames, [...unmatched]);
+    if (!counterpart) return { result: game, names: [game.title] };
+    unmatched.delete(counterpart);
+    return { result: { ...game, coverUrl: counterpart.result.coverUrl ?? game.coverUrl }, names: [game.title, ...counterpart.names] };
+  });
+  return [...fromRawg, ...unmatched];
+}
+
+type Closeness = "same" | "contains" | "similar";
+const CLOSENESS_ORDER: Closeness[] = ["same", "contains", "similar"];
+
+/** How closely one of a game's titles fits what was searched for. */
+function closenessTo(query: string, names: string[]): Closeness {
+  const words = comparableTitle(query).split(" ");
+  const titles = names.map(squashedTitle);
+  if (titles.includes(squashedTitle(query))) return "same";
+  return titles.some((title) => words.every((word) => title.includes(word))) ? "contains" : "similar";
+}
+
+/** Puts exact titles first, oldest to newest so that a game show's many games are easy to go through. */
+function rank(games: NamedGame[], query: string, platform: string | undefined): UnifiedSearchResult[] {
+  const wantedPlatform = platform && canonicalPlatform(platform);
+  const rated = games.map(({ result, names }) => ({
+    result,
+    closeness: closenessTo(query, names),
+    isOnPlatform: Boolean(wantedPlatform && withJapanesePlatforms(result.availablePlatforms ?? []).includes(wantedPlatform)),
+  }));
+  return rated
+    // RAWG also finds misspelled titles. IGDB's looser finds are only noise beside those.
+    .filter(({ result, closeness }) => result.source === "RAWG" || closeness !== "similar")
+    .toSorted(
+      (a, b) =>
+        CLOSENESS_ORDER.indexOf(a.closeness) - CLOSENESS_ORDER.indexOf(b.closeness) ||
+        Number(b.isOnPlatform) - Number(a.isOnPlatform) ||
+        (a.closeness === "same" ? (a.result.releaseDate ?? "9").localeCompare(b.result.releaseDate ?? "9") : 0),
+    )
+    .map(({ result }) => result);
+}
+
+/** RAWG alone still finds most games, so a search goes on without IGDB. */
+async function searchIgdbIfPossible(query: string): Promise<NamedGame[]> {
+  if (!isIgdbConfigured()) return [];
+  try {
+    return await searchIgdb(query);
+  } catch (error) {
+    console.warn("Couldn't search IGDB", error);
+    return [];
+  }
+}
+
+/**
+ * Searches RAWG and IGDB together: RAWG has one listing per game, under its
+ * Western title, and lacks some games altogether.
+ */
+export async function searchGames(query: string, platform?: string): Promise<UnifiedSearchResult[]> {
+  const [rawgGames, igdbGames] = await Promise.all([searchRawg(query), searchIgdbIfPossible(query)]);
+  const combined = combine(separateVersions(rawgGames, query), igdbGames);
+  return withVersionCovers(rank(combined, query, platform));
+}

@@ -1,5 +1,6 @@
 import { isBoxCover } from "@/lib/covers";
-import { findBoxCover, isIgdbConfigured } from "@/lib/external-apis/igdb";
+import { findBoxCover } from "@/lib/external-apis/igdb";
+import { isIgdbConfigured } from "@/lib/external-apis/igdb-client";
 import { prisma } from "@/lib/prisma";
 
 // Over three minutes of requests, within a scheduled run's five.
@@ -21,7 +22,8 @@ export async function updateGameCovers(): Promise<CoverUpdateSummary> {
   if (!isIgdbConfigured()) return summary;
 
   const games = await prisma.mediaItem.findMany({
-    where: { mediaType: "GAME", progress: { some: {} } },
+    // IGDB's own games bring their cover along, and matching a Japanese release by title could find the American box.
+    where: { source: "RAWG", mediaType: "GAME", progress: { some: {} } },
     select: { id: true, title: true, releaseDate: true, coverUrl: true, updatedAt: true },
     orderBy: { createdAt: "desc" },
   });

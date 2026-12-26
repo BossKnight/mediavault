@@ -103,6 +103,14 @@ describe("GET /api/barcode disc and game lookups", () => {
     expect(await response.json()).toEqual({ results: [{ title: "Alien" }] });
   });
 
+  it("passes on the platform in a game's product name, so its version comes first", async () => {
+    upcFetch.mockResolvedValue(Response.json({ items: [{ title: "Wheel of Fortune - PlayStation 2" }] }));
+
+    await GET(new Request(upcRequest().url.replace("type=movie", "type=game")));
+
+    expect(searchMedia).toHaveBeenCalledWith("Wheel of Fortune", "GAME", "PS2");
+  });
+
   it.each([
     ["daily", "0", /run out for today/],
     ["per-minute", "57", /Wait a minute/],

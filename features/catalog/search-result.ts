@@ -8,6 +8,9 @@ export const resultKey = (result: Pick<UnifiedSearchResult, "source" | "mediaTyp
 /** "1963 series": runs that share a name are told apart by when they started. */
 const comicSeries = ({ seriesStartYear }: ComicInfo) => (seriesStartYear ? `${seriesStartYear} series` : null);
 
+// Enough to tell a game show's many versions apart.
+const MAX_PLATFORMS = 6;
+
 const countVolumes = (count: number) => (count === 1 ? "1 volume" : `${count} volumes`);
 
 /** "2004 · GameCube": the year, plus a game's platforms or a comic's kind or series and publisher, or a manga's publisher and volumes, to tell releases apart. */
@@ -24,6 +27,6 @@ export function resultMeta(result: UnifiedSearchResult): string {
     return [year, kind, result.comic.publisher].filter(Boolean).join(" · ");
   }
   if (result.isAdult) return `${year} · Adult`;
-  const platforms = summarizePlatforms(result.availablePlatforms);
-  return platforms ? `${year} · ${platforms}` : year;
+  const platforms = summarizePlatforms(result.availablePlatforms, MAX_PLATFORMS);
+  return [year, result.isJapaneseRelease && "Japan", platforms].filter(Boolean).join(" · ");
 }
