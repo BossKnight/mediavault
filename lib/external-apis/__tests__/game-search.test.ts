@@ -140,6 +140,17 @@ describe("searching for a Japanese title", () => {
     expect((await search("rockman x"))[0]).toMatchObject({ title: "Rockman X" });
   });
 
+  it("has no cover rather than the Western box when the Japanese one is missing", async () => {
+    const megaMan = igdbGame(5, "Mega Man X", "1993-12-17", ["Super Famicom"], {
+      game_localizations: [{ name: "Rockman X", region: 3 }],
+      alternative_names: [{ name: "Rockman X", comment: "Japanese title" }],
+    });
+    igdbByName = [megaMan];
+    igdbByOtherName = [megaMan];
+
+    expect((await search("rockman x"))[0]).toMatchObject({ title: "Rockman X", coverUrl: null });
+  });
+
   it("doesn't list a game twice when its Japanese title is the same", async () => {
     igdbByOtherName = [igdbGame(6, "Mother 3", "2006-04-20", ["Game Boy Advance"], { game_localizations: [{ name: "MOTHER3", region: 3 }] })];
     rawgResults = [];

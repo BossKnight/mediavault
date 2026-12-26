@@ -45,7 +45,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     sections: ["GAME"],
     added: [
       "Search, scan and import now look in a second game catalog, IGDB, so more games turn up, such as Outlaw Golf: Holiday Golf.",
-      "A game sold under another title in Japan is listed on its own, with its Japanese box: search for “Mother 2” to add it instead of EarthBound.",
+      "A game sold under another title in Japan is listed on its own, with its Japanese box, or no cover when that box isn’t available: search for “Mother 2” to add it instead of EarthBound.",
       "Pokémon versions sold separately, such as Pokémon X and Pokémon Y, are now separate games with their own covers and plots.",
       "Famicom and Super Famicom are now platforms of their own, offered beside NES and SNES. Import lists accept both names.",
       "Games show their box cover instead of wide promo art, wherever a match is found. Games you already added get theirs automatically.",
