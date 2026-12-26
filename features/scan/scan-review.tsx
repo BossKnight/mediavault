@@ -8,10 +8,10 @@ import { CollapsedSection, ReviewSection } from "@/features/import/review-sectio
 import { type ScanItem, describeOwnedTitle } from "@/features/scan/scan-item";
 import type { useScans } from "@/features/scan/use-scans";
 import { WaitingScans } from "@/features/scan/waiting-scans";
-import { MEDIA_TYPE_LABELS } from "@/types/media";
+import { MEDIA_TYPE_LABELS, platformName } from "@/types/media";
 
 function describeScan({ scan, row }: ScanItem): string {
-  const formats = row.copies.map(({ format }) => format);
+  const formats = row.copies.map(({ format }) => format && platformName(format));
   return ["Barcode " + scan.code, scan.productName, MEDIA_TYPE_LABELS[scan.mediaType], ...formats]
     .filter(Boolean)
     .join(" · ");

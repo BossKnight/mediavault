@@ -97,7 +97,7 @@ describe("CatalogList", () => {
       entry({ id: "3" }, { mediaType: "BOOK", title: "Beowulf", author: null }),
     ];
 
-    render(<CatalogList entries={books} onSelect={() => {}} showAuthor byAuthor />);
+    render(<CatalogList entries={books} onSelect={() => {}} showAuthor groupBy="author" />);
 
     expect(screen.getAllByRole("rowheader").map((heading) => heading.textContent)).toEqual([
       "Stine, R.L.",

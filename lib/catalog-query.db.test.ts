@@ -70,13 +70,19 @@ describe("fetchCatalogPage", () => {
     await addEntry(userId, "Old", { platforms: ["PlayStation 2"] }, "GAME");
     await addEntry(userId, "Elsewhere", { copies: { create: { format: "PC" } } }, "GAME");
 
-    const page = await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "GAME", platform: "PS2", sort: "title" });
+    const page = await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "GAME", choices: { format: "PS2" }, sort: "title" });
     const stats = await fetchCatalogStats(userId, "OWNED");
 
     expect(titles(page)).toEqual(["New", "Old"]);
-    expect(stats.platforms.GAME).toEqual([
-      { platform: "PC", count: 1 },
-      { platform: "PS2", count: 2 },
+    expect(stats.filters.GAME).toEqual([
+      {
+        key: "format",
+        total: 3,
+        options: [
+          { value: "PC", label: "PC", count: 1 },
+          { value: "PS2", label: "PlayStation 2", count: 2 },
+        ],
+      },
     ]);
   });
 
@@ -87,17 +93,17 @@ describe("fetchCatalogPage", () => {
     await addEntry(userId, "CompTIA A+ Study Guide", {}, "BOOK");
     await addEntry(userId, "Unknown", {}, "BOOK");
 
-    const showBooks = async (platform: string) =>
-      titles(await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "BOOK", platform, sort: "title" }));
+    const showBooks = async (format: string) =>
+      titles(await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "BOOK", choices: { format }, sort: "title" }));
     const stats = await fetchCatalogStats(userId, "OWNED");
 
     expect(await showBooks("Fiction")).toEqual(["Dracula"]);
     expect(await showBooks("Non-fiction")).toEqual(["CompTIA A+ Study Guide", "Mislabeled"]);
     expect(await showBooks("Not set")).toEqual(["Unknown"]);
-    expect(stats.platforms.BOOK).toEqual([
-      { platform: "Fiction", count: 1 },
-      { platform: "Non-fiction", count: 2 },
-      { platform: "Not set", count: 1 },
+    expect(stats.filters.BOOK?.[0]?.options).toEqual([
+      { value: "Fiction", label: "Fiction", count: 1 },
+      { value: "Non-fiction", label: "Non-fiction", count: 2 },
+      { value: "Not set", label: "Not set", count: 1 },
     ]);
   });
 
@@ -146,6 +152,63 @@ describe("fetchCatalogPage", () => {
       "Spider-Man #10 (1963)",
       "Spider-Man #1 (2018)",
     ]);
+  });
+
+  it("groups, filters and heads comics by series, with the user's own series winning", async () => {
+    const addComic = async (title: string, series: { seriesName: string; seriesStartYear?: number }, seriesOverride?: string) => {
+      await addEntry(userId, title, { seriesOverride }, "COMIC");
+      const { id } = await prisma.mediaItem.findFirstOrThrow({ where: { title }, select: { id: true } });
+      await prisma.comicDetail.create({ data: { mediaItemId: id, ...series } });
+    };
+    const monsterBlood = "Monster Blood (Goosebumps Graphic Novel #2)";
+    const basement = "Stay Out of the Basement (Goosebumps Graphic Novel #3)";
+    await addComic(basement, { seriesName: basement });
+    await addComic(monsterBlood, { seriesName: monsterBlood });
+    await addComic("Batman One", { seriesName: "Batman", seriesStartYear: 1940 });
+    await addComic("Batman Two", { seriesName: "Batman", seriesStartYear: 2016 });
+    await addComic("Annual", { seriesName: "Annual" }, "Batman (2016)");
+    await addComic("Alone", { seriesName: "Alone" }, "");
+    const query = { ownership: "OWNED", mediaType: "COMIC", sort: "series" } as const;
+
+    const all = await fetchCatalogPage(userId, query);
+    const goosebumps = await fetchCatalogPage(userId, { ...query, choices: { series: "Goosebumps Graphic Novels" } });
+    const { filters } = await fetchCatalogStats(userId, "OWNED");
+
+    expect(all.entries.map(({ seriesLabel, mediaItem }) => [seriesLabel, mediaItem.title])).toEqual([
+      ["Batman (1940)", "Batman One"],
+      ["Batman (2016)", "Annual"],
+      ["Batman (2016)", "Batman Two"],
+      ["Goosebumps Graphic Novels", monsterBlood],
+      ["Goosebumps Graphic Novels", basement],
+      [undefined, "Alone"],
+    ]);
+    expect(titles(goosebumps)).toEqual([monsterBlood, basement]);
+    expect(filters.COMIC?.[0]?.options.map(({ label, count }) => [label, count])).toEqual([
+      ["Batman (1940)", 1],
+      ["Batman (2016)", 2],
+      ["Goosebumps Graphic Novels", 2],
+      ["No series", 1],
+    ]);
+  });
+
+  it("counts a manga's volumes, and lists authors by last name", async () => {
+    await addEntry(userId, "Naruto", { copies: { create: [{ volumes: [1, 2] }, { volumes: [2, 3] }] } }, "MANGA");
+    for (const title of ["It", "Horns", "Beowulf"]) await addEntry(userId, title, {}, "BOOK");
+    await prisma.mediaItem.updateMany({ where: { title: "It" }, data: { creator: "Stephen King" } });
+    await prisma.mediaItem.updateMany({ where: { title: "Horns" }, data: { creator: "Joe Hill" } });
+
+    const { filters } = await fetchCatalogStats(userId, "OWNED");
+    const byKing = await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "BOOK", choices: { author: "Stephen King" } });
+    const combined = await fetchCatalogPage(userId, {
+      ownership: "OWNED",
+      mediaType: "BOOK",
+      choices: { author: "Stephen King", format: "Non-fiction" },
+    });
+
+    expect(filters.MANGA).toEqual([{ key: "series", total: 3, options: [{ value: "Naruto", label: "Naruto", count: 3 }] }]);
+    expect(filters.BOOK?.[1]?.options.map(({ label }) => label)).toEqual(["Joe Hill", "Stephen King", "Unknown author"]);
+    expect(titles(byKing)).toEqual(["It"]);
+    expect(titles(combined)).toEqual([]);
   });
 
   it("sorts titles without a leading The, using the name the user gave them", async () => {

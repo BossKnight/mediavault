@@ -3,15 +3,17 @@ import { readAuthor } from "@/lib/book-author";
 import { readBookKind } from "@/lib/book-kind";
 import { copyIsbns } from "@/lib/copy-isbns";
 import { bestCoverUrl } from "@/lib/covers";
+import { describeComicSeries, readComicSeries } from "@/lib/comic-series";
 import { copiesSummary, legacyCopies } from "@/lib/copies";
 import { describeRuns } from "@/lib/number-runs";
 import { toCatalogPhoto } from "@/lib/photo-url";
 import { ownedVolumes } from "@/lib/volumes";
 import { automaticSeries, effectiveSeries } from "@/lib/movie-series";
-import type {
-  CatalogEntry,
-  MediaType,
-  OwnershipStatus,
+import {
+  getDisplayTitle,
+  type CatalogEntry,
+  type MediaType,
+  type OwnershipStatus,
 } from "@/types/media";
 
 /** A title with what only comics and manga have, which is empty for every other type. */
@@ -32,6 +34,19 @@ export const catalogEntryInclude = {
 type ProgressWithMediaItem = Prisma.UserMediaProgressGetPayload<{
   include: typeof catalogEntryInclude;
 }>;
+
+/** The series a comic or manga is filed under, before the list it's on adds a year to tell runs apart. */
+function readSeriesLabel(row: ProgressWithMediaItem): string | undefined {
+  if (row.mediaItem.mediaType === "MANGA") return getDisplayTitle(row);
+  if (row.mediaItem.mediaType !== "COMIC") return undefined;
+  return readComicSeries(row.mediaItem, row.seriesOverride)?.name;
+}
+
+function automaticSeriesName({ mediaItem }: ProgressWithMediaItem): string | null {
+  if (mediaItem.mediaType !== "COMIC") return automaticSeries(mediaItem)?.name ?? null;
+  const series = readComicSeries(mediaItem);
+  return series && describeComicSeries(series);
+}
 
 const toComic = (comic: NonNullable<MediaItemWithComic["comic"]>) => ({
   ...comic,
@@ -60,6 +75,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
   const isbns = mediaType === "BOOK" ? copyIsbns(row.mediaItem.isbn, readCopies) : null;
   const copies = isbns ? readCopies.map((copy, index) => ({ ...copy, isbn: isbns[index] ?? null })) : readCopies;
   const seriesNumber = effectiveSeries(row.mediaItem, row.seriesOverride)?.numberLabel;
+  const seriesLabel = readSeriesLabel(row);
   return {
     id: row.id,
     ownership: row.ownership as OwnershipStatus,
@@ -80,6 +96,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     seriesOverride: row.seriesOverride,
     seriesPosition: row.seriesPosition,
     ...(seriesNumber && { seriesNumber }),
+    ...(seriesLabel && { seriesLabel }),
     bookKindOverride: row.bookKindOverride,
     wantedFormat: row.wantedFormat,
     mediaItem: {
@@ -93,6 +110,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       overview: row.mediaItem.overview,
       genres: row.mediaItem.genres,
       creator: row.mediaItem.creator,
+      ...(mediaType === "GAME" && { publisher: row.mediaItem.publisher || null }),
       ...(mediaType === "BOOK" && {
         author: readAuthor(row.mediaItem.creator),
         bookKind: readBookKind(row.mediaItem),
@@ -101,7 +119,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       imdbId: row.mediaItem.imdbId,
       imdbRating: row.mediaItem.imdbRating,
       imdbVotes: row.mediaItem.imdbVotes,
-      seriesName: automaticSeries(row.mediaItem)?.name ?? null,
+      seriesName: automaticSeriesName(row),
       comic: row.mediaItem.comic && toComic(row.mediaItem.comic),
       keyReasons: row.mediaItem.keyReasons,
     },

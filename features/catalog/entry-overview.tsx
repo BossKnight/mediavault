@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CoverGallery } from "@/features/catalog/cover-gallery";
 import { CreditsSection } from "@/features/catalog/credits-section";
+import { GameOverview } from "@/features/catalog/game-overview";
 import { ImdbSummary } from "@/features/catalog/imdb-summary";
 import { PublicationOverview } from "@/features/catalog/publication-overview";
 import { YourCopySection } from "@/features/catalog/your-copy-section";
@@ -10,6 +11,7 @@ import {
   hasCredits,
   hasImdbData,
   hasPublisher,
+  platformName,
   type CatalogEntry,
 } from "@/types/media";
 
@@ -23,7 +25,9 @@ export interface EntryOverviewProps {
 
 /** Everything known about an entry, to read: the title's details, then the user's own. */
 export function EntryOverview(props: EntryOverviewProps) {
-  return hasPublisher(props.entry.mediaItem.mediaType) ? <PublicationOverview {...props} /> : <TitleOverview {...props} />;
+  const { mediaType } = props.entry.mediaItem;
+  if (hasPublisher(mediaType)) return <PublicationOverview {...props} />;
+  return mediaType === "GAME" ? <GameOverview {...props} /> : <TitleOverview {...props} />;
 }
 
 function TitleOverview({ entry, headingLevel: Heading, actions }: EntryOverviewProps) {
@@ -57,7 +61,7 @@ function TitleOverview({ entry, headingLevel: Heading, actions }: EntryOverviewP
       {hasCredits(mediaType) && <CreditsSection entryId={entry.id} mediaType={mediaType} />}
       {entry.ownership === "WISHLIST" && entry.wantedFormat && (
         <p className="text-sm text-surface-foreground">
-          <span className="font-medium">{formatLabel(mediaType)} you want:</span> {entry.wantedFormat}
+          <span className="font-medium">{formatLabel(mediaType)} you want:</span> {platformName(entry.wantedFormat)}
         </p>
       )}
       {entry.ownership === "OWNED" && <YourCopySection entry={entry} />}
