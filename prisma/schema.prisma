@@ -148,6 +148,21 @@ model ComicDetail {
   // The number to sort by, read from issueNumber.
   issueOrder      Float?
   publisher       String?
+
+  // Everything below is null when the provider doesn't say.
+  // The month printed on the cover, often later than the release.
+  coverDate        DateTime?
+  pageCount        Int?
+  // A language code, such as "en".
+  language         String?
+  // The youngest reader the publisher suggests.
+  minAge           Int?
+  // Loaded from the provider, never stored here.
+  publisherLogoUrl String?
+  // Manga only: "Completed" or "Ongoing", and when its volumes came out.
+  seriesStatus     String?
+  firstVolumeDate  DateTime?
+  latestVolumeDate DateTime?
 }
 
 enum KeyCategory {

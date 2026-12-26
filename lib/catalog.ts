@@ -43,6 +43,13 @@ export function boxPlatforms(row: ProgressWithMediaItem, copies: CopyFields[]): 
   return row.wantedFormat ? normalizePlatforms([row.wantedFormat]) : [];
 }
 
+const toComic = (comic: NonNullable<MediaItemWithComic["comic"]>) => ({
+  ...comic,
+  coverDate: comic.coverDate?.toISOString() ?? null,
+  firstVolumeDate: comic.firstVolumeDate?.toISOString() ?? null,
+  latestVolumeDate: comic.latestVolumeDate?.toISOString() ?? null,
+});
+
 /** Converts a Prisma UserMediaProgress + MediaItem row into the API/UI shape. */
 export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
   const mediaType = row.mediaItem.mediaType as MediaType;
@@ -106,7 +113,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       imdbRating: row.mediaItem.imdbRating,
       imdbVotes: row.mediaItem.imdbVotes,
       seriesName: automaticSeries(row.mediaItem)?.name ?? null,
-      comic: row.mediaItem.comic,
+      comic: row.mediaItem.comic && toComic(row.mediaItem.comic),
       keyReasons: row.mediaItem.keyReasons,
     },
   };
