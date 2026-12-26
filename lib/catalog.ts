@@ -121,6 +121,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       overview: row.mediaItem.overview,
       genres: row.mediaItem.genres,
       creator: row.mediaItem.creator,
+      ...(mediaType === "GAME" && { publisher: row.mediaItem.publisher || null }),
       ...(mediaType === "BOOK" && {
         author: readAuthor(row.mediaItem.creator),
         bookKind: readBookKind(row.mediaItem),

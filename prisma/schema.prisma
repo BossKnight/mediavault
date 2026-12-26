@@ -87,6 +87,9 @@ model MediaItem {
   genres              String[]
   // Director (movie), showrunner/network (TV), developer (game), or writer (comic).
   creator             String?
+  // Games only. Empty when no provider knows it, null when nobody has asked yet
+  // (lib/game-updates.ts). A comic's is on ComicDetail.
+  publisher           String?
   // Books and comics only: the barcode-lookup key.
   isbn                String?
   // Movies and TV only. The id comes from TMDB; the rating and votes come
