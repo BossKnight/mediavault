@@ -118,6 +118,16 @@ describe("POST /api/catalog/[id]/refresh", () => {
     expect((await response.json()).error).toMatch(/no longer lists this title/);
   });
 
+  it("has nothing to refresh for an item added by hand", async () => {
+    findUnique.mockResolvedValue({ ...entry, mediaItem: { ...mediaItem, source: "MANUAL" } });
+
+    const response = await refresh();
+
+    expect(response.status).toBe(400);
+    expect(refreshMediaItem).not.toHaveBeenCalled();
+    expect(consumeRateLimit).not.toHaveBeenCalled();
+  });
+
   it("rejects requests without a session", async () => {
     getCurrentUserId.mockResolvedValue(null);
 

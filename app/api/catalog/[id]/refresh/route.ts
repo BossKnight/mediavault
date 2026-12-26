@@ -25,6 +25,14 @@ export async function POST(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
+  const { source, externalId } = entry.mediaItem;
+  if (source === "MANUAL") {
+    return NextResponse.json(
+      { error: "You added this item by hand, so it has no details to refresh." },
+      { status: 400 },
+    );
+  }
+
   const rateLimit = await consumeRateLimit(`refresh:${userId}`, RATE_LIMITS.refresh);
   if (!rateLimit.allowed) {
     return NextResponse.json(
@@ -33,12 +41,12 @@ export async function POST(
     );
   }
 
-  const providerName = PROVIDER_NAMES[entry.mediaItem.source];
+  const providerName = PROVIDER_NAMES[source];
   let mediaItem;
   try {
     mediaItem = await refreshMediaItem(entry.mediaItem);
   } catch (error) {
-    console.warn(`Couldn't refresh ${entry.mediaItem.source} ${entry.mediaItem.externalId}`, error);
+    console.warn(`Couldn't refresh ${source} ${externalId}`, error);
     return NextResponse.json(
       { error: `Couldn't reach ${providerName} right now. Try again later.` },
       { status: 502 },

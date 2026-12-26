@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { ErrorMessage } from "@/components/ui/error-message";
 import { Check } from "@/components/ui/icons";
 import { describeSeasons } from "@/lib/seasons";
 import { describeVolumes, ownedVolumes } from "@/lib/volumes";
@@ -9,12 +10,14 @@ import type { CatalogEntry } from "@/types/media";
 interface AddItemAddedStepProps {
   entry: CatalogEntry;
   message: string;
+  // Why the user's photos of it weren't saved, if they weren't.
+  photoError: string | null;
   onDone: () => void;
   onAddAnother: () => void;
 }
 
 /** The Add Item dialog's last step: what was saved, and the way to add more. */
-export function AddItemAddedStep({ entry, message, onDone, onAddAnother }: AddItemAddedStepProps) {
+export function AddItemAddedStep({ entry, message, photoError, onDone, onAddAnother }: AddItemAddedStepProps) {
   const details = [
     describeSeasons(entry.ownedSeasons ?? [], entry.completeSeries),
     describeVolumes(ownedVolumes(entry.copies ?? [])),
@@ -35,6 +38,13 @@ export function AddItemAddedStep({ entry, message, onDone, onAddAnother }: AddIt
           {entry.ownership === "OWNED" && details && <p className="text-sm text-muted-foreground">{details}</p>}
         </div>
       </div>
+      {photoError && (
+        <ErrorMessage message={photoError}>
+          <p className="text-sm text-muted-foreground">
+            The item was added without all of your photos. Open it and choose Edit to add them.
+          </p>
+        </ErrorMessage>
+      )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button
           variant="secondary"

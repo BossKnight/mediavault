@@ -11,10 +11,12 @@ import { resultKey } from "@/features/catalog/search-result";
 import { SearchResultList } from "@/features/catalog/search-result-list";
 import { useItemSave } from "@/features/catalog/use-item-save";
 import { useMediaSearch } from "@/features/catalog/use-media-search";
+import { useNewItemPhotos } from "@/features/catalog/use-new-item-photos";
 import { type AddDraft, clearAddDraft, saveAddDraft } from "@/lib/add-draft";
 import { LIST_NAMES } from "@/lib/added-notice";
 import type { CopyFields } from "@/lib/copies";
 import { isIsbn } from "@/lib/isbn";
+import { newManualItem } from "@/lib/manual-item";
 import { hasPublisher, type CatalogEntry, type MediaType, type OwnershipStatus, type UnifiedSearchResult } from "@/types/media";
 
 type Step = "search" | "scan" | "choose" | "confirm" | "added";
@@ -28,6 +30,10 @@ const STEP_HEADINGS: Record<Step, { title: string; description?: string }> = {
   choose: { title: "Which one is it?", description: "This barcode matches several. Pick the one you have." },
   confirm: { title: "Add an item" },
   added: { title: "Add an item" },
+};
+const MANUAL_HEADING = {
+  title: "Add by hand",
+  description: "Type the details yourself. Automatic updates won't change them.",
 };
 
 interface AddItemModalProps {
@@ -83,9 +89,11 @@ export function AddItemModal({
   const [copies, setCopies] = useState<CopyFields[]>(draft?.copies ?? []);
   // The entry just saved, shown on the confirmation step.
   const [added, setAdded] = useState<CatalogEntry | null>(null);
+  const photos = useNewItemPhotos();
   const save = useItemSave({
     selected,
     copies,
+    finishEntry: photos.attachTo,
     onSaved: handleSaved,
     onFinished: () => setStep("added"),
   });
@@ -94,7 +102,7 @@ export function AddItemModal({
   // back, so closing the dialog (or the session expiring) doesn't lose it:
   // the page offers it back as "Finish adding".
   useEffect(() => {
-    if (step === "confirm" && selected) saveAddDraft({ result: selected, copies });
+    if (step === "confirm" && selected?.title.trim()) saveAddDraft({ result: selected, copies });
   }, [step, selected, copies]);
 
   function handleSaved(entry: CatalogEntry) {
@@ -111,6 +119,7 @@ export function AddItemModal({
    */
   function returnToSearch() {
     save.reset();
+    photos.clear();
     setStep("search");
     setSelected(null);
     setAdded(null);
@@ -136,6 +145,11 @@ export function AddItemModal({
     const volumes = result.volumeNumber === undefined ? {} : { volumes: [result.volumeNumber] };
     if (barcode) setCopies([{ format: null, edition: null, seasons: [], completeSeries: false, barcode, ...volumes }]);
     setSelected(result);
+    setStep("confirm");
+  }
+
+  function addByHand() {
+    setSelected(newManualItem(mediaType, search.trimmedQuery));
     setStep("confirm");
   }
 
@@ -174,7 +188,7 @@ export function AddItemModal({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        {...STEP_HEADINGS[step]}
+        {...(step === "confirm" && selected?.source === "MANUAL" ? MANUAL_HEADING : STEP_HEADINGS[step])}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocusTo.current?.focus();
@@ -192,6 +206,7 @@ export function AddItemModal({
             addedLists={addedLists}
             onScan={() => setStep("scan")}
             onSelect={(result) => pick(result, null)}
+            onAddByHand={addByHand}
           />
         )}
 
@@ -223,6 +238,8 @@ export function AddItemModal({
           <AddItemConfirmStep
             key={resultKey(selected)}
             selected={selected}
+            onSelectedChange={setSelected}
+            photos={photos}
             copies={copies}
             onCopiesChange={setCopies}
             save={save}
@@ -245,6 +262,7 @@ export function AddItemModal({
           <AddItemAddedStep
             entry={added}
             message={addedMessage}
+            photoError={photos.error}
             onDone={() => handleOpenChange(false)}
             onAddAnother={startNewSearch}
           />

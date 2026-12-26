@@ -45,7 +45,7 @@ export function uploadPhoto(entryId: string, jpeg: Blob): Promise<Result<{ photo
   );
 }
 
-export function saveEntry(id: string, changes: EntryChanges): Promise<EntryResult> {
+export function saveEntry(id: string, changes: Partial<EntryChanges>): Promise<EntryResult> {
   return requestEntry(
     id,
     { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(changes) },
