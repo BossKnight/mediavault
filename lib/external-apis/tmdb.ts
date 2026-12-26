@@ -1,7 +1,7 @@
 import { comparableTitle } from "@/lib/comparable-title";
 import type { UnifiedSearchResult } from "@/types/media";
 import { normalizeTmdbDetails, normalizeTmdbResult } from "./normalize";
-import type { TmdbDetails, TmdbSearchResponse } from "./types";
+import type { TmdbDetails, TmdbFindResponse, TmdbSearchResponse } from "./types";
 
 // Season 1 says how long an episode runs when the show itself doesn't.
 const APPENDED = { MOVIE: "external_ids,release_dates", TV: "external_ids,content_ratings,season/1" };
@@ -84,6 +84,21 @@ export async function searchTmdb(
     .filter(({ externalId }) => !ordinaryIds.has(externalId))
     .map((result) => ({ ...result, isAdult: true }));
   return ordinary.length === 0 ? adult : [...adult.filter(hasWantedTitle), ...ordinary];
+}
+
+/** The path of a person's photo, by their IMDb id. Null when TMDB has none, or doesn't know them. */
+export async function findPersonPhoto(imdbId: string): Promise<string | null> {
+  const apiKey = process.env.TMDB_API_KEY;
+  if (!apiKey) throw new Error("TMDB_API_KEY is not configured");
+
+  const url = new URL(`${TMDB_BASE_URL}/find/${encodeURIComponent(imdbId)}`);
+  url.searchParams.set("api_key", apiKey);
+  url.searchParams.set("external_source", "imdb_id");
+  const response = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
+  if (!response.ok) throw new TmdbApiError(`TMDB person lookup failed with status ${response.status}`, response.status);
+
+  const { person_results } = (await response.json()) as TmdbFindResponse;
+  return person_results?.[0]?.profile_path ?? null;
 }
 
 /**

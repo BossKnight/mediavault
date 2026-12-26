@@ -1,5 +1,6 @@
 import { CreatorsTable } from "@/features/catalog/creators-table";
 import { CrewTable } from "@/features/catalog/crew-table";
+import { PersonPhoto } from "@/features/catalog/person-photo";
 import { useTitleCredits } from "@/features/catalog/use-title-credits";
 import { hasPublisher, type Credit, type MediaType } from "@/types/media";
 
@@ -38,13 +39,17 @@ export function CreditsSection({ entryId, mediaType, author }: CreditsSectionPro
 
 function CastList({ cast }: { cast: Credit[] }) {
   return (
-    <section aria-label="Cast" className="flex flex-col gap-1.5 text-sm">
+    <section aria-label="Cast" className="flex flex-col gap-2 text-sm">
       <h3 className="font-medium text-surface-foreground">Cast</h3>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
-        {cast.map(({ name, role }) => (
-          <li key={`${name}-${role}`} className="min-w-0 break-words">
-            <span className="text-surface-foreground">{name}</span>
-            {role && <span className="block text-xs text-muted-foreground">{role}</span>}
+      <ul className="divide-y divide-border/50 border-y border-border/50">
+        {cast.map(({ name, role, photoUrl }) => (
+          <li
+            key={`${name}-${role}`}
+            className="grid grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 px-2 py-2 even:bg-surface-raised/50"
+          >
+            <PersonPhoto name={name} url={photoUrl ?? null} />
+            <span className="min-w-0 break-words font-semibold">{name}</span>
+            {role && <span className="min-w-0 break-words">{role}</span>}
           </li>
         ))}
       </ul>

@@ -370,9 +370,18 @@ Some titles are added without a date, cover, plot or genre. `/api/cron/details` 
 
 Each title is tried on its first three days, then every 30 days.
 
+Movies and TV shows also get their studio, duration, audience rating and backdrop here. Ones saved before
+those were kept go last, without waiting for their day, and a show is checked every 30 days in case it has ended.
+
+## Cast and crew photos
+
+`/api/cron/people` asks TMDB once a day (15:00 UTC) for photos of the people in movie and TV credits, matched by
+IMDb id. Only the photo's path is stored. Someone without a photo is asked about again after 30 days, and everyone
+else after 150, because TMDB's terms allow keeping its data for six months at most.
+
 ## Daily update history
 
-Each run of the four daily updates adds a row to the `JobRun` table when it starts, and fills in when
+Each run of the five daily updates adds a row to the `JobRun` table when it starts, and fills in when
 it finished, whether it worked and what it counted. A row with no finish time after five minutes was cut
 off. Rows are deleted after 90 days. If the row can't be written, the update still runs
 (`lib/job-runs.ts`).

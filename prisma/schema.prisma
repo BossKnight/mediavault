@@ -144,8 +144,23 @@ model Credit {
   // The provider's billing order. Unique per title, so two updates running at once
   // can't store the credits twice.
   position    Int
+  // Movies and TV only. Null on credits saved before people were kept.
+  personId    String?
+  person      Person?    @relation(fields: [personId], references: [imdbId], onDelete: SetNull)
 
   @@unique([mediaItemId, position])
+  @@index([personId])
+}
+
+/// Someone in a movie or TV show's credits. Matched by IMDb id, because names repeat.
+model Person {
+  imdbId    String    @id
+  // TMDB's path, such as "/abc.jpg". Null when it has no photo, or hasn't been asked.
+  photoPath String?
+  // When TMDB was last asked (lib/person-photos.ts).
+  checkedAt DateTime?
+
+  credits Credit[]
 }
 
 // Where a comic sits in its series, so a run sorts #2 before #10. A manga title is a

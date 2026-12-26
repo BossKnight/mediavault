@@ -25,7 +25,7 @@ beforeEach(async () => {
             create: [
               { kind: "CREW", name: "Ridley Scott", role: "Director", position: 3 },
               { kind: "CAST", name: "Tom Skerritt", role: "Dallas", position: 2 },
-              { kind: "CAST", name: "Sigourney Weaver", role: "Ripley", position: 1 },
+              { kind: "CAST", name: "Sigourney Weaver", role: "Ripley", position: 1, person: { create: { imdbId: "nm244", photoPath: "/weaver.jpg" } } },
             ],
           },
         },
@@ -44,10 +44,10 @@ describe("GET /api/catalog/[id]/credits", () => {
     expect(await response.json()).toEqual({
       credits: {
         cast: [
-          { name: "Sigourney Weaver", role: "Ripley" },
-          { name: "Tom Skerritt", role: "Dallas" },
+          { name: "Sigourney Weaver", role: "Ripley", photoUrl: "https://image.tmdb.org/t/p/w185/weaver.jpg" },
+          { name: "Tom Skerritt", role: "Dallas", photoUrl: null },
         ],
-        crew: [{ name: "Ridley Scott", role: "Director" }],
+        crew: [{ name: "Ridley Scott", role: "Director", photoUrl: null }],
       },
     });
   });

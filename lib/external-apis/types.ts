@@ -17,6 +17,11 @@ export interface TmdbSearchResponse {
   results: TmdbMovieResult[];
 }
 
+// TMDB's /find/{imdb id} endpoint (findPersonPhoto).
+export interface TmdbFindResponse {
+  person_results?: { profile_path?: string | null }[];
+}
+
 // TMDB's /movie/{id} and /tv/{id} details endpoints (getTmdbDetails). Genres
 // come back as objects here, not the ids search results use.
 export interface TmdbDetails extends Omit<TmdbMovieResult, "genre_ids"> {

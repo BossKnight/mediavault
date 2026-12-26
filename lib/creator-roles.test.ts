@@ -30,6 +30,18 @@ describe("groupByRole", () => {
     expect(rows.map(({ role }) => role)).toEqual(["Creator", "Composer", "Editor"]);
   });
 
+  it("gives a photo only to a job one person did", () => {
+    const crew = [
+      { name: "Robert Zemeckis", role: "Director, Writer", photoUrl: "/z.jpg" },
+      { name: "Bob Gale", role: "Writer", photoUrl: "/g.jpg" },
+    ];
+
+    expect(groupByRole(crew, CREW_ROLES)).toEqual([
+      { role: "Director", names: ["Robert Zemeckis"], photoUrl: "/z.jpg" },
+      { role: "Writer", names: ["Robert Zemeckis", "Bob Gale"] },
+    ]);
+  });
+
   it("leaves out people without a job", () => {
     expect(groupByRole([{ name: "A", role: null }], CREW_ROLES)).toEqual([]);
   });
