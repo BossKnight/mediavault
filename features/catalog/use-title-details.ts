@@ -5,11 +5,13 @@ export type TitleReference = Pick<UnifiedSearchResult, "source" | "externalId" |
 
 /**
  * A title's full details, for what neither search results nor saved entries
- * have. `undefined` while looking, `null` when there are none or `enabled` is off.
+ * have. `undefined` while looking, `null` when there are none, they
+ * aren't `wanted`, or the item was added by hand.
  */
-export function useTitleDetails(title: TitleReference, enabled: boolean): UnifiedSearchResult | null | undefined {
+export function useTitleDetails(title: TitleReference, wanted: boolean): UnifiedSearchResult | null | undefined {
   const [details, setDetails] = useState<UnifiedSearchResult | null>();
   const { source, externalId, mediaType } = title;
+  const enabled = wanted && source !== "MANUAL";
 
   useEffect(() => {
     if (!enabled) return;

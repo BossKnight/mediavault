@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { BLANK_COPY, CopiesEditor } from "@/features/catalog/copies-editor";
 import { CoverImage } from "@/features/catalog/cover-image";
+import { ManualItemFields } from "@/features/catalog/manual-item-fields";
 import type { useItemSave } from "@/features/catalog/use-item-save";
+import type { useNewItemPhotos } from "@/features/catalog/use-new-item-photos";
 import { useReleasedVolumes } from "@/features/catalog/use-released-volumes";
 import { useSeasonCount } from "@/features/catalog/use-season-count";
 import { WantedFormatField } from "@/features/catalog/wanted-format-field";
@@ -20,6 +22,9 @@ const SAVE_LABELS: Record<OwnershipStatus, string> = {
 
 interface AddItemConfirmStepProps {
   selected: UnifiedSearchResult;
+  // For an item added by hand, whose details are typed here.
+  onSelectedChange: (selected: UnifiedSearchResult) => void;
+  photos: ReturnType<typeof useNewItemPhotos>;
   copies: CopyFields[];
   onCopiesChange: (copies: CopyFields[]) => void;
   save: ReturnType<typeof useItemSave>;
@@ -31,6 +36,8 @@ interface AddItemConfirmStepProps {
 /** The Add Item dialog's confirm step: the picked title, its copies, and where to save it. */
 export function AddItemConfirmStep({
   selected,
+  onSelectedChange,
+  photos,
   copies,
   onCopiesChange,
   save,
@@ -45,30 +52,11 @@ export function AddItemConfirmStep({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex gap-4">
-        <div className="relative h-32 w-[88px] shrink-0 overflow-hidden rounded-lg bg-surface-raised">
-          {selected.coverUrl && (
-            <CoverImage src={selected.coverUrl} sizes="88px" className="object-cover" />
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold text-surface-foreground">{selected.title}</p>
-          <p className="text-sm text-muted-foreground">
-            {selected.releaseDate?.slice(0, 4) ?? "Unknown year"}
-            {selected.creator ? ` · ${selected.creator}` : ""}
-          </p>
-          {selected.genres.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1">
-              {selected.genres.slice(0, 4).map((genre) => (
-                <Badge key={genre}>{genre}</Badge>
-              ))}
-            </div>
-          )}
-          {selected.overview && (
-            <p className="mt-2 line-clamp-3 text-xs text-muted-foreground">{selected.overview}</p>
-          )}
-        </div>
-      </div>
+      {selected.source === "MANUAL" ? (
+        <ManualItemFields item={selected} photos={photos} disabled={save.saving} onChange={onSelectedChange} />
+      ) : (
+        <PickedTitle selected={selected} />
+      )}
 
       {primaryOwnership === "WISHLIST" ? (
         <WantedFormatField
@@ -143,6 +131,35 @@ export function AddItemConfirmStep({
         >
           {SAVE_LABELS[primaryOwnership]}
         </Button>
+      </div>
+    </div>
+  );
+}
+
+function PickedTitle({ selected }: { selected: UnifiedSearchResult }) {
+  return (
+    <div className="flex gap-4">
+      <div className="relative h-32 w-[88px] shrink-0 overflow-hidden rounded-lg bg-surface-raised">
+        {selected.coverUrl && (
+          <CoverImage src={selected.coverUrl} sizes="88px" className="object-cover" />
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold text-surface-foreground">{selected.title}</p>
+        <p className="text-sm text-muted-foreground">
+          {selected.releaseDate?.slice(0, 4) ?? "Unknown year"}
+          {selected.creator ? ` · ${selected.creator}` : ""}
+        </p>
+        {selected.genres.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1">
+            {selected.genres.slice(0, 4).map((genre) => (
+              <Badge key={genre}>{genre}</Badge>
+            ))}
+          </div>
+        )}
+        {selected.overview && (
+          <p className="mt-2 line-clamp-3 text-xs text-muted-foreground">{selected.overview}</p>
+        )}
       </div>
     </div>
   );

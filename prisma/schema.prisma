@@ -3,7 +3,7 @@
 // Three tables at the heart of the app:
 //   - MediaItem is global, shared metadata pulled from TMDB / RAWG /
 //     IGDB / Open Library / VerseDB. It exists once per external title regardless of how many
-//     users have catalogued it.
+//     users have catalogued it. One added by hand (MANUAL) belongs to a single user.
 //   - UserMediaProgress is the per-user join row: status, rating, notes, and
 //     hours played for games.
 //   - Copy is one physical copy of a title in a user's vault: its format or
@@ -36,6 +36,8 @@ enum MetadataSource {
   IGDB
   OPENLIBRARY
   VERSEDB
+  // Added by hand, so there's no provider to ask about it (lib/manual-item.ts).
+  MANUAL
 }
 
 enum WatchStatus {

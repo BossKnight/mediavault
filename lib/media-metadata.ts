@@ -8,7 +8,7 @@ import { hasPublisher, type ComicInfo, type MetadataSource, type UnifiedSearchRe
 /** A title's details are refreshed from its provider when added after this long. */
 export const METADATA_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
-export const PROVIDER_NAMES: Record<MetadataSource, string> = {
+export const PROVIDER_NAMES: Record<Exclude<MetadataSource, "MANUAL">, string> = {
   TMDB: "TMDB",
   RAWG: "RAWG",
   IGDB: "IGDB",

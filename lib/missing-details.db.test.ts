@@ -184,6 +184,15 @@ describe("fillMissingDetails", () => {
     expect(await fillMissingDetails(ADDED)).toEqual({ checked: 0, updated: 0 });
   });
 
+  it("leaves an item added by hand alone, even with a barcode scanned", async () => {
+    const id = await addTitle({ source: "MANUAL", mediaType: "BOOK" }, ISBN);
+    const before = await stored(id);
+
+    expect(await fillMissingDetails(ADDED)).toEqual({ checked: 0, updated: 0 });
+    expect(asked).toEqual([]);
+    expect(await stored(id)).toEqual(before);
+  });
+
   it("stops in time for the run to finish, however many titles are left", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: ADDED });
     const answer = fetch;

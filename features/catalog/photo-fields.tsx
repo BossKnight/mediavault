@@ -12,7 +12,7 @@ const PhotoCropDialog = dynamic(
 );
 
 interface PhotoFieldsProps {
-  entry: CatalogEntry;
+  title: Pick<CatalogEntry["mediaItem"], "mediaType" | "coverUrl">;
   photos: PhotoEdits;
   // Empty for the original cover.
   coverUrl: string;
@@ -21,9 +21,9 @@ interface PhotoFieldsProps {
 }
 
 /** Adds the user's own photos and picks which picture is the cover. */
-export function PhotoFields({ entry, photos: edits, coverUrl, disabled, onCoverUrlChange }: PhotoFieldsProps) {
+export function PhotoFields({ title, photos: edits, coverUrl, disabled, onCoverUrlChange }: PhotoFieldsProps) {
   const [picked, setPicked] = useState<File | null>(null);
-  const shape = entry.mediaItem.mediaType === "GAME" ? 3 / 4 : 2 / 3;
+  const shape = title.mediaType === "GAME" ? 3 / 4 : 2 / 3;
   const full = edits.photos.length >= MAX_PHOTOS;
   const choices = [
     { url: "", label: "Original" },
@@ -39,7 +39,7 @@ export function PhotoFields({ entry, photos: edits, coverUrl, disabled, onCoverU
             <CoverChoice
               key={url}
               label={label}
-              pictureUrl={url || entry.mediaItem.coverUrl}
+              pictureUrl={url || title.coverUrl}
               shape={shape}
               checked={coverUrl === url}
               onSelect={() => onCoverUrlChange(url)}

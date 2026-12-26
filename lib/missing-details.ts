@@ -114,7 +114,8 @@ async function fillTitle(title: Title): Promise<boolean> {
 /** Fills blank details of the titles someone owns or wants. Never changes a value that's there. */
 export async function fillMissingDetails(now = new Date()): Promise<MissingDetailsSummary> {
   const titles = await prisma.mediaItem.findMany({
-    where: { progress: { some: {} } },
+    // An item added by hand has only what its owner typed, and a scanned barcode could match another title.
+    where: { source: { not: "MANUAL" }, progress: { some: {} } },
     include: titleInclude,
     orderBy: { createdAt: "desc" },
   });
