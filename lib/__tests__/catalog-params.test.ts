@@ -9,6 +9,7 @@ import {
   readSortParam,
   sectionHref,
 } from "@/lib/catalog-params";
+import { MEDIA_TYPES } from "@/types/media";
 
 describe("readMediaTypeParam", () => {
   it.each(["MOVIE", "TV", "GAME", "BOOK"])("accepts %s", (value) => {
@@ -38,22 +39,31 @@ describe("sectionHref", () => {
 });
 
 describe("readSectionSort", () => {
+  it.each(["OWNED", "WISHLIST"] as const)("opens every section but books by title when %s", (ownership) => {
+    const sections = MEDIA_TYPES.filter((section) => section !== "BOOK");
+
+    const sorts = sections.map((section) => readSectionSort(undefined, ownership, section));
+
+    expect(new Set(sorts)).toEqual(new Set(["title"]));
+    expect(readSectionSort(undefined, ownership, "BOOK")).toBe("author");
+  });
+
   it("offers the IMDb sort for movies and TV only", () => {
     expect(readSectionSort("imdb", "OWNED", "MOVIE")).toBe("imdb");
     expect(readSectionSort("imdb", "WISHLIST", "TV")).toBe("imdb");
-    expect(readSectionSort("imdb", "OWNED", "GAME")).toBe("recent");
+    expect(readSectionSort("imdb", "OWNED", "GAME")).toBe("title");
   });
 
   it("offers the author sort for books only, where it's the default", () => {
     expect(readSectionSort(undefined, "OWNED", "BOOK")).toBe("author");
     expect(readSectionSort("imdb", "WISHLIST", "BOOK")).toBe("author");
     expect(readSectionSort("recent", "OWNED", "BOOK")).toBe("recent");
-    expect(readSectionSort("author", "OWNED", "COMIC")).toBe("recent");
+    expect(readSectionSort("author", "OWNED", "COMIC")).toBe("title");
   });
 
   it("offers the user's own rating in the vault only", () => {
     expect(readSectionSort("rating", "OWNED", "BOOK")).toBe("rating");
-    expect(readSectionSort("rating", "WISHLIST", "GAME")).toBe("recent");
+    expect(readSectionSort("rating", "WISHLIST", "GAME")).toBe("title");
   });
 });
 
@@ -81,7 +91,7 @@ describe("table sorts", () => {
   it("belong to the vault sections that have a table", () => {
     expect(readSectionSort("pages", "OWNED", "BOOK")).toBe("pages");
     expect(readSectionSort("pages", "WISHLIST", "BOOK")).toBe("author");
-    expect(readSectionSort("pages", "OWNED", "COMIC")).toBe("recent");
+    expect(readSectionSort("pages", "OWNED", "COMIC")).toBe("title");
     expect(hasTable("OWNED", "MANGA")).toBe(true);
     expect(hasTable("OWNED", "MOVIE")).toBe(false);
   });

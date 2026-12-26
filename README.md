@@ -296,7 +296,12 @@ comic plays "Self", so a new show may sort by its own title until the next daily
 release order, which is also era order, with the Japanese films before the American ones,
 Kong: Skull Island included (`lib/godzilla-series.ts`). Star Wars films run in
 episode order, then the spin-offs (`lib/star-wars-series.ts`). An entry's Edit form
-can change its series and its place in it.
+can change its series.
+
+A sort title typed there wins over all of this: the entry is filed by exactly that text, out of its series
+(`lib/sort-title.ts`), in the title sort and within a book's author. The comics' series sort ignores it. Titles added
+later don't follow a sort title, so the built-in series rules stay. A place in the series is offered only on entries
+that already have one, because gaps in those places can misplace the series' other titles.
 
 ## IMDb ratings, cast and crew
 

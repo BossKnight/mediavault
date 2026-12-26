@@ -25,6 +25,7 @@ function readFields(entry: CatalogEntry, showsAutomaticTitle: boolean) {
     coverUrlOverride: entry.coverUrlOverride ?? "",
     series: entry.seriesOverride ?? entry.mediaItem.seriesName ?? "",
     seriesPosition: entry.seriesPosition?.toString() ?? "",
+    sortTitle: entry.sortTitle ?? "",
     bookKindOverride: entry.bookKindOverride,
     wantedFormat: entry.wantedFormat,
     ...readDetailFields(entry),
@@ -54,6 +55,7 @@ function toChanges(
     seriesOverride: seriesName === (automatic.seriesName ?? "") ? null : seriesName,
     // A place means nothing outside a series.
     seriesPosition: seriesName && seriesPosition ? Number(seriesPosition) : null,
+    sortTitle: fields.sortTitle.trim() || null,
     reviewNotes: fields.reviewNotes.trim() || null,
     titleOverride: title === automatic.title ? null : title || null,
     coverUrlOverride: fields.coverUrlOverride.trim() || null,

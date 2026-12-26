@@ -30,6 +30,7 @@ export function makeEntry(mediaType: MediaType, fields: Partial<CatalogEntry> = 
     coverUrlOverride: null,
     seriesOverride: null,
     seriesPosition: null,
+    sortTitle: null,
     bookKindOverride: null,
     wantedFormat: null,
     mediaItem: {

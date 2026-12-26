@@ -134,6 +134,23 @@ describe("PUT /api/catalog/[id]", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [" Cloverfield 2 ", "Cloverfield 2"],
+    ["  ", null],
+    [null, null],
+  ])("saves the sort title %j as %j", async (sortTitle, saved) => {
+    await put({ sortTitle });
+
+    expect(update.mock.calls[0]![0].data).toMatchObject({ sortTitle: saved });
+  });
+
+  it("rejects a sort title that is too long", async () => {
+    const response = await put({ sortTitle: "x".repeat(1000) });
+
+    expect(response.status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it.each([0, 1.5, "2"])("rejects %j as a place in a series", async (seriesPosition) => {
     const response = await put({ seriesPosition });
 
