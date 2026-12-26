@@ -5,7 +5,7 @@ import path from "node:path";
 import { parseEnv } from "node:util";
 
 const DATABASE_TESTS = "**/*.db.test.ts";
-const IGNORED = ["node_modules", ".next"];
+const IGNORED = ["node_modules", ".next", "tests/e2e"];
 
 // Only this one value is read from .env, so real API keys never reach the tests.
 const envPath = path.resolve(import.meta.dirname, ".env");

@@ -58,6 +58,7 @@ While working, run the tests relevant to the modified logic. Before pushing:
 - run `npm test`
 - run `npm run test:db` (needs `TEST_DATABASE_URL`, see README) when queries, the schema or migrations change
 - run `npm run build`
+- run `npm run test:e2e` (needs the built app running, see README) when sign-in, adding or editing changes
 - check UI changes in a browser at desktop and mobile widths
 
 Testing rules:

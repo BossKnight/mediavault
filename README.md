@@ -83,6 +83,7 @@ Open Library, and VerseDB to add titles — or scan a barcode — then record yo
 | `npm run lint` | Lint with ESLint |
 | `npm test` | Run the tests that need no database |
 | `npm run test:db` | Run the database tests (see [Database tests](#database-tests)) |
+| `npm run test:e2e` | Run the main flows in a real browser (see [Browser tests](#browser-tests)) |
 | `npm run check:size` | Check how much JavaScript the vault downloads (see [Page size check](#page-size-check)) |
 | `npm run prisma:migrate` | Apply migrations in development (and create new ones) |
 | `npm run prisma:deploy` | Apply migrations in production |
@@ -100,6 +101,19 @@ npm run test:db
 
 The run creates the database if it doesn't exist, applies the migrations, and empties every table
 before each test. It refuses any other database name, so it can't wipe your development data.
+
+## Browser tests
+
+The tests in `tests/e2e/` sign in, add a title, edit a copy and sign out in Chrome, against the
+running app. Seed the demo account, start the production build with `npm run build && npm start`,
+then run this in a second terminal:
+
+```bash
+npm run test:e2e
+```
+
+They remove what they add. Set `CHROME_PATH` if Chrome isn't installed in its usual place. Signing
+in is limited to 10 times in 15 minutes, which is three runs.
 
 ## Page size check
 
