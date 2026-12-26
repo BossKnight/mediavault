@@ -5,9 +5,10 @@ import { getCurrentUserId } from "@/lib/session";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { loadOwnedEntry } from "@/lib/owned-entry";
 import { fillEntryPrintings } from "@/lib/book-printing";
-import { findInvalidIsbn } from "@/lib/copy-isbns";
+import { findInvalidBarcode } from "@/lib/copy-isbns";
+import { detailCorrectionFields } from "@/lib/detail-corrections-schema";
 import { chooseBoxesData } from "@/lib/game-boxes/choices";
-import { cleanCopies, replaceCopiesData } from "@/lib/copies";
+import { type CopyFields, cleanCopies, replaceCopiesData } from "@/lib/copies";
 import { deletePhotoFiles } from "@/lib/photo-storage";
 import { availableCover, isPhotoUrl } from "@/lib/photo-url";
 import { MAX_PHOTOS, MAX_TITLE_LENGTH } from "@/types/media";
@@ -15,6 +16,8 @@ import { copiesInputSchema, formatInputSchema } from "@/lib/copies-schema";
 
 // More platforms than one game comes out on.
 const MAX_CHOSEN_BOXES = 40;
+
+type StoredEntry = NonNullable<Awaited<ReturnType<typeof loadOwnedEntry>>>;
 
 const updateCatalogSchema = z.object({
   ownership: z.enum(["OWNED", "WISHLIST"]).optional(),
@@ -43,6 +46,16 @@ const updateCatalogSchema = z.object({
   seriesPosition: z.number().int().min(1).max(999).nullable().optional(),
 });
 
+const updateGameSchema = updateCatalogSchema.extend(detailCorrectionFields);
+
+/** The message for a book's ISBN or a game's barcode typed wrong. */
+function barcodeError(copies: CopyFields[], { copies: stored, mediaItem: { mediaType } }: StoredEntry): string | null {
+  if (mediaType !== "BOOK" && mediaType !== "GAME") return null;
+  if (!findInvalidBarcode(copies, stored, mediaType)) return null;
+  const number = mediaType === "BOOK" ? "ISBN" : "barcode";
+  return `That ${number} isn't valid. Check the number and try again.`;
+}
+
 export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -59,7 +72,8 @@ export async function PUT(
   }
 
   const body = await request.json().catch(() => null);
-  const parsed = updateCatalogSchema.safeParse(body);
+  const isGame = existing.mediaItem.mediaType === "GAME";
+  const parsed = (isGame ? updateGameSchema : updateCatalogSchema).safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? "Invalid request" },
@@ -68,9 +82,8 @@ export async function PUT(
   }
 
   const { copies, chosenBoxIds = [], removedImageIds = [], coverUrlOverride = existing.coverUrlOverride, ...data } = parsed.data;
-  if (copies && existing.mediaItem.mediaType === "BOOK" && findInvalidIsbn(copies, existing.copies)) {
-    return NextResponse.json({ error: "That ISBN isn't valid. Check the number and try again." }, { status: 400 });
-  }
+  const invalidBarcode = copies && barcodeError(copies, existing);
+  if (invalidBarcode) return NextResponse.json({ error: invalidBarcode }, { status: 400 });
   const boxesData = await chooseBoxesData(id, chosenBoxIds);
   if (!boxesData) {
     return NextResponse.json({ error: "One of those boxes is no longer available. Choose again." }, { status: 400 });

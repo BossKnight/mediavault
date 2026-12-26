@@ -5,8 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BookPrintingFields } from "@/features/catalog/book-printing-fields";
 import { FormatPicker } from "@/features/catalog/format-picker";
+import { GameCopyFields } from "@/features/catalog/game-copy-fields";
 import { PlatformSelect } from "@/features/catalog/platform-select";
 import { SeasonPicker } from "@/features/catalog/season-picker";
+import type { ComicCover } from "@/features/catalog/use-comic-covers";
+import { VariantPicker } from "@/features/catalog/variant-picker";
 import { VolumePicker } from "@/features/catalog/volume-picker";
 import type { CopyFields } from "@/lib/copies";
 import { MAX_COPIES, MAX_EDITION_LENGTH, type MediaType } from "@/types/media";
@@ -19,8 +22,9 @@ interface CopiesEditorProps {
   initialCopies: CopyFields[];
   onChange: (copies: CopyFields[]) => void;
   availablePlatforms?: string[];
-  // Games only: picks each copy's platform from a menu instead of buttons.
-  hasPlatformMenu?: boolean;
+  // Games only: picks each copy's platform from a menu instead of buttons, and
+  // offers its barcode, region and completeness.
+  hasGameDetails?: boolean;
   // Books only: offers each copy's ISBN, publisher, pages and publication date.
   // An item added by hand has them only as typed.
   printings?: "looked-up" | "typed";
@@ -28,6 +32,8 @@ interface CopiesEditorProps {
   seasonCount?: number | null;
   // Manga only; see VolumePicker.
   releasedVolumes?: number[] | null;
+  // Comics only; see VariantPicker.
+  covers?: ComicCover[];
 }
 
 /**
@@ -40,10 +46,11 @@ export function CopiesEditor({
   initialCopies,
   onChange,
   availablePlatforms,
-  hasPlatformMenu,
+  hasGameDetails,
   printings,
   seasonCount,
   releasedVolumes,
+  covers,
 }: CopiesEditorProps) {
   const [rows, setRows] = useState(() =>
     (initialCopies.length > 0 ? initialCopies : [BLANK_COPY]).map((copy, index) => ({ key: index, copy })),
@@ -71,10 +78,11 @@ export function CopiesEditor({
           mediaType={mediaType}
           copy={copy}
           availablePlatforms={availablePlatforms}
-          hasPlatformMenu={hasPlatformMenu}
+          hasGameDetails={hasGameDetails}
           printings={printings}
           seasonCount={seasonCount}
           releasedVolumes={releasedVolumes}
+          covers={covers}
           onChange={(changed) => update(rows.map((row) => (row.key === key ? { key, copy: changed } : row)))}
           onRemove={() => removeRow(key)}
         />
@@ -99,10 +107,11 @@ interface CopyRowProps {
   mediaType: MediaType;
   copy: CopyFields;
   availablePlatforms?: string[];
-  hasPlatformMenu?: boolean;
+  hasGameDetails?: boolean;
   printings?: "looked-up" | "typed";
   seasonCount?: number | null;
   releasedVolumes?: number[] | null;
+  covers?: ComicCover[];
   onChange: (copy: CopyFields) => void;
   onRemove: () => void;
 }
@@ -112,10 +121,11 @@ function CopyRow({
   mediaType,
   copy,
   availablePlatforms,
-  hasPlatformMenu,
+  hasGameDetails,
   printings,
   seasonCount,
   releasedVolumes,
+  covers = [],
   onChange,
   onRemove,
 }: CopyRowProps) {
@@ -133,7 +143,7 @@ function CopyRow({
         </Button>
       </div>
 
-      {hasPlatformMenu ? (
+      {hasGameDetails ? (
         <PlatformSelect label="Platform" value={copy.format} onChange={(format) => onChange({ ...copy, format })} />
       ) : (
         <FormatPicker
@@ -141,6 +151,16 @@ function CopyRow({
           value={copy.format}
           availablePlatforms={availablePlatforms}
           onChange={(format) => onChange({ ...copy, format })}
+        />
+      )}
+
+      {mediaType === "COMIC" && (
+        <VariantPicker
+          covers={covers}
+          value={copy.variantName ?? null}
+          onChange={(variant) =>
+            onChange({ ...copy, variantName: variant?.name ?? null, variantCoverUrl: variant?.coverUrl ?? null })
+          }
         />
       )}
 
@@ -157,6 +177,7 @@ function CopyRow({
         />
       </div>
 
+      {hasGameDetails && <GameCopyFields copy={copy} onChange={onChange} />}
       {printings && (
         <BookPrintingFields copy={copy} isLookedUp={printings === "looked-up"} onChange={onChange} />
       )}

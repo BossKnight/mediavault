@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { makeEntry } from "@/features/catalog/__tests__/entry-fixtures";
+import { copy, makeEntry } from "@/features/catalog/__tests__/entry-fixtures";
 import { EntryOverview } from "@/features/catalog/entry-overview";
 import type { CatalogEntry } from "@/types/media";
 
@@ -28,6 +28,19 @@ describe("a game's details", () => {
     expect(screen.getByText("Platformer")).toBeInTheDocument();
     expect(screen.getByText("Activision").previousSibling).toHaveTextContent("Publisher");
     expect(screen.getByText("Toys for Bob").previousSibling).toHaveTextContent("Developer");
+  });
+
+  it("show the age rating, and what each copy comes with", () => {
+    const copies = [
+      copy({ format: "SNES", completeness: "CIB", hasBox: true, hasManual: true, region: "Japan" }),
+      copy({ format: "PS2", hasManual: true }),
+    ];
+
+    renderGame({}, { ageRating: "ESRB E", copies });
+
+    expect(screen.getByText("ESRB E").previousSibling).toHaveTextContent("Age rating");
+    expect(screen.getByText("Complete in box · Japan")).toBeInTheDocument();
+    expect(screen.getByText("Has manual")).toBeInTheDocument();
   });
 
   it("leave out whatever isn't known", () => {

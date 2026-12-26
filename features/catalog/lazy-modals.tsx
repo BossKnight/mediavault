@@ -33,6 +33,12 @@ export function preloadFilterDialog() {
 
 export const LazyFilterDialog = dynamic(() => loadFilterDialog().then((mod) => mod.FilterDialog), { ssr: false });
 
+/** Only shows after something changes. */
+export const LazyListNoticeBar = dynamic(
+  () => import("@/features/catalog/list-notice").then((mod) => mod.ListNoticeBar),
+  { ssr: false },
+);
+
 /** An entry's details, for the pane beside the list. */
 export const LazyEntryDetail = dynamic(
   () => import("@/features/catalog/entry-detail").then((mod) => mod.EntryDetail),

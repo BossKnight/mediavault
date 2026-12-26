@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { copyIsbns, findInvalidIsbn } from "@/lib/copy-isbns";
+import { copyIsbns, findInvalidBarcode } from "@/lib/copy-isbns";
 
 const HARDCOVER = "9780553103540";
 const PAPERBACK = "9780553573404";
@@ -18,15 +18,20 @@ describe("copyIsbns", () => {
   it("has nothing for no copies", () => expect(copyIsbns(PAPERBACK, [])).toEqual([]));
 });
 
-describe("findInvalidIsbn", () => {
+describe("findInvalidBarcode", () => {
   it("finds a mistyped number, but not one saved before", () => {
     const mistyped = { barcode: "9780553573405" };
 
-    expect(findInvalidIsbn([mistyped], [])).toBe(mistyped.barcode);
-    expect(findInvalidIsbn([mistyped], [mistyped])).toBeUndefined();
+    expect(findInvalidBarcode([mistyped], [], "BOOK")).toBe(mistyped.barcode);
+    expect(findInvalidBarcode([mistyped], [mistyped], "BOOK")).toBeUndefined();
   });
 
   it("accepts an ISBN and an older paperback's barcode", () => {
-    expect(findInvalidIsbn([{ barcode: PAPERBACK }, { barcode: OLD_PAPERBACK_BARCODE }, { barcode: null }], [])).toBeUndefined();
+    expect(findInvalidBarcode([{ barcode: PAPERBACK }, { barcode: OLD_PAPERBACK_BARCODE }, { barcode: null }], [], "BOOK")).toBeUndefined();
+  });
+
+  it("finds a mistyped game barcode", () => {
+    expect(findInvalidBarcode([{ barcode: "850024479341" }], [], "GAME")).toBe("850024479341");
+    expect(findInvalidBarcode([{ barcode: "850024479340" }], [], "GAME")).toBeUndefined();
   });
 });

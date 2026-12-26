@@ -1,4 +1,4 @@
-import { COVER_GRID } from "@/features/catalog/cover-tile";
+import { COVER_GRID } from "@/features/catalog/cover-grid";
 import { AppHeader } from "@/features/navigation/app-header";
 import { cn } from "@/lib/utils";
 

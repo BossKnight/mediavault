@@ -87,6 +87,15 @@ export interface ComicInfo {
   publisher: string | null;
 }
 
+/** Longest variant name. VerseDB's say who drew the cover, which shop sold it and how many were printed. */
+export const MAX_VARIANT_NAME_LENGTH = 200;
+
+/** A cover an issue was also sold with. */
+export interface ComicVariant {
+  name: string;
+  coverUrl: string | null;
+}
+
 /** How a comic or manga was published. Each part is missing or null when the provider doesn't say. */
 export interface PublicationDetails {
   // ISO dates. The cover date is the month printed on the cover, often later than the release.
@@ -166,6 +175,10 @@ export interface UnifiedSearchResult {
   publication?: PublicationDetails & { publisher?: string | null };
   keyReasons?: KeyReason[];
   creators?: Credit[];
+  // Comics only: the other covers it was sold with, from the details lookup, and
+  // the one a barcode names. Neither is stored on the title.
+  variants?: ComicVariant[];
+  variant?: ComicVariant;
   // Comics only: a graphic novel or collected edition, not a single issue.
   // Labels search results. Not stored (the catalog API ignores it).
   isGraphicNovel?: boolean;
@@ -196,12 +209,26 @@ export interface BookPrinting {
   publicationDate: string | null;
 }
 
-/** Longest publisher name. */
+/** Longest publisher or developer name. */
 export const MAX_PUBLISHER_LENGTH = 120;
 export const MAX_PAGE_COUNT = 20_000;
+export const MAX_GENRES = 20;
+export const MAX_GENRE_LENGTH = 60;
+export const MAX_OVERVIEW_LENGTH = 10_000;
+
+export type Completeness = "LOOSE" | "CIB" | "NEW";
+
+/** What sets one copy of a game apart from another. */
+export interface GameCopyDetails {
+  completeness: Completeness | null;
+  hasBox: boolean;
+  hasManual: boolean;
+  // One of GAME_REGIONS (lib/game-copy.ts).
+  region: string | null;
+}
 
 /** One physical copy of an entry's title. */
-export interface CatalogCopy extends Partial<BookPrinting> {
+export interface CatalogCopy extends Partial<BookPrinting>, Partial<GameCopyDetails> {
   // null for a copy read from an entry saved before copies existed; it
   // gets an id when the entry is next saved.
   id: string | null;
@@ -211,7 +238,10 @@ export interface CatalogCopy extends Partial<BookPrinting> {
   completeSeries: boolean;
   // Manga only.
   volumes?: number[];
-  // What it was scanned by. null for a copy added another way.
+  // Comics only. null for the standard cover.
+  variantName?: string | null;
+  variantCoverUrl?: string | null;
+  // What it was scanned by, or for a game, what was typed. null when not recorded.
   barcode?: string | null;
   // Books only: from its barcode, or the title's own ISBN.
   isbn?: string | null;
@@ -322,6 +352,11 @@ export interface CatalogEntry {
   bookKindOverride: BookKind | null;
   // Wishlist only: the format or platform to look for.
   wantedFormat: string | null;
+  // Games only. No provider gives one, so it's the user's own.
+  ageRating?: string | null;
+  // Games only: the provider's own values for the details the user corrected.
+  // `mediaItem` holds the corrected ones, so everything shows and files by them.
+  automaticDetails?: Partial<CorrectableDetails>;
   mediaItem: {
     id: string;
     source: MetadataSource;
@@ -350,6 +385,12 @@ export interface CatalogEntry {
     keyReasons: KeyReason[];
   };
 }
+
+/** What the user can correct about a game, besides its title, cover and series. */
+export type CorrectableDetails = Pick<
+  CatalogEntry["mediaItem"],
+  "releaseDate" | "creator" | "publisher" | "genres" | "overview"
+>;
 
 /** Movies and TV shows are the only types IMDb covers. */
 export function hasImdbData(mediaType: MediaType): boolean {
@@ -469,11 +510,14 @@ export interface CatalogStats {
   filters: Partial<Record<MediaType, SectionFilter[]>>;
 }
 
-/** How the vault is laid out: cover thumbnails or a text list. */
-export type CatalogLayout = "grid" | "list";
+/** How the vault is laid out: cover thumbnails, cards with a few details, or a list. */
+export type CatalogLayout = "grid" | "cards" | "list";
 
 /** How a section orders entries. Its default is in lib/catalog-params.ts. */
-export type CatalogSort = "recent" | "author" | "series" | "title" | "imdb" | "rating";
+export type CatalogSort = "recent" | "author" | "series" | "title" | "imdb" | "rating" | ColumnSort;
+
+/** The sorts that only a table's headings offer. */
+export type ColumnSort = "isbn" | "format" | "pages" | "publisher" | "released" | "genre" | "issue";
 
 export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
   recent: "Recently added",
@@ -482,6 +526,13 @@ export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
   title: "Title",
   imdb: "IMDb rating",
   rating: "Your rating",
+  isbn: "ISBN",
+  format: "Format",
+  pages: "Pages",
+  publisher: "Publisher",
+  released: "Date published",
+  genre: "Genre",
+  issue: "Number",
 };
 
 /** What a game's barcode says about the box. */

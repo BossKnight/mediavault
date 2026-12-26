@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUserId } from "@/lib/session";
 import { fetchCatalogPage, fetchCatalogStats, type CatalogQueryParams } from "@/lib/catalog-query";
-import { LAYOUT_COOKIE, readFilterChoices, readLayout, readSectionParam, readSectionSort } from "@/lib/catalog-params";
+import { LAYOUT_COOKIE, readDescendingParam, readFilterChoices, readLayout, readSectionParam, readSectionSort } from "@/lib/catalog-params";
 import { CatalogView } from "@/features/catalog/catalog-view";
 import { AppHeader } from "@/features/navigation/app-header";
 import { CreditsFooter } from "@/features/navigation/credits-footer";
@@ -23,12 +23,14 @@ export default async function WishlistPage({ searchParams }: WishlistPageProps) 
   const sp = await searchParams;
   const layout = readLayout((await cookies()).get(LAYOUT_COOKIE)?.value);
   const section = readSectionParam(firstValue(sp.type));
+  const sort = readSectionSort(firstValue(sp.sort), "WISHLIST", section);
   const params: CatalogQueryParams = {
     ownership: "WISHLIST",
     mediaType: section,
     choices: readFilterChoices((key) => firstValue(sp[key]), section),
     q: firstValue(sp.q)?.trim() || undefined,
-    sort: readSectionSort(firstValue(sp.sort), "WISHLIST", section),
+    sort,
+    descending: readDescendingParam(firstValue(sp.dir), sort),
   };
 
   const [page, stats] = await Promise.all([

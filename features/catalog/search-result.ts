@@ -24,7 +24,7 @@ export function resultMeta(result: UnifiedSearchResult): string {
   if (result.comic) {
     // A graphic novel can share its name with the series it collects.
     const kind = result.isGraphicNovel ? "Graphic novel" : comicSeries(result.comic);
-    return [year, kind, result.comic.publisher].filter(Boolean).join(" · ");
+    return [year, kind, result.comic.publisher, result.variant?.name].filter(Boolean).join(" · ");
   }
   if (result.isAdult) return `${year} · Adult`;
   const platforms = summarizePlatforms(result.availablePlatforms, MAX_PLATFORMS);

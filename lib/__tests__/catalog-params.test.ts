@@ -3,6 +3,8 @@ import {
   readLayout,
   readMediaTypeParam,
   readSectionParam,
+  hasTable,
+  readDescendingParam,
   readSectionSort,
   readSortParam,
   sectionHref,
@@ -72,5 +74,21 @@ describe("readLayout", () => {
 
   it.each([null, undefined, "", "grid", "table"])("defaults to thumbnails for %s", (value) => {
     expect(readLayout(value)).toBe("grid");
+  });
+});
+
+describe("table sorts", () => {
+  it("belong to the vault sections that have a table", () => {
+    expect(readSectionSort("pages", "OWNED", "BOOK")).toBe("pages");
+    expect(readSectionSort("pages", "WISHLIST", "BOOK")).toBe("author");
+    expect(readSectionSort("pages", "OWNED", "COMIC")).toBe("recent");
+    expect(hasTable("OWNED", "MANGA")).toBe(true);
+    expect(hasTable("OWNED", "MOVIE")).toBe(false);
+  });
+
+  it("run from Z to A only where there's an A to Z", () => {
+    expect(readDescendingParam("desc", "publisher")).toBe(true);
+    expect(readDescendingParam("desc", "recent")).toBe(false);
+    expect(readDescendingParam(undefined, "publisher")).toBe(false);
   });
 });

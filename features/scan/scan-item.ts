@@ -5,6 +5,7 @@ import type { CopyFields } from "@/lib/copies";
 import { matchTitle, type TitleMatch } from "@/lib/import/match-title";
 import type { ImportRow } from "@/lib/import/parse-list";
 import { readProductName } from "@/lib/product-name";
+import { scannedPart } from "@/lib/scanned-part";
 import type { Scan } from "@/types/scan";
 
 /** A saved scan, with the title it matched once it's looked up. */
@@ -23,9 +24,11 @@ function readRow({ code, mediaType, format, productName, results }: Scan): Impor
   const formats = format ? [format] : (product?.formats ?? []);
   const seasons = { seasons: product?.seasons ?? [], completeSeries: product?.completeSeries ?? false };
   const barcode = identifiesCopy(code, mediaType) ? code : null;
-  const copies: CopyFields[] = formats.map((name) => ({ format: name, edition: null, ...seasons, barcode }));
+  // Several titles share the code when there's more than one, so none of them says which cover it is.
+  const part = results?.length === 1 && results[0] ? scannedPart(results[0]) : {};
+  const copies: CopyFields[] = formats.map((name) => ({ format: name, edition: null, ...seasons, barcode, ...part }));
   if (copies.length === 0 && (barcode || seasons.completeSeries || seasons.seasons.length > 0)) {
-    copies.push({ format: null, edition: null, ...seasons, barcode });
+    copies.push({ format: null, edition: null, ...seasons, barcode, ...part });
   }
   return { line: 0, title: product?.title ?? code, mediaType, year: product?.year ?? null, copies, isUnsure: false };
 }

@@ -250,6 +250,16 @@ model UserMediaProgress {
   titleOverride    String?
   coverUrlOverride String?
 
+  // Games only: the same for the rest of the details (lib/detail-corrections.ts).
+  // No genres means automatic. No provider gives an age rating, so it's only
+  // ever the user's.
+  releaseDateOverride DateTime?
+  developerOverride   String?
+  publisherOverride   String?
+  ageRatingOverride   String?
+  overviewOverride    String?
+  genresOverride      String[]  @default([])
+
   // Movies, books and games: the user's own series, when the automatic one is wrong. Null
   // means automatic, and empty means it isn't in a series.
   seriesOverride String?
@@ -309,9 +319,30 @@ model Copy {
   // would turn a lone year into January 1.
   publicationDate String?
 
+  // Comics only: which cover this copy has, or null for the standard one. The
+  // name can be typed, and then there's no picture of it.
+  variantName     String?
+  // Loaded from the provider, never stored here.
+  variantCoverUrl String?
+
+  // Games only. The box and manual are kept apart from completeness, since a
+  // copy can have one without the other.
+  completeness Completeness?
+  hasBox       Boolean       @default(false)
+  hasManual    Boolean       @default(false)
+  // Where it was sold, as lib/game-copy.ts lists it: "Japan".
+  region       String?
+
   createdAt DateTime @default(now())
 
   @@index([progressId])
+}
+
+enum Completeness {
+  LOOSE
+  // Complete in box
+  CIB
+  NEW
 }
 
 // A photo the user took or uploaded of an item. The file is in private Vercel

@@ -37,6 +37,13 @@ describe("a comic's details", () => {
     expect(await screen.findByRole("region", { name: "Creators" })).toHaveTextContent("ArtistPhil NotoColoristPhil Noto");
   });
 
+  it("names the variant cover owned", async () => {
+    renderDetails(makeComic({}, { copies: [copy({ variantName: "Mary Jane Variant C" })] }));
+
+    expect(screen.getAllByText("Mary Jane Variant C").length).toBeGreaterThan(0);
+    await screen.findByRole("region", { name: "Creators" });
+  });
+
   it("leaves out whatever isn't known", async () => {
     renderDetails(makeComic({ comic: null, title: "Haunted Mask" }));
 

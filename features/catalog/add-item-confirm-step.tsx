@@ -9,6 +9,7 @@ import { CoverImage } from "@/features/catalog/cover-image";
 import { ManualItemFields } from "@/features/catalog/manual-item-fields";
 import type { useItemSave } from "@/features/catalog/use-item-save";
 import type { useNewItemPhotos } from "@/features/catalog/use-new-item-photos";
+import { useComicCovers } from "@/features/catalog/use-comic-covers";
 import { useReleasedVolumes } from "@/features/catalog/use-released-volumes";
 import { useSeasonCount } from "@/features/catalog/use-season-count";
 import { WantedFormatField } from "@/features/catalog/wanted-format-field";
@@ -48,6 +49,7 @@ export function AddItemConfirmStep({
   const copiesHeadingId = useId();
   const seasonCount = useSeasonCount(selected);
   const releasedVolumes = useReleasedVolumes(selected);
+  const covers = useComicCovers(selected);
   const secondaryOwnership: OwnershipStatus = primaryOwnership === "OWNED" ? "WISHLIST" : "OWNED";
 
   return (
@@ -55,7 +57,7 @@ export function AddItemConfirmStep({
       {selected.source === "MANUAL" ? (
         <ManualItemFields item={selected} photos={photos} disabled={save.saving} onChange={onSelectedChange} />
       ) : (
-        <PickedTitle selected={selected} />
+        <PickedTitle selected={selected} coverUrl={copies[0]?.variantCoverUrl ?? selected.coverUrl} />
       )}
 
       {primaryOwnership === "WISHLIST" ? (
@@ -76,6 +78,7 @@ export function AddItemConfirmStep({
             availablePlatforms={selected.availablePlatforms}
             seasonCount={seasonCount}
             releasedVolumes={releasedVolumes}
+            covers={covers}
             onChange={onCopiesChange}
           />
         </section>
@@ -138,13 +141,11 @@ export function AddItemConfirmStep({
   );
 }
 
-function PickedTitle({ selected }: { selected: UnifiedSearchResult }) {
+function PickedTitle({ selected, coverUrl }: { selected: UnifiedSearchResult; coverUrl: string | null }) {
   return (
     <div className="flex gap-4">
       <div className="relative h-32 w-[88px] shrink-0 overflow-hidden rounded-lg bg-surface-raised">
-        {selected.coverUrl && (
-          <CoverImage src={selected.coverUrl} sizes="88px" className="object-cover" />
-        )}
+        {coverUrl && <CoverImage src={coverUrl} sizes="88px" className="object-cover" />}
       </div>
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-surface-foreground">{selected.title}</p>

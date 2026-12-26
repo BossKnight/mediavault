@@ -4,7 +4,13 @@ import { describeSeasons } from "@/lib/seasons";
 import { describeVolumes } from "@/lib/volumes";
 
 /** "DVD · Collector's Edition · Season 2", from whatever is recorded. */
-export function describeCopy({ format, edition, seasons, completeSeries, volumes }: CopyFields): string {
-  const details = [format && platformName(format), edition, describeSeasons(seasons, completeSeries), describeVolumes(volumes)];
+export function describeCopy({ format, edition, seasons, completeSeries, volumes, variantName }: CopyFields): string {
+  const details = [
+    format && platformName(format),
+    variantName,
+    edition,
+    describeSeasons(seasons, completeSeries),
+    describeVolumes(volumes),
+  ];
   return details.filter(Boolean).join(" · ") || "Format not recorded";
 }

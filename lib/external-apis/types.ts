@@ -202,3 +202,11 @@ export interface VerseDbBarcodeMatch {
   release_date?: string | null;
   start_year?: number | null;
 }
+
+// From /issues/{id}/variants, and /lookup/{kind}/{code}, which names the id differently.
+export interface VerseDbVariant {
+  variant_id?: number | null;
+  variant_name?: string | null;
+  cover_url?: string | null;
+  is_nsfw?: boolean;
+}

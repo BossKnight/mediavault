@@ -15,10 +15,14 @@ export function copyIsbns(titleIsbn: string | null, copies: WithBarcode[]): (str
   return own.map((isbn, index) => (index === firstWithout ? titleIsbn : isbn));
 }
 
-/** A number typed as a book's ISBN that can't be one. A barcode saved before is left alone. */
-export function findInvalidIsbn(copies: WithBarcode[], stored: WithBarcode[]): string | undefined {
+/** A number typed as a book's ISBN or a game's barcode that can't be one. A barcode saved before is left alone. */
+export function findInvalidBarcode(
+  copies: WithBarcode[],
+  stored: WithBarcode[],
+  mediaType: "BOOK" | "GAME",
+): string | undefined {
   const known = new Set(stored.map(({ barcode }) => barcode));
   return copies
     .flatMap(({ barcode }) => barcode ?? [])
-    .find((barcode) => !known.has(barcode) && !isIsbn(barcode) && !isReadableBarcode(barcode, "BOOK"));
+    .find((barcode) => !known.has(barcode) && !(mediaType === "BOOK" && isIsbn(barcode)) && !isReadableBarcode(barcode, mediaType));
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Moon, Sun } from "@/components/ui/icons";
+import { Moon, Sun } from "@/components/ui/theme-icons";
 import { THEMES, THEME_COOKIE, type Theme, themeClass } from "@/lib/theme";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";

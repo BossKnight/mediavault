@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { readDetailFields, toDetailCorrections } from "@/features/catalog/detail-fields";
 import { deleteEntry, saveEntry, type EntryChanges } from "@/features/catalog/entry-requests";
 import { usePhotoEdits } from "@/features/catalog/use-photo-edits";
 import type { CopyFields } from "@/lib/copies";
@@ -26,6 +27,7 @@ function readFields(entry: CatalogEntry, showsAutomaticTitle: boolean) {
     seriesPosition: entry.seriesPosition?.toString() ?? "",
     bookKindOverride: entry.bookKindOverride,
     wantedFormat: entry.wantedFormat,
+    ...readDetailFields(entry),
   };
 }
 
@@ -35,12 +37,14 @@ export type EntryFields = ReturnType<typeof readFields>;
 // owned-only ones are hidden for a wishlist item but still sent, so they
 // survive a later move back.
 function toChanges(
-  { series, seriesPosition, ...fields }: EntryFields,
+  { series, seriesPosition, releaseDate, developer, publisher, ageRating, genres, overview, ...fields }: EntryFields,
   copies: CopyFields[] | null,
-  automatic: Pick<CatalogEntry["mediaItem"], "title" | "seriesName">,
+  entry: CatalogEntry,
   removedImageIds: string[],
   chosenBoxes: ChoosableBox[],
 ): EntryChanges {
+  const { mediaItem: automatic } = entry;
+  const details = { releaseDate, developer, publisher, ageRating, genres, overview };
   const seriesName = series.trim();
   const title = fields.titleOverride.trim();
   return {
@@ -52,6 +56,7 @@ function toChanges(
     reviewNotes: fields.reviewNotes.trim() || null,
     titleOverride: title === automatic.title ? null : title || null,
     coverUrlOverride: fields.coverUrlOverride.trim() || null,
+    ...(automatic.mediaType === "GAME" && toDetailCorrections(details, entry)),
     ...(copies && { copies }),
     removedImageIds,
     ...(chosenBoxes.length > 0 && { chosenBoxIds: chosenBoxes.map(({ id }) => id) }),
@@ -120,7 +125,7 @@ export function useEntryForm({
     const changes = toChanges(
       { ...fields, coverUrlOverride },
       editedCopies,
-      entry.mediaItem,
+      entry,
       photos.removedIds,
       chosenBoxes,
     );
