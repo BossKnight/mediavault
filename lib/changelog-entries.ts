@@ -15,6 +15,7 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "What’s new has one entry for each day, grouped by section, with new features and fixes listed apart. Each day’s entry appears after midnight Pacific time.",
           "Narrow your vault or wishlist by genre or release date, as well as by platform, format, author or series. Choose which from the menu above the list, or from “Filters” on phones.",
           "Use several filters at once. Each one shows as a tag above your titles, with a button to remove it, and the counts follow what you’ve chosen.",
+          "Your vault and wishlist now open sorted by title instead of recently added. Books still open sorted by author. “Recently added” is still in the sort menu.",
           "Release dates are listed by decade. Open one to choose a single year.",
           "Search the platform, genre, author or series list, and sort it from A to Z or by count.",
         ],

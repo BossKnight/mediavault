@@ -130,9 +130,9 @@ export function sectionSorts(ownership: OwnershipStatus, section: MediaType): Ca
   });
 }
 
-/** Books are shelved by author; everything else starts with the newest. */
+/** Books are shelved by author; everything else goes by title. */
 export function defaultSort(section: MediaType): CatalogSort {
-  return section === "BOOK" ? "author" : "recent";
+  return section === "BOOK" ? "author" : "title";
 }
 
 /** The sort to use in a section: its default unless it offers the one asked for. */
