@@ -14,6 +14,8 @@ interface CoverFrameProps {
   shape?: number;
   className?: string;
   priority?: boolean;
+  // What stands in for a missing cover. Frames too narrow for a title take "small".
+  artSize?: "large" | "small";
 }
 
 /**
@@ -23,7 +25,7 @@ interface CoverFrameProps {
  * way to the title's other cover, and that to the title itself, which would
  * otherwise be missing from the thumbnails.
  */
-export function CoverFrame({ entry, sizes, shape = coverShape(entry), className, priority }: CoverFrameProps) {
+export function CoverFrame({ entry, sizes, shape = coverShape(entry), className, priority, artSize = "large" }: CoverFrameProps) {
   const { mediaItem } = entry;
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
   const box = getDisplayBox(entry);
@@ -53,7 +55,7 @@ export function CoverFrame({ entry, sizes, shape = coverShape(entry), className,
           id={mediaItem.id}
           title={getDisplayTitle(entry)}
           mediaType={mediaItem.mediaType}
-          size="large"
+          size={artSize}
           className="h-full w-full"
         />
       )}

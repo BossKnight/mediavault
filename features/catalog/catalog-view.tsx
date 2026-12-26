@@ -4,18 +4,17 @@ import { useState } from "react";
 import { FilterBar } from "@/features/catalog/filter-bar";
 import { SectionResults } from "@/features/catalog/section-results";
 import { ViewToggle } from "@/features/catalog/view-toggle";
-import { AddItemButton } from "@/features/catalog/lazy-modals";
+import { AddItemButton, LazyListNoticeBar } from "@/features/catalog/lazy-modals";
 import { DetailsPane } from "@/features/catalog/details-pane";
 import { EmptyState } from "@/features/catalog/empty-state";
 import { FilterTags } from "@/features/catalog/filter-tags";
 import { SectionFilterControl } from "@/features/catalog/section-filter-control";
 import { MediaTypeTabs } from "@/features/catalog/media-type-tabs";
-import { ListNoticeBar } from "@/features/catalog/list-notice";
 import { useCatalogList } from "@/features/catalog/use-catalog-list";
 import { useEntrySelection } from "@/features/catalog/use-entry-selection";
 import { cn } from "@/lib/utils";
 import { listNoticeMessage } from "@/lib/added-notice";
-import { sectionSorts } from "@/lib/catalog-params";
+import { hasTable, sectionSorts } from "@/lib/catalog-params";
 import { useLayoutPreference } from "@/lib/layout-preference";
 import type {
   CatalogEntry,
@@ -45,7 +44,7 @@ export function CatalogView({
   initialLayout,
 }: CatalogViewProps) {
   const [stats, setStats] = useState(initialStats);
-  const [layout, setLayout] = useLayoutPreference(initialLayout);
+  const [savedLayout, setLayout] = useLayoutPreference(initialLayout);
   const list = useCatalogList({
     ownership,
     initialEntries,
@@ -54,9 +53,13 @@ export function CatalogView({
     onStatsChange: setStats,
   });
   const { filters, pages, entries, notice } = list;
-  const selection = useEntrySelection(ownership, list);
+  const { mediaType, choices, sort, descending } = filters.applied;
+  const offersCards = hasTable(ownership, mediaType);
+  const layout = savedLayout === "cards" && !offersCards ? "grid" : savedLayout;
+  // Its eight columns need the details pane's space, so details slide over it instead.
+  const isListWide = layout === "list" && offersCards && mediaType === "BOOK";
+  const selection = useEntrySelection(ownership, list, isListWide);
   const { paneRef, paneEntry, openEntry, changeSection } = selection;
-  const { mediaType, choices, sort } = filters.applied;
 
   // True totals (from the stats query, not the loaded page) tell an empty
   // section apart from a search with no results.
@@ -76,7 +79,7 @@ export function CatalogView({
     <div
       className={cn(
         "grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start",
-        hasAnyItems
+        hasAnyItems && !isListWide
           ? "xl:grid-cols-[13rem_minmax(0,1fr)_25rem]"
           : "xl:grid-cols-[13rem_minmax(0,1fr)]",
       )}
@@ -110,7 +113,7 @@ export function CatalogView({
 
       <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
         <div className="flex flex-wrap items-center gap-2 sm:col-start-2 sm:flex-nowrap sm:has-[[data-add-draft]]:flex-wrap lg:has-[[data-add-draft]]:flex-nowrap xl:justify-end">
-          {hasAnyItems && <ViewToggle value={layout} onChange={setLayout} />}
+          {hasAnyItems && <ViewToggle value={layout} onChange={setLayout} offersCards={offersCards} />}
           {/* Stays mounted when a section gets its first item, so its dialog
               isn't closed on someone adding several in a row. */}
           <AddItemButton
@@ -129,7 +132,7 @@ export function CatalogView({
           </p>
 
           {notice && (
-            <ListNoticeBar
+            <LazyListNoticeBar
               notice={notice}
               list={ownership}
               filters={filters.applied}
@@ -152,12 +155,15 @@ export function CatalogView({
               mediaType={mediaType}
               layout={layout}
               sort={sort}
+              descending={descending}
+              onSort={filters.sortByColumn}
               platform={choices.format}
               entries={entries}
               pages={pages}
               highlightedIds={list.highlighted}
               selectedId={paneEntry?.id ?? null}
               onSelect={openEntry}
+              onEdit={selection.editEntry}
               emptyState={emptyState}
             />
           ) : (
@@ -177,6 +183,8 @@ export function CatalogView({
           siblings={{ entries, loadMore: () => void pages.loadMore() }}
           onShowEntry={selection.showEdited}
           editedId={selection.editedId}
+          editRequest={selection.editRequest}
+          hasOwnColumn={!isListWide}
           display={selection.display}
           onClose={selection.closeDrawer}
         />

@@ -469,11 +469,14 @@ export interface CatalogStats {
   filters: Partial<Record<MediaType, SectionFilter[]>>;
 }
 
-/** How the vault is laid out: cover thumbnails or a text list. */
-export type CatalogLayout = "grid" | "list";
+/** How the vault is laid out: cover thumbnails, cards with a few details, or a list. */
+export type CatalogLayout = "grid" | "cards" | "list";
 
 /** How a section orders entries. Its default is in lib/catalog-params.ts. */
-export type CatalogSort = "recent" | "author" | "series" | "title" | "imdb" | "rating";
+export type CatalogSort = "recent" | "author" | "series" | "title" | "imdb" | "rating" | ColumnSort;
+
+/** The sorts that only a table's headings offer. */
+export type ColumnSort = "isbn" | "format" | "pages" | "publisher" | "released" | "genre" | "issue";
 
 export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
   recent: "Recently added",
@@ -482,6 +485,13 @@ export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
   title: "Title",
   imdb: "IMDb rating",
   rating: "Your rating",
+  isbn: "ISBN",
+  format: "Format",
+  pages: "Pages",
+  publisher: "Publisher",
+  released: "Date published",
+  genre: "Genre",
+  issue: "Number",
 };
 
 /** What a game's barcode says about the box. */

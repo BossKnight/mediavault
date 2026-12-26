@@ -37,7 +37,7 @@ describe("useCatalogFilters section", () => {
 
     act(() => result.current.setMediaType("BOOK"));
 
-    expect(result.current.applied).toEqual({ q: "dune", mediaType: "BOOK", choices: {}, sort: "title" });
+    expect(result.current.applied).toEqual({ q: "dune", mediaType: "BOOK", choices: {}, sort: "title", descending: false });
   });
 });
 

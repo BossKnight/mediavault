@@ -77,7 +77,8 @@ describe("CatalogView sections", () => {
     expect(screen.queryByRole("button", { name: "Alien" })).not.toBeInTheDocument();
 
     respond(new Response(JSON.stringify({ entries: [entry("Dune", "BOOK")], nextCursor: null })));
-    expect(await screen.findByRole("button", { name: "Dune" })).toBeInTheDocument();
+    // In the table, and in the list for phones, which CSS chooses between.
+    expect((await screen.findAllByRole("button", { name: "Dune" })).length).toBeGreaterThan(0);
   });
 
   it("names the media type when a section is empty", () => {
