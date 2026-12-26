@@ -84,9 +84,13 @@ export function pickSeries(collections: IgdbCollection[], title: string): string
   return closest?.name ?? "";
 }
 
+/** IGDB dates are in seconds. Returns "2003-07-24". */
+export const toIsoDate = (seconds: number | undefined) =>
+  seconds === undefined ? null : new Date(seconds * 1000).toISOString().slice(0, 10);
+
 const earliest = (dates: (number | undefined)[]) => {
   const known = dates.filter((date) => date !== undefined);
-  return known.length > 0 ? Math.min(...known) : null;
+  return known.length > 0 ? Math.min(...known) : undefined;
 };
 
 export function readGameSeries(game: IgdbSeriesRecord, title: string): GameSeries {
@@ -103,6 +107,6 @@ export function readGameSeries(game: IgdbSeriesRecord, title: string): GameSerie
   const firstReleased = earliest([game.first_release_date, original?.first_release_date]);
   return {
     seriesName: name && isRemake ? `${name} (Remake)` : name,
-    originalReleaseDate: firstReleased === null ? null : new Date(firstReleased * 1000).toISOString().slice(0, 10),
+    originalReleaseDate: toIsoDate(firstReleased),
   };
 }

@@ -33,6 +33,7 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "Move through your games with Previous and Next without closing Edit.",
           "Choose a copy’s platform from one menu that lists them all.",
         ],
+        fixed: ["Games without a release date now get one in the daily check, when it’s known."],
       },
       BOOK: {
         new: [

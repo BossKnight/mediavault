@@ -6,7 +6,7 @@ import { igdbCoverUrl } from "./igdb";
 import { askIgdb, quotable } from "./igdb-client";
 import { COMPANY_FIELDS, findCompany, type InvolvedCompany } from "./igdb-companies";
 import { toGameGenres } from "./igdb-genres";
-import { type IgdbSeriesRecord, readGameSeries, SERIES_FIELDS } from "./igdb-series";
+import { type IgdbSeriesRecord, readGameSeries, SERIES_FIELDS, toIsoDate } from "./igdb-series";
 
 interface IgdbRelease {
   // Seconds since 1970. Missing when only the platform is known.
@@ -77,9 +77,6 @@ const IGDB_PLATFORM_NAMES: Record<string, string> = {
 };
 
 const platformName = ({ name }: { name: string }) => canonicalPlatform(IGDB_PLATFORM_NAMES[name] ?? name);
-
-const toIsoDate = (seconds: number | undefined) =>
-  seconds === undefined ? null : new Date(seconds * 1000).toISOString().slice(0, 10);
 
 function toResult(game: IgdbGameRecord): UnifiedSearchResult {
   return {

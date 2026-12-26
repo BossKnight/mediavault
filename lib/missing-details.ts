@@ -62,7 +62,7 @@ function lacksPublication({ comic }: Title): boolean {
 /** Whether a title lacks something worth looking for. Movies and TV shows are all stored without a creator. */
 function isIncomplete(title: Title): boolean {
   const isPrinted = PRINTED_TYPES.includes(title.mediaType);
-  return hasBlanks(detailsOf(title), isPrinted ? undefined : ["coverUrl", "overview", "genres"]);
+  return hasBlanks(detailsOf(title), isPrinted ? undefined : ["releaseDate", "coverUrl", "overview", "genres"]);
 }
 
 /** The ISBN stored with a title, or scanned on a copy of it. */
