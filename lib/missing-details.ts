@@ -59,6 +59,17 @@ function lacksPublication({ comic }: Title): boolean {
   return [comic.pageCount, comic.coverDate, comic.language, comic.firstVolumeDate].every((detail) => detail === null);
 }
 
+/**
+ * Whether a manga's number of released volumes is unknown, or due to be checked
+ * again because the series may have grown. Only VerseDB lists a series' volumes.
+ */
+function needsVolumeCount({ source, mediaType, comic, createdAt }: Title, now: Date): boolean {
+  if (source !== "VERSEDB" || mediaType !== "MANGA" || !comic) return false;
+  return comic.volumeCount === null || (comic.seriesStatus !== "Completed" && isDueToday(createdAt, now));
+}
+
+const needsPublication = (title: Title, now: Date) => lacksPublication(title) || needsVolumeCount(title, now);
+
 /** Whether a title lacks something worth looking for. Movies and TV shows are all stored without a creator. */
 function isIncomplete(title: Title): boolean {
   const isPrinted = PRINTED_TYPES.includes(title.mediaType);
@@ -101,19 +112,19 @@ interface FoundDetails {
   publication: Publication;
 }
 
-async function findMissing(title: Title): Promise<FoundDetails> {
+async function findMissing(title: Title, now: Date): Promise<FoundDetails> {
   const known = detailsOf(title);
   let found: Partial<FillableDetails> = {};
   let publication: Publication = {};
-  const needsPublication = lacksPublication(title);
+  const wantsPublication = needsPublication(title, now);
   for (const lookUp of lookupsFor(title)) {
     const current = { ...known, ...found };
-    if (!hasBlanks(current) && !(needsPublication && Object.keys(publication).length === 0)) break;
+    if (!hasBlanks(current) && !(wantsPublication && Object.keys(publication).length === 0)) break;
     try {
       const result = await lookUp();
       if (!result) continue;
       found = { ...found, ...fillBlanks(current, result) };
-      if (needsPublication) publication = fillPublication(publication, result.publication);
+      if (wantsPublication) publication = fillPublication(publication, result.publication);
     } catch (error) {
       if (error instanceof VerseDbLimitError) throw error;
       console.warn(`Couldn't look up missing details for ${title.source} ${title.externalId}`, error);
@@ -123,8 +134,8 @@ async function findMissing(title: Title): Promise<FoundDetails> {
 }
 
 /** Returns whether anything was found. */
-async function fillTitle(title: Title): Promise<boolean> {
-  const { details, publication } = await findMissing(title);
+async function fillTitle(title: Title, now: Date): Promise<boolean> {
+  const { details, publication } = await findMissing(title, now);
   const { releaseDate, ...found } = details;
   const { publisher, ...published } = publicationData(publication);
   const hasPublication = Object.keys(publication).length > 0;
@@ -142,7 +153,7 @@ async function fillTitle(title: Title): Promise<boolean> {
   return true;
 }
 
-/** Fills blank details of the titles someone owns or wants. Never changes a value that's there. */
+/** Fills blank details of the titles someone owns or wants. Only what a growing manga series says of its volumes replaces a value that's there. */
 export async function fillMissingDetails(now = new Date()): Promise<MissingDetailsSummary> {
   const titles = await prisma.mediaItem.findMany({
     // An item added by hand has only what its owner typed, and a scanned barcode could match another title.
@@ -151,7 +162,7 @@ export async function fillMissingDetails(now = new Date()): Promise<MissingDetai
     orderBy: { createdAt: "desc" },
   });
   const due = titles.filter(
-    (title) => lacksPublication(title) || (isIncomplete(title) && isDueToday(title.createdAt, now)),
+    (title) => needsPublication(title, now) || (isIncomplete(title) && isDueToday(title.createdAt, now)),
   );
 
   const summary: MissingDetailsSummary = { checked: 0, updated: 0 };
@@ -161,7 +172,7 @@ export async function fillMissingDetails(now = new Date()): Promise<MissingDetai
     if (Date.now() >= stopAt) break;
     if (isVerseDbUsedUp && VERSEDB_TYPES.includes(title.mediaType)) continue;
     try {
-      if (await fillTitle(title)) summary.updated += 1;
+      if (await fillTitle(title, now)) summary.updated += 1;
       summary.checked += 1;
     } catch (error) {
       if (!(error instanceof VerseDbLimitError)) throw error;

@@ -5,6 +5,7 @@ import { chunkEntries, useChunkReveal, type EntryChunk } from "@/features/catalo
 import { formatReleaseDate } from "@/lib/publication-facts";
 import { comicName, printingLines, releasedOn } from "@/lib/table-columns";
 import { cn } from "@/lib/utils";
+import { ownedVolumes } from "@/lib/volumes";
 import { getDisplayTitle, type CatalogEntry } from "@/types/media";
 
 const CARD_GRID = "grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3";
@@ -106,6 +107,13 @@ function BookFacts({ entry }: { entry: CatalogEntry }) {
   );
 }
 
+/** "Vol. 1–2 (2 of 15)". Leaves out a total that hasn't caught up with the volumes owned. */
+function describeOwnedVolumes({ copies, mediaItem, volumeRuns }: CatalogEntry): string {
+  const ownedCount = ownedVolumes(copies).length;
+  const total = mediaItem.comic?.volumeCount ?? 0;
+  return total >= ownedCount ? `Vol. ${volumeRuns} (${ownedCount} of ${total})` : `Vol. ${volumeRuns}`;
+}
+
 /** A comic or manga: its series, then the issue, or the volumes owned. */
 function PublicationCardFacts({ entry }: { entry: CatalogEntry }) {
   const { comic, mediaType } = entry.mediaItem;
@@ -120,7 +128,7 @@ function PublicationCardFacts({ entry }: { entry: CatalogEntry }) {
         {isNumber && <span className="shrink-0 font-semibold text-accent">{issue}</span>}
       </span>
       {issue && !isNumber && <span className="line-clamp-2 text-surface-foreground">{issue}</span>}
-      {isManga && entry.volumeRuns && <span className="text-surface-foreground">Vol. {entry.volumeRuns}</span>}
+      {isManga && entry.volumeRuns && <span className="text-surface-foreground">{describeOwnedVolumes(entry)}</span>}
       <span className="mt-auto flex flex-col items-start gap-1 text-xs">
         {released && <span>{formatReleaseDate(released)}</span>}
         {comic?.publisher && <PublisherMark name={comic.publisher} logoUrl={comic.publisherLogoUrl ?? null} />}

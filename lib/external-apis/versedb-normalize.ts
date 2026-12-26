@@ -289,7 +289,7 @@ export function normalizeVerseDbSeriesDetails(
   const first = firstVolume && normalizeVerseDbDetails(firstVolume);
   const result = normalizeVerseDbSeries(series);
   const releasedVolumes = volumes.filter((volume) => !volume.is_unreleased);
-  const released = releasedVolumes.flatMap((volume) => volumeNumber(volume.issue_number) ?? []);
+  const released = [...new Set(releasedVolumes.flatMap((volume) => volumeNumber(volume.issue_number) ?? []))];
   const dates = releasedVolumes.flatMap(({ release_date }) => release_date || []).sort();
   return {
     ...result,
@@ -298,11 +298,12 @@ export function normalizeVerseDbSeriesDetails(
     overview: series.publisher_description?.trim() || (first?.overview ?? null),
     creator: first?.creator ?? null,
     creators: first?.creators ?? [],
-    volumes: [...new Set(released)].sort((a, b) => a - b),
+    volumes: released.sort((a, b) => a - b),
     publication: {
       language: languageCode(series.language),
       minAge: positiveInteger(series.min_age),
       seriesStatus: series.status?.trim() || null,
+      volumeCount: positiveInteger(released.length),
       firstVolumeDate: dates[0] ?? null,
       latestVolumeDate: dates.at(-1) ?? null,
     },

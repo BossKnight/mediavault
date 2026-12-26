@@ -131,6 +131,35 @@ describe("fillMissingDetails", () => {
     expect(await fillMissingDetails(notDue)).toEqual({ checked: 0, updated: 0 });
   });
 
+  it("counts a manga's released volumes, and checks again only while the series may grow", async () => {
+    let released = 2;
+    const volume = (id: number) => ({ id, issue_number: String(id), release_date: "2020-04-14" });
+    vi.stubGlobal("fetch", async (input: string | URL) => {
+      const { pathname } = new URL(input);
+      if (pathname.endsWith("/series/7/issues")) return Response.json({ data: Array.from({ length: released }, (_, index) => volume(index + 1)) });
+      if (pathname.endsWith("/series/7")) return Response.json({ data: { id: 7, name: "Naruto", status: "Ongoing" } });
+      return Response.json({ data: volume(1) });
+    });
+    const complete = { releaseDate: ADDED, coverUrl: "x", overview: "x", genres: ["x"], creator: "x" };
+    const comic = { create: { seriesName: "Naruto", firstVolumeDate: ADDED } };
+    const id = await addTitle({ source: "VERSEDB", mediaType: "MANGA", externalId: "7", ...complete, comic });
+    const volumeCount = async () => (await prisma.comicDetail.findUnique({ where: { mediaItemId: id } }))?.volumeCount;
+    const notDue = new Date("2026-01-10");
+    const due = new Date("2026-01-31T13:00:00Z");
+
+    expect(await fillMissingDetails(notDue)).toEqual({ checked: 1, updated: 1 });
+    expect(await volumeCount()).toBe(2);
+
+    released = 3;
+    expect(await fillMissingDetails(notDue)).toEqual({ checked: 0, updated: 0 });
+    await fillMissingDetails(due);
+    expect(await volumeCount()).toBe(3);
+
+    await prisma.comicDetail.update({ where: { mediaItemId: id }, data: { seriesStatus: "Completed" } });
+    expect(await fillMissingDetails(due)).toEqual({ checked: 0, updated: 0 });
+    expect(await stored(id)).toMatchObject({ overview: "x", updatedAt: ADDED });
+  });
+
   it("uses the ISBN scanned on a copy when the title has none", async () => {
     const id = await addTitle({ mediaType: "BOOK", externalId: "OL1W" }, ISBN);
 
