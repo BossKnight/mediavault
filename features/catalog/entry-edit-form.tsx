@@ -9,7 +9,7 @@ import { BookKindField } from "@/features/catalog/book-kind-field";
 import { OwnedCopies } from "@/features/catalog/owned-copies";
 import { OwnershipField } from "@/features/catalog/ownership-field";
 import { PhotoFields } from "@/features/catalog/photo-fields";
-import { SeriesFields } from "@/features/catalog/series-fields";
+import { hasSeriesFields, SeriesFields } from "@/features/catalog/series-fields";
 import { TitleCoverFields } from "@/features/catalog/title-cover-fields";
 import { WantedFormatField } from "@/features/catalog/wanted-format-field";
 import { useEntryForm } from "@/features/catalog/use-entry-form";
@@ -74,7 +74,7 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
             onTitleChange={(title) => setField("titleOverride", title)}
             onCoverUrlChange={(coverUrl) => setField("coverUrlOverride", coverUrl)}
           />
-          {(entry.mediaItem.mediaType === "MOVIE" || entry.mediaItem.mediaType === "BOOK") && (
+          {hasSeriesFields(entry.mediaItem.mediaType) && (
             <SeriesFields
               entry={entry}
               series={fields.series}
