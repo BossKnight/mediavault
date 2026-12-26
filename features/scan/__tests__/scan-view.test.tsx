@@ -149,6 +149,16 @@ describe("ScanView lookups", () => {
     ).toBeInTheDocument();
   });
 
+  it("asks before saving the ISBN of a book that was added by title", () => {
+    const printing = { ...film("Dracula"), source: "OPENLIBRARY" as const, mediaType: "BOOK" as const };
+    const results = [{ ...printing, externalId: "OL1W", ownedEntryId: "entry-1" }, printing];
+
+    render(<ScanView initialScans={[scanOf("9781435159570", { mediaType: "BOOK", results })]} />);
+
+    expect(screen.getByText("You added this book by title. If it’s the same book, the ISBN is saved to your copy.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Use Dracula" })).toBeInTheDocument();
+  });
+
   it("finds waiting titles one after another, then adds them and clears the scans", async () => {
     answerLookup = (id) =>
       Response.json({ scan: id.endsWith(ALIEN) ? found(ALIEN, "Alien") : found(HEAT, "Heat") });

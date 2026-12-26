@@ -129,6 +129,9 @@ export interface UnifiedSearchResult {
   // Book only: carried through so a barcode-scanned title round-trips
   // straight to the catalog with its ISBN attached.
   isbn?: string | null;
+  // Books only, from a scan: the user's own entry for this book, added by title and
+  // so without an ISBN. Not stored.
+  ownedEntryId?: string;
   // Movies and TV only, from the details lookup: links to IMDb's data.
   imdbId?: string | null;
   // Movies and games only, from the details lookup: TMDB's collection or IGDB's series, or empty for none.

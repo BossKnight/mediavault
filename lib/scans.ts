@@ -2,6 +2,7 @@ import { Prisma, type ScannedBarcode } from "@prisma/client";
 import { barcodeKind } from "@/lib/barcode-input";
 import { searchByProductName, searchByIsbn, searchComicByCode, searchMangaByCode } from "@/lib/barcode-lookup";
 import { lookupUpc } from "@/lib/external-apis/upcitemdb";
+import { withBooksAddedByTitle } from "@/lib/books-added-by-title";
 import { copiesWithBarcode, findOwnedTitles } from "@/lib/owned-copies";
 import { prisma } from "@/lib/prisma";
 import type { UnifiedSearchResult } from "@/types/media";
@@ -17,10 +18,13 @@ const storedResults = ({ results }: ScannedBarcode) => results as unknown as Uni
 
 /** Scans as the page shows them, each with the titles it could be that are in the vault already. */
 async function toScans(rows: ScannedBarcode[], userId: string): Promise<Scan[]> {
-  const ownedTitles = await findOwnedTitles(userId, rows.flatMap((row) => storedResults(row) ?? []));
-  return rows.map((row) => {
+  const [ownedTitles, foundResults] = await Promise.all([
+    findOwnedTitles(userId, rows.flatMap((row) => storedResults(row) ?? [])),
+    withBooksAddedByTitle(userId, rows.map(storedResults)),
+  ]);
+  return rows.map((row, index) => {
     const { id, code, mediaType, format, productName } = row;
-    const results = storedResults(row);
+    const results = foundResults[index] ?? null;
     const owned = ownedTitles.filter(
       (title) =>
         title.mediaType === mediaType &&

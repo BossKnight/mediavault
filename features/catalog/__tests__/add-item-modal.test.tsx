@@ -466,6 +466,33 @@ describe("AddItemModal comic barcodes", () => {
   });
 });
 
+describe("AddItemModal scanning a book added by title", () => {
+  it("saves the ISBN to that book instead of adding it again", async () => {
+    const owned = { ...result("Monster Blood", "BOOK"), ownedEntryId: "entry-1" };
+    responses = { book: [owned, result("Goosebumps: Monster Blood", "BOOK")] };
+    render(
+      <AddItemModal
+        open
+        onOpenChange={() => {}}
+        returnFocusTo={{ current: null }}
+        onAdded={() => {}}
+        defaultMediaType="BOOK"
+        primaryOwnership="WISHLIST"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Scan barcode" }));
+    fireEvent.change(screen.getByLabelText("Barcode or ISBN number"), { target: { value: "9780590453677" } });
+    fireEvent.click(await screen.findByRole("button", { name: /Monster Blood.*In your vault/ }));
+
+    expect(screen.queryByRole("button", { name: "Add to wishlist" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save to your copy" }));
+
+    const [url, init] = fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit];
+    expect(url).toBe("/api/catalog/entry-1/copies");
+    expect(JSON.parse(String(init.body))).toMatchObject({ copies: [{ barcode: "9780590453677" }], matchScans: true });
+  });
+});
+
 describe("AddItemModal scan step", () => {
   const renderModal = () =>
     render(<AddItemModal open onOpenChange={() => {}} returnFocusTo={{ current: null }} onAdded={() => {}} />);
