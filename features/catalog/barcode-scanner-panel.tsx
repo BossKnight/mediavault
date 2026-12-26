@@ -13,7 +13,7 @@ import { useBarcodeCamera } from "@/features/catalog/use-barcode-camera";
 import { usePrintedIsbn } from "@/features/catalog/use-printed-isbn";
 import { cleanBarcodeInput, isCompleteBarcodeLength, isFinishedBarcode, withRecentCode } from "@/lib/barcode-input";
 import { withSbnZero } from "@/lib/isbn";
-import { hasPublisher, type MediaType, type UnifiedSearchResult } from "@/types/media";
+import { hasPublisher, type BarcodeMatches, type MediaType } from "@/types/media";
 
 const RECENT_CODES_KEY = "mediavault-recent-barcodes";
 // How long typing must pause before a finished-looking code is looked up.
@@ -31,7 +31,7 @@ function loadRecentCodes(): string[] {
 
 interface BarcodeScannerPanelProps {
   mediaType: MediaType;
-  onResults: (results: UnifiedSearchResult[], code: string) => void;
+  onResults: (matches: BarcodeMatches, code: string) => void;
   onBack: () => void;
 }
 
@@ -128,7 +128,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
         return;
       }
 
-      onResults(data.results as UnifiedSearchResult[], code);
+      onResults(data as BarcodeMatches, code);
     } catch {
       setLookupError("Couldn't look up that barcode. Check your connection and try again.");
     } finally {

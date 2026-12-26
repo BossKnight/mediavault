@@ -111,6 +111,31 @@ describe("GET /api/barcode disc and game lookups", () => {
     expect(searchMedia).toHaveBeenCalledWith("Wheel of Fortune", "GAME", "PS2");
   });
 
+  describe("for a game", () => {
+    const MILLIONAIRE = "Who Wants to Be a Millionaire";
+    const version = (title: string, year: number, platform: string) => ({
+      title,
+      releaseDate: `${year}-06-01`,
+      availablePlatforms: [platform],
+    });
+    const newEdition = version(`${MILLIONAIRE}: New Edition`, 2021, "PS5");
+    const firstEdition = version(`${MILLIONAIRE}: 1st Edition`, 2007, "Wii");
+
+    it.each([
+      ["is sure of the only version the name fits", `${MILLIONAIRE}? - New Edition - PlayStation 5`, [newEdition, firstEdition], "PS5", true],
+      ["isn't sure when the name leaves the version out", `${MILLIONAIRE}? Edition - PlayStation 5`, [newEdition, firstEdition], "PS5", false],
+      ["isn't sure of a game on another platform", `${MILLIONAIRE}: 1st Edition - PlayStation 5`, [firstEdition], "PS5", false],
+      ["isn't sure when several share the title", MILLIONAIRE, [version(MILLIONAIRE, 1999, "PC"), version(MILLIONAIRE, 2020, "PS4")], null, false],
+    ])("%s", async (_case, productName, results, platform, isCertain) => {
+      upcFetch.mockResolvedValue(Response.json({ items: [{ title: productName }] }));
+      searchMedia.mockResolvedValue(results);
+
+      const response = await GET(upcRequest("game"));
+
+      expect(await response.json()).toMatchObject({ results, game: { platform, isCertain } });
+    });
+  });
+
   it.each([
     ["daily", "0", /run out for today/],
     ["per-minute", "57", /Wait a minute/],

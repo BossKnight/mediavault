@@ -55,7 +55,8 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     ],
     changed: [
       "Game results show the box cover, up to six platforms and the full title, and exact matches come first.",
-      "Scanning a game puts versions for its platform first.",
+      "Scanning a game fills in its platform when the barcode says which it is.",
+      "When a scanned game could be several versions, Add item lists them for you to pick from, with your platform’s first.",
     ],
   },
   {

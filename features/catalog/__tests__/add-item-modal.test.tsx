@@ -498,3 +498,45 @@ describe("AddItemModal scan step", () => {
     expect(await screen.findByText("Nothing in other types either. Check the spelling.")).toBeInTheDocument();
   });
 });
+
+describe("AddItemModal game barcodes", () => {
+  const newEdition = { ...result("Who Wants to Be a Millionaire: New Edition", "GAME"), availablePlatforms: ["PS5", "Xbox One"] };
+  const firstEdition = { ...result("Who Wants To Be A Millionaire: 1st Edition", "GAME"), availablePlatforms: ["Wii"] };
+
+  async function scanGame(isCertain: boolean) {
+    const game = { title: "Who Wants to be a Millionaire", platform: "PS5", isCertain };
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ results: [firstEdition, newEdition], game })));
+    render(
+      <AddItemModal open onOpenChange={() => {}} returnFocusTo={{ current: null }} onAdded={() => {}} defaultMediaType="GAME" />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Scan barcode" }));
+    fireEvent.change(screen.getByLabelText("Barcode or ISBN number"), { target: { value: "850024479340" } });
+    fireEvent.click(screen.getByRole("button", { name: "Look up" }));
+  }
+
+  beforeEach(() => sessionStorage.clear());
+
+  it("lists the versions when it isn't sure, and fills in the platform and barcode of the one picked", async () => {
+    await scanGame(false);
+
+    expect(await screen.findByRole("dialog", { name: "Which one is it?" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /New Edition/ }));
+
+    expect(screen.getByRole("button", { name: "PS5", pressed: true })).toBeInTheDocument();
+    expect(readAddDraft()?.copies).toEqual([copyOf("PS5", { barcode: "850024479340" })]);
+  });
+
+  it("goes straight to a game it's sure of", async () => {
+    await scanGame(true);
+
+    expect(await screen.findByRole("button", { name: "Add to vault" })).toBeInTheDocument();
+  });
+
+  it("searches for the scanned title when none of them is right", async () => {
+    await scanGame(false);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Search by title instead" }));
+
+    expect(screen.getByLabelText("Search")).toHaveValue("Who Wants to be a Millionaire");
+  });
+});

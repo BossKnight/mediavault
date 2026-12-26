@@ -1,14 +1,13 @@
 "use client";
 
 import { type RefObject, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { AddItemAddedStep } from "@/features/catalog/add-item-added-step";
+import { AddItemChooseStep } from "@/features/catalog/add-item-choose-step";
 import { AddItemConfirmStep } from "@/features/catalog/add-item-confirm-step";
 import { AddItemSearchStep } from "@/features/catalog/add-item-search-step";
 import { BarcodeScannerPanel } from "@/features/catalog/barcode-scanner-panel";
 import { resultKey } from "@/features/catalog/search-result";
-import { SearchResultList } from "@/features/catalog/search-result-list";
 import { useItemSave } from "@/features/catalog/use-item-save";
 import { useMediaSearch } from "@/features/catalog/use-media-search";
 import { useNewItemPhotos } from "@/features/catalog/use-new-item-photos";
@@ -17,7 +16,15 @@ import { LIST_NAMES } from "@/lib/added-notice";
 import type { CopyFields } from "@/lib/copies";
 import { isIsbn } from "@/lib/isbn";
 import { newManualItem } from "@/lib/manual-item";
-import { hasPublisher, type CatalogEntry, type MediaType, type OwnershipStatus, type UnifiedSearchResult } from "@/types/media";
+import {
+  hasPublisher,
+  type BarcodeMatches,
+  type CatalogEntry,
+  type MediaType,
+  type OwnershipStatus,
+  type ScannedGame,
+  type UnifiedSearchResult,
+} from "@/types/media";
 
 type Step = "search" | "scan" | "choose" | "confirm" | "added";
 
@@ -27,7 +34,7 @@ const STEP_HEADINGS: Record<Step, { title: string; description?: string }> = {
     title: "Scan a barcode",
     description: "Scan a book or manga's ISBN, or the barcode on a movie, show, game, or comic.",
   },
-  choose: { title: "Which one is it?", description: "This barcode matches several. Pick the one you have." },
+  choose: { title: "Which one is it?", description: "Pick the one you have." },
   confirm: { title: "Add an item" },
   added: { title: "Add an item" },
 };
@@ -82,9 +89,10 @@ export function AddItemModal({
   // Titles added since the dialog opened, and to which list, so the
   // results can mark them ("In your vault") when the user adds another.
   const [addedLists, setAddedLists] = useState<Map<string, OwnershipStatus>>(() => new Map());
-  // The issues sharing a comic's barcode, for the user to choose from.
+  // The titles a barcode could be, for the user to choose from.
   const [barcodeMatches, setBarcodeMatches] = useState<UnifiedSearchResult[]>([]);
   const [scannedCode, setScannedCode] = useState<string | null>(null);
+  const [scannedGame, setScannedGame] = useState<ScannedGame | null>(null);
   const [selected, setSelected] = useState<UnifiedSearchResult | null>(draft?.result ?? null);
   const [copies, setCopies] = useState<CopyFields[]>(draft?.copies ?? []);
   // The entry just saved, shown on the confirmation step.
@@ -125,6 +133,12 @@ export function AddItemModal({
     setAdded(null);
     setCopies([]);
     setScannedCode(null);
+    setScannedGame(null);
+  }
+
+  function searchForScannedGame({ title }: ScannedGame) {
+    returnToSearch();
+    search.setQuery(title);
   }
 
   function startNewSearch() {
@@ -140,10 +154,10 @@ export function AddItemModal({
     setAddedLists(new Map());
   }
 
-  function pick(result: UnifiedSearchResult, barcode = scannedCode) {
+  function pick(result: UnifiedSearchResult, barcode = scannedCode, format = scannedGame?.platform ?? null) {
     // A manga's barcode says which volume it's on.
     const volumes = result.volumeNumber === undefined ? {} : { volumes: [result.volumeNumber] };
-    if (barcode) setCopies([{ format: null, edition: null, seasons: [], completeSeries: false, barcode, ...volumes }]);
+    if (barcode) setCopies([{ format, edition: null, seasons: [], completeSeries: false, barcode, ...volumes }]);
     setSelected(result);
     setStep("confirm");
   }
@@ -154,22 +168,25 @@ export function AddItemModal({
   }
 
   // A comic's barcode can be shared by several issues, a manga's title by several
-  // editions, and an older paperback's barcode by several books, which the user picks from. Any other resolved barcode is treated as an unambiguous pick: it jumps straight
+  // editions, and an older paperback's barcode by several books, which the user picks from.
+  // So can a game's title, as game shows and remakes do. Any other resolved barcode is treated as an unambiguous pick: it jumps straight
   // to the confirm step instead of dropping the user into a results list,
   // matching the "scan it and it's in your collection" point of scanning in
   // the first place. If the code turned out to be a book's ISBN, the media
   // type tab switches to match even if a different tab was active.
-  function handleBarcodeResults(results: UnifiedSearchResult[], code: string) {
+  function handleBarcodeResults({ results, game }: BarcodeMatches, code: string) {
     const [first] = results;
     if (!first) return;
     setScannedCode(code);
+    setScannedGame(game ?? null);
     setMediaType(first.mediaType);
-    if ((hasPublisher(first.mediaType) || first.mediaType === "BOOK") && results.length > 1) {
+    const isShared = (hasPublisher(first.mediaType) || first.mediaType === "BOOK") && results.length > 1;
+    if (isShared || game?.isCertain === false) {
       setBarcodeMatches(results);
       setStep("choose");
       return;
     }
-    pick(first, code);
+    pick(first, code, game?.platform);
   }
 
   const addedMessage = added
@@ -219,14 +236,13 @@ export function AddItemModal({
         )}
 
         {step === "choose" && (
-          <div className="flex flex-col gap-4">
-            <div className="max-h-96 overflow-y-auto rounded-lg">
-              <SearchResultList results={barcodeMatches} addedLists={addedLists} onSelect={pick} />
-            </div>
-            <Button variant="secondary" onClick={() => setStep("scan")}>
-              Back
-            </Button>
-          </div>
+          <AddItemChooseStep
+            results={barcodeMatches}
+            addedLists={addedLists}
+            onSelect={(result) => pick(result)}
+            onSearchByTitle={scannedGame ? () => searchForScannedGame(scannedGame) : undefined}
+            onBack={() => setStep("scan")}
+          />
         )}
 
         {step === "confirm" && selected?.mediaType === "BOOK" && scannedCode && !isIsbn(scannedCode) && (

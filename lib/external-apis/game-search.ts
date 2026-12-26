@@ -67,15 +67,18 @@ function combine(rawgGames: UnifiedSearchResult[], igdbGames: NamedGame[]): Name
   return [...fromRawg, ...unmatched];
 }
 
-type Closeness = "same" | "contains" | "similar";
-const CLOSENESS_ORDER: Closeness[] = ["same", "contains", "similar"];
+type Closeness = "same" | "contains" | "within" | "similar";
+const CLOSENESS_ORDER: Closeness[] = ["same", "contains", "within", "similar"];
 
 /** How closely one of a game's titles fits what was searched for. */
 function closenessTo(query: string, names: string[]): Closeness {
   const words = comparableTitle(query).split(" ");
   const titles = names.map(squashedTitle);
   if (titles.includes(squashedTitle(query))) return "same";
-  return titles.some((title) => words.every((word) => title.includes(word))) ? "contains" : "similar";
+  if (titles.some((title) => words.every((word) => title.includes(word)))) return "contains";
+  // A shop's name for a game can have more words than its title.
+  const isWithin = names.some((name) => comparableTitle(name).split(" ").every((word) => words.includes(word)));
+  return isWithin ? "within" : "similar";
 }
 
 /** Puts exact titles first, oldest to newest so that a game show's many games are easy to go through. */
@@ -86,14 +89,17 @@ function rank(games: NamedGame[], query: string, platform: string | undefined): 
     closeness: closenessTo(query, names),
     isOnPlatform: Boolean(wantedPlatform && withJapanesePlatforms(result.availablePlatforms ?? []).includes(wantedPlatform)),
   }));
+  const hasCloseTitle = rated.some(({ closeness }) => closeness === "same" || closeness === "contains");
+  const looseFinds: Closeness[] = hasCloseTitle ? ["within", "similar"] : ["similar"];
   return rated
     // RAWG also finds misspelled titles. IGDB's looser finds are only noise beside those.
-    .filter(({ result, closeness }) => result.source === "RAWG" || closeness !== "similar")
+    .filter(({ result, closeness }) => result.source === "RAWG" || !looseFinds.includes(closeness))
     .toSorted(
       (a, b) =>
         CLOSENESS_ORDER.indexOf(a.closeness) - CLOSENESS_ORDER.indexOf(b.closeness) ||
         Number(b.isOnPlatform) - Number(a.isOnPlatform) ||
-        (a.closeness === "same" ? (a.result.releaseDate ?? "9").localeCompare(b.result.releaseDate ?? "9") : 0),
+        (a.closeness === "same" ? (a.result.releaseDate ?? "9").localeCompare(b.result.releaseDate ?? "9") : 0) ||
+        (a.closeness === "within" ? b.result.title.length - a.result.title.length : 0),
     )
     .map(({ result }) => result);
 }
