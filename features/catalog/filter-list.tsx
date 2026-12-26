@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 import { Search, SortAlphabetical, SortByCount } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
+import { choiceLabel, filterLabel } from "@/features/catalog/filter-labels";
+import { DecadeRows, FilterRow } from "@/features/catalog/filter-row";
 import { cn } from "@/lib/utils";
 import {
   MEDIA_TYPE_NOUNS,
-  formatLabel,
-  platformName,
   type FilterKey,
   type FilterOption,
   type MediaType,
@@ -14,15 +14,9 @@ import {
 
 type ListOrder = "name" | "count";
 
-/** What a filter is called in a section. */
-export function filterLabel(key: FilterKey, mediaType: MediaType): string {
-  if (key === "author") return "Author";
-  if (key === "series") return "Series";
-  return mediaType === "BOOK" ? "Category" : formatLabel(mediaType);
-}
-
-/** Disc formats and fiction or non-fiction are a few fixed rows, quicker to read than to search. */
-const isShortList = (key: FilterKey, mediaType: MediaType) => key === "format" && mediaType !== "GAME";
+/** Disc formats, fiction or non-fiction, and decades are a few rows, quicker to read than to search. */
+const isShortList = (key: FilterKey, mediaType: MediaType) =>
+  key === "date" || (key === "format" && mediaType !== "GAME");
 
 export interface FilterListProps {
   mediaType: MediaType;
@@ -34,10 +28,10 @@ export interface FilterListProps {
   rowsClassName?: string;
 }
 
-function visibleOptions({ options }: SectionFilter, value: string | null, search: string, order: ListOrder) {
+function visibleOptions({ key, options }: SectionFilter, value: string | null, search: string, order: ListOrder) {
   // The last title there may have just been edited away.
-  const isMissing = value !== null && !options.some((option) => option.value.toLowerCase() === value.toLowerCase());
-  const all: FilterOption[] = isMissing ? [...options, { value, label: platformName(value), count: 0 }] : options;
+  const isMissing = value !== null && !options.flatMap((option) => [option, ...(option.years ?? [])]).some((option) => option.value.toLowerCase() === value.toLowerCase());
+  const all: FilterOption[] = isMissing ? [...options, { value, label: choiceLabel(key, value), count: 0 }] : options;
   const query = search.trim().toLowerCase();
   // The stored name matches too, so "PS4" finds PlayStation 4.
   const shown = all.filter((option) => [option.label, option.value].some((name) => name.toLowerCase().includes(query)));
@@ -51,7 +45,7 @@ export function FilterList({ mediaType, filter, value, onChange, rowsClassName }
   const label = filterLabel(filter.key, mediaType);
   const shown = visibleOptions(filter, value, search, order);
   const rowsRef = useRef<HTMLDivElement>(null);
-  const unit = mediaType === "MANGA" ? "volumes" : null;
+  const unit = filter.countsVolumes ? "volumes" : null;
 
   // A choice made earlier can be far down the list.
   useEffect(() => {
@@ -93,16 +87,20 @@ export function FilterList({ mediaType, filter, value, onChange, rowsClassName }
           selected={value === null}
           onClick={() => onChange(null)}
         />
-        {shown.map((option) => (
-          <FilterRow
-            key={option.value}
-            name={option.label}
-            count={option.count}
-            unit={unit}
-            selected={option.value.toLowerCase() === value?.toLowerCase()}
-            onClick={() => onChange(option.value)}
-          />
-        ))}
+        {shown.map((option) =>
+          option.years ? (
+            <DecadeRows key={option.value} decade={option} years={option.years} unit={unit} value={value} onChange={onChange} />
+          ) : (
+            <FilterRow
+              key={option.value}
+              name={option.label}
+              count={option.count}
+              unit={unit}
+              selected={option.value.toLowerCase() === value?.toLowerCase()}
+              onClick={() => onChange(option.value)}
+            />
+          ),
+        )}
         {shown.length === 0 && <p className="px-3 py-2 text-xs text-muted-foreground">No match</p>}
       </div>
     </div>
@@ -130,43 +128,6 @@ function OrderButton({ label, icon: Icon, pressed, onClick }: OrderButtonProps) 
       )}
     >
       <Icon className="h-4 w-4" />
-    </button>
-  );
-}
-
-interface FilterRowProps {
-  name: string;
-  count: number;
-  // What the count is of, when it isn't titles.
-  unit: string | null;
-  selected: boolean;
-  onClick: () => void;
-}
-
-function FilterRow({ name, count, unit, selected, onClick }: FilterRowProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      className={cn(
-        // The ring goes inside, where the scrolling rows can't cut it off.
-        "flex min-h-11 w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset xl:min-h-9",
-        selected
-          ? "bg-accent font-medium text-accent-foreground hover:bg-accent-hover focus-visible:ring-accent-foreground"
-          : "text-surface-foreground hover:bg-surface-raised focus-visible:ring-accent",
-      )}
-    >
-      <span className="min-w-0 break-words">{name}</span>{" "}
-      <span
-        className={cn(
-          "min-w-8 shrink-0 rounded px-1.5 py-0.5 text-center text-xs font-medium tabular-nums",
-          selected ? "bg-accent-foreground text-accent" : "bg-muted text-muted-foreground",
-        )}
-      >
-        {count}
-        {unit && <span className="sr-only">{` ${unit}`}</span>}
-      </span>
     </button>
   );
 }

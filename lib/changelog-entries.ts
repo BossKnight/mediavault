@@ -8,12 +8,15 @@ import type { ChangelogDay } from "@/lib/changelog";
 export const CHANGELOG_ENTRIES: ChangelogDay[] = [
   {
     date: "2026-12-26",
-    title: "Browse by platform, author or series, and richer details",
+    title: "Filter by genre, date, platform and more, and richer details",
     sections: {
       APP: {
         new: [
           "What’s new has one entry for each day, grouped by section, with new features and fixes listed apart. Each day’s entry appears after midnight Pacific time.",
-          "In your vault, search the platform, author or series list, and sort it from A to Z or by count. On phones, each filter is a button that opens its list.",
+          "Narrow your vault or wishlist by genre or release date, as well as by platform, format, author or series. Choose which from the menu above the list, or from “Filters” on phones.",
+          "Use several filters at once. Each one shows as a tag above your titles, with a button to remove it, and the counts follow what you’ve chosen.",
+          "Release dates are listed by decade. Open one to choose a single year.",
+          "Search the platform, genre, author or series list, and sort it from A to Z or by count.",
         ],
       },
       GAME: {
@@ -24,6 +27,7 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
       BOOK: {
         new: [
           "Choose an author from the list to see only their books. Authors are filed by last name, and you can combine one with fiction or non-fiction.",
+          "Genres come from a short list, such as Horror, Science fiction or Classics.",
           "Books with an ISBN show their publisher, page count and publication date. These fill in automatically, usually within a day, or right away with “Refresh details”.",
           "No ISBN saved? Type it in Edit, and saving looks up the rest. You can also type any of these details yourself, and automatic updates won’t change them.",
           "Two copies of a book from different printings each keep their own details.",
