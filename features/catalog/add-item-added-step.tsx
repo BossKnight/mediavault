@@ -5,7 +5,7 @@ import { ErrorMessage } from "@/components/ui/error-message";
 import { Check } from "@/components/ui/icons";
 import { describeSeasons } from "@/lib/seasons";
 import { describeVolumes, ownedVolumes } from "@/lib/volumes";
-import type { CatalogEntry } from "@/types/media";
+import { platformName, type CatalogEntry } from "@/types/media";
 
 interface AddItemAddedStepProps {
   entry: CatalogEntry;
@@ -21,7 +21,7 @@ export function AddItemAddedStep({ entry, message, photoError, onDone, onAddAnot
   const details = [
     describeSeasons(entry.ownedSeasons ?? [], entry.completeSeries),
     describeVolumes(ownedVolumes(entry.copies ?? [])),
-    entry.platforms.join(", "),
+    entry.platforms.map(platformName).join(", "),
   ]
     .filter(Boolean)
     .join(" · ");

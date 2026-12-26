@@ -8,12 +8,33 @@ import type { ChangelogDay } from "@/lib/changelog";
 export const CHANGELOG_ENTRIES: ChangelogDay[] = [
   {
     date: "2026-12-26",
-    title: "What’s new, once a day",
+    title: "Browse by platform, author or series",
     sections: {
       APP: {
         new: [
           "What’s new has one entry for each day, grouped by section, with new features and fixes listed apart. Each day’s entry appears after midnight Pacific time.",
+          "In your vault, search the platform, author or series list, and sort it from A to Z or by count. On phones, each filter is a button that opens its list.",
         ],
+      },
+      GAME: {
+        new: [
+          "Platforms show their full names, such as PlayStation 4 and Nintendo Switch. Searching the platform list for “PS4” still works.",
+        ],
+      },
+      BOOK: {
+        new: [
+          "Choose an author from the list to see only their books. Authors are filed by last name, and you can combine one with fiction or non-fiction.",
+        ],
+      },
+      COMIC: {
+        new: [
+          "Sort by series, or choose one from the list to see only its issues.",
+          "If a comic is in the wrong series, correct it in Edit.",
+          "Goosebumps graphic novels are together as one series, in order.",
+        ],
+      },
+      MANGA: {
+        new: ["Sort by series, and see how many volumes you own of each in the series list."],
       },
     },
   },

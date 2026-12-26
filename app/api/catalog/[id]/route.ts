@@ -28,7 +28,7 @@ const updateCatalogSchema = z.object({
   coverUrlOverride: z.union([z.string().url(), z.string().refine(isPhotoUrl)]).nullable().optional(),
   // The user's own photos to delete.
   removedImageIds: z.array(z.string()).max(MAX_PHOTOS).optional(),
-  // null follows the automatic series; "" takes the movie out of it.
+  // null follows the automatic series; "" takes the title out of it.
   seriesOverride: z.string().trim().max(200).nullable().optional(),
   // null follows the automatic one.
   bookKindOverride: z.enum(["FICTION", "NONFICTION"]).nullable().optional(),
