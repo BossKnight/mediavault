@@ -144,6 +144,14 @@ describe("EntryEditDialog details", () => {
     });
   });
 
+  it("keeps the ESRB rating the user chose, with the automatic one to go back to", async () => {
+    const rated = { ...known, mediaItem: { ...known.mediaItem, esrbRating: "T" }, automaticDetails: { esrbRating: "M" } };
+    renderDialog(rated);
+    expect(screen.getByRole("combobox", { name: "ESRB rating" })).toHaveTextContent("T");
+
+    expect((await savedRequest()).body).toMatchObject({ ageRatingOverride: "T" });
+  });
+
   it("goes back to the provider's details", async () => {
     renderDialog({ ...known, automaticDetails: { releaseDate: "2003-09-30T00:00:00.000Z", overview: "Original plot" } });
     clickButton("Reset to “Sep 30, 2003”");

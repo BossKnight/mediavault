@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AGE_RATINGS } from "@/lib/age-ratings";
+import { ESRB_RATINGS } from "@/lib/esrb-ratings";
 import { MAX_GENRES, MAX_GENRE_LENGTH, MAX_OVERVIEW_LENGTH, MAX_PUBLISHER_LENGTH } from "@/types/media";
 
 const correctedText = (name: string, maxLength: number) =>
@@ -23,7 +23,7 @@ export const detailCorrectionFields = {
   releaseDateOverride: releaseDateSchema.nullable().optional(),
   developerOverride: correctedText("developer", MAX_PUBLISHER_LENGTH),
   publisherOverride: correctedText("publisher", MAX_PUBLISHER_LENGTH),
-  ageRatingOverride: z.enum(AGE_RATINGS, "Choose an age rating from the list.").nullable().optional(),
+  ageRatingOverride: z.enum(ESRB_RATINGS, "Choose an ESRB rating from the list.").nullable().optional(),
   overviewOverride: correctedText("description", MAX_OVERVIEW_LENGTH),
   // Empty follows the provider's genres.
   genresOverride: z

@@ -21,7 +21,7 @@ let rawgAnswer: () => Response;
 
 async function addGame(title: string, coverUrl: string | null, isInCollection = true, seriesName: string | null = "") {
   const item = await prisma.mediaItem.create({
-    data: { source: "RAWG", mediaType: "GAME", externalId: title, title, coverUrl, seriesName, publisher: "", updatedAt: LONG_AGO },
+    data: { source: "RAWG", mediaType: "GAME", externalId: title, title, coverUrl, seriesName, publisher: "", creator: "Known", esrbRating: "", updatedAt: LONG_AGO },
   });
   if (isInCollection) {
     const user = await prisma.user.upsert({
@@ -55,7 +55,7 @@ describe("updateGames", () => {
 
     const summary = await updateGames();
 
-    expect(summary).toEqual({ checked: 1, updated: 1, grouped: 0, published: 0 });
+    expect(summary).toEqual({ checked: 1, updated: 1, grouped: 0, published: 0, developed: 0, rated: 0 });
     expect(await prisma.mediaItem.findUnique({ where: { id } })).toMatchObject({ coverUrl: BOX, updatedAt: LONG_AGO });
   });
 
@@ -66,7 +66,7 @@ describe("updateGames", () => {
 
     const summary = await updateGames();
 
-    expect(summary).toEqual({ checked: 1, updated: 0, grouped: 0, published: 0 });
+    expect(summary).toEqual({ checked: 1, updated: 0, grouped: 0, published: 0, developed: 0, rated: 0 });
     // By IGDB's search, then by the title's beginning.
     expect(searches).toEqual(["Unmatched", "Unmatched"]);
   });
@@ -75,7 +75,7 @@ describe("updateGames", () => {
     vi.stubEnv("IGDB_CLIENT_ID", "");
     await addGame("Halo 3", PROMO_ART);
 
-    expect(await updateGames()).toEqual({ checked: 0, updated: 0, grouped: 0, published: 0 });
+    expect(await updateGames()).toEqual({ checked: 0, updated: 0, grouped: 0, published: 0, developed: 0, rated: 0 });
     expect(searches).toEqual([]);
   });
 
@@ -91,7 +91,7 @@ describe("updateGames", () => {
   it("doesn't match a game stored from IGDB by title, which could find another region's box", async () => {
     await prisma.mediaItem.update({ where: { id: await addGame("Mother 2", null) }, data: { source: "IGDB", externalId: "2899:japan" } });
 
-    expect(await updateGames()).toEqual({ checked: 0, updated: 0, grouped: 0, published: 0 });
+    expect(await updateGames()).toEqual({ checked: 0, updated: 0, grouped: 0, published: 0, developed: 0, rated: 0 });
     expect(searches).toEqual([]);
   });
 
@@ -99,7 +99,7 @@ describe("updateGames", () => {
     igdbSeries = { first_release_date: Date.UTC(2007, 8, 25) / 1000, collections: [{ name: "Halo", games: [1, 2] }] };
     const id = await addGame("Halo 3", "https://images.igdb.com/igdb/image/upload/t_1080p/own.jpg", true, null);
 
-    expect(await updateGames()).toEqual({ checked: 1, updated: 0, grouped: 1, published: 0 });
+    expect(await updateGames()).toEqual({ checked: 1, updated: 0, grouped: 1, published: 0, developed: 0, rated: 0 });
 
     expect(await prisma.mediaItem.findUnique({ where: { id } })).toMatchObject({
       seriesName: "Halo",
@@ -107,7 +107,7 @@ describe("updateGames", () => {
       coverUrl: "https://images.igdb.com/igdb/image/upload/t_1080p/own.jpg",
       updatedAt: LONG_AGO,
     });
-    expect(await updateGames()).toEqual({ checked: 0, updated: 0, grouped: 0, published: 0 });
+    expect(await updateGames()).toEqual({ checked: 0, updated: 0, grouped: 0, published: 0, developed: 0, rated: 0 });
   });
 
   it("asks only once about the series of a game IGDB doesn't have", async () => {
@@ -139,7 +139,7 @@ describe("updateGames", () => {
       igdbSeries = companies;
       const id = await addGameWithoutPublisher();
 
-      expect(await updateGames()).toEqual({ checked: 1, updated: 0, grouped: 0, published: 1 });
+      expect(await updateGames()).toEqual({ checked: 1, updated: 0, grouped: 0, published: 1, developed: 0, rated: 0 });
 
       expect(await prisma.mediaItem.findUnique({ where: { id } })).toMatchObject({ publisher, updatedAt: LONG_AGO });
       expect((await updateGames()).checked).toBe(0);
@@ -149,9 +149,70 @@ describe("updateGames", () => {
       igdbSeries = IGDB_COMPANIES;
       const id = await addGameWithoutPublisher();
 
-      expect(await updateGames()).toEqual({ checked: 1, updated: 0, grouped: 0, published: 0 });
+      expect(await updateGames()).toEqual({ checked: 1, updated: 0, grouped: 0, published: 0, developed: 0, rated: 0 });
 
       expect(await prisma.mediaItem.findUnique({ where: { id } })).toMatchObject({ publisher: null });
+    });
+  });
+
+  it.each([
+    ["RAWG's", { id: 1, name: "Halo 3", developers: [{ name: "RAWG's" }] }, "IGDB's"],
+    ["IGDB's", { id: 1, name: "Halo 3" }, "IGDB's"],
+    ["", { id: 1, name: "Halo 3" }, null],
+  ])("saves %j as a missing developer once, keeping the publisher", async (creator, rawgGame, igdbName) => {
+    rawgAnswer = () => Response.json(rawgGame);
+    igdbSeries = igdbName ? { involved_companies: [{ developer: true, company: { name: igdbName } }] } : {};
+    const id = await addGame("Halo 3", BOX);
+    await prisma.mediaItem.update({ where: { id }, data: { creator: null, publisher: "Microsoft" } });
+
+    expect(await updateGames()).toMatchObject({ checked: 1, published: 0, developed: 1 });
+
+    expect(await prisma.mediaItem.findUnique({ where: { id } })).toMatchObject({ creator, publisher: "Microsoft" });
+    expect((await updateGames()).checked).toBe(0);
+  });
+
+  describe("ESRB ratings and Metacritic scores", () => {
+    const RAWG_GAME = { id: 1, name: "Halo 3" };
+    const IGDB_RATINGS = {
+      age_ratings: [
+        { organization: { name: "PEGI" }, rating_category: { rating: "16" } },
+        { organization: { name: "ESRB" }, rating_category: { rating: "T" } },
+      ],
+    };
+
+    async function addUnratedGame() {
+      const id = await addGame("Halo 3", BOX);
+      await prisma.mediaItem.update({ where: { id }, data: { esrbRating: null, updatedAt: LONG_AGO } });
+      return id;
+    }
+
+    it.each([
+      ["M", 94, { ...RAWG_GAME, esrb_rating: { name: "Mature" }, metacritic: 94 }, IGDB_RATINGS],
+      ["T", null, RAWG_GAME, IGDB_RATINGS],
+      ["", null, RAWG_GAME, {}],
+    ])("saves %j and %j once, and leaves the details' age alone", async (esrbRating, metacriticScore, rawgGame, ratings) => {
+      rawgAnswer = () => Response.json(rawgGame);
+      igdbSeries = ratings;
+      const id = await addUnratedGame();
+
+      expect(await updateGames()).toMatchObject({ checked: 1, rated: 1, published: 0, developed: 0 });
+
+      expect(await prisma.mediaItem.findUnique({ where: { id } })).toMatchObject({
+        esrbRating,
+        metacriticScore,
+        creator: "Known",
+        updatedAt: LONG_AGO,
+      });
+      expect((await updateGames()).checked).toBe(0);
+    });
+
+    it("asks again another day when RAWG is down", async () => {
+      igdbSeries = IGDB_RATINGS;
+      const id = await addUnratedGame();
+
+      expect(await updateGames()).toMatchObject({ checked: 1, rated: 0 });
+
+      expect(await prisma.mediaItem.findUnique({ where: { id } })).toMatchObject({ esrbRating: null });
     });
   });
 });

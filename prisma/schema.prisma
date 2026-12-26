@@ -80,6 +80,11 @@ model MediaItem {
   // Games only. Empty when no provider knows it, null when nobody has asked yet
   // (lib/game-updates.ts). A comic's is on ComicDetail.
   publisher           String?
+  // Games only, on the same terms as the publisher: "E", "T" and so on (lib/esrb-ratings.ts).
+  esrbRating          String?
+  // Games only: RAWG's copy of the Metacritic score, 0 to 100, looked up with the ESRB
+  // rating. Null when RAWG has none.
+  metacriticScore     Int?
   // Books and comics only: the barcode-lookup key.
   isbn                String?
   // Movies and TV only. The id comes from TMDB; the rating and votes come
@@ -234,8 +239,7 @@ model UserMediaProgress {
   coverUrlOverride String?
 
   // Games only: the same for the rest of the details (lib/detail-corrections.ts).
-  // No genres means automatic. No provider gives an age rating, so it's only
-  // ever the user's.
+  // No genres means automatic. The age rating corrects MediaItem.esrbRating.
   releaseDateOverride DateTime?
   developerOverride   String?
   publisherOverride   String?

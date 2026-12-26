@@ -38,14 +38,14 @@ export type EntryFields = ReturnType<typeof readFields>;
 // owned-only ones are hidden for a wishlist item but still sent, so they
 // survive a later move back.
 function toChanges(
-  { series, seriesPosition, releaseDate, developer, publisher, ageRating, genres, overview, ...fields }: EntryFields,
+  { series, seriesPosition, releaseDate, developer, publisher, esrbRating, genres, overview, ...fields }: EntryFields,
   copies: CopyFields[] | null,
   entry: CatalogEntry,
   removedImageIds: string[],
   chosenBoxes: ChoosableBox[],
 ): EntryChanges {
   const { mediaItem: automatic } = entry;
-  const details = { releaseDate, developer, publisher, ageRating, genres, overview };
+  const details = { releaseDate, developer, publisher, esrbRating, genres, overview };
   const corrections = toDetailCorrections(details, entry);
   const seriesName = series.trim();
   const title = fields.titleOverride.trim();

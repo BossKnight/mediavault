@@ -3,6 +3,7 @@ import { canonicalPlatform, normalizePlatforms } from "@/lib/platforms";
 import type { UnifiedSearchResult } from "@/types/media";
 import { withoutSentences } from "./game-versions";
 import { igdbCoverUrl } from "./igdb";
+import { AGE_RATING_FIELDS, findEsrbRating, type IgdbAgeRating } from "./igdb-age-ratings";
 import { askIgdb, quotable } from "./igdb-client";
 import { COMPANY_FIELDS, findCompany, type InvolvedCompany } from "./igdb-companies";
 import { toGameGenres } from "./igdb-genres";
@@ -26,6 +27,7 @@ export interface IgdbGameRecord extends IgdbSeriesRecord {
   alternative_names?: { name: string; comment?: string }[];
   game_localizations?: { name?: string; region?: number; cover?: { image_id: string } }[];
   involved_companies?: InvolvedCompany[];
+  age_ratings?: IgdbAgeRating[];
 }
 
 /** A search result with every title it goes by, which decides whether it fits a search. */
@@ -51,6 +53,7 @@ const FIELDS = [
   "game_localizations.region",
   "game_localizations.cover.image_id",
   ...COMPANY_FIELDS,
+  ...AGE_RATING_FIELDS,
 ];
 
 // Long-running game shows have over 60 games under one name.
@@ -90,6 +93,7 @@ function toResult(game: IgdbGameRecord): UnifiedSearchResult {
     genres: toGameGenres((game.genres ?? []).map(({ name }) => name)),
     creator: findCompany(game.involved_companies, "developer"),
     publisher: findCompany(game.involved_companies, "publisher"),
+    esrbRating: findEsrbRating(game.age_ratings),
     availablePlatforms: normalizePlatforms((game.platforms ?? []).map(platformName)),
   };
 }
@@ -145,6 +149,8 @@ function japaneseRelease(game: IgdbGameRecord): NamedGame | null {
       title,
       coverUrl: localization?.cover ? igdbCoverUrl(localization.cover.image_id) : null,
       overview: withoutSentences(result.overview, (sentence) => sentence.toLowerCase().includes(westernTitle)),
+      // The ESRB only rates games sold in North America.
+      esrbRating: null,
       isJapaneseRelease: true,
     },
   };

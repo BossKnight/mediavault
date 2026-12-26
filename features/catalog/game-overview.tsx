@@ -36,8 +36,9 @@ export function GameOverview({ entry, headingLevel: Heading, actions }: EntryOve
 }
 
 /** Leaves out whatever isn't known. */
-function GameFacts({ entry: { mediaItem, platforms, ageRating } }: { entry: CatalogEntry }) {
-  const { releaseDate, genres, publisher, creator: developer } = mediaItem;
+function GameFacts({ entry: { mediaItem, platforms } }: { entry: CatalogEntry }) {
+  const { releaseDate, genres, publisher, creator: developer, esrbRating, metacriticScore } = mediaItem;
+  const hasScore = typeof metacriticScore === "number";
 
   return (
     <>
@@ -58,11 +59,12 @@ function GameFacts({ entry: { mediaItem, platforms, ageRating } }: { entry: Cata
           {genres.length > 0 && <p>{genres.join(", ")}</p>}
         </div>
       )}
-      {(publisher || developer || ageRating) && (
+      {(publisher || developer || esrbRating || hasScore) && (
         <dl className="flex flex-col gap-3">
           {publisher && <Fact label="Publisher" value={publisher} />}
           {developer && <Fact label="Developer" value={developer} />}
-          {ageRating && <Fact label="Age rating" value={ageRating} />}
+          {esrbRating && <Fact label="ESRB rating" value={esrbRating} />}
+          {hasScore && <Fact label="Metacritic" value={`${metacriticScore} out of 100`} />}
         </dl>
       )}
     </>
