@@ -70,8 +70,28 @@ describe("useCatalogFilters sort", () => {
     act(() => result.current.setMediaType("TV"));
     expect(result.current.applied.sort).toBe("imdb");
 
-    act(() => result.current.setMediaType("BOOK"));
+    act(() => result.current.setMediaType("GAME"));
     expect(result.current.applied.sort).toBe("recent");
+  });
+
+  it("opens books by author and the next section by its own default", () => {
+    const { result } = renderFilters();
+
+    act(() => result.current.setMediaType("BOOK"));
+    expect(result.current.applied.sort).toBe("author");
+    expect(replace).toHaveBeenLastCalledWith("/vault?type=BOOK", { scroll: false });
+
+    act(() => result.current.setMediaType("GAME"));
+    expect(result.current.applied.sort).toBe("recent");
+  });
+
+  it("keeps Recently added in the URL for books, where it isn't the default", () => {
+    navigation.query = "type=BOOK";
+    const { result } = renderFilters();
+
+    act(() => result.current.setSort("recent"));
+
+    expect(replace).toHaveBeenLastCalledWith("/vault?type=BOOK&sort=recent", { scroll: false });
   });
 });
 

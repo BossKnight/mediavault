@@ -72,14 +72,14 @@ describe("fetchCatalogPage filtering", () => {
   it("combines media type and a case-insensitive search of both titles", async () => {
     await fetchCatalogPage("user-1", {
       ownership: "OWNED",
-      mediaType: "BOOK",
+      mediaType: "GAME",
       q: "dune",
     });
 
     expect(lastQuery().where).toEqual({
       userId: "user-1",
       ownership: "OWNED",
-      mediaItem: { mediaType: "BOOK" },
+      mediaItem: { mediaType: "GAME" },
       OR: [
         { titleOverride: { contains: "dune", mode: "insensitive" } },
         { mediaItem: { title: { contains: "dune", mode: "insensitive" } } },

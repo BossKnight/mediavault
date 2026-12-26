@@ -7,6 +7,20 @@ import type { ChangelogEntry } from "@/lib/changelog";
  */
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "books-by-author",
+    date: "2026-12-25",
+    title: "Books sorted by author",
+    sections: ["BOOK"],
+    added: [
+      "Books now open sorted by the author’s last name, with each author’s name above their books.",
+      "Search finds books by author as well as title.",
+      "The list view shows each book’s author.",
+    ],
+    changed: [
+      "Goosebumps books stay together in numbered order: the original series, then Give Yourself Goosebumps, then Series 2000.",
+    ],
+  },
+  {
     id: "own-photos",
     date: "2026-12-25",
     title: "Use your own photos",

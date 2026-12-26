@@ -85,6 +85,7 @@ export function CatalogView({
           <FilterBar
             search={filters.search}
             onSearchChange={filters.setSearch}
+            searchesAuthors={mediaType === "BOOK"}
             sort={sort}
             onSortChange={filters.setSort}
             sortOptions={sectionSorts(ownership, mediaType)}
@@ -138,6 +139,7 @@ export function CatalogView({
               ownership={ownership}
               mediaType={mediaType}
               layout={layout}
+              sort={sort}
               entries={entries}
               pages={pages}
               highlightedIds={list.highlighted}

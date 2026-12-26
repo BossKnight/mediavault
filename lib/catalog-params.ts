@@ -15,7 +15,7 @@ import {
   type OwnershipStatus,
 } from "@/types/media";
 
-const SORTS: CatalogSort[] = ["recent", "title", "imdb", "rating"];
+const SORTS: CatalogSort[] = ["recent", "author", "title", "imdb", "rating"];
 
 export function readMediaTypeParam(value: string | null | undefined): MediaType | undefined {
   return MEDIA_TYPES.includes(value as MediaType) ? (value as MediaType) : undefined;
@@ -80,16 +80,21 @@ export function readSortParam(value: string | null | undefined): CatalogSort {
 export function sectionSorts(ownership: OwnershipStatus, section: MediaType): CatalogSort[] {
   return SORTS.filter((sort) => {
     if (sort === "imdb") return hasImdbData(section);
+    if (sort === "author") return section === "BOOK";
     return sort !== "rating" || ownership === "OWNED";
   });
 }
 
-/** The sort to use in a section, falling back to "recent" when it doesn't offer the one asked for. */
+/** Books are shelved by author; everything else starts with the newest. */
+export function defaultSort(section: MediaType): CatalogSort {
+  return section === "BOOK" ? "author" : "recent";
+}
+
+/** The sort to use in a section: its default unless it offers the one asked for. */
 export function readSectionSort(
   value: string | null | undefined,
   ownership: OwnershipStatus,
   section: MediaType,
 ): CatalogSort {
-  const sort = readSortParam(value);
-  return sectionSorts(ownership, section).includes(sort) ? sort : "recent";
+  return sectionSorts(ownership, section).find((sort) => sort === value) ?? defaultSort(section);
 }

@@ -8,6 +8,7 @@
 
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { authorsMatching, sortByAuthor } from "@/lib/book-author";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { hasPlatformFilter } from "@/lib/catalog-params";
 import { effectiveSeries } from "@/lib/movie-series";
@@ -38,7 +39,10 @@ export interface CatalogQueryParams {
   sort?: CatalogSort;
 }
 
-function buildWhere(userId: string, params: CatalogQueryParams): Prisma.UserMediaProgressWhereInput {
+async function buildWhere(
+  userId: string,
+  params: CatalogQueryParams,
+): Promise<Prisma.UserMediaProgressWhereInput> {
   const where: Prisma.UserMediaProgressWhereInput = { userId, ownership: params.ownership };
   if (params.mediaType) {
     where.mediaItem = { mediaType: params.mediaType };
@@ -47,9 +51,25 @@ function buildWhere(userId: string, params: CatalogQueryParams): Prisma.UserMedi
     // The provider's title still matches after a rename, so either name works.
     const matchesSearch = { contains: params.q, mode: "insensitive" } as const;
     where.OR = [{ titleOverride: matchesSearch }, { mediaItem: { title: matchesSearch } }];
+    if (params.mediaType === "BOOK") {
+      where.OR.push({ mediaItem: { creator: { in: await findAuthors(userId, params.q) } } });
+    }
   }
 
   return where;
+}
+
+/** The authors on the user's lists that a search matches, by stored or displayed name. */
+async function findAuthors(userId: string, search: string): Promise<string[]> {
+  const books = await prisma.mediaItem.findMany({
+    where: { mediaType: "BOOK", creator: { not: null }, progress: { some: { userId } } },
+    distinct: ["creator"],
+    select: { creator: true },
+  });
+  return authorsMatching(
+    books.flatMap(({ creator }) => creator ?? []),
+    search,
+  );
 }
 
 // Every branch ends with `id` as a tiebreaker, which is also what makes
@@ -58,7 +78,7 @@ function buildWhere(userId: string, params: CatalogQueryParams): Prisma.UserMedi
 // passed alongside it, so a single unique id is enough to page through
 // any of these orders correctly, without needing a compound cursor.
 function buildOrderBy(
-  sort: Exclude<CatalogSort, "title"> = "recent",
+  sort: Exclude<CatalogSort, "title" | "author"> = "recent",
 ): Prisma.UserMediaProgressOrderByWithRelationInput[] {
   switch (sort) {
     case "imdb":
@@ -77,12 +97,13 @@ function buildOrderBy(
 type ListRow = Prisma.UserMediaProgressGetPayload<{ include: typeof catalogEntryInclude }>;
 
 /**
- * Up to `take` rows from A to Z, after the cursor's, with each series kept
- * together. The database can't skip a leading "The" or place a series by its first
+ * Up to `take` rows from A to Z, by title or author, after the cursor's, with
+ * each series kept together. The database can't skip a leading "The" or place a series by its first
  * film, so every matching title is sorted here, and only the rows on the page
  * are loaded in full.
  */
-async function findRowsByTitle(
+async function findRowsByName(
+  sort: "title" | "author",
   userId: string,
   where: Prisma.UserMediaProgressWhereInput,
   take: number,
@@ -111,10 +132,12 @@ async function findRowsByTitle(
     },
   });
   const [candidates, standUpGroups] = await Promise.all([candidatesQuery, loadStandUpGroups(userId)]);
-  const sortedIds = sortBySeries(
+  const sortEntries = sort === "author" ? sortByAuthor : sortBySeries;
+  const sortedIds = sortEntries(
     candidates.map((row) => ({
       id: row.id,
       title: getDisplayTitle(row),
+      creator: row.mediaItem.creator,
       // A manga entry is the whole series, so the user's own title for it counts.
       comic:
         row.mediaItem.mediaType === "MANGA" && row.mediaItem.comic
@@ -158,7 +181,7 @@ export async function fetchCatalogPage(
   limit = CATALOG_PAGE_SIZE,
 ): Promise<CatalogPage> {
   const pageSize = Math.min(Math.max(limit, CATALOG_PAGE_SIZE), MAX_PAGE_SIZE);
-  const where = buildWhere(userId, params);
+  const where = await buildWhere(userId, params);
   const { platform, mediaType, ownership, sort } = params;
   if (platform && mediaType && hasPlatformFilter(ownership, mediaType)) {
     const owned = await loadEntryPlatforms(userId, mediaType);
@@ -166,8 +189,8 @@ export async function fetchCatalogPage(
   }
 
   const rows =
-    sort === "title"
-      ? await findRowsByTitle(userId, where, pageSize + 1, cursor)
+    sort === "title" || sort === "author"
+      ? await findRowsByName(sort, userId, where, pageSize + 1, cursor)
       : await prisma.userMediaProgress.findMany({
           where,
           include: catalogEntryInclude,

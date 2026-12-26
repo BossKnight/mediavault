@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { DEFAULT_SECTION, readPlatformParam, readSectionParam, readSectionSort } from "@/lib/catalog-params";
+import {
+  DEFAULT_SECTION,
+  defaultSort,
+  readPlatformParam,
+  readSectionParam,
+  readSectionSort,
+} from "@/lib/catalog-params";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import type { CatalogSort, MediaType, OwnershipStatus } from "@/types/media";
 
@@ -39,7 +45,7 @@ export function useCatalogFilters(ownership: OwnershipStatus) {
     if (q) params.set("q", q);
     if (mediaType !== DEFAULT_SECTION) params.set("type", mediaType);
     if (platform) params.set("format", platform);
-    if (sort !== "recent") params.set("sort", sort);
+    if (sort !== defaultSort(mediaType)) params.set("sort", sort);
 
     const query = params.toString();
     // Even an unchanged replace makes the server render the page again.
@@ -51,7 +57,8 @@ export function useCatalogFilters(ownership: OwnershipStatus) {
     if (next === mediaType) return;
     setMediaTypeState(next);
     setPlatform(null);
-    setSort((current) => readSectionSort(current, ownership, next));
+    // A sort the user didn't pick shouldn't follow them out of its section.
+    setSort((current) => readSectionSort(current === defaultSort(mediaType) ? null : current, ownership, next));
   }
 
   function clearFilters() {
