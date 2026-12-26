@@ -7,16 +7,24 @@ const variant = { name: "Cover B", coverUrl: "https://media.versedb.com/b.webp" 
 const covers = [{ name: null, coverUrl: null }, variant];
 
 describe("VariantPicker", () => {
-  it("picks a listed cover, and goes back to the standard one", () => {
+  it("picks a listed cover", () => {
+    const onChange = vi.fn();
+    render(<VariantPicker covers={covers} value={null} onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Cover B" }));
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(variant);
+  });
+
+  it("shows the recorded cover, and goes back to the standard one", () => {
     const onChange = vi.fn();
     render(<VariantPicker covers={covers} value="Cover B" onChange={onChange} />);
 
-    expect(screen.getByRole("button", { name: "Cover B" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("radio", { name: "Cover B" })).toBeChecked();
     expect(screen.getByLabelText(/Another variant/)).toHaveValue("");
-    fireEvent.click(screen.getByRole("button", { name: "Standard cover" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cover B" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Standard cover" }));
 
-    expect(onChange.mock.calls).toEqual([[null], [variant]]);
+    expect(onChange.mock.calls).toEqual([[null]]);
   });
 
   it("takes a typed name when the cover isn't listed", () => {
