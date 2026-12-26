@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { deleteEntry, saveEntry, type EntryChanges } from "@/features/catalog/entry-requests";
 import { usePhotoEdits } from "@/features/catalog/use-photo-edits";
 import type { CopyFields } from "@/lib/copies";
-import type { CatalogEntry } from "@/types/media";
+import type { CatalogEntry, ChoosableBox } from "@/types/media";
 
 interface EntryFormOptions {
   entry: CatalogEntry;
@@ -39,6 +39,7 @@ function toChanges(
   copies: CopyFields[] | null,
   automatic: Pick<CatalogEntry["mediaItem"], "title" | "seriesName">,
   removedImageIds: string[],
+  chosenBoxes: ChoosableBox[],
 ): EntryChanges {
   const seriesName = series.trim();
   const title = fields.titleOverride.trim();
@@ -53,6 +54,7 @@ function toChanges(
     coverUrlOverride: fields.coverUrlOverride.trim() || null,
     ...(copies && { copies }),
     removedImageIds,
+    ...(chosenBoxes.length > 0 && { chosenBoxIds: chosenBoxes.map(({ id }) => id) }),
   };
 }
 
@@ -69,6 +71,7 @@ export function useEntryForm({
   const [initialFields] = useState(() => readFields(entry, showsAutomaticTitle));
   const [fields, setFields] = useState(initialFields);
   const [editedCopies, setEditedCopies] = useState<CopyFields[] | null>(null);
+  const [chosenBoxes, setChosenBoxes] = useState<ChoosableBox[]>([]);
   const photos = usePhotoEdits(entry.images);
   const [pending, setPending] = useState<"save" | "delete" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +79,7 @@ export function useEntryForm({
   const unsaved =
     editedCopies !== null ||
     photos.changed ||
+    chosenBoxes.length > 0 ||
     (Object.keys(fields) as (keyof EntryFields)[]).some((key) => fields[key] !== initialFields[key]);
 
   useEffect(() => {
@@ -85,6 +89,12 @@ export function useEntryForm({
 
   function setField<Key extends keyof EntryFields>(key: Key, value: EntryFields[Key]) {
     setFields((current) => ({ ...current, [key]: value }));
+  }
+
+  /** Shows this box for its platform, in place of any cover of the user's own. */
+  function chooseBox(box: ChoosableBox) {
+    setChosenBoxes((current) => [...current.filter(({ platform }) => platform !== box.platform), box]);
+    setField("coverUrlOverride", "");
   }
 
   /** Uploads the new photos and returns the cover's lasting address, or null when an upload failed. */
@@ -112,6 +122,7 @@ export function useEntryForm({
       editedCopies,
       entry.mediaItem,
       photos.removedIds,
+      chosenBoxes,
     );
     const result = await saveEntry(entry.id, changes);
     setPending(null);
@@ -132,6 +143,8 @@ export function useEntryForm({
     fields,
     setField,
     photos,
+    chosenBoxes,
+    chooseBox,
     copies: editedCopies ?? entry.copies,
     setCopies: setEditedCopies,
     pending,

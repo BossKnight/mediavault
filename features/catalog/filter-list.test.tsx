@@ -61,10 +61,29 @@ describe("FilterList", () => {
   it("says that manga counts are volumes", () => {
     renderList({
       mediaType: "MANGA",
-      filter: { key: "series", total: 3, options: [{ value: "Naruto", label: "Naruto", count: 3 }] },
+      filter: { key: "series", countsVolumes: true, total: 3, options: [{ value: "Naruto", label: "Naruto", count: 3 }] },
     });
 
     expect(screen.getByRole("button", { name: /^Naruto 3 ?volumes$/ })).toBeInTheDocument();
+  });
+
+  it("opens a decade to its years, and starts open on a chosen one", () => {
+    const filter: SectionFilter = {
+      key: "date",
+      total: 3,
+      options: [
+        { value: "2000s", label: "2000s", count: 1, years: [{ value: "2004", label: "2004", count: 1 }] },
+        { value: "1990s", label: "1990s", count: 2, years: [{ value: "1994", label: "1994", count: 2 }] },
+      ],
+    };
+    const onChange = renderList({ mediaType: "MOVIE", filter, value: "1994" });
+
+    expect(screen.getByRole("button", { name: "1994 2" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "2004 1" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Years in the 2000s" }));
+    fireEvent.click(screen.getByRole("button", { name: "2004 1" }));
+    expect(onChange).toHaveBeenCalledWith("2004");
   });
 
   it("leaves search out of a short fixed list", () => {

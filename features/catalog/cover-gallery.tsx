@@ -1,24 +1,47 @@
 import { useRef, useState } from "react";
 import { ChevronDown } from "@/components/ui/icons";
 import { CoverFrame } from "@/features/catalog/cover-frame";
-import { getDisplayTitle, type CatalogEntry } from "@/types/media";
+import { coverShape } from "@/features/catalog/cover-shape";
+import { getDisplayBox, getDisplayTitle, platformName, type CatalogEntry } from "@/types/media";
 
 const FRAME_CLASS = "w-32 shrink-0 self-start sm:w-44";
+// A box wider than it is tall would be tiny at that width.
+const WIDE_FRAME_CLASS = "w-40 shrink-0 self-start sm:w-52";
 const ARROW_CLASS =
   "focus-ring rounded-md p-2.5 text-muted-foreground hover:bg-surface-raised hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 
-/** An entry's cover, then the user's other photos of it, to swipe or step through. */
+interface Slide {
+  label: string;
+  // The entry as if this were its only cover.
+  entry: CatalogEntry;
+}
+
+/** The cover, a game's boxes on its other platforms, then the user's other photos. */
+function gallerySlides(entry: CatalogEntry): Slide[] {
+  const cover = getDisplayBox(entry);
+  const boxes = (entry.boxes ?? []).filter((box) => box.platform !== cover?.platform);
+  const photos = entry.images.filter((photo) => photo.url !== entry.coverUrlOverride);
+  return [
+    { label: "Cover", entry },
+    ...boxes.map(({ platform }) => ({
+      label: `${platformName(platform)} box`,
+      entry: { ...entry, coverUrlOverride: null, boxPlatform: platform },
+    })),
+    ...photos.map(({ url }, index) => ({ label: `Photo ${index + 1}`, entry: { ...entry, coverUrlOverride: url } })),
+  ];
+}
+
+/** An entry's cover, then its other boxes and the user's photos of it, to swipe or step through. */
 export function CoverGallery({ entry }: { entry: CatalogEntry }) {
   const stripRef = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(0);
-  const otherPhotos = entry.images.filter((photo) => photo.url !== entry.coverUrlOverride);
-  // Each photo stands in for the cover, so it gets the same frame.
-  const slides = [entry, ...otherPhotos.map((photo) => ({ ...entry, coverUrlOverride: photo.url }))];
-  const frame = { sizes: "(min-width: 640px) 176px, 128px", className: "rounded-lg" };
+  const slides = gallerySlides(entry);
+  const frameClass = coverShape(entry) > 1.2 ? WIDE_FRAME_CLASS : FRAME_CLASS;
+  const frame = { sizes: "(min-width: 640px) 208px, 160px", className: "rounded-lg" };
 
   if (slides.length === 1) {
     return (
-      <div className={FRAME_CLASS}>
+      <div className={frameClass}>
         <CoverFrame entry={entry} priority {...frame} />
       </div>
     );
@@ -30,17 +53,17 @@ export function CoverGallery({ entry }: { entry: CatalogEntry }) {
   }
 
   return (
-    <div role="group" aria-label={`Photos of ${getDisplayTitle(entry)}`} className={FRAME_CLASS}>
+    <div role="group" aria-label={`Photos of ${getDisplayTitle(entry)}`} className={frameClass}>
       <div
         ref={stripRef}
         onScroll={({ currentTarget }) => setShown(Math.round(currentTarget.scrollLeft / currentTarget.clientWidth))}
-        className="[scrollbar-width:none] flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-lg motion-safe:scroll-smooth"
+        className="[scrollbar-width:none] flex items-center snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-lg motion-safe:scroll-smooth"
       >
-        {slides.map((slide, index) => (
+        {slides.map(({ label, entry: slide }, index) => (
           <div
-            key={slide.coverUrlOverride ?? "cover"}
+            key={label}
             role="img"
-            aria-label={index === 0 ? "Cover" : `Photo ${index}`}
+            aria-label={label}
             className="w-full shrink-0 snap-center"
           >
             <CoverFrame entry={slide} priority={index === 0} {...frame} />

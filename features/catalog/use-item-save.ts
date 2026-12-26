@@ -103,6 +103,10 @@ export function useItemSave({ selected, copies, finishEntry, onSaved, onFinished
 
   async function save(ownership: OwnershipStatus) {
     if (!selected) return;
+    if (selected.ownedEntryId) {
+      await post(ownership, `/api/catalog/${selected.ownedEntryId}/copies`, { copies, matchScans: true });
+      return;
+    }
     // A wishlist item has no physical copy yet, only a format to look for.
     const details = ownership === "OWNED" ? { copies } : { copies: [], wantedFormat: copies[0]?.format ?? null };
     await post(ownership, "/api/catalog", { ...selected, ownership, ...details });

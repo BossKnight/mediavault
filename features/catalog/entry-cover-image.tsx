@@ -5,7 +5,7 @@ import { getDisplayCoverUrl, type CatalogEntry } from "@/types/media";
 import { cn } from "@/lib/utils";
 
 interface EntryCoverImageProps {
-  entry: Pick<CatalogEntry, "coverUrlOverride"> & {
+  entry: Pick<CatalogEntry, "coverUrlOverride" | "boxes" | "boxPlatform"> & {
     mediaItem: Pick<CatalogEntry["mediaItem"], "coverUrl">;
   };
   sizes: string;

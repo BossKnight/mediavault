@@ -1,6 +1,6 @@
 import type { CopyFields } from "@/lib/copies";
 import { GAME_PLATFORM_ALIASES, canonicalPlatform } from "@/lib/platforms";
-import type { MediaType } from "@/types/media";
+import { platformName, type MediaType } from "@/types/media";
 
 /** What a shop's name for a product says about the title and the copy. */
 export interface ProductDetails {
@@ -73,10 +73,15 @@ const platformNames = [...GAME_PLATFORM_ALIASES]
 // Some platforms are also ordinary words ("Switch", "Genesis"), so a name only
 // counts where shops put it: after a dash or comma, in brackets, or after "for".
 const GAME_PLATFORM = new RegExp(
-  `(?:\\s[-–|]\\s|,\\s*|[([]|\\bfor )(?:sony |microsoft )?(${platformNames.join("|")})(?=\\s*(?:$|[)\\],/-]|edition|game|video))`,
+  `(?:\\s[-–|]\\s|,\\s*|[([]|\\bfor )(?:sony |microsoft |nintendo )?(${platformNames.join("|")})(?=\\s*(?:$|[)\\],/-]|edition|game|video))`,
   "i",
 );
-// These are never part of a title, so whatever follows them is the seller's own.
+// Some games have a version made for one platform and named after it: "Minecraft: Wii U Edition".
+const PLATFORM_EDITION = new RegExp(
+  `^(.*?\\w.*?)[\\s:–-]+(new )?(?:sony |microsoft |nintendo )?(${platformNames.join("|")}) edition\\b`,
+  "i",
+);
+// Outside such a name, these are never part of a title, so whatever follows them is the seller's own.
 const CLEAR_PLATFORM_NAME = "playstation [1-5]|ps[1-5]|xbox (?:360|one|series [xs])|nintendo (?:switch(?: 2)?|3ds|ds|64)";
 const CLEAR_PLATFORM = new RegExp(`\\s(?:sony |microsoft )?(${CLEAR_PLATFORM_NAME})\\b`, "i");
 const LEADING_PLATFORM = new RegExp(`^(?:sony |microsoft )?(${CLEAR_PLATFORM_NAME})\\s+(?=\\S)`, "i");
@@ -119,8 +124,20 @@ function tidyTitle(title: string): string {
     .trim();
 }
 
+/** Null when the name isn't of a version named after its platform. */
+function readPlatformEdition(name: string): Pick<ProductDetails, "title" | "formats"> | null {
+  const [, ownTitle, isNew, platform] = withoutBrackets(name).match(PLATFORM_EDITION) ?? [];
+  if (!ownTitle || !platform) return null;
+  const format = canonicalPlatform(platform);
+  const title = tidyTitle(ownTitle).replace(LEADING_COMPANY, "");
+  // Catalogs spell the platform out: "PS3 Edition" is "PlayStation 3 Edition" there.
+  return { title: `${title}: ${isNew ? "New " : ""}${platformName(format)} Edition`, formats: [format] };
+}
+
 function readGame(name: string): Pick<ProductDetails, "title" | "formats"> {
   const withoutBarcode = name.replace(LEADING_BARCODE, "");
+  const edition = readPlatformEdition(withoutBarcode);
+  if (edition) return edition;
   const leadingPlatform = withoutBarcode.match(LEADING_PLATFORM)?.[1];
   const rest = withoutBarcode.replace(LEADING_PLATFORM, "");
   const pattern = [GAME_PLATFORM, CLEAR_PLATFORM].find((candidate) => candidate.test(rest)) ?? ENDING_PLATFORM;

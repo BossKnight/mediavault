@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getCurrentUserId, consumeRateLimit, lookupIsbn, searchMedia, findCopies } = vi.hoisted(() => ({
+const { getCurrentUserId, consumeRateLimit, lookupIsbn, searchMedia, findCopies, findEntries } = vi.hoisted(() => ({
   getCurrentUserId: vi.fn(),
   consumeRateLimit: vi.fn(),
   lookupIsbn: vi.fn(),
   searchMedia: vi.fn(),
   findCopies: vi.fn(),
+  findEntries: vi.fn(),
 }));
-vi.mock("@/lib/prisma", () => ({ prisma: { copy: { findMany: findCopies } } }));
+vi.mock("@/lib/prisma", () => ({
+  prisma: { copy: { findMany: findCopies }, userMediaProgress: { findMany: findEntries } },
+}));
 vi.mock("@/lib/session", () => ({ getCurrentUserId }));
 vi.mock("@/lib/rate-limit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
@@ -30,6 +33,7 @@ beforeEach(() => {
   lookupIsbn.mockReset().mockResolvedValue(null);
   searchMedia.mockReset().mockResolvedValue([]);
   findCopies.mockReset().mockResolvedValue([]);
+  findEntries.mockReset().mockResolvedValue([]);
   upcFetch.mockReset();
   vi.stubGlobal("fetch", upcFetch);
   vi.stubEnv("VERSEDB_API_KEY", "versedb-key");
@@ -49,6 +53,27 @@ describe("GET /api/barcode for a barcode in the vault", () => {
     expect(await response.json()).toEqual({ results: [], ownedCopies: ["Alien (DVD)"] });
     expect(consumeRateLimit).not.toHaveBeenCalled();
     expect(upcFetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/barcode for a book added by title", () => {
+  it("puts the user's book before the printing it found", async () => {
+    const work = {
+      source: "OPENLIBRARY",
+      externalId: "OL1W",
+      mediaType: "BOOK",
+      title: "The Hobbit",
+      creator: "J.R.R. Tolkien",
+      genres: [],
+      releaseDate: null,
+    };
+    lookupIsbn.mockResolvedValue({ ...work, externalId: "OL1M", isbn: "9780261103573" });
+    findEntries.mockResolvedValue([{ id: "entry-1", titleOverride: null, mediaItem: work }]);
+
+    const response = await GET(isbnRequest());
+
+    const { results } = await response.json();
+    expect(results).toMatchObject([{ externalId: "OL1W", ownedEntryId: "entry-1" }, { externalId: "OL1M" }]);
   });
 });
 

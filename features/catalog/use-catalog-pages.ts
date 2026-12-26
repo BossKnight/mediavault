@@ -3,7 +3,7 @@ import { fetchCatalogPage } from "@/features/catalog/entry-requests";
 import { LIST_NAMES } from "@/lib/added-notice";
 import { clearSavedPages, readSavedPages, savePages } from "@/lib/list-return";
 import type { CatalogFilters } from "@/features/catalog/use-catalog-filters";
-import { FILTER_KEYS, type CatalogEntry, type OwnershipStatus } from "@/types/media";
+import { FILTER_KEYS, type CatalogEntry, type OwnershipStatus, type SectionFilter } from "@/types/media";
 
 function listParams(ownership: OwnershipStatus, { q, mediaType, choices, sort }: CatalogFilters): URLSearchParams {
   const params = new URLSearchParams({ ownership, mediaType, sort });
@@ -20,6 +20,7 @@ interface CatalogPagesOptions {
   filters: CatalogFilters;
   initialEntries: CatalogEntry[];
   initialNextCursor: string | null;
+  initialFilters?: SectionFilter[];
 }
 
 /**
@@ -31,13 +32,16 @@ export function useCatalogPages({
   filters,
   initialEntries,
   initialNextCursor,
+  initialFilters,
 }: CatalogPagesOptions) {
   const listKey = listParams(ownership, filters).toString();
   const [initialPages] = useState(
-    () => readSavedPages(listKey) ?? { entries: initialEntries, nextCursor: initialNextCursor },
+    () => readSavedPages(listKey) ?? { entries: initialEntries, nextCursor: initialNextCursor, filters: initialFilters },
   );
   const [entries, setEntries] = useState(initialPages.entries);
   const [nextCursor, setNextCursor] = useState(initialPages.nextCursor);
+  // With their section, since a new one keeps the last one's until it loads.
+  const [narrowed, setNarrowed] = useState({ mediaType: filters.mediaType, filters: initialPages.filters });
   const [loadingPage, setLoadingPage] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -54,6 +58,7 @@ export function useCatalogPages({
   }
 
   async function loadFromStart(params: URLSearchParams) {
+    const { mediaType } = filters;
     const signal = startRequest();
     setLoadingPage(true);
     setLoadingMore(false);
@@ -64,6 +69,7 @@ export function useCatalogPages({
       if (signal.aborted) return;
       setEntries(page.entries);
       setNextCursor(page.nextCursor);
+      setNarrowed({ mediaType, filters: page.filters });
     } catch {
       if (!signal.aborted) setLoadError(`Couldn't load your ${LIST_NAMES[ownership]}. Try again.`);
     } finally {
@@ -121,6 +127,7 @@ export function useCatalogPages({
   return {
     entries,
     nextCursor,
+    narrowedFilters: narrowed.mediaType === filters.mediaType ? narrowed.filters : undefined,
     loadingPage,
     loadingMore,
     canLoadMore,
@@ -129,6 +136,6 @@ export function useCatalogPages({
     reload,
     refreshLoaded,
     loadMore,
-    saveForReturn: () => savePages(listKey, { entries, nextCursor }),
+    saveForReturn: () => savePages(listKey, { entries, nextCursor, filters: narrowed.filters }),
   };
 }

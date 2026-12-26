@@ -15,31 +15,34 @@ interface SearchResultListProps {
 export function SearchResultList({ results, addedLists, onSelect }: SearchResultListProps) {
   return (
     <ul className="flex flex-col gap-1">
-      {results.map((result) => (
-        <li key={resultKey(result)}>
-          <button
-            type="button"
-            onClick={() => onSelect(result)}
-            className="focus-ring flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-surface-raised"
-          >
-            <div className="relative h-16 w-11 shrink-0 overflow-hidden rounded bg-surface-raised">
-              {result.coverUrl && (
-                <CoverImage src={result.coverUrl} sizes="44px" className="object-cover" />
+      {results.map((result) => {
+        const list = addedLists.get(resultKey(result)) ?? (result.ownedEntryId ? "OWNED" : null);
+        return (
+          <li key={resultKey(result)}>
+            <button
+              type="button"
+              onClick={() => onSelect(result)}
+              className="focus-ring flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-surface-raised"
+            >
+              <div className="relative h-16 w-11 shrink-0 overflow-hidden rounded bg-surface-raised">
+                {result.coverUrl && (
+                  <CoverImage src={result.coverUrl} sizes="44px" className="object-cover" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="line-clamp-2 text-sm font-medium text-surface-foreground">{result.title}</p>
+                <p className="line-clamp-2 text-xs text-muted-foreground">{resultMeta(result)}</p>
+              </div>
+              {list && (
+                <Badge tone="success" className="shrink-0 gap-1">
+                  <Check className="h-3 w-3" aria-hidden="true" />
+                  {list === "OWNED" ? "In your vault" : "On your wishlist"}
+                </Badge>
               )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="line-clamp-2 text-sm font-medium text-surface-foreground">{result.title}</p>
-              <p className="line-clamp-2 text-xs text-muted-foreground">{resultMeta(result)}</p>
-            </div>
-            {addedLists.has(resultKey(result)) && (
-              <Badge tone="success" className="shrink-0 gap-1">
-                <Check className="h-3 w-3" aria-hidden="true" />
-                {addedLists.get(resultKey(result)) === "OWNED" ? "In your vault" : "On your wishlist"}
-              </Badge>
-            )}
-          </button>
-        </li>
-      ))}
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }

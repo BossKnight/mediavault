@@ -32,7 +32,12 @@ function readRow({ code, mediaType, format, productName, results }: Scan): Impor
 
 function matchScan({ code, mediaType, results }: Scan, row: ImportRow): TitleMatch | null {
   if (!results?.[0]) return null;
-  if (barcodeKind(code, mediaType) === "product") return matchTitle(row, results);
+  if (barcodeKind(code, mediaType) === "product") {
+    const match = matchTitle(row, results);
+    // A game's version for the scanned platform is listed ahead of the one whose title fits.
+    const hasBetterFit = mediaType === "GAME" && match?.result !== results[0];
+    return hasBetterFit ? { result: results[0], isCertain: false } : match;
+  }
   // The number itself names a book, a comic or a manga volume, unless several share it. An older
   // paperback's ISBN is worked out from its publisher, so its title needs a look.
   const isWorkedOut = mediaType === "BOOK" && !isIsbn(code);
@@ -41,6 +46,7 @@ function matchScan({ code, mediaType, results }: Scan, row: ImportRow): TitleMat
 
 /** What the vault holds of the title a scan matched, when only the title says so. */
 export function describeOwnedTitle({ scan, result }: ScanItem): string | null {
+  if (result?.ownedEntryId) return "You added this book by title. If it’s the same book, the ISBN is saved to your copy.";
   const owned = scan.owned.find(({ source, externalId }) => source === result?.source && externalId === result.externalId);
   if (!owned) return null;
   const copies = owned.copies.length > 0 ? `: ${owned.copies.join(", ")}` : "";

@@ -203,7 +203,7 @@ function CatalogListRow({
       <td className="py-2 pl-4">
         <div className="relative h-[60px] w-10 overflow-hidden rounded bg-surface-raised">
           {getDisplayCoverUrl(entry) ? (
-            <EntryCoverImage entry={entry} sizes="40px" className="object-cover" />
+            <EntryCoverImage entry={entry} sizes="40px" className={mediaItem.mediaType === "GAME" ? "object-contain" : "object-cover"} />
           ) : (
             <CoverArt
               id={mediaItem.id}

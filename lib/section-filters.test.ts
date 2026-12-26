@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildFilter, makeTag, matchesChoices, type TaggedEntry } from "@/lib/section-filters";
+import { buildFilter, buildSectionFilters, matchesChoices } from "@/lib/section-filters";
+import { makeTag, type TaggedEntry } from "@/lib/section-tags";
 import type { FilterKey, MediaType } from "@/types/media";
 
 const tagged = (key: FilterKey, ...tags: ReturnType<typeof makeTag>[][]): TaggedEntry[] =>
-  tags.map((entryTags, index) => ({ id: String(index), tags: { [key]: entryTags } }));
+  tags.map((entryTags, index) => ({ id: String(index), count: 1, tags: { [key]: entryTags } }));
 const counts = (entries: TaggedEntry[], mediaType: MediaType, key: FilterKey = "format") =>
-  buildFilter(entries, mediaType, key).options.map(({ label, count }) => [label, count]);
+  buildFilter(entries, { ownership: "OWNED", mediaType }, key).options.map(({ label, count }) => [label, count]);
 
 describe("buildFilter", () => {
   it("counts a game on each of its platforms, from A to Z by full name", () => {
@@ -13,7 +14,7 @@ describe("buildFilter", () => {
     const n64 = makeTag("N64", { label: "Nintendo 64" });
     const entries = tagged("format", [ps5, n64], [ps5]);
 
-    expect(buildFilter(entries, "GAME", "format")).toEqual({
+    expect(buildFilter(entries, { ownership: "OWNED", mediaType: "GAME" }, "format")).toEqual({
       key: "format",
       total: 2,
       options: [
@@ -50,9 +51,59 @@ describe("buildFilter", () => {
   });
 
   it("totals volumes for manga", () => {
-    const entries = tagged("series", [makeTag("Naruto", { count: 12 })], [makeTag("Monster", { count: 0 })]);
+    const [naruto, monster] = tagged("series", [makeTag("Naruto")], [makeTag("Monster")]);
+    const entries = [{ ...naruto!, count: 12 }, { ...monster!, count: 0 }];
 
-    expect(buildFilter(entries, "MANGA", "series").total).toBe(12);
+    expect(buildFilter(entries, { ownership: "OWNED", mediaType: "MANGA" }, "series")).toMatchObject({
+      total: 12,
+      countsVolumes: true,
+    });
+  });
+
+  it("puts years inside their decades, newest first, with no date last", () => {
+    const entries = tagged(
+      "date",
+      [makeTag("1990s"), makeTag("1994")],
+      [makeTag("No date", { sortKey: null })],
+      [makeTag("2010s"), makeTag("2010")],
+      [makeTag("1990s"), makeTag("1999")],
+    );
+
+    expect(buildFilter(entries, { ownership: "OWNED", mediaType: "MOVIE" }, "date").options).toEqual([
+      { value: "2010s", label: "2010s", count: 1, years: [{ value: "2010", label: "2010", count: 1 }] },
+      {
+        value: "1990s",
+        label: "1990s",
+        count: 2,
+        years: [
+          { value: "1999", label: "1999", count: 1 },
+          { value: "1994", label: "1994", count: 1 },
+        ],
+      },
+      { value: "No date", label: "No date", count: 1 },
+    ]);
+  });
+
+  it("lists only the formats wanted on the wishlist", () => {
+    const entries = tagged("format", [makeTag("DVD")]);
+
+    expect(buildFilter(entries, { ownership: "WISHLIST", mediaType: "MOVIE" }, "format").options).toHaveLength(1);
+  });
+});
+
+describe("buildSectionFilters", () => {
+  it("counts what the other filters leave, but every option of its own", () => {
+    const entry = (id: string, platform: string, genre: string): TaggedEntry => ({
+      id,
+      count: 1,
+      tags: { format: [makeTag(platform)], genre: [makeTag(genre)] },
+    });
+    const entries = [entry("1", "PS2", "Racing"), entry("2", "PS2", "RPG"), entry("3", "Wii", "Racing")];
+
+    const [platforms, genres] = buildSectionFilters(entries, { ownership: "OWNED", mediaType: "GAME" }, { format: "PS2" });
+
+    expect(platforms).toMatchObject({ total: 3, options: [{ value: "PS2", count: 2 }, { value: "Wii", count: 1 }] });
+    expect(genres).toMatchObject({ total: 2, options: [{ value: "Racing", count: 1 }, { value: "RPG", count: 1 }] });
   });
 });
 

@@ -116,20 +116,22 @@ export function AddItemConfirmStep({
         >
           Back
         </Button>
-        <Button
-          variant="secondary"
-          onClick={() => save.save(secondaryOwnership)}
-          className="w-full sm:w-auto"
-          {...save.buttonProps(secondaryOwnership)}
-        >
-          {SAVE_LABELS[secondaryOwnership]}
-        </Button>
+        {!selected.ownedEntryId && (
+          <Button
+            variant="secondary"
+            onClick={() => save.save(secondaryOwnership)}
+            className="w-full sm:w-auto"
+            {...save.buttonProps(secondaryOwnership)}
+          >
+            {SAVE_LABELS[secondaryOwnership]}
+          </Button>
+        )}
         <Button
           onClick={() => save.save(primaryOwnership)}
           className="w-full sm:w-auto"
           {...save.buttonProps(primaryOwnership)}
         >
-          {SAVE_LABELS[primaryOwnership]}
+          {selected.ownedEntryId ? "Save to your copy" : SAVE_LABELS[primaryOwnership]}
         </Button>
       </div>
     </div>

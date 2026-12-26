@@ -313,6 +313,20 @@ RAWG lists Pokémon versions sold separately as one game, such as "Pokémon X, Y
 `lib/external-apis/game-versions.ts` separates them, so each version is its own title with its own box
 cover. When a new pair comes out, add RAWG's title for it there.
 
+## Game boxes
+
+A game shows the real box for the platform it's owned or wanted on, from the
+[LaunchBox Games Database](https://gamesdb.launchbox-app.com). `/api/cron/boxes` looks for them once a day
+(14:00 UTC). It reads LaunchBox's whole catalog (about 110 MB, no key needed), but only when a game was added or
+changed since the last time, and on Sundays for new scans. A new game shows its IGDB cover until then.
+
+- Boxes are matched by platform, title and release year, and saved in `GameBox`, up to 12 for each game and platform
+- The North American box is shown, or the Japanese one for Famicom, Super Famicom and Japanese releases. Boxes from
+  other regions are only offered under Edit > Choose box
+- LaunchBox's names for platforms, and the shape of their boxes, are in `lib/game-boxes/platforms.ts`. Add new
+  platforms there
+- Vercel resizes each scan once, at one size (`lib/covers.ts`), to stay within its free 5,000 a month
+
 ## Game series
 
 Games sort by series like movies. The series comes from IGDB's collections in the same request as the box

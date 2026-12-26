@@ -45,6 +45,7 @@ export function entryRow({
     bookKindOverride: null,
     wantedFormat: null,
     images: [],
+    boxes: [],
     ...fields,
     copies: copies.map(storedCopy),
     mediaItem: {
