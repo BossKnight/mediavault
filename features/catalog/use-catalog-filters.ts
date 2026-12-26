@@ -3,6 +3,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   DEFAULT_SECTION,
   defaultSort,
+  readDescendingParam,
   readFilterChoices,
   readSectionParam,
   readSectionSort,
@@ -16,6 +17,8 @@ export interface CatalogFilters {
   mediaType: MediaType;
   choices: FilterChoices;
   sort: CatalogSort;
+  // Z to A.
+  descending: boolean;
 }
 
 /**
@@ -34,9 +37,10 @@ export function useCatalogFilters(ownership: OwnershipStatus) {
   const [choices, setChoices] = useState(() =>
     readFilterChoices((key) => searchParams.get(key), mediaType),
   );
-  const [sort, setSort] = useState<CatalogSort>(() =>
+  const [sort, setSortState] = useState<CatalogSort>(() =>
     readSectionSort(searchParams.get("sort"), ownership, mediaType),
   );
+  const [descending, setDescending] = useState(() => readDescendingParam(searchParams.get("dir"), sort));
   const q = useDebouncedValue(search, 300).trim();
 
   useEffect(() => {
@@ -48,19 +52,31 @@ export function useCatalogFilters(ownership: OwnershipStatus) {
       if (choice) params.set(key, choice);
     }
     if (sort !== defaultSort(mediaType)) params.set("sort", sort);
+    if (descending) params.set("dir", "desc");
 
     const query = params.toString();
     // Even an unchanged replace makes the server render the page again.
     if (query === currentQuery) return;
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-  }, [q, mediaType, choices, sort, currentQuery, pathname, router]);
+  }, [q, mediaType, choices, sort, descending, currentQuery, pathname, router]);
 
   function setMediaType(next: MediaType) {
     if (next === mediaType) return;
     setMediaTypeState(next);
     setChoices({});
     // A sort the user didn't pick shouldn't follow them out of its section.
-    setSort((current) => readSectionSort(current === defaultSort(mediaType) ? null : current, ownership, next));
+    setSort(readSectionSort(sort === defaultSort(mediaType) ? null : sort, ownership, next));
+  }
+
+  function setSort(next: CatalogSort) {
+    setSortState(next);
+    setDescending(false);
+  }
+
+  /** Sorts by a table's column, or turns the order around when it's sorted by that already. */
+  function sortByColumn(column: CatalogSort) {
+    if (column === sort) setDescending(!descending);
+    else setSort(column);
   }
 
   const clearChoices = () => setChoices({});
@@ -75,6 +91,6 @@ export function useCatalogFilters(ownership: OwnershipStatus) {
     setChoices((current) => ({ ...current, [key]: value ?? undefined }));
   }
 
-  const applied: CatalogFilters = { q, mediaType, choices, sort };
-  return { search, setSearch, setMediaType, setChoice, setSort, clearChoices, clearFilters, applied };
+  const applied: CatalogFilters = { q, mediaType, choices, sort, descending };
+  return { search, setSearch, setMediaType, setChoice, setSort, sortByColumn, clearChoices, clearFilters, applied };
 }

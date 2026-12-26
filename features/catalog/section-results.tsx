@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { CatalogGrid } from "@/features/catalog/catalog-grid";
 import { thumbnailShape } from "@/features/catalog/cover-shape";
-import { CatalogList } from "@/features/catalog/catalog-list";
+import type { TableSort } from "@/features/catalog/catalog-table";
 import { LoadMore } from "@/features/catalog/load-more";
 import type { EntryGrouping } from "@/features/catalog/use-entry-chunks";
 import type { useCatalogPages } from "@/features/catalog/use-catalog-pages";
 import { Button } from "@/components/ui/button";
 import { Loader } from "@/components/ui/icons";
+import { hasTable } from "@/lib/catalog-params";
 import { cn } from "@/lib/utils";
 import {
   formatLabel,
@@ -20,11 +22,15 @@ import {
   type OwnershipStatus,
 } from "@/types/media";
 
-interface SectionResultsProps {
+// The vault opens on thumbnails, so the other views load when first shown.
+const CatalogList = dynamic(() => import("@/features/catalog/catalog-list").then((mod) => mod.CatalogList));
+const CatalogTable = dynamic(() => import("@/features/catalog/catalog-table").then((mod) => mod.CatalogTable));
+const CatalogCards = dynamic(() => import("@/features/catalog/catalog-cards").then((mod) => mod.CatalogCards));
+
+interface SectionResultsProps extends TableSort {
   ownership: OwnershipStatus;
   mediaType: MediaType;
   layout: CatalogLayout;
-  sort: CatalogSort;
   // The game platform the section is filtered to, if any.
   platform?: string | null;
   entries: CatalogEntry[];
@@ -33,6 +39,7 @@ interface SectionResultsProps {
   // The entry in the details pane, if there is one.
   selectedId: string | null;
   onSelect: (entry: CatalogEntry) => void;
+  onEdit: (entry: CatalogEntry) => void;
   // Shown when the search matches nothing.
   emptyState: ReactNode;
 }
@@ -43,22 +50,27 @@ function groupingFor(sort: CatalogSort, mediaType: MediaType): EntryGrouping | n
   return sort === "series" && mediaType === "COMIC" ? "series" : null;
 }
 
-/** A section's titles as thumbnails or a list, with its loading and error states. */
+/** A section's titles in the chosen layout, with its loading and error states. */
 export function SectionResults({
   ownership,
   mediaType,
   layout,
   sort,
+  descending,
+  onSort,
   platform = null,
   entries,
   pages,
   highlightedIds,
   selectedId,
   onSelect,
+  onEdit,
   emptyState,
 }: SectionResultsProps) {
   const { nextCursor, loadingPage, loadError } = pages;
   const groupBy = groupingFor(sort, mediaType);
+  const isTable = layout === "list" && hasTable(ownership, mediaType);
+  const itemProps = { entries, highlightedIds, selectedId, onSelect };
 
   return (
     <>
@@ -94,30 +106,30 @@ export function SectionResults({
             (loadingPage || loadError) && "opacity-50",
           )}
         >
-          {layout === "list" ? (
-            <CatalogList
-              entries={entries}
-              showImdbRating={hasImdbData(mediaType)}
-              showPlatform={listsPlatforms(mediaType)}
-              platformLabel={ownership === "WISHLIST" ? "Wanted" : formatLabel(mediaType)}
-              showAuthor={mediaType === "BOOK"}
-              groupBy={groupBy}
-              showPublisher={hasPublisher(mediaType)}
-              showVolumes={ownership === "OWNED" && mediaType === "MANGA"}
-              onSelect={onSelect}
-              highlightedIds={highlightedIds}
-              selectedId={selectedId}
-              variant={ownership === "WISHLIST" ? "wishlist" : "vault"}
-            />
-          ) : (
-            <CatalogGrid
-              entries={entries}
-              groupBy={groupBy}
-              shape={thumbnailShape(mediaType, platform)}
-              highlightedIds={highlightedIds}
-              selectedId={selectedId}
-              onSelect={onSelect}
-            />
+          {isTable && (
+            <div className="hidden sm:block">
+              <CatalogTable {...itemProps} mediaType={mediaType} sort={sort} descending={descending} onSort={onSort} onEdit={onEdit} />
+            </div>
+          )}
+          {layout === "list" && (
+            // Phones are too narrow for the table.
+            <div className={cn(isTable && "sm:hidden")}>
+              <CatalogList
+                {...itemProps}
+                showImdbRating={hasImdbData(mediaType)}
+                showPlatform={listsPlatforms(mediaType)}
+                platformLabel={ownership === "WISHLIST" ? "Wanted" : formatLabel(mediaType)}
+                showAuthor={mediaType === "BOOK"}
+                groupBy={groupBy}
+                showPublisher={hasPublisher(mediaType)}
+                showVolumes={ownership === "OWNED" && mediaType === "MANGA"}
+                variant={ownership === "WISHLIST" ? "wishlist" : "vault"}
+              />
+            </div>
+          )}
+          {layout === "cards" && <CatalogCards {...itemProps} />}
+          {layout === "grid" && (
+            <CatalogGrid {...itemProps} groupBy={groupBy} shape={thumbnailShape(mediaType, platform)} />
           )}
         </div>
       )}

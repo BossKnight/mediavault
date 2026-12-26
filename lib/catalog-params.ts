@@ -12,6 +12,7 @@ import {
   hasImdbData,
   type CatalogLayout,
   type CatalogSort,
+  type ColumnSort,
   type FilterChoices,
   type FilterKey,
   type MediaType,
@@ -19,6 +20,21 @@ import {
 } from "@/types/media";
 
 const SORTS: CatalogSort[] = ["recent", "author", "series", "title", "imdb", "rating"];
+
+// What each table's headings sort by, beyond the sorts above.
+const COLUMN_SORTS: Partial<Record<MediaType, ColumnSort[]>> = {
+  BOOK: ["isbn", "format", "pages", "publisher", "released", "genre"],
+  COMIC: ["issue", "publisher", "released"],
+  MANGA: ["issue", "publisher", "released"],
+};
+
+const columnSorts = (ownership: OwnershipStatus, section: MediaType): ColumnSort[] =>
+  (ownership === "OWNED" && COLUMN_SORTS[section]) || [];
+
+/** Whether a section has cards, and lists its titles as a table. A wished-for title has too few details for either. */
+export function hasTable(ownership: OwnershipStatus, section: MediaType): boolean {
+  return columnSorts(ownership, section).length > 0;
+}
 
 export function readMediaTypeParam(value: string | null | undefined): MediaType | undefined {
   return MEDIA_TYPES.includes(value as MediaType) ? (value as MediaType) : undefined;
@@ -77,17 +93,31 @@ export function itemHref(entryId: string): string {
   return `/item/${entryId}`;
 }
 
+/** A link to an entry's own page, with Edit open. */
+export function editHref(entryId: string): string {
+  return `${itemHref(entryId)}?edit=1`;
+}
+
 // Thumbnails vs. list, shared by the vault and wishlist. Kept in a cookie
 // rather than localStorage so the server renders the chosen layout straight
 // away instead of flashing thumbnails first (see useLayoutPreference).
 export const LAYOUT_COOKIE = "mediavault-layout";
 
 export function readLayout(value: string | null | undefined): CatalogLayout {
-  return value === "list" ? "list" : "grid";
+  return value === "list" || value === "cards" ? value : "grid";
 }
 
 export function readSortParam(value: string | null | undefined): CatalogSort {
-  return SORTS.includes(value as CatalogSort) ? (value as CatalogSort) : "recent";
+  const sorts = [...SORTS, ...Object.values(COLUMN_SORTS).flat()];
+  return sorts.find((sort) => sort === value) ?? "recent";
+}
+
+/** Whether a sort can run from Z to A. The others start with the newest or best. */
+export const isReversible = (sort: CatalogSort) => !["recent", "imdb", "rating"].includes(sort);
+
+/** Whether a list runs from Z to A. */
+export function readDescendingParam(value: string | null | undefined, sort: CatalogSort): boolean {
+  return value === "desc" && isReversible(sort);
 }
 
 /** The sorts that mean something in a section: nothing on the wishlist has been rated by the user yet. */
@@ -111,5 +141,6 @@ export function readSectionSort(
   ownership: OwnershipStatus,
   section: MediaType,
 ): CatalogSort {
-  return sectionSorts(ownership, section).find((sort) => sort === value) ?? defaultSort(section);
+  const sorts = [...sectionSorts(ownership, section), ...columnSorts(ownership, section)];
+  return sorts.find((sort) => sort === value) ?? defaultSort(section);
 }

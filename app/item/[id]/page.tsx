@@ -11,6 +11,7 @@ import { getDisplayTitle } from "@/types/media";
 
 interface ItemPageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ edit?: string | string[] }>;
 }
 
 // Shared by the page and its title, so the entry is read once a request.
@@ -28,14 +29,15 @@ export async function generateMetadata({ params }: ItemPageProps): Promise<Metad
   return { title: `${getDisplayTitle(entry)} | MediaVault` };
 }
 
-export default async function ItemPage({ params }: ItemPageProps) {
+export default async function ItemPage({ params, searchParams }: ItemPageProps) {
   const entry = await loadItem((await params).id);
+  const { edit } = await searchParams;
 
   return (
     <>
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
         <AppHeader section={entry.ownership === "WISHLIST" ? "/wishlist" : "/vault"} />
-        <EntryPageContent key={entry.id} initialEntry={entry} />
+        <EntryPageContent key={entry.id} initialEntry={entry} startsInEdit={edit === "1"} />
       </main>
       <CreditsFooter className="max-w-3xl" />
     </>

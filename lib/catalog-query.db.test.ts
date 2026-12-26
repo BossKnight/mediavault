@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CATALOG_PAGE_SIZE, fetchCatalogPage, fetchCatalogStats } from "@/lib/catalog-query";
 import { prisma } from "@/lib/prisma";
-import type { MediaType } from "@/types/media";
+import type { CatalogSort, MediaType } from "@/types/media";
 
 let userId: string;
 let otherUserId: string;
@@ -504,5 +504,41 @@ describe("fetchCatalogStats", () => {
     const stats = await fetchCatalogStats(userId, "OWNED");
 
     expect(stats.byMediaType).toEqual({ MOVIE: 1, TV: 0, GAME: 1, BOOK: 1, COMIC: 0, MANGA: 0 });
+  });
+});
+
+describe("fetchCatalogPage sorted by a table's column", () => {
+  const sorted = async (sort: CatalogSort, descending = false, mediaType: MediaType = "BOOK") =>
+    titles(await fetchCatalogPage(userId, { ownership: "OWNED", mediaType, sort, descending }));
+
+  it("reads copies, with blanks last either way", async () => {
+    await addEntry(userId, "Long", { copies: { create: { pageCount: 816 } } }, "BOOK");
+    await addEntry(userId, "Unknown", {}, "BOOK");
+    await addEntry(userId, "Short", { copies: { create: { pageCount: 90 } } }, "BOOK");
+
+    expect(await sorted("pages")).toEqual(["Short", "Long", "Unknown"]);
+    expect(await sorted("pages", true)).toEqual(["Long", "Short", "Unknown"]);
+  });
+
+  it("goes on after the first page without repeating", async () => {
+    const count = CATALOG_PAGE_SIZE + 2;
+    for (let index = 0; index < count; index += 1) {
+      await addEntry(userId, `Book ${index}`, { copies: { create: { pageCount: index + 1 } } }, "BOOK");
+    }
+    const params = { ownership: "OWNED", mediaType: "BOOK", sort: "pages", descending: true } as const;
+
+    const first = await fetchCatalogPage(userId, params);
+    const second = await fetchCatalogPage(userId, params, first.nextCursor!);
+
+    expect(titles(first)[0]).toBe(`Book ${count - 1}`);
+    expect(titles(second)).toEqual(["Book 1", "Book 0"]);
+  });
+
+  it("runs titles and manga series from Z to A", async () => {
+    await addEntry(userId, "Akira", {}, "MANGA");
+    await addEntry(userId, "Naruto", {}, "MANGA");
+
+    expect(await sorted("title", true, "MANGA")).toEqual(["Naruto", "Akira"]);
+    expect(await sorted("series", true, "MANGA")).toEqual(["Naruto", "Akira"]);
   });
 });

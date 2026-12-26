@@ -5,8 +5,9 @@ import { clearSavedPages, readSavedPages, savePages } from "@/lib/list-return";
 import type { CatalogFilters } from "@/features/catalog/use-catalog-filters";
 import { FILTER_KEYS, type CatalogEntry, type OwnershipStatus, type SectionFilter } from "@/types/media";
 
-function listParams(ownership: OwnershipStatus, { q, mediaType, choices, sort }: CatalogFilters): URLSearchParams {
+function listParams(ownership: OwnershipStatus, { q, mediaType, choices, sort, descending }: CatalogFilters): URLSearchParams {
   const params = new URLSearchParams({ ownership, mediaType, sort });
+  if (descending) params.set("dir", "desc");
   if (q) params.set("q", q);
   for (const key of FILTER_KEYS) {
     const choice = choices[key];

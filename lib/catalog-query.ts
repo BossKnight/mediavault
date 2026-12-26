@@ -8,9 +8,10 @@
 
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { authorsMatching, sortByAuthor } from "@/lib/book-author";
+import { authorsMatching, readAuthor, sortByAuthor } from "@/lib/book-author";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { sectionFilterKeys } from "@/lib/catalog-params";
+import { columnValue, reverseGroups, sortByValue } from "@/lib/column-sort";
 import { loadComicSeries } from "@/lib/comic-series";
 import { joinSeriesByTitle, knownGame } from "@/lib/game-series";
 import { automaticSeries, effectiveSeries, type TitleSeries } from "@/lib/movie-series";
@@ -43,6 +44,8 @@ export interface CatalogQueryParams {
   choices?: FilterChoices;
   q?: string;
   sort?: CatalogSort;
+  // Z to A, for the sorts that have an A to Z.
+  descending?: boolean;
 }
 
 async function buildWhere(
@@ -79,6 +82,7 @@ async function findAuthors(userId: string, search: string): Promise<string[]> {
 }
 
 type NameSort = "title" | "author" | "series";
+type DatabaseSort = "recent" | "imdb" | "rating";
 
 // Every branch ends with `id` as a tiebreaker, which is also what makes
 // cursor pagination correct here: Prisma's `cursor: { id }, skip: 1`
@@ -86,7 +90,7 @@ type NameSort = "title" | "author" | "series";
 // passed alongside it, so a single unique id is enough to page through
 // any of these orders correctly, without needing a compound cursor.
 function buildOrderBy(
-  sort: Exclude<CatalogSort, NameSort> = "recent",
+  sort: DatabaseSort = "recent",
 ): Prisma.UserMediaProgressOrderByWithRelationInput[] {
   switch (sort) {
     case "imdb":
@@ -145,8 +149,11 @@ function toSortable(
       (seriesOverride === null && standUpGroups.get(mediaItem.id)) || effectiveSeries(mediaItem, seriesOverride),
     isWithoutSeries: mediaItem.mediaType === "GAME" && seriesOverride === null && !automaticSeries(mediaItem),
     seriesPosition,
+    mediaType: mediaItem.mediaType,
   };
 }
+
+type Sortable = ReturnType<typeof toSortable>;
 
 /** Sorts by series, with what isn't in one last. A manga entry is a whole series, so its title is the series. */
 function sortBySeriesName<Entry extends SeriesSortable>(entries: Entry[]): Entry[] {
@@ -154,20 +161,54 @@ function sortBySeriesName<Entry extends SeriesSortable>(entries: Entry[]): Entry
   return [...sorted.filter(({ series }) => series), ...sorted.filter(({ series }) => !series)];
 }
 
-type NameSorter = <Entry extends SeriesSortable & { creator: string | null }>(entries: Entry[]) => Entry[];
+interface NameOrder {
+  sort: (entries: Sortable[]) => Sortable[];
+  // What stays in order when the sort is turned around. Null goes last either way.
+  groupOf: (entry: Sortable) => string | null;
+}
 
-const NAME_SORTS: Record<NameSort, NameSorter> = { title: sortBySeries, author: sortByAuthor, series: sortBySeriesName };
+const NAME_SORTS: Record<NameSort, NameOrder> = {
+  title: { sort: sortBySeries, groupOf: ({ id }) => id },
+  author: { sort: sortByAuthor, groupOf: ({ creator }) => readAuthor(creator)?.filedAs ?? null },
+  series: {
+    sort: sortBySeriesName,
+    groupOf: ({ id, series, mediaType }) => (mediaType === "MANGA" ? id : (series?.name ?? null)),
+  },
+};
 
-const isNameSort = (sort: CatalogSort | undefined): sort is NameSort => sort !== undefined && sort in NAME_SORTS;
+const DATABASE_SORTS: readonly CatalogSort[] = ["recent", "imdb", "rating"];
+const isDatabaseSort = (sort: CatalogSort): sort is DatabaseSort => DATABASE_SORTS.includes(sort);
+const isNameSort = (sort: CatalogSort): sort is NameSort => sort in NAME_SORTS;
+
+/** Puts every matching entry in order. A column's ties, and its blanks, go by title. */
+async function orderEntries(
+  entries: Sortable[],
+  sort: Exclude<CatalogSort, DatabaseSort>,
+  descending: boolean,
+): Promise<Sortable[]> {
+  if (isNameSort(sort)) {
+    const sorted = NAME_SORTS[sort].sort(entries);
+    return descending ? reverseGroups(sorted, NAME_SORTS[sort].groupOf) : sorted;
+  }
+  // Read the way the table shows them, which takes the whole entry. Only the
+  // sections small enough for a table have these sorts.
+  const rows = await prisma.userMediaProgress.findMany({
+    where: { id: { in: entries.map(({ id }) => id) } },
+    include: catalogEntryInclude,
+  });
+  const values = new Map(rows.map((row) => [row.id, columnValue(toCatalogEntry(row), sort)]));
+  return sortByValue(sortBySeries(entries), values, descending);
+}
 
 /**
- * Up to `take` rows from A to Z, by title, author or series, after the cursor's, with
+ * Up to `take` rows after the cursor's, sorted by a name or a table's column, with
  * each series kept together. The database can't skip a leading "The" or place a series by its first
  * film, so every matching title is sorted here, and only the rows on the page
  * are loaded in full.
  */
-async function findRowsByName(
-  sort: NameSort,
+async function findRowsInOrder(
+  sort: Exclude<CatalogSort, DatabaseSort>,
+  descending: boolean,
   userId: string,
   where: Prisma.UserMediaProgressWhereInput,
   take: number,
@@ -184,7 +225,7 @@ async function findRowsByName(
     loadComicSeries(userId),
   ]);
   const entries = joinSeriesByTitle(candidates.map((row) => toSortable(row, standUpGroups, comicSeries)));
-  const sortedIds = NAME_SORTS[sort](entries).map(({ id }) => id);
+  const sortedIds = (await orderEntries(entries, sort, descending)).map(({ id }) => id);
 
   const cursorIndex = cursor ? sortedIds.indexOf(cursor) : -1;
   if (cursor && cursorIndex === -1) return [];
@@ -229,7 +270,7 @@ export async function fetchCatalogPage(
 ): Promise<CatalogPage> {
   const pageSize = Math.min(Math.max(limit, CATALOG_PAGE_SIZE), MAX_PAGE_SIZE);
   const where = await buildWhere(userId, params);
-  const { choices = {}, mediaType, ownership, sort } = params;
+  const { choices = {}, mediaType, ownership, sort = "recent", descending = false } = params;
   let filters: SectionFilter[] | undefined;
   if (mediaType && sectionFilterKeys(mediaType).some((key) => choices[key])) {
     const section = { ownership, mediaType };
@@ -239,8 +280,8 @@ export async function fetchCatalogPage(
   }
 
   const rows =
-    isNameSort(sort)
-      ? await findRowsByName(sort, userId, where, pageSize + 1, cursor)
+    !isDatabaseSort(sort)
+      ? await findRowsInOrder(sort, descending, userId, where, pageSize + 1, cursor)
       : await prisma.userMediaProgress.findMany({
           where,
           include: catalogEntryInclude,

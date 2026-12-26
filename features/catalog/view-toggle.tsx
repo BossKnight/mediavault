@@ -1,24 +1,27 @@
 "use client";
 
-import { Grid, List } from "@/components/ui/icons";
+import { Cards, Grid, List } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import type { CatalogLayout } from "@/types/media";
 
 const OPTIONS: { value: CatalogLayout; label: string; Icon: typeof Grid }[] = [
   { value: "grid", label: "Thumbnails", Icon: Grid },
+  { value: "cards", label: "Cards", Icon: Cards },
   { value: "list", label: "List", Icon: List },
 ];
 
 interface ViewToggleProps {
   value: CatalogLayout;
   onChange: (value: CatalogLayout) => void;
+  // Only some sections have them.
+  offersCards: boolean;
 }
 
-/** Switches the vault between cover thumbnails and a list. */
-export function ViewToggle({ value, onChange }: ViewToggleProps) {
+/** Switches the vault between its layouts. */
+export function ViewToggle({ value, onChange, offersCards }: ViewToggleProps) {
   return (
     <div role="group" aria-label="Display" className="flex gap-1 rounded-lg border border-border bg-surface p-1">
-      {OPTIONS.map(({ value: option, label, Icon }) => (
+      {OPTIONS.filter((option) => offersCards || option.value !== "cards").map(({ value: option, label, Icon }) => (
         <button
           key={option}
           type="button"

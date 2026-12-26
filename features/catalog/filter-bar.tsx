@@ -12,7 +12,7 @@ interface FilterBarProps {
   searchesAuthors: boolean;
   sort: CatalogSort;
   onSortChange: (value: CatalogSort) => void;
-  // The sorts this section offers.
+  // The sorts this section offers. A table's headings can sort by others.
   sortOptions: CatalogSort[];
   // More filters, after the sort.
   children?: ReactNode;
@@ -55,7 +55,7 @@ export function FilterBar({
               onChange={(event) => onSortChange(event.target.value as CatalogSort)}
               className="focus-ring h-10 appearance-none sm:h-7 rounded-full border border-border bg-transparent py-0 pl-2.5 pr-6 text-xs font-medium text-foreground"
             >
-              {sortOptions.map((option) => (
+              {[...new Set([...sortOptions, sort])].map((option) => (
                 <option key={option} value={option}>
                   {CATALOG_SORT_LABELS[option]}
                 </option>

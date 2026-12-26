@@ -36,6 +36,8 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
       },
       BOOK: {
         new: [
+          "On computers, List shows books as a table: author, title, ISBN, format, pages, publisher, publication date and genre. Choose a heading to sort by it, and again to turn the order around. The pencil opens Edit.",
+          "Cards is a new view between Thumbnails and List, with each book’s cover, author, ISBN, publisher and year.",
           "Choose an author from the list to see only their books. Authors are filed by last name, and you can combine one with fiction or non-fiction.",
           "Genres come from a short list, such as Horror, Science fiction or Classics.",
           "Books with an ISBN show their publisher, page count and publication date. These fill in automatically, usually within a day, or right away with “Refresh details”.",
@@ -48,6 +50,8 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
       },
       COMIC: {
         new: [
+          "On computers, List shows comics as a table: series, issue, publisher and release date. Choose a heading to sort by it, and again to turn the order around. The pencil opens Edit.",
+          "Cards is a new view with each comic’s cover, series, issue number, release date and publisher.",
           "Sort by series, or choose one from the list to see only its issues.",
           "If a comic is in the wrong series, correct it in Edit.",
           "Goosebumps graphic novels are together as one series, in order.",
@@ -59,6 +63,8 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
       },
       MANGA: {
         new: [
+          "On computers, List shows manga as a table: series, the volumes you own, publisher and release date. Choose a heading to sort by it, and again to turn the order around. The pencil opens Edit.",
+          "Cards is a new view with each series’ cover, the volumes you own, release date and publisher.",
           "Sort by series, and see how many volumes you own of each in the series list.",
           "Details sit over a faded version of the cover, with how many of the released volumes you own beside the title.",
           "See when the first and latest volumes came out, and whether the series is complete. Manga you already have get these in the daily check.",

@@ -36,6 +36,9 @@ function renderResults(
       mediaType={mediaType}
       layout={layout}
       sort="recent"
+      descending={false}
+      onSort={vi.fn()}
+      onEdit={vi.fn()}
       entries={entries}
       pages={{
         entries,
@@ -72,9 +75,10 @@ afterEach(() => {
 });
 
 describe("SectionResults", () => {
-  it.each(["grid", "list"] as const)("draws titles far down the %s only once they're near", (layout) => {
+  it.each(["grid", "list"] as const)("draws titles far down the %s only once they're near", async (layout) => {
     renderResults(layout);
-    expect(screen.getByRole("button", { name: "Title 59" })).toBeInTheDocument();
+    // The list loads when it's first shown.
+    expect(await screen.findByRole("button", { name: "Title 59" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Title 60" })).not.toBeInTheDocument();
 
     const end = endOfList();

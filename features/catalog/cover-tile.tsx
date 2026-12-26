@@ -5,14 +5,6 @@ import { coverShape } from "@/features/catalog/cover-shape";
 import { cn } from "@/lib/utils";
 import { getDisplayTitle, type CatalogEntry } from "@/types/media";
 
-export const COVER_GRID =
-  "grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-4 2xl:grid-cols-6";
-/** For boxes wider than they are tall, which would be tiny in the columns above. */
-export const WIDE_COVER_GRID =
-  "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-3 2xl:grid-cols-4";
-/** For covers that keep their own shapes, at one height. */
-export const COVER_ROWS = "flex flex-wrap gap-3 sm:gap-4";
-
 // A tile's height in COVER_ROWS. Its width follows from the cover's shape.
 const ROW_TILE = "h-32 flex-none sm:h-44";
 

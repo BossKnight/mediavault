@@ -33,6 +33,8 @@ export interface EntryDetailProps {
   onShowEntry?: (entry: CatalogEntry) => void;
   // Set when editing just ended on this entry, so its Edit button takes the focus.
   focusEditButton?: boolean;
+  // Opens Edit straight away.
+  startsInEdit?: boolean;
 }
 
 /** One entry: its details to read, or the form to edit them. Give it `key={entry.id}`. */
@@ -46,8 +48,9 @@ export function EntryDetail({
   siblings,
   onShowEntry,
   focusEditButton = false,
+  startsInEdit = false,
 }: EntryDetailProps) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startsInEdit);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(focusEditButton);
   const hasEditDialog = opensEditDialog(entry.mediaItem.mediaType);
