@@ -64,3 +64,20 @@ describe("credentials authorize", () => {
     expect(compare).not.toHaveBeenCalled();
   });
 });
+
+describe("the session", () => {
+  const { jwt, session } = authOptions.callbacks!;
+  const user = { id: "user-1", email: "reader@example.com", passwordFingerprint: "fingerprint" };
+
+  it("carries the user's id and password fingerprint from sign-in to every later request", async () => {
+    const signedIn = await jwt!({ token: { email: user.email }, user } as Parameters<NonNullable<typeof jwt>>[0]);
+    const later = await jwt!({ token: signedIn } as Parameters<NonNullable<typeof jwt>>[0]);
+
+    const current = await session!({
+      session: { user: { email: user.email }, expires: "" },
+      token: later,
+    } as Parameters<NonNullable<typeof session>>[0]);
+
+    expect(current.user).toEqual({ email: user.email, id: "user-1", passwordFingerprint: "fingerprint" });
+  });
+});

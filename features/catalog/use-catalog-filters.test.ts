@@ -32,12 +32,12 @@ describe("useCatalogFilters section", () => {
   });
 
   it("keeps the search and sort when the section changes", () => {
-    navigation.query = "q=dune&sort=title";
+    navigation.query = "q=dune&sort=recent";
     const { result } = renderFilters();
 
     act(() => result.current.setMediaType("BOOK"));
 
-    expect(result.current.applied).toEqual({ q: "dune", mediaType: "BOOK", choices: {}, sort: "title", descending: false });
+    expect(result.current.applied).toEqual({ q: "dune", mediaType: "BOOK", choices: {}, sort: "recent", descending: false });
   });
 });
 
@@ -93,7 +93,7 @@ describe("useCatalogFilters sort", () => {
     expect(result.current.applied.sort).toBe("imdb");
 
     act(() => result.current.setMediaType("GAME"));
-    expect(result.current.applied.sort).toBe("recent");
+    expect(result.current.applied.sort).toBe("title");
   });
 
   it("opens books by author and the next section by its own default", () => {
@@ -104,7 +104,7 @@ describe("useCatalogFilters sort", () => {
     expect(replace).toHaveBeenLastCalledWith("/vault?type=BOOK", { scroll: false });
 
     act(() => result.current.setMediaType("GAME"));
-    expect(result.current.applied.sort).toBe("recent");
+    expect(result.current.applied.sort).toBe("title");
   });
 
   it("keeps Recently added in the URL for books, where it isn't the default", () => {
@@ -130,9 +130,9 @@ describe("useCatalogFilters URL", () => {
   it("puts a changed filter in the URL", () => {
     const { result } = renderFilters();
 
-    act(() => result.current.setSort("title"));
+    act(() => result.current.setSort("recent"));
 
-    expect(replace).toHaveBeenCalledExactlyOnceWith("/vault?sort=title", { scroll: false });
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/vault?sort=recent", { scroll: false });
   });
 
   it.each(["type=VINYL", "type=MOVIE", "status=COMPLETED"])("drops %s, which it doesn't need, from the URL", (query) => {
@@ -145,11 +145,11 @@ describe("useCatalogFilters URL", () => {
 
   it("corrects the URL when an earlier change lands after the filter was undone", () => {
     const { result, rerender } = renderFilters();
-    act(() => result.current.setSort("title"));
     act(() => result.current.setSort("recent"));
+    act(() => result.current.setSort("title"));
     replace.mockClear();
 
-    navigation.query = "sort=title";
+    navigation.query = "sort=recent";
     rerender();
 
     expect(replace).toHaveBeenCalledExactlyOnceWith("/vault", { scroll: false });

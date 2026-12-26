@@ -115,18 +115,18 @@ describe("useCatalogList loading", () => {
   it("doesn't return to pages loaded with other filters", () => {
     const opened = renderList("WISHLIST");
     act(() => opened.result.current.pages.saveForReturn());
-    navigation.query = "sort=title";
+    navigation.query = "sort=recent";
 
     const { result } = renderHook(() =>
       useCatalogList({
         ownership: "WISHLIST",
-        initialEntries: [entry("by-title")],
+        initialEntries: [entry("by-recent")],
         initialNextCursor: null,
         onStatsChange: vi.fn(),
       }),
     );
 
-    expect(ids(result.current.pages.entries)).toEqual(["by-title"]);
+    expect(ids(result.current.pages.entries)).toEqual(["by-recent"]);
   });
 
   it("keeps its length when an item changes", async () => {
