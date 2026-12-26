@@ -123,12 +123,13 @@ export function normalizeRawgResult(game: RawgGame): UnifiedSearchResult {
   };
 }
 
-/** A RAWG details response: a search result plus description and developer. */
+/** A RAWG details response: a search result plus description, developer and publisher. */
 export function normalizeRawgDetails(game: RawgGameDetails): UnifiedSearchResult {
   return {
     ...normalizeRawgResult(game),
     overview: game.description_raw?.trim() || null,
     creator: game.developers?.[0]?.name ?? null,
+    publisher: game.publishers?.[0]?.name ?? null,
   };
 }
 

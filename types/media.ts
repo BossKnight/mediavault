@@ -59,6 +59,29 @@ export function formatLabel(mediaType: MediaType): "Platform" | "Format" {
   return mediaType === "GAME" ? "Platform" : "Format";
 }
 
+const FULL_PLATFORM_NAMES: Record<string, string> = {
+  PS5: "PlayStation 5",
+  PS4: "PlayStation 4",
+  PS3: "PlayStation 3",
+  PS2: "PlayStation 2",
+  PS1: "PlayStation",
+  "PS Vita": "PlayStation Vita",
+  "Switch 2": "Nintendo Switch 2",
+  Switch: "Nintendo Switch",
+  N64: "Nintendo 64",
+  "3DS": "Nintendo 3DS",
+  DS: "Nintendo DS",
+  GBA: "Game Boy Advance",
+  GBC: "Game Boy Color",
+  Genesis: "Genesis / Mega Drive",
+  Saturn: "Sega Saturn",
+};
+
+/** "PlayStation 4" for "PS4", the short name platforms are stored by. Others are already full. */
+export function platformName(stored: string): string {
+  return FULL_PLATFORM_NAMES[stored] ?? stored;
+}
+
 /** Most copies one entry can hold. */
 export const MAX_COPIES = 20;
 /** Longest edition name. */
@@ -151,6 +174,8 @@ export interface UnifiedSearchResult {
   seriesName?: string;
   // Games only, from the details lookup: when the game first came out, on any platform.
   originalReleaseDate?: string | null;
+  // Games only, from the details lookup. A comic's is in `comic` or `publication`.
+  publisher?: string | null;
   // Comics and manga only. The key facts and creators come from the details lookup;
   // search results don't have them.
   comic?: ComicInfo;
@@ -295,6 +320,8 @@ export interface CatalogEntry {
     overview: string | null;
     genres: string[];
     creator: string | null;
+    // Games only. Null when it isn't known. A comic's is in `comic`.
+    publisher?: string | null;
     // Books only. Null when the author is unknown.
     author?: BookAuthor | null;
     // Books only: read from the title and subjects. Null when they don't say.

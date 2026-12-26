@@ -8,11 +8,17 @@ import type { ChangelogDay } from "@/lib/changelog";
 export const CHANGELOG_ENTRIES: ChangelogDay[] = [
   {
     date: "2026-12-26",
-    title: "Richer details for books, comics and manga",
+    title: "Richer details for games, books, comics and manga",
     sections: {
       APP: {
         new: [
           "What’s new has one entry for each day, grouped by section, with new features and fixes listed apart. Each day’s entry appears after midnight Pacific time.",
+        ],
+      },
+      GAME: {
+        new: [
+          "Details sit over a faded version of the cover, with a badge for each platform you own the game on.",
+          "See the full release date, publisher and developer, wherever they’re known. Games you already have get their publisher in the daily check.",
         ],
       },
       BOOK: {

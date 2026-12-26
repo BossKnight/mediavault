@@ -56,12 +56,12 @@ describe("lookupMediaDetails", () => {
   });
 
   it("fetches a game's details from RAWG", async () => {
-    fetchMock.mockResolvedValue(json({ id: 5286, name: "Destroy All Humans!", developers: [{ name: "Pandemic" }] }));
+    fetchMock.mockResolvedValue(json({ id: 5286, name: "Destroy All Humans!", developers: [{ name: "Pandemic" }], publishers: [{ name: "THQ" }] }));
 
     const result = await lookupMediaDetails({ source: "RAWG", externalId: "5286", mediaType: "GAME" });
 
     expect(requestedUrl().pathname).toBe("/api/games/5286");
-    expect(result?.creator).toBe("Pandemic");
+    expect(result).toMatchObject({ creator: "Pandemic", publisher: "THQ" });
   });
 
   it("returns null when the provider has no such title", async () => {
