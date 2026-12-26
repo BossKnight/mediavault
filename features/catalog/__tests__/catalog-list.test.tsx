@@ -106,6 +106,13 @@ describe("CatalogList", () => {
     expect(screen.getAllByRole("cell", { name: "R.L. Stine" })).toHaveLength(2);
   });
 
+  it("shows a book's number in its series beside the title", () => {
+    render(<CatalogList entries={[entry({ seriesNumber: "Goosebumps #21" }, { title: "Go Eat Worms!" })]} onSelect={() => {}} />);
+
+    expect(screen.getByRole("button", { name: "Go Eat Worms!" })).toBeInTheDocument();
+    expect(screen.getByText("Goosebumps #21")).toBeInTheDocument();
+  });
+
   it("opens an item once when its title is clicked", () => {
     const onSelect = vi.fn();
     const alien = entry();

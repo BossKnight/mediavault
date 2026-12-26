@@ -228,6 +228,7 @@ function CatalogListRow({
         >
           {title}
         </button>
+        {entry.seriesNumber && <p className="mt-0.5 text-xs text-surface-foreground">{entry.seriesNumber}</p>}
         <p className="mt-0.5 text-xs text-muted-foreground sm:hidden">{subline}</p>
         {genres && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground md:hidden xl:block 2xl:hidden">{genres}</p>}
       </td>

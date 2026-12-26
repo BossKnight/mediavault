@@ -243,6 +243,8 @@ export interface CatalogEntry {
   // not in one. The position counts from 1; null means release order.
   seriesOverride: string | null;
   seriesPosition: number | null;
+  // A numbered book's place in its published series, e.g. "Goosebumps #21".
+  seriesNumber?: string;
   // Books only: the user's own choice. Null means automatic.
   bookKindOverride: BookKind | null;
   // Wishlist only: the format or platform to look for.
