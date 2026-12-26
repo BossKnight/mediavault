@@ -43,6 +43,11 @@ const GAME_PLATFORM = new RegExp(
   `(?:\\s[-–|]\\s|,\\s*|[([]|\\bfor )(?:sony |microsoft )?(${platformNames.join("|")})(?=\\s*(?:$|[)\\],/-]|edition|game|video))`,
   "i",
 );
+// These are never part of a title, so whatever follows them is the seller's own.
+const CLEAR_PLATFORM_NAME = "playstation [1-5]|ps[1-5]|xbox (?:360|one|series [xs])|nintendo (?:switch(?: 2)?|3ds|ds|64)";
+const CLEAR_PLATFORM = new RegExp(`\\s(?:sony |microsoft )?(${CLEAR_PLATFORM_NAME})\\b`, "i");
+const LEADING_PLATFORM = new RegExp(`^(?:sony |microsoft )?(${CLEAR_PLATFORM_NAME})\\s+(?=\\S)`, "i");
+const LEADING_BARCODE = /^\d{12,13}\s+(?=\S)/;
 const ENDING_PLATFORM = /\s(?:sony |microsoft )?((?:playstation|ps|xbox|nintendo|wii)(?:\s?(?:\d|360|one|u|switch|64|3ds|ds|vita|series x))*)$/i;
 
 /** Everything before the first match, unless the name starts with it. */
@@ -81,6 +86,18 @@ function tidyTitle(title: string): string {
     .trim();
 }
 
+function readGame(name: string): Pick<ProductDetails, "title" | "formats"> {
+  const withoutBarcode = name.replace(LEADING_BARCODE, "");
+  const leadingPlatform = withoutBarcode.match(LEADING_PLATFORM)?.[1];
+  const rest = withoutBarcode.replace(LEADING_PLATFORM, "");
+  const pattern = [GAME_PLATFORM, CLEAR_PLATFORM].find((candidate) => candidate.test(rest)) ?? ENDING_PLATFORM;
+  const platform = leadingPlatform ?? rest.match(pattern)?.[1];
+  return {
+    title: tidyTitle(cutAt(cutAt(rest, pattern), GAME_NOISE)) || name,
+    formats: platform ? [canonicalPlatform(platform)] : [],
+  };
+}
+
 /**
  * Reads a product name such as "Alien (4K Ultra HD + Blu-ray) [1979]" or
  * "Halo 3 - Xbox 360". Title searches find nothing when the extras are left in.
@@ -94,12 +111,7 @@ export function readProductName(name: string, mediaType: MediaType): ProductDeta
     completeSeries: false,
   };
 
-  if (mediaType === "GAME") {
-    const pattern = GAME_PLATFORM.test(name) ? GAME_PLATFORM : ENDING_PLATFORM;
-    const platform = name.match(pattern)?.[1];
-    if (platform) details.formats = [canonicalPlatform(platform)];
-    return { ...details, title: tidyTitle(cutAt(cutAt(name, pattern), GAME_NOISE)) || name };
-  }
+  if (mediaType === "GAME") return { ...details, ...readGame(name) };
 
   if (mediaType === "MOVIE" || mediaType === "TV") {
     details.formats = readDiscs(name);

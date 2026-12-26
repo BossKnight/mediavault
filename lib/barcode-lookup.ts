@@ -10,10 +10,11 @@ import {
   lookupVerseDbVolume,
 } from "@/lib/external-apis/versedb";
 import { comparableTitle } from "@/lib/comparable-title";
+import { matchTitle } from "@/lib/import/match-title";
 import { isIsbn } from "@/lib/isbn";
 import { readProductName } from "@/lib/product-name";
 import { parseVolumeTitle } from "@/lib/volumes";
-import type { MediaType, UnifiedSearchResult } from "@/types/media";
+import type { MediaType, ScannedGame, UnifiedSearchResult } from "@/types/media";
 
 const MINUTE_SECONDS = 60;
 const HOUR_SECONDS = 60 * MINUTE_SECONDS;
@@ -54,6 +55,17 @@ export function searchByProductName(
   return mediaType === "GAME"
     ? searchMedia(product.title, mediaType, platform ?? product.formats[0])
     : searchMedia(product.title, mediaType);
+}
+
+/**
+ * What a game's product name says, and whether the first result is surely that
+ * game. Many games share a title, and a shop's name can leave out which one it is.
+ */
+export function readScannedGame(productName: string, results: UnifiedSearchResult[]): ScannedGame {
+  const { title, year, formats } = readProductName(productName, "GAME");
+  const copies = formats.map((format) => ({ format, edition: null, seasons: [], completeSeries: false }));
+  const match = matchTitle({ line: 0, title, mediaType: "GAME", year, copies, isUnsure: false }, results);
+  return { title, platform: formats[0] ?? null, isCertain: Boolean(match?.isCertain && match.result === results[0]) };
 }
 
 export function searchComicByCode(code: string): Promise<UnifiedSearchResult[]> {

@@ -361,3 +361,17 @@ export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
   imdb: "IMDb rating",
   rating: "Your rating",
 };
+
+/** What a game's barcode says about the box. */
+export interface ScannedGame {
+  title: string;
+  platform: string | null;
+  // Whether the first result is surely this game, rather than one that shares its name.
+  isCertain: boolean;
+}
+
+/** The titles a barcode could be, best first. */
+export interface BarcodeMatches {
+  results: UnifiedSearchResult[];
+  game?: ScannedGame;
+}

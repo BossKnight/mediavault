@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { lookupLimit, searchByProductName, searchByIsbn, searchComicByCode, searchMangaByCode } from "@/lib/barcode-lookup";
+import { lookupLimit, readScannedGame, searchByProductName, searchByIsbn, searchComicByCode, searchMangaByCode } from "@/lib/barcode-lookup";
 import { getCurrentUserId } from "@/lib/session";
 import { consumeRateLimit, RATE_LIMITS, type RateLimitRule } from "@/lib/rate-limit";
 import { cleanBarcodeInput, withoutEanZero } from "@/lib/barcode-input";
@@ -7,7 +7,7 @@ import { bookBarcodeProblem } from "@/lib/book-barcode";
 import { isIsbn, withSbnZero } from "@/lib/isbn";
 import { copiesWithBarcode } from "@/lib/owned-copies";
 import { lookupUpc } from "@/lib/external-apis/upcitemdb";
-import type { MediaType, UnifiedSearchResult } from "@/types/media";
+import type { BarcodeMatches, MediaType } from "@/types/media";
 
 // Accepts the same lowercase `movie|tv|game|book|comic|manga` values as /api/search.
 const TYPE_PARAM_MAP: Record<string, MediaType> = {
@@ -29,9 +29,11 @@ async function rateLimitResponse(key: string, rule: RateLimitRule): Promise<Next
   );
 }
 
-async function searchByUpc(code: string, mediaType: MediaType): Promise<UnifiedSearchResult[]> {
+async function searchByUpc(code: string, mediaType: MediaType): Promise<BarcodeMatches> {
   const productName = await lookupUpc(code);
-  return productName ? searchByProductName(productName, mediaType) : [];
+  if (!productName) return { results: [] };
+  const results = await searchByProductName(productName, mediaType);
+  return mediaType === "GAME" ? { results, game: readScannedGame(productName, results) } : { results };
 }
 
 function lookupErrorResponse(error: unknown): NextResponse {
@@ -54,7 +56,8 @@ function lookupErrorResponse(error: unknown): NextResponse {
  * code is a general UPC/EAN, which doesn't encode a media type on its own, so
  * `type` is required: comics are looked up by the code itself, and the rest
  * by the product name it resolves to. A comic's code can return several
- * issues to choose from.
+ * issues to choose from. A game comes with `game`: what its product name says,
+ * and whether the first result is surely it.
  *
  * A barcode that's on a copy in the vault isn't looked up: `ownedCopies` names
  * those copies instead.
@@ -99,7 +102,7 @@ export async function GET(request: Request) {
     }
 
     const limited = await rateLimitResponse(`barcode:${userId}`, RATE_LIMITS.barcode);
-    return limited ?? NextResponse.json({ results: await searchByUpc(code, mediaType) });
+    return limited ?? NextResponse.json(await searchByUpc(code, mediaType));
   } catch (error) {
     return lookupErrorResponse(error);
   }

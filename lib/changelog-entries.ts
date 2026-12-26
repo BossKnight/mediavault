@@ -7,6 +7,16 @@ import type { ChangelogEntry } from "@/lib/changelog";
  */
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "scan-game-versions",
+    date: "2026-12-25",
+    title: "Scanning games with many versions",
+    sections: ["GAME"],
+    changed: [
+      "When a game’s barcode could be several versions, Add item now lists them for you to pick from.",
+      "Scanning a game fills in its platform when the barcode says which it is.",
+    ],
+  },
+  {
     id: "novelist-memoirs",
     date: "2026-12-25",
     title: "Novelists’ memoirs are non-fiction",

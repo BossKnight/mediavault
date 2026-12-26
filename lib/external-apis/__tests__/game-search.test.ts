@@ -204,6 +204,18 @@ describe("searching for a game with many versions", () => {
     ]);
   });
 
+  it("finds the version a shop's longer name means", async () => {
+    rawgResults = [rawgGame(1, "Who Wants To Be A Millionaire: 1st Edition", "2007-11-02", ["Wii"])];
+    igdbByName = [
+      igdbGame(2, "Who Wants to Be a Millionaire", "2020-10-29", ["PlayStation 5"]),
+      igdbGame(178767, "Who Wants to Be a Millionaire: New Edition", "2021-12-07", ["PlayStation 5", "Xbox One"]),
+    ];
+
+    const results = await search("Who Wants to be a Millionaire?: New Edition Maximum Games", "PS5");
+
+    expect(results.map(({ externalId }) => externalId)).toEqual(["178767", "2", "1"]);
+  });
+
   it("puts the scanned platform first", async () => {
     expect((await search(TITLE, "GBC"))[0]).toMatchObject({ externalId: "265057" });
   });
