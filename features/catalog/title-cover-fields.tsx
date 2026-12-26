@@ -11,11 +11,12 @@ interface TitleCoverFieldsProps {
   onCoverUrlChange: (value: string) => void;
 }
 
+// A photo is chosen elsewhere, and its address means nothing to the user.
+const isLink = (url: string | null) => Boolean(url) && !isPhotoUrl(url!) && !url!.startsWith("blob:");
+
 /** The user's own title and cover, for when the provider's are wrong. */
 export function TitleCoverFields({ entry, title, coverUrl, onTitleChange, onCoverUrlChange }: TitleCoverFieldsProps) {
   const { mediaItem } = entry;
-  // A photo is chosen above this, and its address means nothing to the user.
-  const isLink = (url: string | null) => Boolean(url) && !isPhotoUrl(url!) && !url!.startsWith("blob:");
   // Most items' details are already right, so the fields start open only when
   // there's a correction to manage.
   const [open, setOpen] = useState(
@@ -42,16 +43,29 @@ export function TitleCoverFields({ entry, title, coverUrl, onTitleChange, onCove
             resetLabel={entry.titleOverride ? `Reset to “${mediaItem.title}”` : null}
             onChange={onTitleChange}
           />
-          <OverrideField
-            label="Cover image URL"
-            value={isLink(coverUrl) ? coverUrl : ""}
-            placeholder={mediaItem.coverUrl ?? "https://..."}
-            resetLabel={isLink(entry.coverUrlOverride) ? "Reset to original cover" : null}
-            onChange={onCoverUrlChange}
-          />
+          <CoverLinkField entry={entry} coverUrl={coverUrl} onChange={onCoverUrlChange} />
         </div>
       )}
     </div>
+  );
+}
+
+interface CoverLinkFieldProps {
+  entry: CatalogEntry;
+  coverUrl: string;
+  onChange: (coverUrl: string) => void;
+}
+
+/** A link to use as the cover. */
+export function CoverLinkField({ entry, coverUrl, onChange }: CoverLinkFieldProps) {
+  return (
+    <OverrideField
+      label="Cover image URL"
+      value={isLink(coverUrl) ? coverUrl : ""}
+      placeholder={entry.mediaItem.coverUrl ?? "https://..."}
+      resetLabel={isLink(entry.coverUrlOverride) ? "Reset to original cover" : null}
+      onChange={onChange}
+    />
   );
 }
 

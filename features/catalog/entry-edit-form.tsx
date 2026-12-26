@@ -1,21 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { StarRating } from "@/components/ui/star-rating";
 import { Textarea } from "@/components/ui/textarea";
 import { BookKindField } from "@/features/catalog/book-kind-field";
-import { BoxChooser } from "@/features/catalog/box-chooser";
 import { OwnedCopies } from "@/features/catalog/owned-copies";
 import { OwnershipField } from "@/features/catalog/ownership-field";
 import { PhotoFields } from "@/features/catalog/photo-fields";
+import { RemoveEntry } from "@/features/catalog/remove-entry";
 import { hasSeriesFields, SeriesFields } from "@/features/catalog/series-fields";
 import { TitleCoverFields } from "@/features/catalog/title-cover-fields";
 import { WantedFormatField } from "@/features/catalog/wanted-format-field";
 import { useEntryForm } from "@/features/catalog/use-entry-form";
 import { LIST_NAMES } from "@/lib/added-notice";
-import { getDisplayBox, getDisplayTitle, type CatalogEntry } from "@/types/media";
+import { getDisplayTitle, type CatalogEntry } from "@/types/media";
 
 interface EntryEditFormProps {
   entry: CatalogEntry;
@@ -30,9 +30,6 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
   const form = useEntryForm({ entry, onSaved, onDeleted, onUnsavedChange });
   const { fields, setField, pending, error } = form;
   const headingRef = useRef<HTMLHeadingElement>(null);
-
-  const savedBox = getDisplayBox({ ...entry, coverUrlOverride: null });
-  const coverBox = form.chosenBoxes.find(({ platform }) => platform === savedBox?.platform) ?? savedBox;
 
   let saveLabel = "Save changes";
   if (fields.ownership !== entry.ownership) saveLabel = `Move to ${LIST_NAMES[fields.ownership]}`;
@@ -55,21 +52,11 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
 
       <PhotoFields
         title={entry.mediaItem}
-        box={coverBox}
         photos={form.photos}
         coverUrl={fields.coverUrlOverride}
         disabled={pending !== null}
         onCoverUrlChange={(coverUrl) => setField("coverUrlOverride", coverUrl)}
-      >
-        {entry.mediaItem.mediaType === "GAME" && entry.mediaItem.source !== "MANUAL" && (
-          <BoxChooser
-            entryId={entry.id}
-            chosen={form.chosenBoxes}
-            disabled={pending !== null}
-            onChoose={form.chooseBox}
-          />
-        )}
-      </PhotoFields>
+      />
 
       {fields.ownership === "WISHLIST" && (
         <WantedFormatField
@@ -139,36 +126,6 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
           </Button>
         </div>
       </div>
-    </div>
-  );
-}
-
-interface RemoveEntryProps {
-  // "vault" or "wishlist".
-  list: string;
-  removing: boolean;
-  onRemove: () => void;
-}
-
-function RemoveEntry({ list, removing, onRemove }: RemoveEntryProps) {
-  const [confirming, setConfirming] = useState(false);
-
-  if (!confirming) {
-    return (
-      <Button variant="danger" size="sm" onClick={() => setConfirming(true)} className="self-start sm:self-auto">
-        Remove
-      </Button>
-    );
-  }
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-muted-foreground">Remove from your {list}?</span>
-      <Button variant="danger" size="sm" onClick={onRemove} disabled={removing}>
-        {removing ? "Removing..." : "Confirm"}
-      </Button>
-      <Button variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={removing}>
-        Keep it
-      </Button>
     </div>
   );
 }

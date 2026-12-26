@@ -4,9 +4,10 @@ import { type MouseEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EntryDetail } from "@/features/catalog/entry-detail";
+import { useSavedSiblings } from "@/features/catalog/use-saved-siblings";
 import { LIST_NAMES } from "@/lib/added-notice";
-import { sectionHref } from "@/lib/catalog-params";
-import { markListsOutdated, readListOrigin } from "@/lib/list-return";
+import { itemHref, sectionHref } from "@/lib/catalog-params";
+import { markListsOutdated, readListOrigin, updateSavedEntry } from "@/lib/list-return";
 import type { CatalogEntry } from "@/types/media";
 
 /** An entry's own page: its details, with a way back to the list it was opened from. */
@@ -15,6 +16,7 @@ export function EntryPageContent({ initialEntry }: { initialEntry: CatalogEntry 
   const [entry, setEntry] = useState(initialEntry);
   const [openedFrom] = useState(readListOrigin);
   const [backTo] = useState(openedFrom ?? initialEntry.ownership);
+  const siblings = useSavedSiblings();
   const [message, setMessage] = useState<string | null>(null);
   const listHref = sectionHref(backTo, entry.mediaItem.mediaType);
 
@@ -26,9 +28,15 @@ export function EntryPageContent({ initialEntry }: { initialEntry: CatalogEntry 
     router.back();
   }
 
+  function showEntry(shown: CatalogEntry) {
+    setEntry(shown);
+    router.replace(itemHref(shown.id));
+  }
+
   function handleUpdated(updated: CatalogEntry) {
     const moved = updated.ownership !== entry.ownership;
     setMessage(moved ? `Moved to your ${LIST_NAMES[updated.ownership]}.` : null);
+    updateSavedEntry(updated);
     setEntry(updated);
     markListsOutdated();
   }
@@ -50,7 +58,16 @@ export function EntryPageContent({ initialEntry }: { initialEntry: CatalogEntry 
       <p role="status" className="text-sm text-success-muted-foreground empty:hidden">
         {message}
       </p>
-      <EntryDetail entry={entry} headingLevel="h1" onUpdated={handleUpdated} onDeleted={handleDeleted} />
+      <EntryDetail
+        key={entry.id}
+        entry={entry}
+        headingLevel="h1"
+        onUpdated={handleUpdated}
+        onDeleted={handleDeleted}
+        siblings={siblings}
+        onShowEntry={showEntry}
+        focusEditButton={entry.id !== initialEntry.id}
+      />
     </div>
   );
 }

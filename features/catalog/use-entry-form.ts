@@ -6,18 +6,21 @@ import type { CatalogEntry, ChoosableBox } from "@/types/media";
 
 interface EntryFormOptions {
   entry: CatalogEntry;
+  // Whether the title field starts with the provider's title, rather than
+  // blank until the user corrects it.
+  showsAutomaticTitle?: boolean;
   onSaved: (entry: CatalogEntry) => void;
   onDeleted: () => void;
   // Reports whether closing the form now would lose anything.
   onUnsavedChange?: (unsaved: boolean) => void;
 }
 
-function readFields(entry: CatalogEntry) {
+function readFields(entry: CatalogEntry, showsAutomaticTitle: boolean) {
   return {
     ownership: entry.ownership,
     rating: entry.rating,
     reviewNotes: entry.reviewNotes ?? "",
-    titleOverride: entry.titleOverride ?? "",
+    titleOverride: entry.titleOverride ?? (showsAutomaticTitle ? entry.mediaItem.title : ""),
     coverUrlOverride: entry.coverUrlOverride ?? "",
     series: entry.seriesOverride ?? entry.mediaItem.seriesName ?? "",
     seriesPosition: entry.seriesPosition?.toString() ?? "",
@@ -26,7 +29,7 @@ function readFields(entry: CatalogEntry) {
   };
 }
 
-type EntryFields = ReturnType<typeof readFields>;
+export type EntryFields = ReturnType<typeof readFields>;
 
 // Every field is sent together, so switching lists never discards edits. The
 // owned-only ones are hidden for a wishlist item but still sent, so they
@@ -34,19 +37,20 @@ type EntryFields = ReturnType<typeof readFields>;
 function toChanges(
   { series, seriesPosition, ...fields }: EntryFields,
   copies: CopyFields[] | null,
-  automaticSeries: string | null,
+  automatic: Pick<CatalogEntry["mediaItem"], "title" | "seriesName">,
   removedImageIds: string[],
   chosenBoxes: ChoosableBox[],
 ): EntryChanges {
   const seriesName = series.trim();
+  const title = fields.titleOverride.trim();
   return {
     ...fields,
     // Matching the automatic series keeps following it.
-    seriesOverride: seriesName === (automaticSeries ?? "") ? null : seriesName,
+    seriesOverride: seriesName === (automatic.seriesName ?? "") ? null : seriesName,
     // A place means nothing outside a series.
     seriesPosition: seriesName && seriesPosition ? Number(seriesPosition) : null,
     reviewNotes: fields.reviewNotes.trim() || null,
-    titleOverride: fields.titleOverride.trim() || null,
+    titleOverride: title === automatic.title ? null : title || null,
     coverUrlOverride: fields.coverUrlOverride.trim() || null,
     ...(copies && { copies }),
     removedImageIds,
@@ -54,9 +58,17 @@ function toChanges(
   };
 }
 
+export type EntryForm = ReturnType<typeof useEntryForm>;
+
 /** The state of an entry's edit form, saving it and removing the entry. */
-export function useEntryForm({ entry, onSaved, onDeleted, onUnsavedChange }: EntryFormOptions) {
-  const [initialFields] = useState(() => readFields(entry));
+export function useEntryForm({
+  entry,
+  showsAutomaticTitle = false,
+  onSaved,
+  onDeleted,
+  onUnsavedChange,
+}: EntryFormOptions) {
+  const [initialFields] = useState(() => readFields(entry, showsAutomaticTitle));
   const [fields, setFields] = useState(initialFields);
   const [editedCopies, setEditedCopies] = useState<CopyFields[] | null>(null);
   const [chosenBoxes, setChosenBoxes] = useState<ChoosableBox[]>([]);
@@ -108,7 +120,7 @@ export function useEntryForm({ entry, onSaved, onDeleted, onUnsavedChange }: Ent
     const changes = toChanges(
       { ...fields, coverUrlOverride },
       editedCopies,
-      entry.mediaItem.seriesName,
+      entry.mediaItem,
       photos.removedIds,
       chosenBoxes,
     );

@@ -36,6 +36,19 @@ export function readSavedPages(key: string): LoadedPages | null {
   return savedPages?.key === key ? savedPages.pages : null;
 }
 
+/** The list an item's page was opened from, with its filters as `key`. */
+export function readSavedList(): { key: string; pages: LoadedPages } | null {
+  return savedPages;
+}
+
+/** Puts an entry's saved changes in the kept list, so moving back to it there doesn't show the old ones. */
+export function updateSavedEntry(updated: CatalogEntry) {
+  if (!savedPages) return;
+  const { key, pages } = savedPages;
+  const entries = pages.entries.map((entry) => (entry.id === updated.id ? updated : entry));
+  savedPages = { key, pages: { ...pages, entries } };
+}
+
 export function clearSavedPages() {
   savedPages = null;
 }

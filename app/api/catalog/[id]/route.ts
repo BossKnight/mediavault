@@ -10,7 +10,7 @@ import { chooseBoxesData } from "@/lib/game-boxes/choices";
 import { cleanCopies, replaceCopiesData } from "@/lib/copies";
 import { deletePhotoFiles } from "@/lib/photo-storage";
 import { availableCover, isPhotoUrl } from "@/lib/photo-url";
-import { MAX_PHOTOS } from "@/types/media";
+import { MAX_PHOTOS, MAX_TITLE_LENGTH } from "@/types/media";
 import { copiesInputSchema, formatInputSchema } from "@/lib/copies-schema";
 
 // More platforms than one game comes out on.
@@ -29,7 +29,7 @@ const updateCatalogSchema = z.object({
   // the client is responsible for sending null rather than "" (see
   // features/catalog/use-entry-form.ts), so a URL can be validated here without also
   // having to special-case an empty string.
-  titleOverride: z.string().max(200).nullable().optional(),
+  titleOverride: z.string().max(MAX_TITLE_LENGTH).nullable().optional(),
   // A link, or the address of one of this entry's own photos.
   coverUrlOverride: z.union([z.string().url(), z.string().refine(isPhotoUrl)]).nullable().optional(),
   // The user's own photos to delete.

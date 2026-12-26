@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import type { EntrySiblings } from "@/features/catalog/entry-edit-dialog";
 import { LazyDetailsDrawer, LazyEntryDetail } from "@/features/catalog/lazy-modals";
 import type { DetailsDisplay } from "@/features/catalog/use-entry-selection";
 import type { CatalogEntry } from "@/types/media";
@@ -12,6 +13,11 @@ interface DetailsPaneProps {
   // Editing starts on `entry`, so the pane must stay on it as the list changes.
   onEdit: (entry: CatalogEntry) => void;
   onUnsavedChange: (unsaved: boolean) => void;
+  siblings: EntrySiblings;
+  // Editing ended on another entry of the list.
+  onShowEntry: (entry: CatalogEntry) => void;
+  // The entry that editing ended on, until another is opened.
+  editedId: string | null;
   // Closes the drawer.
   onClose: () => void;
 }
@@ -25,6 +31,9 @@ export function DetailsPane({
   onDeleted,
   onEdit,
   onUnsavedChange,
+  siblings,
+  onShowEntry,
+  editedId,
   onClose,
 }: DetailsPaneProps) {
   const detail = entry && display !== "page" && (
@@ -36,6 +45,9 @@ export function DetailsPane({
       onDeleted={onDeleted}
       onEdit={() => onEdit(entry)}
       onUnsavedChange={onUnsavedChange}
+      siblings={siblings}
+      onShowEntry={onShowEntry}
+      focusEditButton={entry.id === editedId}
     />
   );
 

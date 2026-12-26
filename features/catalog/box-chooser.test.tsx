@@ -2,7 +2,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeEntry } from "@/features/catalog/__tests__/entry-fixtures";
-import { EntryEditForm } from "@/features/catalog/entry-edit-form";
+import { EntryEditDialog } from "@/features/catalog/entry-edit-dialog";
 
 const fetchMock = vi.fn<typeof fetch>();
 const front = { id: "front", platform: "PS2", url: "https://images.launchbox-app.com/front.jpg", shape: 0.71 };
@@ -19,7 +19,8 @@ const choices = [
 function openChooser() {
   const entry = makeEntry("GAME", { boxes: [front], coverUrlOverride: "https://example.com/mine.jpg" });
   const onSaved = vi.fn();
-  render(<EntryEditForm entry={entry} onSaved={onSaved} onDeleted={vi.fn()} onCancel={vi.fn()} />);
+  render(<EntryEditDialog entry={entry} onSaved={onSaved} onDeleted={vi.fn()} onClose={vi.fn()} />);
+  fireEvent.click(screen.getByRole("tab", { name: "Cover" }));
   fireEvent.click(screen.getByRole("button", { name: "Choose box" }));
   return onSaved;
 }
@@ -40,7 +41,7 @@ describe("BoxChooser", () => {
     expect(screen.getByRole("radio", { name: "Europe" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "Box (cover)" })).toBeChecked();
     fetchMock.mockResolvedValueOnce(Response.json({ entry: makeEntry("GAME") }));
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     const saved = JSON.parse(String(fetchMock.mock.lastCall![1]!.body));

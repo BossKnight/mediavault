@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { itemHref } from "@/lib/catalog-params";
 import { rememberListOrigin } from "@/lib/list-return";
@@ -19,6 +19,7 @@ export function useEntrySelection(ownership: OwnershipStatus, list: ReturnType<t
   const isDesktop = useIsDesktop();
   const display: DetailsDisplay = hasRoomForPane ? "pane" : isDesktop ? "drawer" : "page";
   const paneRef = useRef<HTMLElement>(null);
+  const [editedId, setEditedId] = useState<string | null>(null);
   const hasUnsavedEdits = useRef(false);
   // The drawer covers the list, so it waits for a title to be picked.
   const paneEntry = { pane: list.shownEntry, drawer: list.selectedEntry, page: null }[display];
@@ -39,9 +40,16 @@ export function useEntrySelection(ownership: OwnershipStatus, list: ReturnType<t
     if (entry.id !== paneEntry?.id) {
       if (!canLeavePane()) return;
       list.setSelectedEntry(entry);
+      setEditedId(null);
     }
     // From the keyboard, the pane is otherwise a whole list of Tab stops away.
     if (document.activeElement?.matches(":focus-visible")) paneRef.current?.focus();
+  }
+
+  /** Shows the entry that editing ended on. */
+  function showEdited(entry: CatalogEntry) {
+    list.setSelectedEntry(entry);
+    setEditedId(entry.id);
   }
 
   function changeSection(section: MediaType) {
@@ -54,5 +62,5 @@ export function useEntrySelection(ownership: OwnershipStatus, list: ReturnType<t
     if (canLeavePane()) list.setSelectedEntry(null);
   }
 
-  return { display, paneRef, paneEntry, openEntry, closeDrawer, changeSection, handleUnsavedChange };
+  return { display, editedId, paneRef, paneEntry, openEntry, showEdited, closeDrawer, changeSection, handleUnsavedChange };
 }

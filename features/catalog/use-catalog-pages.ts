@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { fetchCatalogPage } from "@/features/catalog/entry-requests";
 import { LIST_NAMES } from "@/lib/added-notice";
-import { clearSavedPages, readSavedPages, savePages, type LoadedPages } from "@/lib/list-return";
+import { clearSavedPages, readSavedPages, savePages } from "@/lib/list-return";
 import type { CatalogFilters } from "@/features/catalog/use-catalog-filters";
 import { FILTER_KEYS, type CatalogEntry, type OwnershipStatus, type SectionFilter } from "@/types/media";
 
@@ -12,12 +13,6 @@ function listParams(ownership: OwnershipStatus, { q, mediaType, choices, sort }:
     if (choice) params.set(key, choice);
   }
   return params;
-}
-
-async function fetchPage(params: URLSearchParams, signal: AbortSignal): Promise<LoadedPages> {
-  const response = await fetch(`/api/catalog?${params}`, { signal });
-  if (!response.ok) throw new Error(`The catalog answered with status ${response.status}`);
-  return (await response.json()) as LoadedPages;
 }
 
 interface CatalogPagesOptions {
@@ -70,7 +65,7 @@ export function useCatalogPages({
     setLoadError(null);
     setLoadMoreError(null);
     try {
-      const page = await fetchPage(params, signal);
+      const page = await fetchCatalogPage(params, signal);
       if (signal.aborted) return;
       setEntries(page.entries);
       setNextCursor(page.nextCursor);
@@ -102,7 +97,7 @@ export function useCatalogPages({
     setLoadingMore(true);
     setLoadMoreError(null);
     try {
-      const page = await fetchPage(params, signal);
+      const page = await fetchCatalogPage(params, signal);
       if (signal.aborted) return;
       setEntries((current) => [...current, ...page.entries]);
       setNextCursor(page.nextCursor);
