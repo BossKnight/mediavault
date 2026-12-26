@@ -26,6 +26,12 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
       MOVIE: {
         new: [
           "Sorted by title, the main Star Wars films run in episode order, I to IX, with spin-offs after them. Other series stay in release order.",
+          "Crew is listed by job, with everyone who shared a job together, such as Writers or Producers.",
+        ],
+      },
+      TV: {
+        new: [
+          "Crew is listed by job, with everyone who shared a job together, such as Writers or Producers.",
         ],
       },
       GAME: {
