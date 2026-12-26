@@ -3,7 +3,7 @@
  * KB (1,000 bytes). To accept a larger page on purpose, raise this number in
  * the pull request that needs it, and say why there.
  */
-export const VAULT_JS_LIMIT_KB = 190;
+const VAULT_JS_LIMIT_KB = 190;
 
 const LARGEST_FILES_SHOWN = 5;
 

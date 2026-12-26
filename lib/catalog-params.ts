@@ -113,7 +113,7 @@ export function readSortParam(value: string | null | undefined): CatalogSort {
 }
 
 /** Whether a sort can run from Z to A. The others start with the newest or best. */
-export const isReversible = (sort: CatalogSort) => !["recent", "imdb", "rating"].includes(sort);
+const isReversible = (sort: CatalogSort) => !["recent", "imdb", "rating"].includes(sort);
 
 /** Whether a list runs from Z to A. */
 export function readDescendingParam(value: string | null | undefined, sort: CatalogSort): boolean {

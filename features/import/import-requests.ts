@@ -36,7 +36,7 @@ const copyKey = ({ format, edition, seasons, completeSeries }: CopyFields) =>
  * Copies not in `existing`, each once: overlapping shelf photos list the same
  * disc twice. Two barcodes are two copies, however alike the rest is.
  */
-export function newCopies(copies: CopyFields[], existing: CopyFields[] = []): CopyFields[] {
+function newCopies(copies: CopyFields[], existing: CopyFields[] = []): CopyFields[] {
   const ownedBarcodes = new Set(existing.map(({ barcode }) => barcode));
   const seen = new Set(existing.map(copyKey));
   return copies.filter((copy) => {
