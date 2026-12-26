@@ -118,6 +118,15 @@ describe("fillMissingDetails", () => {
     });
   });
 
+  it("asks the next source for a plot when the first only has release history", async () => {
+    rawgGame = { name: "Rare Replay", description_raw: "Rare Replay is a game compilation developed by Rare." };
+    const id = await addTitle(GAME);
+
+    await fillMissingDetails(ADDED);
+
+    expect(await stored(id)).toMatchObject({ overview: "Thirty games in one." });
+  });
+
   it("adds how a comic was published, whatever day it is, and only once", async () => {
     const complete = { releaseDate: ADDED, coverUrl: "x", overview: "x", genres: ["x"], creator: "x" };
     const comic = { create: { seriesName: "Monster Blood" } };

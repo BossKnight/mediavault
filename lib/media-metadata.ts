@@ -1,6 +1,7 @@
 import { type MediaItem, Prisma } from "@prisma/client";
 import { mediaItemInclude, type MediaItemWithComic } from "@/lib/catalog";
 import { isBoxCover } from "@/lib/covers";
+import { toPlot } from "@/lib/plot";
 import { prisma } from "@/lib/prisma";
 import { publicationData } from "@/lib/publication";
 import { lookupMediaDetails } from "@/lib/external-apis";
@@ -81,7 +82,7 @@ export function metadataCreateData(result: UnifiedSearchResult): Prisma.MediaIte
     title: result.title,
     releaseDate: result.releaseDate ? new Date(result.releaseDate) : null,
     coverUrl: result.coverUrl,
-    overview: result.overview,
+    overview: toPlot(result.overview, result.mediaType),
     genres: result.genres,
     creator: result.creator,
     publisher: result.publisher ?? null,
@@ -124,7 +125,7 @@ export function metadataUpdateData(existing: MediaItem, fresh: UnifiedSearchResu
     title: fresh.title !== "Untitled" ? fresh.title : existing.title,
     releaseDate: fresh.releaseDate ? new Date(fresh.releaseDate) : existing.releaseDate,
     coverUrl: freshCoverUrl(existing, fresh),
-    overview: fresh.overview ?? existing.overview,
+    overview: toPlot(fresh.overview, fresh.mediaType) ?? existing.overview,
     genres: fresh.genres.length > 0 ? fresh.genres : existing.genres,
     creator: fresh.creator ?? existing.creator,
     publisher: fresh.publisher ?? existing.publisher,

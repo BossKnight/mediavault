@@ -3,9 +3,9 @@ import { ErrorMessage } from "@/components/ui/error-message";
 import { Camera, FileText, Gamepad, User } from "@/components/ui/icons";
 import { type Tab, Tabs } from "@/components/ui/tabs";
 import { EditCoverTab } from "@/features/catalog/edit-cover-tab";
-import { EditDescriptionTab } from "@/features/catalog/edit-description-tab";
 import { EditMainTab } from "@/features/catalog/edit-main-tab";
 import { EditPersonalTab } from "@/features/catalog/edit-personal-tab";
+import { PlotField } from "@/features/catalog/plot-field";
 import { StepButtons, type StepDirection } from "@/features/catalog/step-buttons";
 import { useEntryForm } from "@/features/catalog/use-entry-form";
 import { LIST_NAMES } from "@/lib/added-notice";
@@ -50,7 +50,7 @@ export function TabbedEditForm({
       id: "description",
       label: "Description",
       icon: FileText,
-      content: <EditDescriptionTab entry={entry} fields={fields} setField={setField} />,
+      content: <PlotField entry={entry} label="Description" rows={14} fields={fields} setField={setField} />,
     },
   ];
   // Rating and notes belong to things the user owns.
