@@ -4,6 +4,7 @@ import type { UnifiedSearchResult } from "@/types/media";
 import { withoutSentences } from "./game-versions";
 import { igdbCoverUrl } from "./igdb";
 import { askIgdb, quotable } from "./igdb-client";
+import { COMPANY_FIELDS, findCompany, type InvolvedCompany } from "./igdb-companies";
 import { toGameGenres } from "./igdb-genres";
 import { type IgdbSeriesRecord, readGameSeries, SERIES_FIELDS } from "./igdb-series";
 
@@ -24,7 +25,7 @@ export interface IgdbGameRecord extends IgdbSeriesRecord {
   release_dates?: IgdbRelease[];
   alternative_names?: { name: string; comment?: string }[];
   game_localizations?: { name?: string; region?: number; cover?: { image_id: string } }[];
-  involved_companies?: { developer?: boolean; company?: { name: string } }[];
+  involved_companies?: InvolvedCompany[];
 }
 
 /** A search result with every title it goes by, which decides whether it fits a search. */
@@ -49,8 +50,7 @@ const FIELDS = [
   "game_localizations.name",
   "game_localizations.region",
   "game_localizations.cover.image_id",
-  "involved_companies.developer",
-  "involved_companies.company.name",
+  ...COMPANY_FIELDS,
 ];
 
 // Long-running game shows have over 60 games under one name.
@@ -91,7 +91,8 @@ function toResult(game: IgdbGameRecord): UnifiedSearchResult {
     coverUrl: game.cover ? igdbCoverUrl(game.cover.image_id) : null,
     overview: game.summary?.trim() || null,
     genres: toGameGenres((game.genres ?? []).map(({ name }) => name)),
-    creator: game.involved_companies?.find(({ developer }) => developer)?.company?.name ?? null,
+    creator: findCompany(game.involved_companies, "developer"),
+    publisher: findCompany(game.involved_companies, "publisher"),
     availablePlatforms: normalizePlatforms((game.platforms ?? []).map(platformName)),
   };
 }

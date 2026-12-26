@@ -6,7 +6,7 @@ import { recordJobRun } from "@/lib/job-runs";
 // The most Vercel's free plan allows.
 export const maxDuration = 300;
 
-/** Finds missing game box covers and series once a day (see vercel.json for its schedule). */
+/** Finds missing game box covers, series and publishers once a day (see vercel.json for its schedule). */
 export async function GET(request: Request) {
   if (!isScheduler(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

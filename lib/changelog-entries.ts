@@ -19,6 +19,8 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
       GAME: {
         new: [
           "Platforms show their full names, such as PlayStation 4 and Nintendo Switch. Searching the platform list for “PS4” still works.",
+          "Details sit over a faded version of the cover, with a badge for each platform you own the game on.",
+          "See the full release date, publisher and developer, wherever they’re known. Games you already have get their publisher in the daily check.",
         ],
       },
       BOOK: {

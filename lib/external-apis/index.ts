@@ -2,7 +2,7 @@ import type { MediaType, MetadataSource, UnifiedSearchResult } from "@/types/med
 import { isIsbn } from "@/lib/isbn";
 import { searchGames } from "./game-search";
 import { isVersionId, rawgIdOf, versionsOf } from "./game-versions";
-import { findCoverAndSeries } from "./igdb";
+import { findBoxDetails } from "./igdb";
 import { isIgdbConfigured } from "./igdb-client";
 import { getIgdbDetails } from "./igdb-games";
 import { getTmdbDetails, searchTmdb } from "./tmdb";
@@ -49,12 +49,12 @@ export async function searchMedia(
 const OPEN_LIBRARY_WORK_ID = /^OL\d+W$/;
 
 /** RAWG's art is wide promo art and it has no series, so a game's cover and series come from IGDB. */
-async function withCoverAndSeries(game: UnifiedSearchResult | null): Promise<UnifiedSearchResult | null> {
+async function withBoxDetails(game: UnifiedSearchResult | null): Promise<UnifiedSearchResult | null> {
   if (!game || !isIgdbConfigured()) return game;
   try {
-    const found = await findCoverAndSeries(game);
+    const found = await findBoxDetails(game);
     // Without a match the series stays unknown, so a refresh can't blank one found before.
-    return found ? { ...game, ...found } : game;
+    return found ? { ...game, ...found, publisher: game.publisher ?? found.publisher } : game;
   } catch (error) {
     // A missing cover or series isn't worth failing over. The daily update tries again.
     console.warn(`Couldn't find a box cover and series for RAWG ${game.externalId}`, error);
@@ -64,8 +64,8 @@ async function withCoverAndSeries(game: UnifiedSearchResult | null): Promise<Uni
 
 async function getGameDetails(externalId: string): Promise<UnifiedSearchResult | null> {
   const game = await getRawgDetails(rawgIdOf(externalId));
-  if (!game || !isVersionId(externalId)) return withCoverAndSeries(game);
-  return withCoverAndSeries(versionsOf(game).find((version) => version.externalId === externalId) ?? null);
+  if (!game || !isVersionId(externalId)) return withBoxDetails(game);
+  return withBoxDetails(versionsOf(game).find((version) => version.externalId === externalId) ?? null);
 }
 
 /**

@@ -1,0 +1,47 @@
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { makeEntry } from "@/features/catalog/__tests__/entry-fixtures";
+import { EntryOverview } from "@/features/catalog/entry-overview";
+import type { CatalogEntry } from "@/types/media";
+
+function renderGame(details: Partial<CatalogEntry["mediaItem"]>, fields: Partial<CatalogEntry> = {}) {
+  const entry = makeEntry("GAME", fields);
+  render(
+    <EntryOverview
+      entry={{ ...entry, mediaItem: { ...entry.mediaItem, ...details } }}
+      headingLevel="h1"
+      actions={null}
+    />,
+  );
+}
+
+describe("a game's details", () => {
+  it("show every platform owned, the full date and who made it", () => {
+    renderGame(
+      { releaseDate: "2018-11-13T00:00:00.000Z", genres: ["Platformer"], publisher: "Activision", creator: "Toys for Bob" },
+      { platforms: ["PS4", "Xbox One"] },
+    );
+
+    expect(screen.getByRole("list", { name: "Platforms you own" })).toHaveTextContent("PlayStation 4Xbox One");
+    expect(screen.getByText("Nov 13, 2018")).toBeInTheDocument();
+    expect(screen.getByText("Platformer")).toBeInTheDocument();
+    expect(screen.getByText("Activision").previousSibling).toHaveTextContent("Publisher");
+    expect(screen.getByText("Toys for Bob").previousSibling).toHaveTextContent("Developer");
+  });
+
+  it("leave out whatever isn't known", () => {
+    renderGame({ publisher: null });
+
+    expect(screen.getByRole("heading", { level: 1, name: "Example" })).toBeInTheDocument();
+    expect(screen.queryByText(/Publisher|Developer|Unknown/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Platforms you own" })).not.toBeInTheDocument();
+  });
+
+  it("name the platform wanted on the wishlist", () => {
+    renderGame({}, { ownership: "WISHLIST", wantedFormat: "PS2" });
+
+    expect(screen.getByText("PlayStation 2")).toBeInTheDocument();
+    expect(screen.queryByText("In your vault")).not.toBeInTheDocument();
+  });
+});
