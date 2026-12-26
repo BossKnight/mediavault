@@ -19,6 +19,11 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "Search the platform, genre, author or series list, and sort it from A to Z or by count.",
         ],
       },
+      MOVIE: {
+        new: [
+          "Sorted by title, the main Star Wars films run in episode order, I to IX, with spin-offs after them. Other series stay in release order.",
+        ],
+      },
       GAME: {
         new: [
           "Platforms show their full names, such as PlayStation 4 and Nintendo Switch. Searching the platform list for “PS4” still works.",
