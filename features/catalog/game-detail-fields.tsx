@@ -2,7 +2,7 @@ import { ChoiceSelect } from "@/features/catalog/choice-select";
 import { CorrectedField } from "@/features/catalog/corrected-field";
 import { automaticFields } from "@/features/catalog/detail-fields";
 import type { EntryForm } from "@/features/catalog/use-entry-form";
-import { AGE_RATINGS } from "@/lib/age-ratings";
+import { ESRB_RATINGS } from "@/lib/esrb-ratings";
 import { formatReleaseDate } from "@/lib/publication-facts";
 import { MAX_PUBLISHER_LENGTH, type CatalogEntry } from "@/types/media";
 
@@ -28,10 +28,12 @@ export function GameDetailFields({ entry, fields, setField }: GameDetailFieldsPr
           onChange={(date) => setField("releaseDate", date)}
         />
         <ChoiceSelect
-          label="Age rating"
-          value={fields.ageRating}
-          choices={AGE_RATINGS}
-          onChange={(rating) => setField("ageRating", rating)}
+          label="ESRB rating"
+          value={fields.esrbRating || null}
+          choices={ESRB_RATINGS}
+          // Choosing the automatic rating follows it again, so there is nothing to clear.
+          canClear={!automatic.esrbRating}
+          onChange={(rating) => setField("esrbRating", rating ?? "")}
         />
       </div>
       <CorrectedField

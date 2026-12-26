@@ -2,6 +2,7 @@
 // payload into a UnifiedSearchResult. Kept dependency-free (no fetch, no env
 // access) so they are trivial to unit test.
 
+import { toEsrbRating } from "@/lib/esrb-ratings";
 import { pickSubjects } from "@/lib/book-kind";
 import { bestCoverUrl } from "@/lib/covers";
 import { americanGodzillaName } from "@/lib/godzilla-series";
@@ -123,13 +124,15 @@ export function normalizeRawgResult(game: RawgGame): UnifiedSearchResult {
   };
 }
 
-/** A RAWG details response: a search result plus description, developer and publisher. */
+/** A RAWG details response: a search result plus description, makers, ESRB rating and Metacritic score. */
 export function normalizeRawgDetails(game: RawgGameDetails): UnifiedSearchResult {
   return {
     ...normalizeRawgResult(game),
     overview: game.description_raw?.trim() || null,
     creator: game.developers?.[0]?.name ?? null,
     publisher: game.publishers?.[0]?.name ?? null,
+    esrbRating: toEsrbRating(game.esrb_rating?.name),
+    metacriticScore: game.metacritic ?? null,
   };
 }
 

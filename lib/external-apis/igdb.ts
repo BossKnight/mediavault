@@ -1,5 +1,6 @@
 import type { FillableDetails } from "@/lib/blank-details";
 import { comparableTitle, withoutYear } from "@/lib/comparable-title";
+import { AGE_RATING_FIELDS, findEsrbRating, type IgdbAgeRating } from "./igdb-age-ratings";
 import { askIgdb, quotable } from "./igdb-client";
 import { COMPANY_FIELDS, findCompany, type InvolvedCompany } from "./igdb-companies";
 import { toGameGenres } from "./igdb-genres";
@@ -17,9 +18,19 @@ interface IgdbGame extends IgdbSeriesRecord {
   summary?: string;
   genres?: { name: string }[];
   involved_companies?: InvolvedCompany[];
+  age_ratings?: IgdbAgeRating[];
 }
 
-const FIELDS = ["name", "alternative_names.name", "cover.image_id", "summary", "genres.name", ...COMPANY_FIELDS, ...SERIES_FIELDS];
+const FIELDS = [
+  "name",
+  "alternative_names.name",
+  "cover.image_id",
+  "summary",
+  "genres.name",
+  ...COMPANY_FIELDS,
+  ...AGE_RATING_FIELDS,
+  ...SERIES_FIELDS,
+];
 
 const findGames = (selection: string) =>
   askIgdb<IgdbGame>(
@@ -94,16 +105,20 @@ async function findGame(game: WantedGame): Promise<IgdbGame | null> {
 
 export interface BoxDetails extends GameSeries {
   coverUrl: string;
+  creator: string | null;
   publisher: string | null;
+  esrbRating: string | null;
 }
 
-/** A game's box cover, series and publisher, or null when IGDB doesn't have the game or it isn't clear which one it is. */
+/** A game's box cover, series, makers and ESRB rating, or null when IGDB doesn't have the game or it isn't clear which one it is. */
 export async function findBoxDetails(game: WantedGame): Promise<BoxDetails | null> {
   const match = await findGame(game);
   return (
     match && {
       coverUrl: coverUrlOf(match),
+      creator: findCompany(match.involved_companies, "developer"),
       publisher: findCompany(match.involved_companies, "publisher"),
+      esrbRating: findEsrbRating(match.age_ratings),
       ...readGameSeries(match, game.title, wantedYear(game)),
     }
   );

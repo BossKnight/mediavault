@@ -8,11 +8,12 @@ interface ChoiceSelectProps {
   label: string;
   value: string | null;
   choices: readonly string[];
+  canClear?: boolean;
   onChange: (choice: string | null) => void;
 }
 
 /** A menu of fixed choices, or none of them. */
-export function ChoiceSelect({ label, value, choices, onChange }: ChoiceSelectProps) {
+export function ChoiceSelect({ label, value, choices, canClear = true, onChange }: ChoiceSelectProps) {
   const labelId = useId();
 
   return (
@@ -25,7 +26,7 @@ export function ChoiceSelect({ label, value, choices, onChange }: ChoiceSelectPr
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={NOT_SET}>Not set</SelectItem>
+          {canClear && <SelectItem value={NOT_SET}>Not set</SelectItem>}
           {choices.map((choice) => (
             <SelectItem key={choice} value={choice}>
               {choice}

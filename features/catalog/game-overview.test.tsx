@@ -30,15 +30,16 @@ describe("a game's details", () => {
     expect(screen.getByText("Toys for Bob").previousSibling).toHaveTextContent("Developer");
   });
 
-  it("show the age rating, and what each copy comes with", () => {
+  it("show the ESRB rating, the Metacritic score and what each copy comes with", () => {
     const copies = [
       copy({ format: "SNES", completeness: "CIB", hasBox: true, hasManual: true, region: "Japan" }),
       copy({ format: "PS2", hasManual: true }),
     ];
 
-    renderGame({}, { ageRating: "ESRB E", copies });
+    renderGame({ esrbRating: "E", metacriticScore: 97 }, { copies });
 
-    expect(screen.getByText("ESRB E").previousSibling).toHaveTextContent("Age rating");
+    expect(screen.getByText("E").previousSibling).toHaveTextContent("ESRB rating");
+    expect(screen.getByText("97 out of 100").previousSibling).toHaveTextContent("Metacritic");
     expect(screen.getByText("Complete in box · Japan")).toBeInTheDocument();
     expect(screen.getByText("Has manual")).toBeInTheDocument();
   });
@@ -47,7 +48,7 @@ describe("a game's details", () => {
     renderGame({ publisher: null });
 
     expect(screen.getByRole("heading", { level: 1, name: "Example" })).toBeInTheDocument();
-    expect(screen.queryByText(/Publisher|Developer|Unknown/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Publisher|Developer|ESRB|Metacritic|Unknown/)).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Platforms you own" })).not.toBeInTheDocument();
   });
 

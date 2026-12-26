@@ -206,7 +206,7 @@ describe("PUT /api/catalog/[id] for a game", () => {
     releaseDateOverride: "1990-11-21",
     developerOverride: " Nintendo EAD ",
     publisherOverride: "Nintendo",
-    ageRatingOverride: "ESRB E",
+    ageRatingOverride: "E",
     genresOverride: ["Platformer"],
     overviewOverride: "Mario meets Yoshi.",
   };
@@ -227,14 +227,15 @@ describe("PUT /api/catalog/[id] for a game", () => {
       genres: ["Platformer"],
       overview: "Mario meets Yoshi.",
     });
-    expect(entry.ageRating).toBe("ESRB E");
-    expect(entry.automaticDetails).toEqual({ releaseDate: null, creator: null, publisher: null, genres: [], overview: null });
+    expect(entry.mediaItem.esrbRating).toBe("E");
+    expect(entry.automaticDetails).toEqual({ releaseDate: null, creator: null, publisher: null, esrbRating: null, genres: [], overview: null });
   });
 
   it.each([
     { releaseDateOverride: "1990" },
     { releaseDateOverride: "0002-01-01" },
     { ageRatingOverride: "Everyone" },
+    { ageRatingOverride: "PEGI 12" },
     { genresOverride: [""] },
     { developerOverride: "x".repeat(121) },
     { copies: [{ region: "Mars" }] },

@@ -169,6 +169,9 @@ export interface UnifiedSearchResult {
   originalReleaseDate?: string | null;
   // Games only, from the details lookup. A comic's is in `comic` or `publication`.
   publisher?: string | null;
+  // Games only, from the details lookup. The score is Metacritic's, 0 to 100.
+  esrbRating?: string | null;
+  metacriticScore?: number | null;
   // Comics and manga only. The key facts and creators come from the details lookup;
   // search results don't have them.
   comic?: ComicInfo;
@@ -352,8 +355,6 @@ export interface CatalogEntry {
   bookKindOverride: BookKind | null;
   // Wishlist only: the format or platform to look for.
   wantedFormat: string | null;
-  // Games only. No provider gives one, so it's the user's own.
-  ageRating?: string | null;
   // Games only: the provider's own values for the details the user corrected.
   // `mediaItem` holds the corrected ones, so everything shows and files by them.
   automaticDetails?: Partial<CorrectableDetails>;
@@ -370,6 +371,9 @@ export interface CatalogEntry {
     creator: string | null;
     // Games only. Null when it isn't known. A comic's is in `comic`.
     publisher?: string | null;
+    // Games only. Null when it isn't known.
+    esrbRating?: string | null;
+    metacriticScore?: number | null;
     // Books only. Null when the author is unknown.
     author?: BookAuthor | null;
     // Books only: read from the title and subjects. Null when they don't say.
@@ -389,7 +393,7 @@ export interface CatalogEntry {
 /** What the user can correct about a game, besides its title, cover and series. */
 export type CorrectableDetails = Pick<
   CatalogEntry["mediaItem"],
-  "releaseDate" | "creator" | "publisher" | "genres" | "overview"
+  "releaseDate" | "creator" | "publisher" | "esrbRating" | "genres" | "overview"
 >;
 
 /** Movies and TV shows are the only types IMDb covers. */
