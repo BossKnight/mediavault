@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 type BadgeTone = "neutral" | "accent" | "success" | "warning" | "danger";
 
-// Opaque fills only: badges also sit on cover art (catalog cards), where a
+// Opaque fills only: badges also sit over a title's faded cover, where a
 // translucent tint would let the image decide the contrast.
 const TONE_STYLES: Record<BadgeTone, string> = {
   neutral: "bg-surface-raised text-muted-foreground border-border",

@@ -14,8 +14,8 @@ interface StarRatingProps {
 
 /**
  * A 5-point rating control rendered as 5 stars. Clicking the already-selected
- * star clears the rating. Read-only mode is used on catalog cards; editable
- * mode is used in the item detail form.
+ * star clears the rating. Read-only mode is used in an item's details; editable
+ * mode is used in its edit form.
  */
 export function StarRating({ value, onChange, readOnly, className }: StarRatingProps) {
   const [hovered, setHovered] = useState<number | null>(null);

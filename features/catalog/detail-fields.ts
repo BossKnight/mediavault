@@ -11,7 +11,7 @@ export interface DetailCorrections {
 }
 
 /** "Action, Role-playing" as a list, without blanks or repeats. */
-export function readGenres(text: string): string[] {
+function readGenres(text: string): string[] {
   const genres = text.split(",").flatMap((genre) => genre.trim() || []);
   const names = genres.map((genre) => genre.toLowerCase());
   return genres.filter((_genre, index) => names.indexOf(names[index]!) === index);
