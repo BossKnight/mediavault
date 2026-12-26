@@ -41,7 +41,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
     id: "games-dec-25",
     date: "2026-12-25",
-    title: "Find the exact game you own",
+    title: "Find the exact game you own, sorted by series",
     sections: ["GAME"],
     added: [
       "Search, scan and import now look in a second game catalog, IGDB, so more games turn up, such as Outlaw Golf: Holiday Golf.",
@@ -49,8 +49,10 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
       "Pokémon versions sold separately, such as Pokémon X and Pokémon Y, are now separate games with their own covers and plots.",
       "Famicom and Super Famicom are now platforms of their own, offered beside NES and SNES. Import lists accept both names.",
       "Games show their box cover instead of wide promo art, wherever a match is found. Games you already added get theirs automatically.",
+      "If a game sorts with the wrong series, correct its series or place in Edit.",
     ],
     changed: [
+      "Sorted by title, games in a series stay together in the order they first came out, so Halo: Combat Evolved comes before Halo 2. Remakes follow the originals, and spin-off lines such as Mario Kart stay separate.",
       "Game results show the box cover, up to six platforms and the full title, and exact matches come first.",
       "Scanning a game fills in its platform when the barcode says which it is.",
       "When a scanned game could be several versions, Add item lists them for you to pick from, with your platform’s first.",
