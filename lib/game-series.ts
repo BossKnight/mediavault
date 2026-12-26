@@ -23,6 +23,18 @@ export function knownGame(item: { source?: string; externalId: string }): KnownG
   return (item.source === "RAWG" && KNOWN_GAMES[item.externalId]) || null;
 }
 
+// Lines that go right after another series, by the words their titles start with.
+const SPIN_OFF_LINES: Record<string, string> = {
+  "forza horizon": "Forza Motorsport",
+};
+
+/** The main series a spin-off line follows, from the name of its series or one of its games. */
+export function spinOffSeries(name: string): TitleSeries | null {
+  const words = `${comparableTitle(name)} `;
+  const line = Object.keys(SPIN_OFF_LINES).find((start) => words.startsWith(`${start} `));
+  return line ? { name: SPIN_OFF_LINES[line]!, followsMainFilms: true } : null;
+}
+
 interface GameEntry {
   title: string;
   series: TitleSeries | null;

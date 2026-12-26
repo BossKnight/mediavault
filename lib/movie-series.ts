@@ -1,7 +1,7 @@
 import { withoutYear } from "@/lib/comparable-title";
 import { automaticBookSeries } from "@/lib/book-series";
 import { automaticGodzillaSeries, typedGodzillaSeries } from "@/lib/godzilla-series";
-import { knownGame } from "@/lib/game-series";
+import { knownGame, spinOffSeries } from "@/lib/game-series";
 import { automaticShowSeries } from "@/lib/tv-series";
 import type { MediaType } from "@/types/media";
 
@@ -78,7 +78,7 @@ export function automaticSeries(item: {
   if (item.mediaType === "BOOK") return automaticBookSeries(item);
   if (item.mediaType === "GAME") {
     const seriesName = knownGame(item)?.seriesName ?? item.seriesName;
-    return seriesName ? readVersion(seriesName) : null;
+    return spinOffSeries(seriesName || item.title) ?? (seriesName ? readVersion(seriesName) : null);
   }
   if (item.mediaType === "TV") return automaticShowSeries(item);
   if (item.mediaType !== "MOVIE") return null;
@@ -102,7 +102,7 @@ export function effectiveSeries(
     return seriesOverride ? { name: seriesOverride, followsMainFilms: false } : automaticSeries(item);
   }
   if (item.mediaType === "GAME") {
-    if (seriesOverride) return readVersion(seriesOverride);
+    if (seriesOverride) return spinOffSeries(seriesOverride) ?? readVersion(seriesOverride);
     return automaticSeries(item) ?? { name: withoutYear(item.title), followsMainFilms: false };
   }
   if (item.mediaType === "TV") {
