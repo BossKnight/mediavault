@@ -1,4 +1,4 @@
-import { platformBoxShape } from "@/lib/game-boxes/platforms";
+import { platformBoxShape } from "@/lib/game-boxes/shapes";
 import { getDisplayBox, type CatalogEntry, type MediaType } from "@/types/media";
 
 // The width over the height of a cover with no known shape of its own.

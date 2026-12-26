@@ -87,6 +87,15 @@ export interface ComicInfo {
   publisher: string | null;
 }
 
+/** Longest variant name. VerseDB's say who drew the cover, which shop sold it and how many were printed. */
+export const MAX_VARIANT_NAME_LENGTH = 200;
+
+/** A cover an issue was also sold with. */
+export interface ComicVariant {
+  name: string;
+  coverUrl: string | null;
+}
+
 /** How a comic or manga was published. Each part is missing or null when the provider doesn't say. */
 export interface PublicationDetails {
   // ISO dates. The cover date is the month printed on the cover, often later than the release.
@@ -166,6 +175,10 @@ export interface UnifiedSearchResult {
   publication?: PublicationDetails & { publisher?: string | null };
   keyReasons?: KeyReason[];
   creators?: Credit[];
+  // Comics only: the other covers it was sold with, from the details lookup, and
+  // the one a barcode names. Neither is stored on the title.
+  variants?: ComicVariant[];
+  variant?: ComicVariant;
   // Comics only: a graphic novel or collected edition, not a single issue.
   // Labels search results. Not stored (the catalog API ignores it).
   isGraphicNovel?: boolean;
@@ -225,6 +238,9 @@ export interface CatalogCopy extends Partial<BookPrinting>, Partial<GameCopyDeta
   completeSeries: boolean;
   // Manga only.
   volumes?: number[];
+  // Comics only. null for the standard cover.
+  variantName?: string | null;
+  variantCoverUrl?: string | null;
   // What it was scanned by, or for a game, what was typed. null when not recorded.
   barcode?: string | null;
   // Books only: from its barcode, or the title's own ISBN.
@@ -494,11 +510,14 @@ export interface CatalogStats {
   filters: Partial<Record<MediaType, SectionFilter[]>>;
 }
 
-/** How the vault is laid out: cover thumbnails or a text list. */
-export type CatalogLayout = "grid" | "list";
+/** How the vault is laid out: cover thumbnails, cards with a few details, or a list. */
+export type CatalogLayout = "grid" | "cards" | "list";
 
 /** How a section orders entries. Its default is in lib/catalog-params.ts. */
-export type CatalogSort = "recent" | "author" | "series" | "title" | "imdb" | "rating";
+export type CatalogSort = "recent" | "author" | "series" | "title" | "imdb" | "rating" | ColumnSort;
+
+/** The sorts that only a table's headings offer. */
+export type ColumnSort = "isbn" | "format" | "pages" | "publisher" | "released" | "genre" | "issue";
 
 export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
   recent: "Recently added",
@@ -507,6 +526,13 @@ export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
   title: "Title",
   imdb: "IMDb rating",
   rating: "Your rating",
+  isbn: "ISBN",
+  format: "Format",
+  pages: "Pages",
+  publisher: "Publisher",
+  released: "Date published",
+  genre: "Genre",
+  issue: "Number",
 };
 
 /** What a game's barcode says about the box. */

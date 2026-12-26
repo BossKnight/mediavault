@@ -8,7 +8,7 @@ import { fillEntryPrintings } from "@/lib/book-printing";
 import { cleanCopies } from "@/lib/copies";
 import { copiesInputSchema, formatInputSchema } from "@/lib/copies-schema";
 import { fetchCatalogPage, type CatalogQueryParams } from "@/lib/catalog-query";
-import { readFilterChoices, readLimitParam, readMediaTypeParam, readSortParam } from "@/lib/catalog-params";
+import { readDescendingParam, readFilterChoices, readLimitParam, readMediaTypeParam, readSortParam } from "@/lib/catalog-params";
 import { lookupMediaDetails } from "@/lib/external-apis";
 import { manualItemDetails, manualItemSchema } from "@/lib/manual-item";
 import {
@@ -41,7 +41,7 @@ const VALID_OWNERSHIP = ["OWNED", "WISHLIST"];
 
 /**
  * Lists one page of the current user's catalog, with optional ownership /
- * mediaType / format / author / series / genre / date / q filters and a choice of sort, all applied in
+ * mediaType / format / author / series / genre / date / q filters and a choice of sort, from Z to A with `dir=desc`, all applied in
  * the database (see lib/catalog-query.ts). Pass the previous response's
  * `nextCursor` back as `cursor` to fetch the next page; a null
  * `nextCursor` means there isn't one. `limit` returns more than one page.
@@ -59,12 +59,14 @@ export async function GET(request: Request) {
   const ownership = ownershipParam && VALID_OWNERSHIP.includes(ownershipParam) ? (ownershipParam as CatalogQueryParams["ownership"]) : "OWNED";
   const mediaType = readMediaTypeParam(searchParams.get("mediaType"));
 
+  const sort = readSortParam(searchParams.get("sort"));
   const params: CatalogQueryParams = {
     ownership,
     mediaType,
     choices: mediaType && readFilterChoices((key) => searchParams.get(key), mediaType),
     q: searchParams.get("q")?.trim() || undefined,
-    sort: readSortParam(searchParams.get("sort")),
+    sort,
+    descending: readDescendingParam(searchParams.get("dir"), sort),
   };
 
   const page = await fetchCatalogPage(userId, params, cursor, readLimitParam(searchParams.get("limit")));

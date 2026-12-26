@@ -10,8 +10,13 @@ import { itemHref, sectionHref } from "@/lib/catalog-params";
 import { markListsOutdated, readListOrigin, updateSavedEntry } from "@/lib/list-return";
 import type { CatalogEntry } from "@/types/media";
 
+interface EntryPageContentProps {
+  initialEntry: CatalogEntry;
+  startsInEdit?: boolean;
+}
+
 /** An entry's own page: its details, with a way back to the list it was opened from. */
-export function EntryPageContent({ initialEntry }: { initialEntry: CatalogEntry }) {
+export function EntryPageContent({ initialEntry, startsInEdit = false }: EntryPageContentProps) {
   const router = useRouter();
   const [entry, setEntry] = useState(initialEntry);
   const [openedFrom] = useState(readListOrigin);
@@ -66,6 +71,7 @@ export function EntryPageContent({ initialEntry }: { initialEntry: CatalogEntry 
         onDeleted={handleDeleted}
         siblings={siblings}
         onShowEntry={showEntry}
+        startsInEdit={startsInEdit && entry.id === initialEntry.id}
         focusEditButton={entry.id !== initialEntry.id}
       />
     </div>

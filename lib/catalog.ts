@@ -74,7 +74,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
   const legacy = row.copies.length === 0 ? legacyCopies(row, mediaType) : null;
   const readCopies = legacy
     ? legacy.copies.map((copy) => ({ id: null, ...copy }))
-    : row.copies.map(({ id, format, edition, seasons, completeSeries, volumes, barcode, publisher, pageCount, publicationDate, completeness, hasBox, hasManual, region }) => ({
+    : row.copies.map(({ id, format, edition, seasons, completeSeries, volumes, barcode, publisher, pageCount, publicationDate, variantName, variantCoverUrl, completeness, hasBox, hasManual, region }) => ({
         id,
         format,
         edition,
@@ -83,6 +83,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
         barcode,
         ...(mediaType === "MANGA" ? { volumes } : {}),
         ...(mediaType === "BOOK" ? { publisher, pageCount, publicationDate } : {}),
+        ...(mediaType === "COMIC" ? { variantName, variantCoverUrl } : {}),
         ...(mediaType === "GAME" ? { completeness, hasBox, hasManual, region } : {}),
       }));
   const isbns = mediaType === "BOOK" ? copyIsbns(row.mediaItem.isbn, readCopies) : null;
@@ -123,7 +124,8 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       externalId: row.mediaItem.externalId,
       mediaType: row.mediaItem.mediaType as MediaType,
       title: row.mediaItem.title,
-      coverUrl: bestCoverUrl(row.mediaItem.coverUrl),
+      // A comic shows the cover its owner has. With several copies, that's the first one's.
+      coverUrl: copies[0]?.variantCoverUrl ?? bestCoverUrl(row.mediaItem.coverUrl),
       ...details,
       ...(mediaType === "BOOK" && {
         author: readAuthor(row.mediaItem.creator),

@@ -1,18 +1,6 @@
 // Small hand-rolled icon set. Kept dependency-free rather than pulling in a
 // full icon library for the handful of glyphs this app needs.
-import type { SVGProps } from "react";
-
-type IconProps = SVGProps<SVGSVGElement>;
-
-const base = {
-  xmlns: "http://www.w3.org/2000/svg",
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 2,
-  strokeLinecap: "round" as const,
-  strokeLinejoin: "round" as const,
-};
+import { iconBase as base, type IconProps } from "@/components/ui/icon-base";
 
 export function Search(props: IconProps) {
   return (
@@ -142,22 +130,6 @@ export function Comic(props: IconProps) {
     </svg>
   );
 }
-export function Sun(props: IconProps) {
-  return (
-    <svg {...base} {...props}>
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
-    </svg>
-  );
-}
-
-export function Moon(props: IconProps) {
-  return (
-    <svg {...base} {...props}>
-      <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" />
-    </svg>
-  );
-}
 
 export function Camera(props: IconProps) {
   return (
@@ -200,6 +172,24 @@ export function SortByCount(props: IconProps) {
     <svg {...base} {...props}>
       <path d="M7 4v16M3.5 16.5 7 20l3.5-3.5" />
       <path d="M14 5h7M14 10h5.5M14 15h4M14 20h2.5" />
+    </svg>
+  );
+}
+
+export function Pencil(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="m4 20 1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5 4 20Z" />
+      <path d="m14.5 6 3.5 3.5" />
+    </svg>
+  );
+}
+
+export function Cards(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M7 8h3v8H7zM14 9h3M14 13h3" />
     </svg>
   );
 }

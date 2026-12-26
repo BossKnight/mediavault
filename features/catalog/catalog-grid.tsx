@@ -1,4 +1,5 @@
-import { BlankTile, COVER_GRID, COVER_ROWS, CoverTile, WIDE_COVER_GRID } from "@/features/catalog/cover-tile";
+import { COVER_GRID, COVER_ROWS, WIDE_COVER_GRID } from "@/features/catalog/cover-grid";
+import { BlankTile, CoverTile } from "@/features/catalog/cover-tile";
 import { chunkEntries, useChunkReveal, type EntryChunk, type EntryGrouping } from "@/features/catalog/use-entry-chunks";
 import type { CatalogEntry } from "@/types/media";
 

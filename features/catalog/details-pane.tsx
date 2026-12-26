@@ -18,6 +18,10 @@ interface DetailsPaneProps {
   onShowEntry: (entry: CatalogEntry) => void;
   // The entry that editing ended on, until another is opened.
   editedId: string | null;
+  // The entry to open in Edit, and how many times that was asked for.
+  editRequest: { id: string; count: number };
+  // Whether the page keeps a column free for the pane on wide screens.
+  hasOwnColumn: boolean;
   // Closes the drawer.
   onClose: () => void;
 }
@@ -34,11 +38,15 @@ export function DetailsPane({
   siblings,
   onShowEntry,
   editedId,
+  editRequest,
+  hasOwnColumn,
   onClose,
 }: DetailsPaneProps) {
   const detail = entry && display !== "page" && (
     <LazyEntryDetail
-      key={entry.id}
+      // Asking to edit the entry already shown starts it over in Edit.
+      key={`${entry.id}-${editRequest.count}`}
+      startsInEdit={entry.id === editRequest.id}
       entry={entry}
       headingLevel="h2"
       onUpdated={onUpdated}
@@ -53,14 +61,16 @@ export function DetailsPane({
 
   return (
     <>
-      <aside
-        ref={ref}
-        tabIndex={-1}
-        aria-label="Details"
-        className="focus-ring sticky top-6 hidden max-h-[calc(100vh-3rem)] min-h-96 self-start overflow-y-auto rounded-card border border-border bg-surface p-5 xl:block"
-      >
-        {display === "pane" && detail}
-      </aside>
+      {hasOwnColumn && (
+        <aside
+          ref={ref}
+          tabIndex={-1}
+          aria-label="Details"
+          className="focus-ring sticky top-6 hidden max-h-[calc(100vh-3rem)] min-h-96 self-start overflow-y-auto rounded-card border border-border bg-surface p-5 xl:block"
+        >
+          {display === "pane" && detail}
+        </aside>
+      )}
       {display === "drawer" && entry && <LazyDetailsDrawer onClose={onClose}>{detail}</LazyDetailsDrawer>}
     </>
   );

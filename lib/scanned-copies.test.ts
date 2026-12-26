@@ -13,6 +13,16 @@ const copy = (fields: Partial<CopyFields> = {}): CopyFields => ({
 });
 
 describe("placeScannedCopies", () => {
+  it("records the variant cover a scan names on a copy without one, and keeps a recorded one", () => {
+    const variant = { variantName: "Cover B", variantCoverUrl: "https://media.versedb.com/b.webp" };
+    const typed = copy({ variantName: "cover b" });
+
+    expect(placeScannedCopies([copy()], [copy({ ...variant, barcode: CODE })])).toEqual([copy({ ...variant, barcode: CODE })]);
+    expect(placeScannedCopies([typed], [copy({ ...variant, barcode: CODE })])).toMatchObject([
+      { variantName: "cover b", barcode: CODE },
+    ]);
+  });
+
   it.each([
     ["the same format, whatever its edition", copy({ format: "DVD", edition: "Box set" }), copy({ format: "DVD" })],
     ["no format recorded", copy({ edition: "Box set" }), copy({ format: "DVD" })],
@@ -26,6 +36,7 @@ describe("placeScannedCopies", () => {
   it.each([
     ["another format", copy({ format: "DVD" }), copy({ format: "Blu-Ray" })],
     ["another barcode", copy({ format: "DVD", barcode: OTHER_CODE }), copy({ format: "DVD" })],
+    ["another variant cover", copy({ variantName: "Cover B" }), copy({ variantName: "Cover C" })],
     ["another season", copy({ format: "DVD", seasons: [1] }), copy({ format: "DVD", seasons: [2] })],
   ])("adds a copy next to one with %s", (_case, owned, scanned) => {
     const added = { ...scanned, barcode: CODE };

@@ -45,6 +45,8 @@ interface PublicationTitleProps {
 
 function PublicationTitle({ entry, headingLevel: Heading, volumeCount }: PublicationTitleProps) {
   const { name, startYear, badge, subtitle } = publicationHeading(getDisplayTitle(entry), entry.mediaItem.comic);
+  // The cover shown is the first copy's.
+  const variantName = entry.copies[0]?.variantName;
   const ownedCount = ownedVolumes(entry.copies).length;
   const volumesOwned = ownedCount > 0 && volumeCount ? `${ownedCount} of ${volumeCount}` : null;
 
@@ -74,6 +76,7 @@ function PublicationTitle({ entry, headingLevel: Heading, volumeCount }: Publica
         )}
       </Heading>
       {subtitle && <p className="font-medium">{subtitle}</p>}
+      {variantName && <p className="break-words text-sm font-medium">{variantName}</p>}
     </div>
   );
 }

@@ -319,6 +319,12 @@ model Copy {
   // would turn a lone year into January 1.
   publicationDate String?
 
+  // Comics only: which cover this copy has, or null for the standard one. The
+  // name can be typed, and then there's no picture of it.
+  variantName     String?
+  // Loaded from the provider, never stored here.
+  variantCoverUrl String?
+
   // Games only. The box and manual are kept apart from completeness, since a
   // copy can have one without the other.
   completeness Completeness?

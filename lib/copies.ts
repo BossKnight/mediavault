@@ -12,6 +12,9 @@ export interface CopyFields extends Partial<BookPrinting>, Partial<GameCopyDetai
   completeSeries: boolean;
   // Manga only.
   volumes?: number[];
+  // Comics only: null for the standard cover, and no picture when the name was typed.
+  variantName?: string | null;
+  variantCoverUrl?: string | null;
   // What it was scanned by, or for a game, what was typed.
   barcode?: string | null;
 }
@@ -28,6 +31,9 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
       const volumes = mediaType === "MANGA" ? { volumes: sortedUnique(copy.volumes ?? []) } : {};
       const { publisher = null, pageCount = null, publicationDate = null } = copy;
       const printing = mediaType === "BOOK" ? { publisher, pageCount, publicationDate } : {};
+      const { variantName = null, variantCoverUrl = null } = copy;
+      const variant =
+        mediaType === "COMIC" ? { variantName, variantCoverUrl: variantName && variantCoverUrl } : {};
       const { completeness = null, hasBox = false, hasManual = false, region = null } = copy;
       const gameDetails = mediaType === "GAME" ? { completeness, hasBox, hasManual, region } : {};
       const completeSeries = isTv && copy.completeSeries;
@@ -39,6 +45,7 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
         completeSeries,
         ...volumes,
         ...printing,
+        ...variant,
         ...gameDetails,
         ...barcode,
       };
@@ -50,6 +57,7 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
         copy.seasons.length > 0 ||
         copy.completeSeries ||
         copy.volumes?.length ||
+        copy.variantName ||
         copy.publisher ||
         copy.pageCount ||
         copy.publicationDate ||
