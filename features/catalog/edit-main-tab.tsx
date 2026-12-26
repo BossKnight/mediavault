@@ -4,7 +4,7 @@ import { OwnedCopies } from "@/features/catalog/owned-copies";
 import { OwnershipField } from "@/features/catalog/ownership-field";
 import { PlatformSelect } from "@/features/catalog/platform-select";
 import { RemoveEntry } from "@/features/catalog/remove-entry";
-import { SeriesFields } from "@/features/catalog/series-fields";
+import { SortingFields } from "@/features/catalog/sorting-fields";
 import type { EntryForm } from "@/features/catalog/use-entry-form";
 import { LIST_NAMES } from "@/lib/added-notice";
 import { MAX_TITLE_LENGTH, type CatalogEntry } from "@/types/media";
@@ -29,14 +29,7 @@ export function EditMainTab({ entry, form }: EditMainTabProps) {
             maxLength={MAX_TITLE_LENGTH}
             onChange={(title) => setField("titleOverride", title)}
           />
-          <SeriesFields
-            entry={entry}
-            series={fields.series}
-            position={fields.seriesPosition}
-            onSeriesChange={(series) => setField("series", series)}
-            onPositionChange={(position) => setField("seriesPosition", position)}
-            collapsible={false}
-          />
+          <SortingFields entry={entry} form={form} />
           {entry.mediaItem.mediaType === "GAME" && (
             <GameDetailFields entry={entry} fields={fields} setField={setField} />
           )}

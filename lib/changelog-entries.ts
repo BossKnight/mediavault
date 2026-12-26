@@ -16,6 +16,7 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "Narrow your vault or wishlist by genre or release date, as well as by platform, format, author or series. Choose which from the menu above the list, or from “Filters” on phones.",
           "Use several filters at once. Each one shows as a tag above your titles, with a button to remove it, and the counts follow what you’ve chosen.",
           "Your vault and wishlist now open sorted by title instead of recently added. Books still open sorted by author. “Recently added” is still in the sort menu.",
+          "Choose where any title sorts. Press Edit and type a sort title, such as “Cloverfield 2” for 10 Cloverfield Lane. You’ll see which titles it goes between before you save, and the title you see stays the same.",
           "Release dates are listed by decade. Open one to choose a single year.",
           "Search the platform, genre, author or series list, and sort it from A to Z or by count.",
         ],
@@ -118,7 +119,7 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
         new: [
           "Sorting by title keeps shows with the same name together, oldest first, such as the 1987 and 2003 Teenage Mutant Ninja Turtles.",
           "Some related shows with different names stay together too: The Adventures of Super Mario Bros. 3 now follows The Super Mario Bros. Super Show!",
-          "If a show sorts in the wrong place, set its series, and its place in it, in Edit.",
+          "If a show sorts in the wrong place, set its series or sort title in Edit.",
         ],
       },
       GAME: {
@@ -128,7 +129,7 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "Pokémon versions sold separately, such as Pokémon X and Pokémon Y, are now separate games with their own covers and plots.",
           "Famicom and Super Famicom are now platforms of their own, offered beside NES and SNES. Import lists accept both names.",
           "Sorted by title, games in a series stay together in the order they first came out, so Halo: Combat Evolved comes before Halo 2. Remakes follow the originals, and spin-off lines such as Mario Kart stay separate.",
-          "If a game sorts with the wrong series, correct its series or place in Edit.",
+          "If a game sorts with the wrong series, correct its series or sort title in Edit.",
           "Game results show the box cover, up to six platforms and the full title, and exact matches come first.",
           "Scanning a game fills in its platform when the barcode says which it is.",
           "When a scanned game could be several versions, Add item lists them for you to pick from, with your platform’s first.",
