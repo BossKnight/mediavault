@@ -118,7 +118,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     ...(shortGenres && { shortGenres }),
     bookKindOverride: row.bookKindOverride,
     wantedFormat: row.wantedFormat,
-    ...(mediaType === "GAME" && { ageRating: row.ageRatingOverride, automaticDetails }),
+    ...(mediaType === "GAME" && { automaticDetails }),
     mediaItem: {
       id: row.mediaItem.id,
       source: row.mediaItem.source,
@@ -128,6 +128,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       // A comic shows the cover its owner has. With several copies, that's the first one's.
       coverUrl: copies[0]?.variantCoverUrl ?? bestCoverUrl(row.mediaItem.coverUrl),
       ...details,
+      ...(mediaType === "GAME" && { metacriticScore: row.mediaItem.metacriticScore }),
       ...(mediaType === "BOOK" && {
         author: readAuthor(row.mediaItem.creator),
         bookKind: readBookKind(row.mediaItem),

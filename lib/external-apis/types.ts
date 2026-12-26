@@ -52,6 +52,8 @@ export interface RawgGameDetails extends RawgGame {
   description_raw?: string | null;
   developers?: { name: string }[];
   publishers?: { name: string }[];
+  esrb_rating?: { name: string } | null;
+  metacritic?: number | null;
 }
 
 // Open Library's /search.json endpoint (searchOpenLibrary). Each "doc" is a

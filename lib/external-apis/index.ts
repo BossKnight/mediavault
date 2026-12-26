@@ -54,7 +54,14 @@ async function withBoxDetails(game: UnifiedSearchResult | null): Promise<Unified
   try {
     const found = await findBoxDetails(game);
     // Without a match the series stays unknown, so a refresh can't blank one found before.
-    return found ? { ...game, ...found, publisher: game.publisher ?? found.publisher } : game;
+    if (!found) return game;
+    return {
+      ...game,
+      ...found,
+      creator: game.creator ?? found.creator,
+      publisher: game.publisher ?? found.publisher,
+      esrbRating: game.esrbRating ?? found.esrbRating,
+    };
   } catch (error) {
     // A missing cover or series isn't worth failing over. The daily update tries again.
     console.warn(`Couldn't find a box cover and series for RAWG ${game.externalId}`, error);

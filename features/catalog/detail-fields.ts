@@ -23,15 +23,13 @@ function toText(details: Omit<CatalogEntry["mediaItem"], "id">) {
     releaseDate: details.releaseDate?.slice(0, 10) ?? "",
     developer: details.creator ?? "",
     publisher: details.publisher ?? "",
+    esrbRating: details.esrbRating ?? "",
     genres: details.genres.join(", "),
     overview: details.overview ?? "",
   };
 }
 
-export const readDetailFields = (entry: CatalogEntry) => ({
-  ...toText(entry.mediaItem),
-  ageRating: entry.ageRating ?? null,
-});
+export const readDetailFields = (entry: CatalogEntry) => toText(entry.mediaItem);
 
 /** What the provider says, before any correction. */
 export const automaticFields = ({ mediaItem, automaticDetails }: CatalogEntry) =>
@@ -39,7 +37,7 @@ export const automaticFields = ({ mediaItem, automaticDetails }: CatalogEntry) =
 
 /** A detail left blank, or matching the provider's, keeps following it. */
 export function toDetailCorrections(
-  { ageRating, ...fields }: ReturnType<typeof readDetailFields>,
+  fields: ReturnType<typeof readDetailFields>,
   entry: CatalogEntry,
 ): DetailCorrections {
   const automatic = automaticFields(entry);
@@ -51,7 +49,7 @@ export function toDetailCorrections(
     releaseDateOverride: correct("releaseDate"),
     developerOverride: correct("developer"),
     publisherOverride: correct("publisher"),
-    ageRatingOverride: ageRating,
+    ageRatingOverride: correct("esrbRating"),
     genresOverride: readGenres(correct("genres") ?? ""),
     overviewOverride: correct("overview"),
   };

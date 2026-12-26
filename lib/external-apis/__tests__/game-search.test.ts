@@ -35,6 +35,7 @@ const EARTHBOUND = igdbGame(2899, "EarthBound", "1994-08-27", ["Super Nintendo E
     { region: 4, cover: { image_id: "co71qz" } },
   ],
   involved_companies: [{ developer: false, company: { name: "Nintendo" } }, { developer: true, company: { name: "Ape" } }],
+  age_ratings: [{ organization: { name: "ESRB" }, rating_category: { rating: "T" } }],
 });
 const EARTHBOUND_BEGINNINGS = igdbGame(11191, "EarthBound Beginnings", "2015-06-14", ["Wii U", "Nintendo Entertainment System"], {
   release_dates: [{ date: seconds("2015-06-14"), platform: { name: "Wii U" }, release_region: 2 }],
@@ -266,6 +267,7 @@ describe("the details of a game from IGDB", () => {
       coverUrl: coverOf("cocae4"),
       overview: "Ness leaves home to fight Giygas.",
       creator: "Ape",
+      esrbRating: null,
     });
     expect(queries[0]).toContain("where id = 2899;");
   });
@@ -277,7 +279,7 @@ describe("the details of a game from IGDB", () => {
   });
 
   it("are the Western release's for its own id", async () => {
-    expect(await lookUp("2899")).toMatchObject({ title: "EarthBound", coverUrl: coverOf("co2899") });
+    expect(await lookUp("2899")).toMatchObject({ title: "EarthBound", coverUrl: coverOf("co2899"), esrbRating: "T" });
   });
 
   it.each(["2899; limit 500", "2899:usa", "abc"])("aren't asked for with an id like %s", async (id) => {
