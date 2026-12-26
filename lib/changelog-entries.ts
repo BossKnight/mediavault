@@ -16,6 +16,15 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     ],
   },
   {
+    id: "goosebumps-numbers",
+    date: "2026-12-25",
+    title: "Goosebumps book numbers",
+    sections: ["BOOK"],
+    added: [
+      "Goosebumps books show their number in the list and in their details, such as “Goosebumps #21” or “Give Yourself Goosebumps #10”.",
+    ],
+  },
+  {
     id: "fiction-filter",
     date: "2026-12-25",
     title: "Fiction and non-fiction books",

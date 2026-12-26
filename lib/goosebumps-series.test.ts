@@ -44,6 +44,17 @@ describe("Goosebumps books", () => {
     expect(place(title)).toBe(expected);
   });
 
+  it.each([
+    ["Welcome to Dead House", "Goosebumps #1"],
+    ["Go Eat Worms!", "Goosebumps #21"],
+    ["Give Yourself Goosebumps - Diary of a Mad Mummy", "Give Yourself Goosebumps #10"],
+    ["Weekend at Poison Lake", "Give Yourself Goosebumps Special Edition #8"],
+    ["Goosebumps - Bride of the Living Dummy", "Goosebumps Series 2000 #2"],
+    ["Goosebumps HorrorLand: Revenge of the Living Dummy", undefined],
+  ])("labels %j with its number in its own series", (title, label) => {
+    expect(automaticBookSeries({ title, creator: "Robert Lawrence Stine" })?.numberLabel).toBe(label);
+  });
+
   it("leaves out Stine's other books and other authors' books", () => {
     expect(place("Fear Street: The New Girl")).toBeUndefined();
     expect(place("Creature teacher", "Tom B. Stone")).toBeUndefined();

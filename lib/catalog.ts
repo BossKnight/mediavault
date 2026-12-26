@@ -6,7 +6,7 @@ import { copiesSummary, legacyCopies } from "@/lib/copies";
 import { describeRuns } from "@/lib/number-runs";
 import { toCatalogPhoto } from "@/lib/photo-url";
 import { ownedVolumes } from "@/lib/volumes";
-import { automaticSeries } from "@/lib/movie-series";
+import { automaticSeries, effectiveSeries } from "@/lib/movie-series";
 import type {
   CatalogEntry,
   MediaType,
@@ -48,6 +48,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
         barcode,
         ...(mediaType === "MANGA" ? { volumes } : {}),
       }));
+  const seriesNumber = effectiveSeries(row.mediaItem, row.seriesOverride)?.numberLabel;
   return {
     id: row.id,
     ownership: row.ownership as OwnershipStatus,
@@ -67,6 +68,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     coverUrlOverride: row.coverUrlOverride,
     seriesOverride: row.seriesOverride,
     seriesPosition: row.seriesPosition,
+    ...(seriesNumber && { seriesNumber }),
     bookKindOverride: row.bookKindOverride,
     wantedFormat: row.wantedFormat,
     mediaItem: {

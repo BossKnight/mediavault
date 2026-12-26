@@ -112,7 +112,9 @@ const GIVE_YOURSELF_GOOSEBUMPS = [
   "Zombie School",
   "Danger Time",
   "All-Day Nightmare",
-  // The special editions, numbered 1 to 8 on their own.
+];
+
+const GIVE_YOURSELF_SPECIAL_EDITIONS = [
   "Into the Jaws of Doom",
   "Return to Terror Tower",
   "Trapped in the Circus of Fear",
@@ -158,11 +160,18 @@ const BRACKETED_NOTE = /\s*[([][^)\]]*[)\]]/g;
 /** Spacing varies too: "Baby-Sitter" and "Babysitter" are one book. */
 const titleKey = (title: string) => comparableTitle(title).replaceAll(" ", "");
 
-const RELEASED_BOOKS = [...ORIGINAL_SERIES, ...GIVE_YOURSELF_GOOSEBUMPS, ...SERIES_2000];
-const PLACES = new Map(RELEASED_BOOKS.map((title, index) => [titleKey(title), index + 1]));
+const RELEASED_BOOKS = [
+  { series: "Goosebumps", titles: ORIGINAL_SERIES },
+  { series: "Give Yourself Goosebumps", titles: GIVE_YOURSELF_GOOSEBUMPS },
+  { series: "Give Yourself Goosebumps Special Edition", titles: GIVE_YOURSELF_SPECIAL_EDITIONS },
+  { series: "Goosebumps Series 2000", titles: SERIES_2000 },
+].flatMap(({ series, titles }) => titles.map((title, index) => ({ title, numberLabel: `${series} #${index + 1}` })));
+const PLACES = new Map(
+  RELEASED_BOOKS.map(({ title, numberLabel }, index) => [titleKey(title), { order: index + 1, numberLabel }]),
+);
 
 // A book whose title isn't listed goes after the numbered ones of the series its title names.
-const END_OF_GIVE_YOURSELF = ORIGINAL_SERIES.length + GIVE_YOURSELF_GOOSEBUMPS.length + 0.5;
+const END_OF_GIVE_YOURSELF = RELEASED_BOOKS.length - SERIES_2000.length + 0.5;
 const END_OF_ALL = RELEASED_BOOKS.length + 1;
 
 /**
@@ -176,6 +185,10 @@ export function automaticGoosebumpsSeries(title: string): TitleSeries | null {
   const place = PLACES.get(titleKey(ownTitle));
   if (place === undefined && !prefix) return null;
 
-  const order = place ?? (isGiveYourself ? END_OF_GIVE_YOURSELF : END_OF_ALL);
-  return { name: "Goosebumps", filedUnder: "Goosebumps", followsMainFilms: false, order };
+  return {
+    name: "Goosebumps",
+    filedUnder: "Goosebumps",
+    followsMainFilms: false,
+    ...(place ?? { order: isGiveYourself ? END_OF_GIVE_YOURSELF : END_OF_ALL }),
+  };
 }
