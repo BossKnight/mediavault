@@ -2,6 +2,7 @@ import { withoutYear } from "@/lib/comparable-title";
 import { automaticBookSeries } from "@/lib/book-series";
 import { automaticGodzillaSeries, typedGodzillaSeries } from "@/lib/godzilla-series";
 import { knownGame, spinOffSeries } from "@/lib/game-series";
+import { automaticStarWarsSeries } from "@/lib/star-wars-series";
 import { automaticShowSeries } from "@/lib/tv-series";
 import type { MediaType } from "@/types/media";
 
@@ -14,7 +15,7 @@ export interface TitleSeries {
   version?: string;
   // True for remakes and reboots, which go last even if the originals on the list are newer.
   isRemake?: boolean;
-  // Its place in the story, for books, whose dates are only their edition's.
+  // Its place in the story, for books, whose dates are only their edition's, and Star Wars.
   order?: number;
   // Its published number to show, naming the series that counts it: "Goosebumps #21".
   numberLabel?: string;
@@ -86,6 +87,8 @@ export function automaticSeries(item: {
   if (unlisted) return unlisted;
   const godzilla = automaticGodzillaSeries(item);
   if (godzilla) return godzilla;
+  const starWars = automaticStarWarsSeries(item);
+  if (starWars) return starWars;
   return item.seriesName ? readSeriesName(item.seriesName) : null;
 }
 

@@ -280,7 +280,8 @@ Stand-up shows sort under the comic's name in release order, with sets such as A
 Smith kept together (`lib/stand-up.ts`). They are recognized by genre and by IMDb's cast, where the
 comic plays "Self", so a new show may sort by its own title until the next daily update. Godzilla films run in
 release order, which is also era order, with the Japanese films before the American ones,
-Kong: Skull Island included (`lib/godzilla-series.ts`). An entry's Edit form
+Kong: Skull Island included (`lib/godzilla-series.ts`). Star Wars films run in
+episode order, then the spin-offs (`lib/star-wars-series.ts`). An entry's Edit form
 can change its series and its place in it.
 
 ## IMDb ratings, cast and crew
