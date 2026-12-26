@@ -9,8 +9,9 @@ import { BookKindField } from "@/features/catalog/book-kind-field";
 import { OwnedCopies } from "@/features/catalog/owned-copies";
 import { OwnershipField } from "@/features/catalog/ownership-field";
 import { PhotoFields } from "@/features/catalog/photo-fields";
+import { PlotField } from "@/features/catalog/plot-field";
 import { RemoveEntry } from "@/features/catalog/remove-entry";
-import { hasSeriesFields, SeriesFields } from "@/features/catalog/series-fields";
+import { CollapsibleSortingFields } from "@/features/catalog/sorting-fields";
 import { TitleCoverFields } from "@/features/catalog/title-cover-fields";
 import { WantedFormatField } from "@/features/catalog/wanted-format-field";
 import { useEntryForm } from "@/features/catalog/use-entry-form";
@@ -75,15 +76,7 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
             onTitleChange={(title) => setField("titleOverride", title)}
             onCoverUrlChange={(coverUrl) => setField("coverUrlOverride", coverUrl)}
           />
-          {hasSeriesFields(entry.mediaItem.mediaType) && (
-            <SeriesFields
-              entry={entry}
-              series={fields.series}
-              position={fields.seriesPosition}
-              onSeriesChange={(series) => setField("series", series)}
-              onPositionChange={(position) => setField("seriesPosition", position)}
-            />
-          )}
+          <CollapsibleSortingFields entry={entry} form={form} />
           {entry.mediaItem.mediaType === "BOOK" && (
             <BookKindField
               automatic={entry.mediaItem.bookKind ?? null}
@@ -112,6 +105,8 @@ export function EntryEditForm({ entry, onSaved, onDeleted, onCancel, onUnsavedCh
           </label>
         </>
       )}
+
+      <PlotField entry={entry} label="Plot" rows={5} fields={fields} setField={setField} />
 
       {error && <ErrorMessage message={error} />}
 

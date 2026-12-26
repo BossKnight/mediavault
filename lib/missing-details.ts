@@ -7,6 +7,7 @@ import { isIgdbConfigured } from "@/lib/external-apis/igdb-client";
 import { lookupIsbn } from "@/lib/external-apis/openlibrary";
 import { VerseDbLimitError, lookupVerseDbCode } from "@/lib/external-apis/versedb";
 import { isIsbn } from "@/lib/isbn";
+import { toPlot } from "@/lib/plot";
 import { prisma } from "@/lib/prisma";
 import { type Publication, fillPublication, publicationData } from "@/lib/publication";
 import type { MediaType } from "@/types/media";
@@ -123,7 +124,8 @@ async function findMissing(title: Title, now: Date): Promise<FoundDetails> {
     try {
       const result = await lookUp();
       if (!result) continue;
-      found = { ...found, ...fillBlanks(current, result) };
+      const overview = toPlot(result.overview, title.mediaType);
+      found = { ...found, ...fillBlanks(current, { ...result, overview }) };
       if (wantsPublication) publication = fillPublication(publication, result.publication);
     } catch (error) {
       if (error instanceof VerseDbLimitError) throw error;

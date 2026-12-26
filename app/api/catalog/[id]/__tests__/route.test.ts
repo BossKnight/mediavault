@@ -104,6 +104,23 @@ describe("PUT /api/catalog/[id]", () => {
     expect(update.mock.calls[0]![0].data).toMatchObject({ seriesOverride: "Alien", seriesPosition: 2 });
   });
 
+  it.each(["MOVIE", "TV", "BOOK", "COMIC", "MANGA"])("saves the user's own plot for a %s", async (mediaType) => {
+    findUnique.mockResolvedValue(entryRow({ mediaType }));
+
+    const { entry } = await (await put({ overviewOverride: "  A cat goes home. " })).json();
+
+    expect(update.mock.calls[0]![0].data).toEqual({ overviewOverride: "A cat goes home." });
+    expect(entry.mediaItem.overview).toBe("A cat goes home.");
+  });
+
+  it("goes back to the automatic plot when the user's is cleared, and rejects one that's too long", async () => {
+    await put({ overviewOverride: "" });
+    const tooLong = await put({ overviewOverride: "x".repeat(10_001) });
+
+    expect(update.mock.calls[0]![0].data).toEqual({ overviewOverride: null });
+    expect(tooLong.status).toBe(400);
+  });
+
   it.each(["FICTION", "NONFICTION", null])("saves %j as a book's kind", async (bookKindOverride) => {
     await put({ bookKindOverride });
 
@@ -112,6 +129,23 @@ describe("PUT /api/catalog/[id]", () => {
 
   it("rejects an unknown book kind", async () => {
     const response = await put({ bookKindOverride: "POETRY" });
+
+    expect(response.status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [" Cloverfield 2 ", "Cloverfield 2"],
+    ["  ", null],
+    [null, null],
+  ])("saves the sort title %j as %j", async (sortTitle, saved) => {
+    await put({ sortTitle });
+
+    expect(update.mock.calls[0]![0].data).toMatchObject({ sortTitle: saved });
+  });
+
+  it("rejects a sort title that is too long", async () => {
+    const response = await put({ sortTitle: "x".repeat(1000) });
 
     expect(response.status).toBe(400);
     expect(update).not.toHaveBeenCalled();
@@ -221,12 +255,12 @@ describe("PUT /api/catalog/[id] for a game", () => {
     expect(entry.copies).toMatchObject([{ barcode: "123" }, { barcode: "850024479340", ...details }]);
   });
 
-  it("ignores corrected details for other types", async () => {
+  it("takes only the plot from corrected details for other types", async () => {
     findUnique.mockResolvedValue(dogma);
 
     await put({ rating: 4, ...corrections });
 
-    expect(update.mock.calls[0]![0].data).toEqual({ rating: 4 });
+    expect(update.mock.calls[0]![0].data).toEqual({ rating: 4, overviewOverride: "Mario meets Yoshi." });
   });
 
   it("refuses someone who isn't signed in", async () => {

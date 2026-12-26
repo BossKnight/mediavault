@@ -19,6 +19,7 @@ import { automaticSeries, effectiveSeries, type TitleSeries } from "@/lib/movie-
 import { buildSectionFilters, loadSectionFilters, matchesChoices } from "@/lib/section-filters";
 import { loadTaggedEntries } from "@/lib/section-tags";
 import { sortBySeries, type SeriesSortable } from "@/lib/series-order";
+import { applySortTitles } from "@/lib/sort-title";
 import { loadStandUpGroups } from "@/lib/stand-up";
 import {
   getDisplayTitle,
@@ -30,6 +31,7 @@ import {
   type MediaType,
   type OwnershipStatus,
   type SectionFilter,
+  type SortNeighbors,
 } from "@/types/media";
 
 /** One grid's worth at the widest breakpoint (6 columns) times 10 rows. */
@@ -114,6 +116,7 @@ const sortSelect = {
   titleOverride: true,
   seriesOverride: true,
   seriesPosition: true,
+  sortTitle: true,
   releaseDateOverride: true,
   mediaItem: {
     select: {
@@ -138,7 +141,7 @@ function toSortable(
   standUpGroups: Awaited<ReturnType<typeof loadStandUpGroups>>,
   comicSeries: Map<string, TitleSeries>,
 ) {
-  const { mediaItem, seriesOverride, seriesPosition } = row;
+  const { mediaItem, seriesOverride, seriesPosition, sortTitle } = row;
   return {
     id: row.id,
     title: getDisplayTitle(row),
@@ -151,17 +154,30 @@ function toSortable(
       (seriesOverride === null && standUpGroups.get(mediaItem.id)) || effectiveSeries(mediaItem, seriesOverride),
     isWithoutSeries: mediaItem.mediaType === "GAME" && seriesOverride === null && !automaticSeries(mediaItem),
     seriesPosition,
+    sortTitle,
     mediaType: mediaItem.mediaType,
   };
 }
 
 type Sortable = ReturnType<typeof toSortable>;
 
+/** Everything that decides the order of the entries matching `where`. */
+async function loadSortables(userId: string, where: Prisma.UserMediaProgressWhereInput): Promise<Sortable[]> {
+  const [rows, standUpGroups, comicSeries] = await Promise.all([
+    prisma.userMediaProgress.findMany({ where, select: sortSelect }),
+    loadStandUpGroups(userId),
+    loadComicSeries(userId),
+  ]);
+  return joinSeriesByTitle(rows.map((row) => toSortable(row, standUpGroups, comicSeries)));
+}
+
 /** Sorts by series, with what isn't in one last. A manga entry is a whole series, so its title is the series. */
 function sortBySeriesName<Entry extends SeriesSortable>(entries: Entry[]): Entry[] {
   const sorted = sortBySeries(entries);
   return [...sorted.filter(({ series }) => series), ...sorted.filter(({ series }) => !series)];
 }
+
+const sortByOwnTitle = (entries: Sortable[]) => sortBySeries(applySortTitles(entries));
 
 interface NameOrder {
   sort: (entries: Sortable[]) => Sortable[];
@@ -170,8 +186,8 @@ interface NameOrder {
 }
 
 const NAME_SORTS: Record<NameSort, NameOrder> = {
-  title: { sort: sortBySeries, groupOf: ({ id }) => id },
-  author: { sort: sortByAuthor, groupOf: ({ creator }) => readAuthor(creator)?.filedAs ?? null },
+  title: { sort: sortByOwnTitle, groupOf: ({ id }) => id },
+  author: { sort: (entries) => sortByAuthor(applySortTitles(entries)), groupOf: ({ creator }) => readAuthor(creator)?.filedAs ?? null },
   series: {
     sort: sortBySeriesName,
     groupOf: ({ id, series, mediaType }) => (mediaType === "MANGA" ? id : (series?.name ?? null)),
@@ -199,7 +215,7 @@ async function orderEntries(
     include: catalogEntryInclude,
   });
   const values = new Map(rows.map((row) => [row.id, columnValue(toCatalogEntry(row), sort)]));
-  return sortByValue(sortBySeries(entries), values, descending);
+  return sortByValue(sortByOwnTitle(entries), values, descending);
 }
 
 /**
@@ -216,17 +232,8 @@ async function findRowsInOrder(
   take: number,
   cursor?: string,
 ): Promise<ListRow[]> {
-  const candidatesQuery = prisma.userMediaProgress.findMany({
-    // The cursor's own row may have left the list since, but still marks the place.
-    where: cursor ? { OR: [where, { id: cursor, userId }] } : where,
-    select: sortSelect,
-  });
-  const [candidates, standUpGroups, comicSeries] = await Promise.all([
-    candidatesQuery,
-    loadStandUpGroups(userId),
-    loadComicSeries(userId),
-  ]);
-  const entries = joinSeriesByTitle(candidates.map((row) => toSortable(row, standUpGroups, comicSeries)));
+  // The cursor's own row may have left the list since, but still marks the place.
+  const entries = await loadSortables(userId, cursor ? { OR: [where, { id: cursor, userId }] } : where);
   const sortedIds = (await orderEntries(entries, sort, descending)).map(({ id }) => id);
 
   const cursorIndex = cursor ? sortedIds.indexOf(cursor) : -1;
@@ -239,6 +246,23 @@ async function findRowsInOrder(
   });
   const rowsById = new Map(rows.map((row) => [row.id, row]));
   return pageIds.flatMap((id) => rowsById.get(id) ?? []);
+}
+
+/** The titles an entry would sit between in its section's usual order, if it had this sort title. */
+export async function fetchSortNeighbors(
+  userId: string,
+  entry: { id: string; ownership: OwnershipStatus; mediaItem: { mediaType: MediaType } },
+  sortTitle: string,
+): Promise<SortNeighbors> {
+  const { mediaType } = entry.mediaItem;
+  const entries = await loadSortables(userId, { userId, ownership: entry.ownership, mediaItem: { mediaType } });
+  const titles = new Map(entries.map(({ id, title }) => [id, title]));
+  const retitled = entries.map((item) => (item.id === entry.id ? { ...item, sortTitle } : item));
+
+  const sorted = mediaType === "BOOK" ? NAME_SORTS.author.sort(retitled) : NAME_SORTS.title.sort(retitled);
+  const index = sorted.findIndex(({ id }) => id === entry.id);
+  const titleAt = (place: number) => titles.get(sorted[place]?.id ?? "") ?? null;
+  return { previous: titleAt(index - 1), next: titleAt(index + 1) };
 }
 
 /** Names each comic's series the way the sidebar does, which depends on the user's other comics. */

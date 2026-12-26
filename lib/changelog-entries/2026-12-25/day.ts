@@ -28,7 +28,7 @@ export const change: ChangelogChange = {
       new: [
         "Sorting by title keeps shows with the same name together, oldest first, such as the 1987 and 2003 Teenage Mutant Ninja Turtles.",
         "Some related shows with different names stay together too: The Adventures of Super Mario Bros. 3 now follows The Super Mario Bros. Super Show!",
-        "If a show sorts in the wrong place, set its series, and its place in it, in Edit.",
+        "If a show sorts in the wrong place, set its series or sort title in Edit.",
       ],
     },
     GAME: {
@@ -38,7 +38,7 @@ export const change: ChangelogChange = {
         "Pokémon versions sold separately, such as Pokémon X and Pokémon Y, are now separate games with their own covers and plots.",
         "Famicom and Super Famicom are now platforms of their own, offered beside NES and SNES. Import lists accept both names.",
         "Sorted by title, games in a series stay together in the order they first came out, so Halo: Combat Evolved comes before Halo 2. Remakes follow the originals, and spin-off lines such as Mario Kart stay separate.",
-        "If a game sorts with the wrong series, correct its series or place in Edit.",
+        "If a game sorts with the wrong series, correct its series or sort title in Edit.",
         "Game results show the box cover, up to six platforms and the full title, and exact matches come first.",
         "Scanning a game fills in its platform when the barcode says which it is.",
         "When a scanned game could be several versions, Add item lists them for you to pick from, with your platform’s first.",

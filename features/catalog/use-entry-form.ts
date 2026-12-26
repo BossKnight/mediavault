@@ -25,6 +25,7 @@ function readFields(entry: CatalogEntry, showsAutomaticTitle: boolean) {
     coverUrlOverride: entry.coverUrlOverride ?? "",
     series: entry.seriesOverride ?? entry.mediaItem.seriesName ?? "",
     seriesPosition: entry.seriesPosition?.toString() ?? "",
+    sortTitle: entry.sortTitle ?? "",
     bookKindOverride: entry.bookKindOverride,
     wantedFormat: entry.wantedFormat,
     ...readDetailFields(entry),
@@ -45,6 +46,7 @@ function toChanges(
 ): EntryChanges {
   const { mediaItem: automatic } = entry;
   const details = { releaseDate, developer, publisher, ageRating, genres, overview };
+  const corrections = toDetailCorrections(details, entry);
   const seriesName = series.trim();
   const title = fields.titleOverride.trim();
   return {
@@ -53,10 +55,12 @@ function toChanges(
     seriesOverride: seriesName === (automatic.seriesName ?? "") ? null : seriesName,
     // A place means nothing outside a series.
     seriesPosition: seriesName && seriesPosition ? Number(seriesPosition) : null,
+    sortTitle: fields.sortTitle.trim() || null,
     reviewNotes: fields.reviewNotes.trim() || null,
     titleOverride: title === automatic.title ? null : title || null,
     coverUrlOverride: fields.coverUrlOverride.trim() || null,
-    ...(automatic.mediaType === "GAME" && toDetailCorrections(details, entry)),
+    // The other corrections are only offered for games.
+    ...(automatic.mediaType === "GAME" ? corrections : { overviewOverride: corrections.overviewOverride }),
     ...(copies && { copies }),
     removedImageIds,
     ...(chosenBoxes.length > 0 && { chosenBoxIds: chosenBoxes.map(({ id }) => id) }),

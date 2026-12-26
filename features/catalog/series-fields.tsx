@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import type { CatalogEntry, MediaType } from "@/types/media";
 
 interface SeriesFieldsProps {
@@ -8,8 +8,8 @@ interface SeriesFieldsProps {
   position: string;
   onSeriesChange: (value: string) => void;
   onPositionChange: (value: string) => void;
-  // Whether the fields wait behind a button until there is a correction to manage.
-  collapsible?: boolean;
+  // Whether the title has a sort title, which the title sort uses instead.
+  hasSortTitle: boolean;
 }
 
 const TITLES_COUNTED: Partial<Record<MediaType, string>> = {
@@ -35,76 +35,64 @@ export function SeriesFields({
   entry,
   series,
   position,
+  hasSortTitle,
   onSeriesChange,
   onPositionChange,
-  collapsible = true,
 }: SeriesFieldsProps) {
   const { mediaType } = entry.mediaItem;
   const remakeTitle = REMAKES_LAST[mediaType];
-  const nameHint = remakeTitle
+  const correctionHint = remakeTitle
     ? `End it with (Reboot) or (Remake) to list the ${remakeTitle} after the originals.`
     : mediaType === "COMIC" && "Add the start year, such as (2018), to tell apart series that share a name.";
+  const nameHint = hasSortTitle ? "Sorting by title uses the sort title instead." : correctionHint;
   const automatic = entry.mediaItem.seriesName ?? "";
-  // Like the title and cover, open only when there's a correction to manage.
-  const [open, setOpen] = useState(() => entry.seriesOverride !== null || entry.seriesPosition !== null);
+  // A sort title does the same job without being thrown off by gaps, so only places already set are offered.
+  const showsPosition = entry.seriesPosition !== null;
 
   return (
-    <div className="flex flex-col gap-2">
-      {collapsible && (
-        <button
-          type="button"
-          onClick={() => setOpen((current) => !current)}
-          aria-expanded={open}
-          className="focus-ring self-start rounded text-xs font-medium text-accent hover:text-accent-hover"
-        >
-          {open ? "Hide series editing" : "Sorted with the wrong series? Fix it"}
-        </button>
-      )}
-
-      {(open || !collapsible) && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5 text-sm">
-            <label className="flex flex-col gap-1.5">
-              <span className="font-medium text-surface-foreground">Series</span>
-              <Input
-                value={series}
-                onChange={(event) => onSeriesChange(event.target.value)}
-                placeholder="Not in a series"
-                maxLength={200}
-                aria-describedby={nameHint ? "series-name-hint" : undefined}
-              />
-            </label>
-            {nameHint && (
-              <span id="series-name-hint" className="text-xs text-muted-foreground">
-                {nameHint}
-              </span>
-            )}
-            {series.trim() !== automatic && (
-              <button
-                type="button"
-                onClick={() => onSeriesChange(automatic)}
-                className="focus-ring self-start rounded text-left text-xs text-muted-foreground hover:text-foreground"
-              >
-                {automatic ? `Reset to “${automatic}”` : "Reset to no series"}
-              </button>
-            )}
-          </div>
-          <div className="flex flex-col gap-1.5 text-sm">
-            <label className="flex flex-col gap-1.5">
-              <span className="font-medium text-surface-foreground">Place in the series</span>
-              <Input
-                inputMode="numeric"
-                value={position}
-                onChange={(event) => onPositionChange(onlyDigits(event.target.value))}
-                placeholder={AUTOMATIC_ORDER[mediaType] ?? "Release order"}
-                disabled={!series.trim()}
-                aria-describedby="series-place-hint"
-              />
-            </label>
-            <span id="series-place-hint" className="text-xs text-muted-foreground">
-              Counts the {TITLES_COUNTED[mediaType]} on this list. 1 is first.
-            </span>
-          </div>
+    <div className={cn("grid grid-cols-1 gap-4", showsPosition && "sm:grid-cols-2")}>
+      <div className="flex flex-col gap-1.5 text-sm">
+        <label className="flex flex-col gap-1.5">
+          <span className="font-medium text-surface-foreground">Series</span>
+          <Input
+            value={series}
+            onChange={(event) => onSeriesChange(event.target.value)}
+            placeholder="Not in a series"
+            maxLength={200}
+            aria-describedby={nameHint ? "series-name-hint" : undefined}
+          />
+        </label>
+        {nameHint && (
+          <span id="series-name-hint" className="text-xs text-muted-foreground">
+            {nameHint}
+          </span>
+        )}
+        {series.trim() !== automatic && (
+          <button
+            type="button"
+            onClick={() => onSeriesChange(automatic)}
+            className="focus-ring self-start rounded text-left text-xs text-muted-foreground hover:text-foreground"
+          >
+            {automatic ? `Reset to “${automatic}”` : "Reset to no series"}
+          </button>
+        )}
+      </div>
+      {showsPosition && (
+        <div className="flex flex-col gap-1.5 text-sm">
+          <label className="flex flex-col gap-1.5">
+            <span className="font-medium text-surface-foreground">Place in the series</span>
+            <Input
+              inputMode="numeric"
+              value={position}
+              onChange={(event) => onPositionChange(onlyDigits(event.target.value))}
+              placeholder={AUTOMATIC_ORDER[mediaType] ?? "Release order"}
+              disabled={!series.trim()}
+              aria-describedby="series-place-hint"
+            />
+          </label>
+          <span id="series-place-hint" className="text-xs text-muted-foreground">
+            Counts the {TITLES_COUNTED[mediaType]} on this list. 1 is first.
+          </span>
         </div>
       )}
     </div>
