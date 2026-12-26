@@ -38,8 +38,9 @@ export function CreditsFooter({ className }: { className?: string }) {
         </p>
       </div>
       <p className="mt-3">
-        Game data and images from <CreditLink href="https://rawg.io">RAWG</CreditLink> and{" "}
-        <CreditLink href="https://www.igdb.com">IGDB</CreditLink>. Book data and covers from <CreditLink href="https://openlibrary.org">Open Library</CreditLink> and{" "}
+        Game data and images from <CreditLink href="https://rawg.io">RAWG</CreditLink>,{" "}
+        <CreditLink href="https://www.igdb.com">IGDB</CreditLink> and{" "}
+        <CreditLink href="https://gamesdb.launchbox-app.com">LaunchBox Games Database</CreditLink>. Book data and covers from <CreditLink href="https://openlibrary.org">Open Library</CreditLink> and{" "}
         <CreditLink href="https://books.google.com">Google Books</CreditLink>. Comic and manga data and covers from{" "}
         <CreditLink href="https://versedb.com">VerseDB</CreditLink>. Barcode lookups by{" "}
         <CreditLink href="https://www.upcitemdb.com">UPCitemdb</CreditLink>.

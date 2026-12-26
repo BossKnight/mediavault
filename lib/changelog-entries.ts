@@ -8,11 +8,19 @@ import type { ChangelogDay } from "@/lib/changelog";
 export const CHANGELOG_ENTRIES: ChangelogDay[] = [
   {
     date: "2026-12-26",
-    title: "Book publishers and page counts, and What’s new once a day",
+    title: "Real game boxes, book publishers and What’s new once a day",
     sections: {
       APP: {
         new: [
           "What’s new has one entry for each day, grouped by section, with new features and fixes listed apart. Each day’s entry appears after midnight Pacific time.",
+        ],
+      },
+      GAME: {
+        new: [
+          "Games show the real box for the platform you own, whole and in its true shape, from wide Nintendo 64 boxes to square PlayStation cases. With all games on screen, boxes line up at one height.",
+          "Pick a platform and every game shows that platform’s box. A game you own on several has each box on its page.",
+          "Prefer another version or region’s box? Press Edit, then “Choose box”. You can also go back to the old cover, and a cover or photo you chose yourself is never replaced.",
+          "Boxes are looked up once a day, so a new game shows its usual cover first. A game with no box on file keeps that cover.",
         ],
       },
       BOOK: {
@@ -62,7 +70,6 @@ export const CHANGELOG_ENTRIES: ChangelogDay[] = [
           "A game sold under another title in Japan is listed on its own, with its Japanese box, or no cover when that box isn’t available: search for “Mother 2” to add it instead of EarthBound.",
           "Pokémon versions sold separately, such as Pokémon X and Pokémon Y, are now separate games with their own covers and plots.",
           "Famicom and Super Famicom are now platforms of their own, offered beside NES and SNES. Import lists accept both names.",
-          "Games show their box cover instead of wide promo art, wherever a match is found. Games you already added get theirs automatically.",
           "Sorted by title, games in a series stay together in the order they first came out, so Halo: Combat Evolved comes before Halo 2. Remakes follow the originals, and spin-off lines such as Mario Kart stay separate.",
           "If a game sorts with the wrong series, correct its series or place in Edit.",
           "Game results show the box cover, up to six platforms and the full title, and exact matches come first.",

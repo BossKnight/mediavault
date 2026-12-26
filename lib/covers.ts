@@ -53,6 +53,16 @@ const SIZED_PROVIDERS: SizedProvider[] = [
   },
 ];
 
+// LaunchBox only has its scans at full size, up to 11 MB. One size for every
+// place a box shows costs one of the 5,000 images Vercel resizes free each month.
+const BOX_SCAN_ADDRESS = /^https:\/\/(?:gamesdb-)?images\.launchbox-app\.com\//;
+const BOX_SCAN_WIDTH = 640;
+const BOX_SCAN_QUALITY = 75;
+
+/** The address a game's box scan is loaded from, everywhere it shows. */
+export const boxScanUrl = (url: string): string =>
+  `/_next/image?url=${encodeURIComponent(url)}&w=${BOX_SCAN_WIDTH}&q=${BOX_SCAN_QUALITY}`;
+
 /** Whether a game's cover is its box, from IGDB. */
 export function isBoxCover(url: string | null): boolean {
   return url?.startsWith("https://images.igdb.com/") ?? false;
@@ -65,6 +75,7 @@ export function isBoxCover(url: string | null): boolean {
  * for the other providers, whose covers go through Next's optimizer.
  */
 export function providerImageLoader(url: string): ImageLoader | undefined {
+  if (BOX_SCAN_ADDRESS.test(url)) return ({ src }) => boxScanUrl(src);
   const provider = SIZED_PROVIDERS.find(({ address }) => address.test(url));
   if (!provider) return undefined;
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useCatalogFilters } from "@/features/catalog/use-catalog-filters";
+import { type CatalogFilters, useCatalogFilters } from "@/features/catalog/use-catalog-filters";
 import { useCatalogPages } from "@/features/catalog/use-catalog-pages";
 import {
   LIST_NAMES,
@@ -20,6 +20,12 @@ interface CatalogListOptions {
   onStatsChange: (stats: CatalogStats) => void;
 }
 
+/** Filtered to one platform, a game shows that platform's box rather than its first copy's. */
+function withBoxPlatform(entry: CatalogEntry, { mediaType, platform }: CatalogFilters): CatalogEntry {
+  const boxPlatform = (mediaType === "GAME" && platform) || undefined;
+  return entry.boxPlatform === boxPlatform ? entry : { ...entry, boxPlatform };
+}
+
 /** Everything the vault and wishlist pages share apart from their layout. */
 export function useCatalogList({
   ownership,
@@ -37,12 +43,14 @@ export function useCatalogList({
   });
   // Until a newly opened section loads, `pages` still holds the last one's
   // titles. Leaving them out keeps the sections from ever mixing.
-  const entries = pages.entries.filter((entry) => entry.mediaItem.mediaType === filters.applied.mediaType);
+  const entries = pages.entries
+    .filter((entry) => entry.mediaItem.mediaType === filters.applied.mediaType)
+    .map((entry) => withBoxPlatform(entry, filters.applied));
   const [selectedEntry, setSelectedEntry] = useState<CatalogEntry | null>(null);
   // The details pane starts on the first title. While the list is changing,
   // that may be one that was just moved or removed.
   const firstEntry = pages.loadingPage || pages.loadError ? null : (entries[0] ?? null);
-  const shownEntry = selectedEntry ?? firstEntry;
+  const shownEntry = selectedEntry ? withBoxPlatform(selectedEntry, filters.applied) : firstEntry;
   // Confirms adds (to either list) and moves between lists; the page's own
   // new entries are highlighted while it shows.
   const [notice, setNotice] = useState<ListNotice | null>(null);

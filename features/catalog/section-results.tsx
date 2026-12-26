@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CatalogGrid } from "@/features/catalog/catalog-grid";
+import { thumbnailShape } from "@/features/catalog/cover-shape";
 import { CatalogList } from "@/features/catalog/catalog-list";
 import { LoadMore } from "@/features/catalog/load-more";
 import type { useCatalogPages } from "@/features/catalog/use-catalog-pages";
@@ -23,6 +24,8 @@ interface SectionResultsProps {
   mediaType: MediaType;
   layout: CatalogLayout;
   sort: CatalogSort;
+  // The game platform the section is filtered to, if any.
+  platform?: string | null;
   entries: CatalogEntry[];
   pages: ReturnType<typeof useCatalogPages>;
   highlightedIds: ReadonlySet<string>;
@@ -39,6 +42,7 @@ export function SectionResults({
   mediaType,
   layout,
   sort,
+  platform = null,
   entries,
   pages,
   highlightedIds,
@@ -101,6 +105,7 @@ export function SectionResults({
             <CatalogGrid
               entries={entries}
               byAuthor={sort === "author"}
+              shape={thumbnailShape(mediaType, platform)}
               highlightedIds={highlightedIds}
               selectedId={selectedId}
               onSelect={onSelect}
