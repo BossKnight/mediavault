@@ -151,6 +151,8 @@ export interface UnifiedSearchResult {
   seriesName?: string;
   // Games only, from the details lookup: when the game first came out, on any platform.
   originalReleaseDate?: string | null;
+  // Games only, from the details lookup. A comic's is in `comic` or `publication`.
+  publisher?: string | null;
   // Comics and manga only. The key facts and creators come from the details lookup;
   // search results don't have them.
   comic?: ComicInfo;
@@ -297,6 +299,8 @@ export interface CatalogEntry {
     overview: string | null;
     genres: string[];
     creator: string | null;
+    // Games only. Null when it isn't known. A comic's is in `comic`.
+    publisher?: string | null;
     // Books only. Null when the author is unknown.
     author?: BookAuthor | null;
     // Books only: read from the title and subjects. Null when they don't say.
