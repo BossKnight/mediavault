@@ -23,7 +23,6 @@ const updateCatalogSchema = z.object({
   ownership: z.enum(["OWNED", "WISHLIST"]).optional(),
   rating: z.number().int().min(1).max(5).nullable().optional(),
   reviewNotes: z.string().max(4000).nullable().optional(),
-  hoursPlayed: z.number().min(0).nullable().optional(),
   // Replaces every copy.
   copies: copiesInputSchema.optional(),
   // Wishlist only: the format to look for. Kept through a move to the vault and back.

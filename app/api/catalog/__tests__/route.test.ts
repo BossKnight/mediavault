@@ -64,9 +64,6 @@ function progressRow(data: Record<string, unknown>) {
     ownedSeasons: [],
     completeSeries: false,
     platform: null,
-    hoursPlayed: null,
-    startedAt: null,
-    completedAt: null,
     createdAt: new Date("2026-01-01"),
     updatedAt: new Date("2026-01-01"),
     platforms: [],
@@ -111,7 +108,7 @@ beforeEach(() => {
   create.mockReset().mockImplementation(async ({ data }) => progressRow(data));
   findUnique
     .mockReset()
-    .mockResolvedValue(progressRow({ status: "PLAN_TO_WATCH", ownership: "OWNED", platforms: ["PS2"] }));
+    .mockResolvedValue(progressRow({ ownership: "OWNED", platforms: ["PS2"] }));
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
@@ -245,7 +242,7 @@ describe("POST /api/catalog", () => {
         clientVersion: "test",
       }),
     );
-    findUnique.mockResolvedValue(progressRow({ status: "PLAN_TO_WATCH", ownership: "WISHLIST", platforms: [] }));
+    findUnique.mockResolvedValue(progressRow({ ownership: "WISHLIST", platforms: [] }));
 
     const response = await POST(addRequest({ ...validBody, ownership: "WISHLIST" }));
 
