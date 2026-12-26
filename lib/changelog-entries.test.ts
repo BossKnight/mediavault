@@ -1,33 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { CHANGE_GROUPS, formatChangelogDate } from "@/lib/changelog";
+import { CHANGE_GROUPS, CHANGELOG_SECTIONS } from "@/lib/changelog";
 import { CHANGELOG_ENTRIES } from "@/lib/changelog-entries";
 
 describe("CHANGELOG_ENTRIES", () => {
-  it("lists updates newest first", () => {
-    const dates = CHANGELOG_ENTRIES.map((entry) => entry.date);
+  it("lists days newest first, with one entry for each", () => {
+    const dates = CHANGELOG_ENTRIES.map((day) => day.date);
 
-    expect(dates).toEqual(dates.toSorted().reverse());
+    expect(dates).toEqual([...new Set(dates)].toSorted().reverse());
   });
 
-  it("gives every update its own address", () => {
-    const ids = CHANGELOG_ENTRIES.map((entry) => entry.id);
+  it.each(CHANGELOG_ENTRIES)("$date is a real date, has changes in every section it lists and no em dashes", (day) => {
+    const listedSections = CHANGELOG_SECTIONS.filter((section) => day.sections[section]);
+    const changesBySection = listedSections.map((section) =>
+      CHANGE_GROUPS.flatMap(({ key }) => day.sections[section]?.[key] ?? []),
+    );
 
-    expect(new Set(ids).size).toBe(ids.length);
-    for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-  });
-
-  it.each(CHANGELOG_ENTRIES)("$id has a real date, at least one change and no em dashes", (entry) => {
-    const changes = CHANGE_GROUPS.flatMap(({ key }) => entry[key] ?? []);
-
-    expect(new Date(entry.date).toISOString().slice(0, 10)).toBe(entry.date);
-    expect(changes.length).toBeGreaterThan(0);
-    expect([entry.title, ...changes].join(" ")).not.toContain("\u2014");
-  });
-});
-
-describe("formatChangelogDate", () => {
-  it("shows the day as written, whatever the time zone", () => {
-    expect(formatChangelogDate("2026-12-25")).toBe("Dec 25, 2026");
-    expect(formatChangelogDate("2026-01-01")).toBe("Jan 1, 2026");
+    expect(new Date(day.date).toISOString().slice(0, 10)).toBe(day.date);
+    expect(listedSections.length).toBeGreaterThan(0);
+    for (const changes of changesBySection) expect(changes.length).toBeGreaterThan(0);
+    expect([day.title, ...changesBySection.flat()].join(" ")).not.toContain("\u2014");
   });
 });
