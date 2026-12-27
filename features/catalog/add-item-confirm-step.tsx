@@ -89,6 +89,13 @@ export function AddItemConfirmStep({
         </section>
       )}
 
+      {/* Said outright, so a wrong listing isn't saved unnoticed. */}
+      {selected.knownFormat && copies[0]?.format === selected.knownFormat && (
+        <p className="text-sm text-muted-foreground">
+          {selected.knownFormat} was filled in from its listing or barcode. Change it if yours is different.
+        </p>
+      )}
+
       {save.error && (
         <ErrorMessage message={save.error} className="motion-safe:animate-rise">
           {save.existingEntry && (

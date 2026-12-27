@@ -1,5 +1,6 @@
 import type { ComicVariant, UnifiedSearchResult } from "@/types/media";
 import { comparableTitle } from "@/lib/comparable-title";
+import { comicFormat, mangaFormat } from "@/lib/known-format";
 import { isVerseDbImage } from "@/lib/versedb-image";
 import { requestTimeout } from "./request-timeout";
 import type {
@@ -274,6 +275,23 @@ async function fetchCode(
   return { issue: data, variant, matches: [] };
 }
 
+/** A barcode lookup leaves out the series' format, so the series itself is asked. Not worth failing over. */
+async function findSeriesFormat(
+  series: VerseDbSeries | null | undefined,
+  readFormat: typeof comicFormat | typeof mangaFormat,
+): Promise<Pick<UnifiedSearchResult, "knownFormat">> {
+  if (!series?.id) return {};
+  try {
+    // Every volume of a series shares this answer, so a shelf of one manga asks once.
+    const found = await fetchVerseDbData<SeriesResult>(new URL(`${VERSEDB_BASE_URL}/series/${series.id}`), 24 * HOUR_SECONDS);
+    const knownFormat = found?.name ? readFormat(found) : undefined;
+    return knownFormat ? { knownFormat } : {};
+  } catch (error) {
+    console.warn(`Couldn't look up the format of VerseDB series ${series.id}`, error);
+    return {};
+  }
+}
+
 /**
  * Looks up a comic's barcode or ISBN. A barcode with its 5-digit add-on names
  * one issue, and often which of its covers. Without it, or on comics from before the mid-1990s, issues share
@@ -283,24 +301,28 @@ export async function lookupVerseDbCode(kind: CodeKind, code: string): Promise<U
   const { issue, variant: scanned, matches } = await fetchCode(kind, code);
   if (!issue) return matches.map(normalizeVerseDbMatch);
   const variant = scanned && normalizeVerseDbVariant(scanned);
-  return [{ ...normalizeVerseDbDetails(issue), ...(variant && { variant }) }];
+  return [
+    { ...normalizeVerseDbDetails(issue), ...(variant && { variant }), ...(await findSeriesFormat(issue.series, comicFormat)) },
+  ];
 }
 
 /** Looks up a manga volume's barcode or ISBN, giving its series with the volume's number. */
 export async function lookupVerseDbVolume(kind: CodeKind, code: string): Promise<UnifiedSearchResult[]> {
   const { issue, matches } = await fetchCode(kind, code);
-  const volumes = issue
-    ? [issue]
-    : matches.map((match) => ({
-        id: match.issue_id,
-        issue_number: match.issue_number,
-        cover_url: match.cover_url,
-        series: {
-          id: match.series_id ?? undefined,
-          name: match.series_name,
-          start_year: match.start_year,
-          publisher_name: match.publisher_name,
-        },
-      }));
+  if (issue) {
+    const volume = normalizeVerseDbVolume(issue);
+    return volume ? [{ ...volume, ...(await findSeriesFormat(issue.series, mangaFormat)) }] : [];
+  }
+  const volumes = matches.map((match) => ({
+    id: match.issue_id,
+    issue_number: match.issue_number,
+    cover_url: match.cover_url,
+    series: {
+      id: match.series_id ?? undefined,
+      name: match.series_name,
+      start_year: match.start_year,
+      publisher_name: match.publisher_name,
+    },
+  }));
   return volumes.flatMap((volume) => normalizeVerseDbVolume(volume) ?? []);
 }

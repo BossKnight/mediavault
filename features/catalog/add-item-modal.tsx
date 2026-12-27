@@ -5,16 +5,18 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { AddItemAddedStep } from "@/features/catalog/add-item-added-step";
 import { AddItemChooseStep } from "@/features/catalog/add-item-choose-step";
 import { AddItemConfirmStep } from "@/features/catalog/add-item-confirm-step";
+import { type AddItemStep, addItemHeading, describeAdded } from "@/features/catalog/add-item-headings";
 import { AddItemSearchStep } from "@/features/catalog/add-item-search-step";
 import { BarcodeScannerPanel } from "@/features/catalog/barcode-scanner-panel";
+import { ScannedPickNote } from "@/features/catalog/scanned-pick-note";
 import { resultKey } from "@/features/catalog/search-result";
+import { BLANK_COPY } from "@/features/catalog/use-copy-rows";
 import { useItemSave } from "@/features/catalog/use-item-save";
 import { useMediaSearch } from "@/features/catalog/use-media-search";
 import { useNewItemPhotos } from "@/features/catalog/use-new-item-photos";
 import { type AddDraft, clearAddDraft, saveAddDraft } from "@/lib/add-draft";
-import { LIST_NAMES } from "@/lib/added-notice";
 import type { CopyFields } from "@/lib/copies";
-import { isIsbn } from "@/lib/isbn";
+import { formatToPreselect } from "@/lib/known-format";
 import { newManualItem } from "@/lib/manual-item";
 import { scannedPart } from "@/lib/scanned-part";
 import {
@@ -26,33 +28,6 @@ import {
   type ScannedGame,
   type UnifiedSearchResult,
 } from "@/types/media";
-
-type Step = "search" | "scan" | "choose" | "confirm" | "added";
-
-const STEP_HEADINGS: Record<Step, { title: string; description?: string }> = {
-  search: { title: "Add an item", description: "Search for a movie, TV show, game, book, comic, or manga." },
-  scan: {
-    title: "Scan a barcode",
-    description: "Scan a book or manga's ISBN, or the barcode on a movie, show, game, or comic.",
-  },
-  choose: { title: "Which one is it?", description: "Pick the one you have." },
-  confirm: { title: "Add an item" },
-  added: { title: "Add an item" },
-};
-const MANUAL_HEADING = {
-  title: "Add by hand",
-  description: "Type the details yourself. Automatic updates won't change them.",
-};
-
-const OWNED_BOOK_HEADING = {
-  title: "You may already have this book",
-  description: "Your copy has no ISBN yet, so this one can be saved to it.",
-};
-
-function confirmHeading(selected: UnifiedSearchResult | null) {
-  if (selected?.source === "MANUAL") return MANUAL_HEADING;
-  return selected?.ownedEntryId ? OWNED_BOOK_HEADING : STEP_HEADINGS.confirm;
-}
 
 interface AddItemModalProps {
   // Controlled by AddItemButton (features/catalog/lazy-modals.tsx), which
@@ -94,7 +69,7 @@ export function AddItemModal({
   defaultMediaType = "MOVIE",
   draft,
 }: AddItemModalProps) {
-  const [step, setStep] = useState<Step>(draft ? "confirm" : "search");
+  const [step, setStep] = useState<AddItemStep>(draft ? "confirm" : "search");
   const [mediaType, setMediaType] = useState<MediaType>(draft?.result.mediaType ?? defaultMediaType);
   const search = useMediaSearch(mediaType);
   // Titles added since the dialog opened, and to which list, so the
@@ -168,12 +143,22 @@ export function AddItemModal({
     setAddedLists(new Map());
   }
 
-  function pick(result: UnifiedSearchResult, barcode = scannedCode, format = scannedGame?.platform ?? null) {
-    if (barcode) {
-      setCopies([{ format, edition: null, seasons: [], completeSeries: false, barcode, ...scannedPart(result) }]);
+  function pick(result: UnifiedSearchResult, barcode = scannedCode, platform = scannedGame?.platform ?? null) {
+    const format = platform ?? formatToPreselect(result);
+    // With neither, there is nothing to say about the copy yet, so the picker starts blank.
+    if (barcode || format) {
+      const known = { ...(barcode && { barcode }), ...(barcode && scannedPart(result)) };
+      setCopies([{ ...BLANK_COPY, format, ...known }]);
     }
     setSelected(result);
     setStep("confirm");
+  }
+
+  /** Adds the scanned printing as its own title, rather than saving its ISBN to the user's copy. */
+  function addSeparately(book: UnifiedSearchResult) {
+    setSelected(book);
+    // The user's own copy got no format filled in, but this new one can.
+    setCopies(copies.map((copy) => ({ ...copy, format: copy.format ?? formatToPreselect(book) })));
   }
 
   function addByHand() {
@@ -209,9 +194,7 @@ export function AddItemModal({
     pick(first, code, game?.platform);
   }
 
-  let addedMessage = "";
-  if (added && selected?.ownedEntryId) addedMessage = `Saved the ISBN to “${added.mediaItem.title}”.`;
-  else if (added) addedMessage = `Added “${added.mediaItem.title}” to your ${LIST_NAMES[added.ownership]}.`;
+  const addedMessage = describeAdded(added, selected);
   // One live region for the whole dialog, always mounted so changes to it
   // are announced (a region that mounts with its message often isn't).
   // On the confirm step it follows the save: "Saving..." while the spinner
@@ -225,7 +208,7 @@ export function AddItemModal({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        {...(step === "confirm" ? confirmHeading(selected) : STEP_HEADINGS[step])}
+        {...addItemHeading(step, selected)}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocusTo.current?.focus();
@@ -265,15 +248,8 @@ export function AddItemModal({
           />
         )}
 
-        {step === "confirm" && selected?.mediaType === "BOOK" && scannedCode && !isIsbn(scannedCode) && (
-          <p className="mb-4 text-sm text-surface-foreground">
-            Is this your book? Older barcodes don&apos;t carry the full ISBN, so check the title before you add it.
-          </p>
-        )}
-        {step === "confirm" && selected?.mediaType === "MANGA" && scannedCode && selected.volumeNumber === undefined && (
-          <p className="mb-4 text-sm text-surface-foreground">
-            Which volume is it? The barcode only led to the series, so choose the volume below.
-          </p>
+        {step === "confirm" && selected && scannedCode && (
+          <ScannedPickNote selected={selected} scannedCode={scannedCode} />
         )}
         {step === "confirm" && selected && (
           <AddItemConfirmStep
@@ -284,7 +260,7 @@ export function AddItemModal({
             copies={copies}
             onCopiesChange={setCopies}
             save={save}
-            onAddSeparately={selected.ownedEntryId && separateBook ? () => setSelected(separateBook) : undefined}
+            onAddSeparately={selected.ownedEntryId && separateBook ? () => addSeparately(separateBook) : undefined}
             primaryOwnership={selected.ownedEntryId ? "OWNED" : primaryOwnership}
             onOpenExisting={
               onOpenExisting &&

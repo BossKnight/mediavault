@@ -240,3 +240,30 @@ describe("a manga's barcode", () => {
     await expect(searchByIsbn("9781421502410", "MANGA")).rejects.toThrow(VerseDbLimitError);
   });
 });
+
+describe("the format of a scanned volume or comic", () => {
+  const ISBN = "9781646090327";
+  const lookup = { [`/lookup/isbn/${ISBN}`]: { data: { id: 1, issue_number: "1", series: series(9, "My Dress-Up Darling") } } };
+
+  it("comes from the series, since the lookup leaves it out", async () => {
+    serve({ ...lookup, "/series/9": { data: series(9, "My Dress-Up Darling", { format: "TPB" }) } });
+
+    expect(await searchByIsbn(ISBN, "MANGA")).toMatchObject([{ volumeNumber: 1, knownFormat: "Paperback" }]);
+    expect(await searchByIsbn(ISBN, "COMIC")).toMatchObject([{ knownFormat: "Trade paperback" }]);
+  });
+
+  it("is left out, but the title still found, when the series can't be reached", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    serve(lookup);
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url, init) => {
+      if (String(url).includes("/series/9")) throw new Error("offline");
+      return answer(url, init);
+    });
+
+    const [volume] = await searchByIsbn(ISBN, "MANGA");
+
+    expect(volume).toMatchObject({ title: "My Dress-Up Darling", volumeNumber: 1 });
+    expect(volume).not.toHaveProperty("knownFormat");
+  });
+});

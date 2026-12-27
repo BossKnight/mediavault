@@ -9,6 +9,7 @@ import {
   type UnifiedSearchResult,
 } from "@/types/media";
 import { rankCharacters } from "@/lib/comic-characters";
+import { comicFormat, mangaFormat } from "@/lib/known-format";
 import { CREATOR_ROLES } from "@/lib/creator-roles";
 import { languageCode, positiveInteger } from "@/lib/publication";
 import { isVerseDbImage } from "@/lib/versedb-image";
@@ -115,6 +116,7 @@ export function comicTitle(series: VerseDbSeries, issueNumber: string | null, na
 export function normalizeVerseDbIssue(issue: VerseDbIssue): UnifiedSearchResult {
   const series = issue.series ?? { name: issue.name?.trim() || "Untitled" };
   const issueNumber = issue.issue_number?.trim() || null;
+  const knownFormat = comicFormat(series);
   return {
     source: "VERSEDB",
     externalId: String(issue.id),
@@ -132,6 +134,7 @@ export function normalizeVerseDbIssue(issue: VerseDbIssue): UnifiedSearchResult 
       publisher: series.publisher_name ?? null,
     },
     isGraphicNovel: COLLECTED_TYPES.includes(series.publication_type ?? ""),
+    ...(knownFormat && { knownFormat }),
   };
 }
 
@@ -253,6 +256,7 @@ function volumeNumber(issueNumber: string | null | undefined): number | null {
 /** A manga series, which is one title in the app however many volumes it has. */
 export function normalizeVerseDbSeries(series: VerseDbSeries & { id: number }): UnifiedSearchResult {
   const startYear = series.start_year ?? null;
+  const knownFormat = mangaFormat(series);
   return {
     source: "VERSEDB",
     externalId: String(series.id),
@@ -271,6 +275,7 @@ export function normalizeVerseDbSeries(series: VerseDbSeries & { id: number }): 
     },
     ...(series.cached_issues_count ? { volumeCount: series.cached_issues_count } : {}),
     ...(series.is_nsfw ? { isAdult: true } : {}),
+    ...(knownFormat && { knownFormat }),
   };
 }
 
