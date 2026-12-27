@@ -1,6 +1,7 @@
 import { toIsbn13 } from "@/lib/isbn";
 import type { UnifiedSearchResult } from "@/types/media";
 import { normalizeGoogleBooksVolume } from "./normalize";
+import { requestTimeout } from "./request-timeout";
 import type { GoogleBooksResponse, GoogleBooksVolumeInfo } from "./types";
 
 const GOOGLE_BOOKS_BASE_URL = "https://www.googleapis.com/books/v1/volumes";
@@ -21,7 +22,11 @@ export async function lookupGoogleBooksByIsbn(isbn: string): Promise<UnifiedSear
  * any failure rather than throwing, since the book is still worth having
  * without these details.
  */
-export async function fetchGoogleBooksVolume(isbn: string, signal?: AbortSignal): Promise<GoogleBooksVolumeInfo | null> {
+export async function fetchGoogleBooksVolume(
+  isbn: string,
+  // A caller that asks several providers at once passes one limit for all of them.
+  signal: AbortSignal = requestTimeout(),
+): Promise<GoogleBooksVolumeInfo | null> {
   const apiKey = process.env.GOOGLE_BOOKS_API_KEY;
   if (!apiKey) return null;
   const url = new URL(GOOGLE_BOOKS_BASE_URL);
