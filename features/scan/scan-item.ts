@@ -6,6 +6,7 @@ import { matchTitle, type TitleMatch } from "@/lib/import/match-title";
 import type { ImportRow } from "@/lib/import/parse-list";
 import { readProductName } from "@/lib/product-name";
 import { scannedPart } from "@/lib/scanned-part";
+import type { UnifiedSearchResult } from "@/types/media";
 import type { Scan } from "@/types/scan";
 
 /** A saved scan, with the title it matched once it's looked up. */
@@ -44,7 +45,9 @@ function matchScan({ code, mediaType, results }: Scan, row: ImportRow): TitleMat
   // The number itself names a book, a comic or a manga volume, unless several share it. An older
   // paperback's ISBN is worked out from its publisher, so its title needs a look.
   const isWorkedOut = mediaType === "BOOK" && !isIsbn(code);
-  return { result: results[0], isCertain: results.length === 1 && !results[0].isAdult && !isWorkedOut };
+  const isVolumeUnknown = mediaType === "MANGA" && results[0].volumeNumber === undefined;
+  const isCertain = results.length === 1 && !results[0].isAdult && !isWorkedOut && !isVolumeUnknown;
+  return { result: results[0], isCertain };
 }
 
 /** What the vault holds of the title a scan matched, when only the title says so. */
@@ -54,6 +57,20 @@ export function describeOwnedTitle({ scan, result }: ScanItem): string | null {
   if (!owned) return null;
   const copies = owned.copies.length > 0 ? `: ${owned.copies.join(", ")}` : "";
   return `You have this title${copies}. Matched by title, so it may be a different copy.`;
+}
+
+const scannedVolumes = ({ row }: ScanItem) => row.copies.flatMap(({ volumes }) => volumes ?? []);
+
+/** Whether a manga's series is known but its barcode didn't say which volume it is. */
+export function needsVolume(item: ScanItem): boolean {
+  return item.row.mediaType === "MANGA" && item.result !== null && scannedVolumes(item).length === 0;
+}
+
+/** What changes when the user picks a scan's title. A manga still waits for its volume if that isn't known. */
+export function chooseTitle(item: ScanItem, result: UnifiedSearchResult, volumes?: number[]): ScanItem {
+  const copies = volumes ? item.row.copies.map((copy) => ({ ...copy, volumes })) : item.row.copies;
+  const chosen: ScanItem = { ...item, result, row: { ...item.row, copies }, error: null };
+  return { ...chosen, status: needsVolume(chosen) ? "check" : "ready" };
 }
 
 export function toScanItem(scan: Scan): ScanItem {

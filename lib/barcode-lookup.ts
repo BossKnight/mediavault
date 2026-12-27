@@ -13,7 +13,7 @@ import { comparableTitle } from "@/lib/comparable-title";
 import { isIsbn } from "@/lib/isbn";
 import { readProductName } from "@/lib/product-name";
 import { findScannedGame } from "@/lib/scanned-game";
-import { parseVolumeTitle } from "@/lib/volumes";
+import { parseTrailingNumber, parseVolumeTitle } from "@/lib/volumes";
 import type { MediaType, UnifiedSearchResult } from "@/types/media";
 
 const MINUTE_SECONDS = 60;
@@ -74,20 +74,43 @@ export function searchMangaByCode(code: string): Promise<UnifiedSearchResult[]> 
   return lookupVerseDbVolume("upc", withoutEanZero(code));
 }
 
+/** What a book's title could mean as a manga, likeliest first. The volume is left out when the title doesn't say. */
+function readMangaTitle({ title, subtitle }: UnifiedSearchResult): { series: string; volume?: number }[] {
+  const named = parseVolumeTitle(title) ?? (subtitle ? parseVolumeTitle(`${title}: ${subtitle}`) : null);
+  if (named) return [named];
+  const numbered = parseTrailingNumber(title);
+  return [...(numbered ? [numbered] : []), { series: title }];
+}
+
+const firstWord = (name: string | null | undefined) => comparableTitle(name ?? "").split(" ")[0];
+
+/** Keeps the editions from the book's publisher, or all of them when none is. "VIZ" and "Viz Media" are the same one. */
+function fromPublisher(editions: UnifiedSearchResult[], publisher: string | null | undefined): UnifiedSearchResult[] {
+  const wanted = firstWord(publisher);
+  const matching = wanted ? editions.filter(({ comic }) => firstWord(comic?.publisher) === wanted) : [];
+  return matching.length > 0 ? matching : editions;
+}
+
 /**
  * Finds the series and volume a manga's ISBN names. When VerseDB doesn't have
  * the ISBN, the book's own title, such as "Naruto, Vol. 12", leads to the series.
+ * There is no volume number when the title doesn't give one.
  */
 async function searchMangaByIsbn(isbn: string): Promise<UnifiedSearchResult[]> {
   const volumes = await lookupVerseDbVolume("isbn", isbn);
   if (volumes.length > 0) return volumes;
   const book = await lookupIsbn(isbn);
-  const named = book && parseVolumeTitle(book.title);
-  if (!named) return [];
-  const series = await searchMedia(named.series, "MANGA");
-  return series
-    .filter(({ title }) => comparableTitle(title) === comparableTitle(named.series))
-    .map((result) => ({ ...result, volumeNumber: named.volume }));
+  if (!book) return [];
+  for (const { series, volume } of readMangaTitle(book)) {
+    const found = await searchMedia(series, "MANGA");
+    const editions = found.filter(({ title }) => comparableTitle(title) === comparableTitle(series));
+    if (editions.length === 0) continue;
+    return fromPublisher(editions, book.publication?.publisher).map((edition) => ({
+      ...edition,
+      ...(volume === undefined ? {} : { volumeNumber: volume }),
+    }));
+  }
+  return [];
 }
 
 /** Finds the books an older paperback's barcode could be. */

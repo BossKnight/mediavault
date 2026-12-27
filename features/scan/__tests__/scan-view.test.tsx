@@ -73,7 +73,7 @@ beforeEach(() => {
   );
   Object.defineProperty(navigator, "mediaDevices", {
     configurable: true,
-    value: { getUserMedia: async () => ({ getTracks: () => [{ stop: stopTrack }] }) },
+    value: { getUserMedia: async () => ({ getTracks: () => [{ stop: stopTrack }], getVideoTracks: () => [] }) },
   });
   vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
 });
@@ -137,7 +137,7 @@ describe("ScanView camera", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
 
     codeInView = ALIEN;
-    await wait(200);
+    await wait(100);
     codeInView = null;
     await wait(1000);
 
@@ -300,5 +300,22 @@ describe("ScanView games", () => {
     render(<ScanView initialScans={[scanOf(HEAT, { mediaType: "GAME", productName: "Minecraft - Wii U", results })]} />);
 
     expect(screen.getByRole("button", { name: "Use Minecraft: Wii U Edition" })).toBeInTheDocument();
+  });
+});
+
+describe("ScanView manga without a volume", () => {
+  const initialD = { ...film("Initial D"), source: "VERSEDB" as const, mediaType: "MANGA" as const };
+
+  it("asks which volume it is before it can be added", () => {
+    render(<ScanView initialScans={[scanOf("9781931514989", { mediaType: "MANGA", results: [initialD] })]} />);
+    expect(screen.getByText("1 to check")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Which volume is it?"), { target: { value: "one" } });
+    fireEvent.click(screen.getByRole("button", { name: "Use Initial D" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Type a volume number");
+
+    fireEvent.change(screen.getByLabelText("Which volume is it?"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Use Initial D" }));
+    expect(screen.getByText("1 ready to add")).toBeInTheDocument();
   });
 });

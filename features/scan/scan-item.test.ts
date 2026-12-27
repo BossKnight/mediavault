@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toScanItem } from "@/features/scan/scan-item";
+import { chooseTitle, needsVolume, toScanItem } from "@/features/scan/scan-item";
 import type { UnifiedSearchResult } from "@/types/media";
 
 const CODE = "75960608603000841";
@@ -30,5 +30,26 @@ describe("toScanItem", () => {
     const { row } = scanOf([avengers, { ...avengers, externalId: "2" }]);
 
     expect(row.copies[0]).not.toHaveProperty("variantName");
+  });
+});
+
+describe("a scanned manga", () => {
+  const initialD: UnifiedSearchResult = { ...avengers, mediaType: "MANGA", title: "Initial D", variant: undefined };
+  const mangaScan = (result: UnifiedSearchResult) =>
+    toScanItem({ id: "scan-1", code: "9781931514989", mediaType: "MANGA", format: null, productName: null, results: [result], owned: [] });
+
+  it("is ready when its volume is known", () => {
+    const item = mangaScan({ ...initialD, volumeNumber: 1 });
+
+    expect(item.status).toBe("ready");
+    expect(needsVolume(item)).toBe(false);
+  });
+
+  it("waits for a volume when only its series is known, even after another title is picked", () => {
+    const item = mangaScan(initialD);
+
+    expect(item.status).toBe("check");
+    expect(needsVolume(chooseTitle(item, { ...initialD, externalId: "2" }))).toBe(true);
+    expect(chooseTitle(item, initialD, [1])).toMatchObject({ status: "ready", row: { copies: [{ volumes: [1] }] } });
   });
 });

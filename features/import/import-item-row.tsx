@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { CoverImage } from "@/features/catalog/cover-image";
 import { resultMeta } from "@/features/catalog/search-result";
@@ -24,6 +25,8 @@ interface ImportItemRowProps {
   // While titles are being added.
   isLocked: boolean;
   onConfirm: (result: UnifiedSearchResult) => void;
+  // Asked instead of offering the match as it is.
+  question?: ReactNode;
   onChange: () => void;
   onDismiss: () => void;
 }
@@ -36,6 +39,7 @@ export function ImportItemRow({
   dismissLabel,
   isLocked,
   onConfirm,
+  question,
   onChange,
   onDismiss,
 }: ImportItemRowProps) {
@@ -55,11 +59,12 @@ export function ImportItemRow({
           {note && <p className="text-sm font-medium text-foreground">{note}</p>}
           {outcome && <p className="text-sm text-success">{OUTCOME_LABELS[outcome]}</p>}
           {error && <p className="text-sm text-danger">{error}</p>}
+          {status === "check" && question}
         </div>
       </div>
       {status !== "saved" && (
         <div className="flex shrink-0 gap-2">
-          {status === "check" && result && (
+          {status === "check" && result && !question && (
             <Button size="sm" disabled={isLocked} aria-label={`Use ${result.title}`} onClick={() => onConfirm(result)}>
               Use this
             </Button>

@@ -2,6 +2,7 @@ import { type FormEvent, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Camera } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
+import { CameraControls } from "@/features/catalog/camera-controls";
 import { FormatPicker } from "@/features/catalog/format-picker";
 import { IsbnXButton } from "@/features/catalog/isbn-x-button";
 import { OwnedCopiesNote } from "@/features/catalog/owned-copies-note";
@@ -13,8 +14,6 @@ import { type CaptureMessage, useCodeCapture } from "@/features/scan/use-code-ca
 import type { useScans } from "@/features/scan/use-scans";
 import { cn } from "@/lib/utils";
 import { formatLabel, hasPrintedIsbn, type MediaType } from "@/types/media";
-
-const FRAME_INTERVAL_MS = 200;
 
 const MESSAGE_TONES: Record<CaptureMessage["tone"], string> = {
   saved: "text-success",
@@ -34,9 +33,8 @@ export function ScanCapture({ onSave }: ScanCaptureProps) {
   const [typedCode, setTypedCode] = useState("");
   const capture = useCodeCapture(onSave, mediaType, format);
   const printed = usePrintedIsbn();
-  const { videoRef, state, start, stop } = useBarcodeCamera({
+  const { videoRef, state, start, stop, controls } = useBarcodeCamera({
     onRead: capture.handleRead,
-    intervalMs: FRAME_INTERVAL_MS,
     readsBooks: mediaType === "BOOK",
     printedReader: printed.reader,
   });
@@ -88,6 +86,7 @@ export function ScanCapture({ onSave }: ScanCaptureProps) {
           <div className="pointer-events-none absolute inset-8 rounded-lg border-2 border-white/70" />
         </div>
       )}
+      {isCameraOn && <CameraControls controls={controls} />}
       {isCameraOn && hasPrintedIsbn(mediaType) && <PrintedIsbnSwitch mediaType={mediaType} printed={printed} />}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Button variant={isCameraOn ? "secondary" : "primary"} onClick={isCameraOn ? stop : start}>

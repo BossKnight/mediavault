@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeVolumes, MAX_VOLUME, parseVolumeList, parseVolumeTitle, volumeChoices, volumesBetween } from "@/lib/volumes";
+import { describeVolumes, MAX_VOLUME, parseTrailingNumber, parseVolumeList, parseVolumeTitle, volumeChoices, volumesBetween } from "@/lib/volumes";
 
 describe("volumeChoices", () => {
   it("offers the released volumes, starting at 0 when the series does", () => {
@@ -63,5 +63,18 @@ describe("parseVolumeTitle", () => {
     ["Revolver", null],
   ])("splits %j", (title, expected) => {
     expect(parseVolumeTitle(title)).toEqual(expected);
+  });
+});
+
+describe("parseTrailingNumber", () => {
+  it.each([
+    ["Gushing Over Magical Girls 1", { series: "Gushing Over Magical Girls", volume: 1 }],
+    ["Love Hina, 6", { series: "Love Hina", volume: 6 }],
+    ["20th Century Boys", null],
+    ["1984", null],
+    ["Akira 1988", null],
+    ["Initial D", null],
+  ])("splits %j", (title, expected) => {
+    expect(parseTrailingNumber(title)).toEqual(expected);
   });
 });

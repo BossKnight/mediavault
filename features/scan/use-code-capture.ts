@@ -24,7 +24,6 @@ const describeKnown = (code: string, outcome: ScanOutcome): CaptureMessage =>
 export function useCodeCapture(save: ReturnType<typeof useScans>["save"], mediaType: MediaType, format: string | null) {
   const [message, setMessage] = useState<CaptureMessage | null>(null);
   const [savedCount, setSavedCount] = useState(0);
-  const lastReadRef = useRef<string | null>(null);
   // What to say when the camera comes back to a barcode it has read.
   const knownCodesRef = useRef(new Map<string, CaptureMessage>());
   const shownCodeRef = useRef<string | null>(null);
@@ -53,12 +52,9 @@ export function useCodeCapture(save: ReturnType<typeof useScans>["save"], mediaT
     }
   }
 
-  // The camera sees the same barcode in many frames. It has to be read the
-  // same twice running, since a blurred frame can pass for another barcode.
+  // The camera sees the same barcode in many frames.
   function handleRead(code: string) {
-    const isRepeat = code === lastReadRef.current;
-    lastReadRef.current = code;
-    if (!isRepeat || isSavingRef.current || Date.now() < retryAtRef.current) return;
+    if (isSavingRef.current || Date.now() < retryAtRef.current) return;
     const known = knownCodesRef.current.get(`${mediaType}:${code}`);
     if (!known) {
       void saveCode(code);

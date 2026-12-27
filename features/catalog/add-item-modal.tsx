@@ -251,6 +251,11 @@ export function AddItemModal({
             Is this your book? Older barcodes don&apos;t carry the full ISBN, so check the title before you add it.
           </p>
         )}
+        {step === "confirm" && selected?.mediaType === "MANGA" && scannedCode && selected.volumeNumber === undefined && (
+          <p className="mb-4 text-sm text-surface-foreground">
+            Which volume is it? The barcode only led to the series, so choose the volume below.
+          </p>
+        )}
         {step === "confirm" && selected && (
           <AddItemConfirmStep
             key={resultKey(selected)}
