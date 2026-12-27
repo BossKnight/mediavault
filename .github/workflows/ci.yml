@@ -73,7 +73,10 @@ jobs:
         run: |
           npm run prisma:seed
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/vault-size-title.sql
-          npm start > /tmp/server.log 2>&1 &
+          # The app runs with the same permissions as in production, so a missing one fails here first.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE mediavault_app LOGIN PASSWORD 'ci-only'" -f scripts/app-login.sql
+          DATABASE_URL=postgresql://mediavault_app:ci-only@localhost:5432/app npm start > /tmp/server.log 2>&1 &
           curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused \
             "$NEXTAUTH_URL/login" || { cat /tmp/server.log; exit 1; }
           npm run check:size

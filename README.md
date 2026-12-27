@@ -188,8 +188,8 @@ Set these for the Production environment:
 
 | Variable | Value |
 |---|---|
-| `DATABASE_URL` | Neon's pooled connection string (its host contains `-pooler`) |
-| `DATABASE_URL_UNPOOLED` | The direct connection string as Neon gives it, ending in `?sslmode=require` or similar, used only for migrations |
+| `DATABASE_URL` | Neon's pooled connection string (its host contains `-pooler`) for the `mediavault_app` login (see [Database logins](#database-logins)) |
+| `DATABASE_URL_UNPOOLED` | The direct connection string for the owner login as Neon gives it, ending in `?sslmode=require` or similar, used only for migrations |
 | `NEXTAUTH_SECRET` | A new random value, not the development one |
 | `SIGNUP_ALLOWED_EMAILS` | Emails allowed to create an account, separated by commas |
 | `RESEND_API_KEY` | Sends password reset emails (see [Password reset](#password-reset)). Without it, resets are unavailable |
@@ -209,6 +209,24 @@ doesn't affect an account that already exists.
 
 Don't run `npm run prisma:seed` against a hosted database. It creates an account with a published
 password.
+
+## Database logins
+
+The app and its deploys use different logins. Deploys use the owner, since only a table's owner can
+change it. The app uses `mediavault_app`, which can only read, add, edit and delete rows.
+`scripts/app-login.sql` sets its permissions, including those on tables added later, and CI runs the
+browser tests with them.
+
+To set it up on a new Neon project, after the first migration:
+
+1. As the owner, run `CREATE ROLE mediavault_app NOLOGIN PASSWORD '<throwaway>';` and then
+   `scripts/app-login.sql`. Use SQL for this: a role added in the Neon Console is an administrator.
+2. In the Neon Console, reset the role's password, so the real one never appears in SQL.
+3. As the owner, run `ALTER ROLE mediavault_app LOGIN;`.
+4. Set `DATABASE_URL` to the role's pooled connection string and redeploy.
+
+Permissions belong to one database. After restoring an export into a new one, run
+`scripts/app-login.sql` there before pointing the app at it.
 
 ## Password reset
 
