@@ -3,7 +3,7 @@
 import { type ComponentProps, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
-import { X } from "@/components/ui/icons";
+import { cn } from "@/lib/utils";
 import { type AddDraft, clearAddDraft, useAddDraft } from "@/lib/add-draft";
 
 // The dialog pulls in Radix Dialog and the pane its details view, which no
@@ -41,6 +41,13 @@ export function preloadLetterDialog() {
 
 export const LazyLetterDialog = dynamic(() => loadLetterDialog().then((mod) => mod.LetterDialog), { ssr: false });
 
+const LazyAddDraftChip = dynamic(() => import("@/features/catalog/add-draft-chip").then((mod) => mod.AddDraftChip), {
+  ssr: false,
+});
+
+/** Rare in a full vault, and drawn on the server when a section opens empty. */
+export const LazyEmptyState = dynamic(() => import("@/features/catalog/empty-state").then((mod) => mod.EmptyState));
+
 /** Only shows after something changes. */
 export const LazyListNoticeBar = dynamic(
   () => import("@/features/catalog/list-notice").then((mod) => mod.ListNoticeBar),
@@ -56,7 +63,10 @@ export const LazyEntryDetail = dynamic(
 type AddItemButtonProps = Pick<
   ComponentProps<typeof LazyAddItemModal>,
   "onAdded" | "onOpenExisting" | "primaryOwnership" | "defaultMediaType"
->;
+> & {
+  // On phones the search is then on the same row, which leaves room for a plus alone.
+  isBesideSearch: boolean;
+};
 
 /**
  * The "+ Add item" button, rendered on the server; the dialog loads on first
@@ -68,6 +78,7 @@ export function AddItemButton({
   onOpenExisting,
   primaryOwnership,
   defaultMediaType,
+  isBesideSearch,
 }: AddItemButtonProps) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -94,45 +105,28 @@ export function AddItemButton({
   return (
     <>
       {draft && !open && (
-        // Below lg it gets a row of its own under the toolbar (the toolbar
-        // wraps while it's there); from lg up it sits before the button.
-        // The max width caps how wide a long title can make the toolbar.
-        <div
-          data-add-draft
-          className="order-last flex w-full min-w-0 items-center rounded-full border border-border bg-surface text-sm sm:max-w-[16rem] lg:order-none lg:w-auto"
-        >
-          <button
-            type="button"
-            className="focus-ring min-w-0 flex-1 truncate rounded-l-full py-1.5 pl-3 pr-1 text-left text-surface-foreground hover:underline"
-            onPointerEnter={preloadAddItemModal}
-            onFocus={preloadAddItemModal}
-            onClick={() => openDialog(draft)}
-          >
-            Finish adding <span className="font-medium">“{draft.result.title}”</span>
-          </button>
-          <button
-            type="button"
-            aria-label={`Dismiss, don't add “${draft.result.title}”`}
-            className="focus-ring shrink-0 rounded-r-full py-1.5 pl-1 pr-2.5 text-muted-foreground hover:text-surface-foreground"
-            onClick={() => {
-              clearAddDraft();
-              triggerRef.current?.focus();
-            }}
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+        <LazyAddDraftChip
+          title={draft.result.title}
+          onPreload={preloadAddItemModal}
+          onResume={() => openDialog(draft)}
+          onDismiss={() => {
+            clearAddDraft();
+            triggerRef.current?.focus();
+          }}
+        />
       )}
       <Button
         ref={triggerRef}
-        className="shrink-0 whitespace-nowrap"
+        className={cn("shrink-0 whitespace-nowrap", isBesideSearch ? "col-start-3 row-start-2" : "col-span-3 justify-self-start")}
         aria-haspopup="dialog"
         aria-expanded={open}
         onPointerEnter={preloadAddItemModal}
         onFocus={preloadAddItemModal}
         onClick={() => openDialog(null)}
       >
-        + Add item
+        <span>
+          + <span className={cn(isBesideSearch && "max-sm:sr-only")}>Add item</span>
+        </span>
       </Button>
       {mounted && (
         <LazyAddItemModal

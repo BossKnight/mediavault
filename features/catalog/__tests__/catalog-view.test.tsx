@@ -183,3 +183,24 @@ describe("CatalogView editing a game", () => {
     await waitFor(() => expect(pane.getByRole("button", { name: "Edit" })).toHaveFocus());
   });
 });
+
+describe("CatalogView details box", () => {
+  afterEach(() => {
+    document.cookie = "mediavault-details=; max-age=0; path=/";
+  });
+
+  it("hides and shows the details beside the list, and remembers the choice", () => {
+    setScreen("wide window");
+    renderVault();
+    expect(screen.getByRole("complementary", { name: "Details" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide details" }));
+
+    expect(screen.queryByRole("complementary", { name: "Details" })).not.toBeInTheDocument();
+    expect(document.cookie).toContain("mediavault-details=hidden");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
+
+    expect(screen.getByRole("complementary", { name: "Details" })).toBeInTheDocument();
+  });
+});
