@@ -102,6 +102,8 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
   const shortGenres = correctedShortGenres(row);
   const { details, automaticDetails } = correctedDetails(row, copies);
   const { screen, automaticScreen } = hasImdbData(mediaType) ? correctScreenDetails(row) : {};
+  // Only books have a number to show instead.
+  const title = "title" in details ? details.title : (seriesNumber ? bookOwnTitle(correctedItem) : row.mediaItem.title);
   return {
     id: row.id,
     ownership: row.ownership as OwnershipStatus,
@@ -134,12 +136,12 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       source: row.mediaItem.source,
       externalId: row.mediaItem.externalId,
       mediaType: row.mediaItem.mediaType as MediaType,
-      // Only books have a number to show instead.
-      title: seriesNumber ? bookOwnTitle(correctedItem) : row.mediaItem.title,
       // A comic shows the cover its owner has. With several copies, that's the first one's.
       coverUrl: copies[0]?.variantCoverUrl ?? bestCoverUrl(row.mediaItem.coverUrl),
       comic: null,
       ...details,
+      title,
+      ...(title !== row.mediaItem.title && { providerTitle: row.mediaItem.title }),
       ...(mediaType === "GAME" && { metacriticScore: row.mediaItem.metacriticScore }),
       ...(mediaType === "BOOK" && {
         author: readAuthor(correctedItem.creator),

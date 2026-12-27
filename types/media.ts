@@ -444,6 +444,8 @@ export interface CatalogEntry {
     externalId: string;
     mediaType: MediaType;
     title: string;
+    // The provider's title, when `title` shows something else. A search still finds the entry by it.
+    providerTitle?: string;
     releaseDate: string | null;
     coverUrl: string | null;
     overview: string | null;

@@ -4,12 +4,11 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   LIST_NAMES,
-  entryMatchesFilters,
   listNoticeMessage,
-  type ListFilters,
   type ListNotice,
 } from "@/lib/added-notice";
 import { sectionHref } from "@/lib/catalog-params";
+import { entryMatchesFilters, type ListFilters } from "@/lib/entry-filters";
 import { MEDIA_TYPES, MEDIA_TYPE_NOUNS, type MediaType, type OwnershipStatus } from "@/types/media";
 
 interface ListNoticeBarProps {

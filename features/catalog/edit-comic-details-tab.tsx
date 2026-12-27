@@ -6,6 +6,7 @@ import { CorrectedList } from "@/features/catalog/corrected-list";
 import { CreatorFields } from "@/features/catalog/creator-fields";
 import type { CopyRows } from "@/features/catalog/use-copy-rows";
 import type { EntryForm } from "@/features/catalog/use-entry-form";
+import { PageCountField } from "@/features/catalog/page-count-field";
 import { BOOK_GENRES } from "@/lib/book-genres";
 import { BOOK_LANGUAGES } from "@/lib/book-origin";
 import type { CopyFields } from "@/lib/copies";
@@ -75,7 +76,6 @@ interface PrintingFieldsProps {
   onChange: (copy: CopyFields) => void;
 }
 
-const onlyDigits = (value: string) => value.replace(/\D/g, "").slice(0, 5);
 const nameOfLanguage = (code: string) => languageName(code) ?? code;
 
 function PrintingFields({ entry, copy, onChange }: PrintingFieldsProps) {
@@ -87,12 +87,10 @@ function PrintingFields({ entry, copy, onChange }: PrintingFieldsProps) {
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {/* A manga copy holds many volumes, each with its own number of pages. */}
       {mediaItem.mediaType === "COMIC" && (
-        <FormField
-          label="Pages"
-          inputMode="numeric"
-          value={copy.pageCount?.toString() ?? ""}
+        <PageCountField
+          value={copy.pageCount}
           placeholder={automatic?.pageCount?.toString()}
-          onChange={(event) => onChange({ ...copy, pageCount: Number(onlyDigits(event.target.value)) || null })}
+          onChange={(pageCount) => onChange({ ...copy, pageCount })}
         />
       )}
       <ChoiceSelect

@@ -1,18 +1,4 @@
-import {
-  FILTER_KEYS,
-  NOT_SET,
-  NO_GENRE,
-  NO_SERIES,
-  UNKNOWN_AUTHOR,
-  bookKindLabel,
-  getBookKind,
-  releasePeriods,
-  type CatalogEntry,
-  type FilterChoices,
-  type FilterKey,
-  type MediaType,
-  type OwnershipStatus,
-} from "@/types/media";
+import type { CatalogEntry, MediaType, OwnershipStatus } from "@/types/media";
 
 export const LIST_NAMES: Record<OwnershipStatus, string> = { OWNED: "vault", WISHLIST: "wishlist" };
 
@@ -30,53 +16,6 @@ export function addedNoticeMessage(titles: NoticeTitle[], ownership: OwnershipSt
     typeof item === "string" ? `“${item}”` : `“${item.title}” (${item.year})`,
   );
   return `Added ${named.join(" and ")} to your ${list}.`;
-}
-
-export interface ListFilters {
-  q?: string;
-  mediaType?: MediaType;
-  choices?: FilterChoices;
-}
-
-/** What an entry is listed under in one of its section's filters. */
-function filterValues(entry: CatalogEntry, key: FilterKey): string[] {
-  if (key === "author") return [entry.mediaItem.author?.name ?? UNKNOWN_AUTHOR];
-  if (key === "series") return [entry.seriesLabel ?? NO_SERIES];
-  if (key === "date") return releasePeriods(entry.mediaItem.releaseDate);
-  if (key === "genre") {
-    const genres = entry.shortGenres ?? entry.mediaItem.genres;
-    return genres.length > 0 ? genres : [NO_GENRE];
-  }
-  if (entry.mediaItem.mediaType === "BOOK") return [bookKindLabel(getBookKind(entry))];
-  return entry.ownership === "WISHLIST" ? [entry.wantedFormat ?? NOT_SET] : entry.platforms;
-}
-
-function matchesChoice(entry: CatalogEntry, key: FilterKey, choice: string): boolean {
-  const wanted = choice.toLowerCase();
-  return filterValues(entry, key).some((value) => {
-    const name = value.toLowerCase();
-    // A comic just added doesn't know yet that its series needs a year ("Spider-Man (2018)").
-    return name === wanted || (key === "series" && wanted.startsWith(`${name} (`));
-  });
-}
-
-/**
- * Whether the list's current filters show `entry`. The filters follow the server's
- * rules (lib/catalog-query.ts), but the search is stricter: it only looks for the
- * exact text in the provider's title or the user's own, ignoring case.
- */
-export function entryMatchesFilters(
-  entry: CatalogEntry,
-  { q, mediaType, choices = {} }: ListFilters,
-): boolean {
-  const query = q?.trim().toLowerCase();
-  const titles = [entry.mediaItem.title, entry.titleOverride ?? ""];
-  if (query && !titles.some((title) => title.toLowerCase().includes(query))) return false;
-  if (mediaType && entry.mediaItem.mediaType !== mediaType) return false;
-  return FILTER_KEYS.every((key) => {
-    const choice = choices[key];
-    return !choice || matchesChoice(entry, key, choice);
-  });
 }
 
 /**

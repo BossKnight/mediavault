@@ -4,6 +4,9 @@ import { z } from "zod";
 
 const BCRYPT_COST = 12;
 
+/** Stands in for the hash of an account that doesn't exist. No password matches it, but checking one takes as long. */
+export const PLACEHOLDER_HASH = `$2b$${BCRYPT_COST}$`.padEnd(60, ".");
+
 export const passwordSchema = z.string().min(8, "Password must be at least 8 characters");
 
 export function hashPassword(password: string): Promise<string> {
