@@ -34,6 +34,35 @@ describe("placeScannedCopies", () => {
   });
 
   it.each([
+    ["season", { seasons: [2] }],
+    ["complete series", { completeSeries: true }],
+    ["edition", { edition: "Steelbook" }],
+  ])("keeps the scan's %s when the matching copy doesn't say", (_case, details) => {
+    const owned = copy({ format: "DVD" });
+
+    const copies = placeScannedCopies([owned], [copy({ format: "DVD", ...details, barcode: CODE })]);
+
+    expect(copies).toEqual([copy({ format: "DVD", ...details, barcode: CODE })]);
+  });
+
+  it("keeps the seasons and edition the user recorded", () => {
+    const owned = copy({ format: "DVD", edition: "Box set", completeSeries: true });
+
+    const copies = placeScannedCopies([owned], [copy({ format: "DVD", edition: "Steelbook", barcode: CODE })]);
+
+    expect(copies).toEqual([{ ...owned, barcode: CODE }]);
+  });
+
+  it("keeps both seasons when two sets are scanned onto one copy without a season", () => {
+    const scanned = [
+      copy({ format: "DVD", seasons: [1], barcode: CODE }),
+      copy({ format: "DVD", seasons: [2], barcode: OTHER_CODE }),
+    ];
+
+    expect(placeScannedCopies([copy({ format: "DVD" })], scanned)).toEqual(scanned);
+  });
+
+  it.each([
     ["another format", copy({ format: "DVD" }), copy({ format: "Blu-Ray" })],
     ["another barcode", copy({ format: "DVD", barcode: OTHER_CODE }), copy({ format: "DVD" })],
     ["another variant cover", copy({ variantName: "Cover B" }), copy({ variantName: "Cover C" })],

@@ -2,9 +2,10 @@ import type { CopyFields } from "@/lib/copies";
 
 const sameText = (a: string | null, b: string | null) => a?.toLowerCase() === b?.toLowerCase();
 
+const seasonsKnown = (copy: CopyFields) => copy.completeSeries || copy.seasons.length > 0;
+
 /** Whether nothing recorded about two copies rules out their being the same one. */
 function couldBeSame(owned: CopyFields, scanned: CopyFields): boolean {
-  const seasonsKnown = (copy: CopyFields) => copy.completeSeries || copy.seasons.length > 0;
   const seasonsOf = ({ completeSeries, seasons }: CopyFields) => (completeSeries ? "all" : seasons.join());
   const sameSeasons = !seasonsKnown(owned) || !seasonsKnown(scanned) || seasonsOf(owned) === seasonsOf(scanned);
   const sameFormat = !owned.format || !scanned.format || sameText(owned.format, scanned.format);
@@ -22,6 +23,24 @@ function likelyCopy(owned: CopyFields[], scanned: CopyFields): CopyFields | unde
   return closest.find((copy) => sameText(copy.edition, scanned.edition));
 }
 
+/** An owned copy with the scan's barcode, and whatever else the scan knows that the copy doesn't say. */
+function fillFromScan(owned: CopyFields, scanned: CopyFields): CopyFields {
+  // The scan is deleted once it's added, so a detail left out here is lost. What the user recorded always wins.
+  // Seasons and "complete series" describe one thing, so both come from the same side.
+  const { seasons, completeSeries } = seasonsKnown(owned) ? owned : scanned;
+  // A variant's picture belongs to its name, so these also stay together.
+  const { variantName, variantCoverUrl } = owned.variantName ? owned : scanned;
+  return {
+    ...owned,
+    format: owned.format ?? scanned.format,
+    edition: owned.edition ?? scanned.edition,
+    seasons,
+    completeSeries,
+    barcode: scanned.barcode,
+    ...(variantName && { variantName, variantCoverUrl }),
+  };
+}
+
 /**
  * An entry's copies after scanning some of them. Copies that came from a list
  * have no barcode, so a scan fills in the one it matches instead of adding a
@@ -34,9 +53,7 @@ export function placeScannedCopies(owned: CopyFields[], scanned: CopyFields[]): 
     if (scan.barcode && knownBarcodes.has(scan.barcode)) continue;
     const match = likelyCopy(copies, scan);
     if (match) {
-      const { variantName, variantCoverUrl } = match.variantName ? match : scan;
-      const variant = variantName ? { variantName, variantCoverUrl } : {};
-      const filled = { ...match, format: match.format ?? scan.format, barcode: scan.barcode, ...variant };
+      const filled = fillFromScan(match, scan);
       copies = copies.map((copy) => (copy === match ? filled : copy));
       continue;
     }
