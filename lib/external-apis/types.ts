@@ -75,6 +75,13 @@ export interface TmdbSeason {
 // A show's details with some of its seasons appended.
 export type TmdbShowSeasons = { seasons?: TmdbSeason[] } & { [season: `season/${number}`]: TmdbSeason | undefined };
 
+// One of a show's alternate episode orders. Its episodes come only when it's asked for by id.
+export interface TmdbEpisodeOrder {
+  id: string;
+  type: number;
+  groups?: { name?: string | null; episodes?: { id: number; order: number }[] }[];
+}
+
 // RAWG's /games search endpoint (searchRawg) has no description or
 // developer; only the /games/{id} details endpoint below does.
 export interface RawgGame {
