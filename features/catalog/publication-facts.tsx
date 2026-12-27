@@ -32,7 +32,7 @@ export function PublicationFacts({ entry, volumeCount }: PublicationFactsProps) 
           ))}
         </dl>
       )}
-      {comic?.publisher && <Publisher name={comic.publisher} logoUrl={comic.publisherLogoUrl} />}
+      {comic?.publisher && <Publisher name={comic.publisher} imprint={comic.imprint} logoUrl={comic.publisherLogoUrl} />}
       <FactLine
         facts={[
           isSingleIssue && firstSold && comicAge(firstSold),
@@ -53,7 +53,13 @@ export function PublicationFacts({ entry, volumeCount }: PublicationFactsProps) 
   );
 }
 
-function Publisher({ name, logoUrl }: { name: string; logoUrl: string | null | undefined }) {
+interface PublisherProps {
+  name: string;
+  imprint: string | null | undefined;
+  logoUrl: string | null | undefined;
+}
+
+function Publisher({ name, imprint, logoUrl }: PublisherProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   return (
     <div className="flex flex-col items-start gap-1.5">
@@ -69,6 +75,7 @@ function Publisher({ name, logoUrl }: { name: string; logoUrl: string | null | u
         />
       )}
       <span>{name}</span>
+      {imprint && <span>{imprint} imprint</span>}
     </div>
   );
 }

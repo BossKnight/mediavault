@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { publicationData } from "@/lib/publication";
 import { screenData } from "@/lib/screen-details";
 import { lookupMediaDetails } from "@/lib/external-apis";
+import { withCollectedPeople } from "@/lib/external-apis/versedb-collected";
+import { readIssueOrder } from "@/lib/issue-number";
 import { hasPublisher, type ComicInfo, type MetadataSource, type UnifiedSearchResult } from "@/types/media";
 
 /** A title's details are refreshed from its provider when added after this long. */
@@ -23,13 +25,7 @@ export function isMetadataStale(item: Pick<MediaItem, "updatedAt">, now = new Da
   return now.getTime() - item.updatedAt.getTime() > METADATA_MAX_AGE_MS;
 }
 
-/** "700.1" sorts as 700.1 and "1.MU" as 1; "1/2" and "Annual" have no number to sort by. */
-function issueOrder(issueNumber: string | null): number | null {
-  const match = issueNumber?.match(/^-?\d+(\.\d+)?(?!\d*\/)/);
-  return match ? Number(match[0]) : null;
-}
-
-const comicData = (comic: ComicInfo) => ({ ...comic, issueOrder: issueOrder(comic.issueNumber) });
+const comicData = (comic: ComicInfo) => ({ ...comic, issueOrder: readIssueOrder(comic.issueNumber) });
 
 const withPositions = <T>(rows: T[]) => rows.map((row, position) => ({ ...row, position }));
 
@@ -52,25 +48,26 @@ function comicCreateData(result: UnifiedSearchResult) {
   return {
     comic: { create: comicRow(result) },
     keyReasons: { create: withPositions(result.keyReasons ?? []) },
-    credits: { create: withPositions(creatorCredits(result)) },
+    credits: { create: creditRows(result) },
   };
 }
 
-const creatorCredits = (result: UnifiedSearchResult) =>
-  (result.creators ?? []).map((creator) => ({ ...creator, kind: "CREW" as const }));
+/** A comic or manga's creators, as rows to store. */
+export const creditRows = (result: UnifiedSearchResult) =>
+  withPositions((result.creators ?? []).map(({ name, role }) => ({ name, role, kind: "CREW" as const })));
 
 /** Like the plain columns, a list the provider sends empty keeps what's stored. */
 function comicUpdateData(fresh: UnifiedSearchResult): Prisma.MediaItemUpdateInput {
   if (!hasPublisher(fresh.mediaType)) return {};
   const comic = comicRow(fresh);
-  const credits = creatorCredits(fresh);
+  const credits = creditRows(fresh);
   return {
     // An Open Library book knows its publisher and pages, but no series to replace the stored one with.
     comic: { upsert: { create: comic, update: fresh.comic ? comic : publicationData(fresh.publication) } },
     ...(fresh.keyReasons?.length
       ? { keyReasons: { deleteMany: {}, create: withPositions(fresh.keyReasons) } }
       : {}),
-    ...(credits.length > 0 ? { credits: { deleteMany: {}, create: withPositions(credits) } } : {}),
+    ...(credits.length > 0 ? { credits: { deleteMany: {}, create: credits } } : {}),
   };
 }
 
@@ -148,6 +145,17 @@ export function metadataUpdateData(existing: MediaItem, fresh: UnifiedSearchResu
   };
 }
 
+/** Without a collection's issues, its people are less complete than what's stored, so those are left out. */
+async function withFullPeople(fresh: UnifiedSearchResult): Promise<UnifiedSearchResult> {
+  if (fresh.source !== "VERSEDB") return fresh;
+  try {
+    return await withCollectedPeople(fresh);
+  } catch (error) {
+    console.warn(`Couldn't read the issues VerseDB ${fresh.externalId} collects`, error);
+    return { ...fresh, creators: [], publication: { ...fresh.publication, characters: [] } };
+  }
+}
+
 /**
  * Re-fetches a stored title from its provider and saves the result (which
  * also restarts its staleness clock). Returns null when the provider no
@@ -158,7 +166,7 @@ export async function refreshMediaItem(item: MediaItem): Promise<MediaItemWithCo
   if (!fresh) return null;
   return prisma.mediaItem.update({
     where: { id: item.id },
-    data: metadataUpdateData(item, fresh),
+    data: metadataUpdateData(item, await withFullPeople(fresh)),
     include: mediaItemInclude,
   });
 }

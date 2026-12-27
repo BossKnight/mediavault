@@ -15,6 +15,7 @@ export interface CopyFields extends Partial<BookPrinting>, Partial<GameCopyDetai
   // Comics only: null for the standard cover, and no picture when the name was typed.
   variantName?: string | null;
   variantCoverUrl?: string | null;
+  variantLetter?: string | null;
   // What it was scanned by, or for a game, what was typed.
   barcode?: string | null;
 }
@@ -46,11 +47,14 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
   return copies
     .map((copy) => {
       const isTv = mediaType === "TV";
-      const volumes = mediaType === "MANGA" ? { volumes: sortedUnique(copy.volumes ?? []) } : {};
       const printing: Partial<BookPrinting> = mediaType === "BOOK" ? printingOf(copy) : {};
-      const { variantName = null, variantCoverUrl = null } = copy;
-      const variant =
-        mediaType === "COMIC" ? { variantName, variantCoverUrl: variantName && variantCoverUrl } : {};
+      const { variantName = null, variantCoverUrl = null, variantLetter = null } = copy;
+      const { pageCount, language } = printingOf(copy);
+      const comicDetails =
+        mediaType === "COMIC"
+          ? { variantName, variantCoverUrl: variantName && variantCoverUrl, variantLetter, pageCount, language }
+          : {};
+      const mangaDetails = mediaType === "MANGA" ? { volumes: sortedUnique(copy.volumes ?? []), language } : {};
       const { completeness = null, hasBox = false, hasManual = false, region = null } = copy;
       const gameDetails = mediaType === "GAME" ? { completeness, hasBox, hasManual, region } : {};
       const completeSeries = isTv && copy.completeSeries;
@@ -60,9 +64,9 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
         edition: copy.edition,
         seasons: isTv && !completeSeries ? sortedUnique(copy.seasons) : [],
         completeSeries,
-        ...volumes,
+        ...mangaDetails,
         ...printing,
-        ...variant,
+        ...comicDetails,
         ...gameDetails,
         ...barcode,
       };
@@ -75,6 +79,7 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
         copy.completeSeries ||
         copy.volumes?.length ||
         copy.variantName ||
+        copy.variantLetter ||
         copy.publisher ||
         copy.pageCount ||
         copy.publicationDate ||

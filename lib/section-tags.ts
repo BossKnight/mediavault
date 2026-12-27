@@ -16,6 +16,7 @@ import {
   UNKNOWN_AUTHOR,
   bookKindLabel,
   getDisplayTitle,
+  hasPublisher,
   platformName,
   releasePeriods,
   type FilterKey,
@@ -105,11 +106,11 @@ export async function loadTaggedEntries(userId: string, section: ListSection): P
   const { ownership, mediaType } = section;
   const [rows, comicSeries] = await Promise.all([
     prisma.userMediaProgress.findMany({ where: { userId, ownership, mediaItem: { mediaType } }, select: tagSelect }),
-    mediaType === "COMIC" ? loadComicSeries(userId) : null,
+    hasPublisher(mediaType) ? loadComicSeries(userId) : null,
   ]);
   return rows.map((row) => {
     // A manga entry is a whole series.
-    const series = mediaType === "MANGA" ? getDisplayTitle(row) : comicSeries?.get(row.id)?.name;
+    const series = comicSeries?.get(row.id)?.name ?? (mediaType === "MANGA" ? getDisplayTitle(row) : undefined);
     return {
       id: row.id,
       count: mediaType === "MANGA" && ownership === "OWNED" ? ownedVolumes(row.copies).length : 1,

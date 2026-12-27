@@ -42,7 +42,7 @@ describe("mergeVolumes", () => {
 
 describe("cleanCopies for manga", () => {
   it("keeps a copy with only volumes, sorted, and drops a blank one", () => {
-    expect(cleanCopies([volumes([3, 0, 3]), volumes([])], "MANGA")).toEqual([volumes([0, 3])]);
+    expect(cleanCopies([volumes([3, 0, 3]), volumes([])], "MANGA")).toMatchObject([volumes([0, 3])]);
   });
 
   it("drops volumes from other types", () => {

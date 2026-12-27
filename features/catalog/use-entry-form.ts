@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { isSameList, readBookFields, toBookCorrections } from "@/features/catalog/book-fields";
+import { readBookFields, toBookCorrections } from "@/features/catalog/book-fields";
+import { readComicFields, toComicCorrections } from "@/features/catalog/comic-fields";
 import { readDetailFields, toDetailCorrections } from "@/features/catalog/detail-fields";
 import { deleteEntry, saveEntry, type EntryChanges } from "@/features/catalog/entry-requests";
 import { usePhotoEdits } from "@/features/catalog/use-photo-edits";
 import type { CopyFields } from "@/lib/copies";
-import type { CatalogEntry, ChoosableBox } from "@/types/media";
+import { hasPublisher, type CatalogEntry, type ChoosableBox } from "@/types/media";
 
 interface EntryFormOptions {
   entry: CatalogEntry;
@@ -31,19 +32,24 @@ function readFields(entry: CatalogEntry, showsAutomaticTitle: boolean) {
     wantedFormat: entry.wantedFormat,
     ...readDetailFields(entry),
     ...readBookFields(entry),
+    ...readComicFields(entry),
   };
 }
 
 export type EntryFields = ReturnType<typeof readFields>;
 
 const isSameField = (a: EntryFields[keyof EntryFields], b: EntryFields[keyof EntryFields]) =>
-  Array.isArray(a) && Array.isArray(b) ? isSameList(a, b) : a === b;
+  // Lists of names, or of names by job.
+  typeof a === "object" ? JSON.stringify(a) === JSON.stringify(b) : a === b;
 
 /** The corrections offered for a title of this type. */
 function toCorrections(fields: EntryFields, entry: CatalogEntry): Partial<EntryChanges> {
   const corrections = toDetailCorrections(fields, entry);
   if (entry.mediaItem.mediaType === "GAME") return corrections;
-  const { overviewOverride } = corrections;
+  const { overviewOverride, releaseDateOverride } = corrections;
+  if (hasPublisher(entry.mediaItem.mediaType)) {
+    return { ...toComicCorrections(fields, entry), overviewOverride, releaseDateOverride };
+  }
   return entry.mediaItem.mediaType === "BOOK"
     ? { ...toBookCorrections(fields, entry), overviewOverride }
     : { overviewOverride };

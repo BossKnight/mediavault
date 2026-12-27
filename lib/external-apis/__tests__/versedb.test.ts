@@ -267,6 +267,9 @@ describe("a comic's details", () => {
         pageCount: 32,
         language: "en",
         minAge: 12,
+        characters: [],
+        storyTitle: null,
+        imprint: null,
         publisherLogoUrl: logo,
       });
     });

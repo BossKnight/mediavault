@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { copiesInputSchema } from "@/lib/copies-schema";
 import { MAX_COPIES, MAX_VARIANT_NAME_LENGTH } from "@/types/media";
 
-const blank = { publisher: null, pageCount: null, publicationDate: null, variantName: null, variantCoverUrl: null };
+const blank = { publisher: null, pageCount: null, publicationDate: null, variantName: null, variantCoverUrl: null, variantLetter: null };
 
 describe("copiesInputSchema", () => {
   it("tidies what's sent: short platform names, trimmed editions, sorted seasons, blanks as null", () => {

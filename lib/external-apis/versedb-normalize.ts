@@ -8,6 +8,7 @@ import {
   type KeyReason,
   type UnifiedSearchResult,
 } from "@/types/media";
+import { rankCharacters } from "@/lib/comic-characters";
 import { CREATOR_ROLES } from "@/lib/creator-roles";
 import { languageCode, positiveInteger } from "@/lib/publication";
 import { isVerseDbImage } from "@/lib/versedb-image";
@@ -17,7 +18,7 @@ const COLLECTED_TYPES = ["collected_edition", "graphic_novel", "graphic_novel_se
 const ISSUE_TYPES = ["regular_series", "limited_series", "one_shot"];
 
 /** VerseDB credits the artist of every variant cover, which can run to dozens. */
-const MAX_PER_ROLE = 4;
+export const MAX_PER_ROLE = 4;
 const MAX_GENRES = 3;
 
 export interface ComicQuery {
@@ -86,6 +87,12 @@ export function sortByTitle(issues: VerseDbIssue[], query: string): VerseDbIssue
   );
 }
 
+/** An issue's own title, without a repeat of the volume number: "Vol. 5: The Dying City", "Volume One". */
+function storyTitle(series: VerseDbSeries, name: string | null | undefined): string | null {
+  const title = (name ?? "").replace(/^vol(ume|\.)?\s*[\w-]+\s*(:\s*|$)/i, "").trim();
+  return title && title !== series.name ? title : null;
+}
+
 /**
  * "Saga #1", "Saga Vol. 1" for a collection, or the plain name for a book
  * that stands alone: a series' first issue and first collection are often
@@ -99,10 +106,9 @@ export function comicTitle(series: VerseDbSeries, issueNumber: string | null, na
   if (standsAlone || !issueNumber) return series.name;
   if (!COLLECTED_TYPES.includes(type)) return `${series.name} #${issueNumber}`;
 
-  // Drops a repeat of the volume number: "Vol. 5: The Dying City", "Volume One".
-  const subtitle = (name ?? "").replace(/^vol(ume|\.)?\s*[\w-]+\s*(:\s*|$)/i, "").trim();
+  const subtitle = storyTitle(series, name);
   const title = `${series.name} Vol. ${issueNumber}`;
-  return subtitle && subtitle !== series.name ? `${title}: ${subtitle}` : title;
+  return subtitle ? `${title}: ${subtitle}` : title;
 }
 
 export function normalizeVerseDbIssue(issue: VerseDbIssue): UnifiedSearchResult {
@@ -211,7 +217,15 @@ export function normalizeVerseDbDetails(issue: VerseDbIssueDetails): UnifiedSear
     isbn: issue.isbn || null,
     keyReasons: normalizeKeyReasons(issue),
     creators,
+    ...(issue.collects?.length && { collectedIds: issue.collects.map(({ id }) => String(id)) }),
     publication: {
+      characters: rankCharacters((issue.characters ?? []).map(({ name }) => name), [
+        result.title,
+        issue.name,
+        issue.solicitation,
+      ]),
+      storyTitle: issue.series ? storyTitle(issue.series, issue.name) : null,
+      imprint: issue.series?.imprint?.name ?? null,
       coverDate: issue.cover_date || null,
       pageCount: positiveInteger(issue.page_count),
       language: languageCode(issue.series?.language),
@@ -306,6 +320,8 @@ export function normalizeVerseDbSeriesDetails(
       volumeCount: positiveInteger(released.length),
       firstVolumeDate: dates[0] ?? null,
       latestVolumeDate: dates.at(-1) ?? null,
+      characters: first?.publication?.characters ?? [],
+      imprint: series.imprint?.name ?? null,
     },
   };
 }

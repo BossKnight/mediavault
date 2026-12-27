@@ -2,17 +2,18 @@ import { CreatorsTable } from "@/features/catalog/creators-table";
 import { CrewTable } from "@/features/catalog/crew-table";
 import { PersonPhoto } from "@/features/catalog/person-photo";
 import { useTitleCredits } from "@/features/catalog/use-title-credits";
-import { hasPublisher, type Credit, type MediaType } from "@/types/media";
+import { hasPublisher, type CreatorCorrections, type Credit, type MediaType } from "@/types/media";
 
 interface CreditsSectionProps {
   entryId: string;
   mediaType: MediaType;
   // Comics and manga only: who to name when nobody is credited with a job.
   author?: string | null;
+  corrections?: CreatorCorrections;
 }
 
 /** A movie or TV show's main cast and crew, or a comic or manga's creators. */
-export function CreditsSection({ entryId, mediaType, author }: CreditsSectionProps) {
+export function CreditsSection({ entryId, mediaType, author, corrections }: CreditsSectionProps) {
   const state = useTitleCredits(entryId);
   const isComic = hasPublisher(mediaType);
   const people = isComic ? "creators" : "cast and crew";
@@ -28,7 +29,7 @@ export function CreditsSection({ entryId, mediaType, author }: CreditsSectionPro
     );
   }
   const { cast, crew } = state.credits;
-  if (isComic) return <CreatorsTable creators={crew} author={author} />;
+  if (isComic) return <CreatorsTable creators={crew} author={author} corrections={corrections} />;
   return (
     <>
       {cast.length > 0 && <CastList cast={cast} />}

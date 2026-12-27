@@ -17,8 +17,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // A provider that has nothing today rarely has it tomorrow.
 const DAILY_TRIES = 3;
 const RETRY_EVERY_DAYS = 30;
-// Leaves a scheduled run, which gets five minutes, time for books' printings and to finish its last title.
-const TIME_LIMIT_MS = 3.5 * 60 * 1000;
+// Leaves a scheduled run, which gets five minutes, time for books' printings, comics' people and to finish its last title.
+const TIME_LIMIT_MS = 3 * 60 * 1000;
 const TITLE_INTERVAL_MS = 1000;
 // TMDB allows about 40 requests a second, and a big collection has hundreds of its titles.
 const TMDB_INTERVAL_MS = 200;

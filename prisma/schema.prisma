@@ -196,6 +196,13 @@ model ComicDetail {
   volumeCount      Int?
   firstVolumeDate  DateTime?
   latestVolumeDate DateTime?
+  // Main characters first (lib/comic-characters.ts). A manga's are its first volume's.
+  characters       String[]  @default([])
+  // The issue's own title, such as "Venom". The series is in seriesName.
+  storyTitle       String?
+  // Empty when the provider knows of none, null until the daily job has read the
+  // people and the collected issues (lib/comic-people.ts).
+  imprint          String?
 }
 
 enum KeyCategory {
@@ -273,7 +280,8 @@ model UserMediaProgress {
   coverUrlOverride String?
 
   // The same for the rest of the details (lib/detail-corrections.ts). Books take only the plot
-  // and genres, movies, TV shows, comics and manga only the plot, and games all of them.
+  // and genres, movies and TV shows only the plot, comics and manga those, the date and the
+  // publisher, and games all of them.
   // No genres means automatic. The age rating corrects MediaItem.esrbRating.
   releaseDateOverride DateTime?
   developerOverride   String?
@@ -289,6 +297,17 @@ model UserMediaProgress {
   subjectsOverride String[] @default([])
   // Books only: always typed, because no provider lists them.
   illustrators     String[] @default([])
+
+  // Comics and manga only: the same for theirs (lib/comic-details.ts). `creatorsOverride` holds a
+  // list of names for each corrected job, such as {"Inker": ["Todd McFarlane"]}.
+  charactersOverride  String[]  @default([])
+  creatorsOverride    Json      @default("{}")
+  storyTitleOverride  String?
+  imprintOverride     String?
+  issueNumberOverride String?
+  coverDateOverride   DateTime?
+  // Comics and manga only: a name of the user's own that gathers several series into one.
+  seriesGroup         String?
 
   // Movies, books and games: the user's own series, when the automatic one is wrong. Null
   // means automatic, and empty means it isn't in a series.
@@ -343,8 +362,9 @@ model Copy {
   // unique: a box set's films can share one.
   barcode        String?
 
-  // Books only: what belongs to this copy's printing, typed by the user or
-  // looked up by its ISBN, which only fills in blanks (lib/book-printing.ts).
+  // What belongs to this copy's printing, typed by the user or, for a book, looked up
+  // by its ISBN, which only fills in blanks (lib/book-printing.ts). Comics have only the
+  // page count and language, and manga only the language.
   publisher       String?
   pageCount       Int?
   // As much as is known: "2009", "2009-03" or "2009-03-05". A date column
@@ -360,6 +380,8 @@ model Copy {
   variantName     String?
   // Loaded from the provider, never stored here.
   variantCoverUrl String?
+  // How collectors tell its cover apart, such as "B". Typed by the user.
+  variantLetter   String?
 
   // Games only. The box and manual are kept apart from completeness, since a
   // copy can have one without the other.

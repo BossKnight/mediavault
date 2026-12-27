@@ -20,11 +20,12 @@ import { joinSeriesByTitle, knownGame } from "@/lib/game-series";
 import { automaticSeries, effectiveSeries, type TitleSeries } from "@/lib/movie-series";
 import { buildSectionFilters, loadSectionFilters, matchesChoices } from "@/lib/section-filters";
 import { loadTaggedEntries } from "@/lib/section-tags";
-import { sortBySeries, type SeriesSortable } from "@/lib/series-order";
+import { sortBySeries } from "@/lib/series-order";
 import { applySortTitles } from "@/lib/sort-title";
 import { loadStandUpGroups } from "@/lib/stand-up";
 import {
   getDisplayTitle,
+  hasPublisher,
   MEDIA_TYPES,
   type CatalogEntry,
   type CatalogSort,
@@ -177,9 +178,10 @@ async function loadSortables(userId: string, where: Prisma.UserMediaProgressWher
 }
 
 /** Sorts by series, with what isn't in one last. A manga entry is a whole series, so its title is the series. */
-function sortBySeriesName<Entry extends SeriesSortable>(entries: Entry[]): Entry[] {
+function sortBySeriesName(entries: Sortable[]): Sortable[] {
   const sorted = sortBySeries(entries);
-  return [...sorted.filter(({ series }) => series), ...sorted.filter(({ series }) => !series)];
+  const isInSeries = ({ series, mediaType }: Sortable) => series !== null || mediaType === "MANGA";
+  return [...sorted.filter(isInSeries), ...sorted.filter((entry) => !isInSeries(entry))];
 }
 
 const sortByOwnTitle = (entries: Sortable[]) => sortBySeries(applySortTitles(entries));
@@ -195,7 +197,7 @@ const NAME_SORTS: Record<NameSort, NameOrder> = {
   author: { sort: (entries) => sortByAuthor(applySortTitles(entries)), groupOf: ({ creator }) => readAuthor(creator)?.filedAs ?? null },
   series: {
     sort: sortBySeriesName,
-    groupOf: ({ id, series, mediaType }) => (mediaType === "MANGA" ? id : (series?.name ?? null)),
+    groupOf: ({ id, series, mediaType }) => series?.name ?? (mediaType === "MANGA" ? id : null),
   },
 };
 
@@ -272,7 +274,7 @@ export async function fetchSortNeighbors(
 
 /** Names each comic's series the way the sidebar does, which depends on the user's other comics. */
 async function withSeriesLabels(userId: string, entries: CatalogEntry[]): Promise<CatalogEntry[]> {
-  if (!entries.some(({ mediaItem }) => mediaItem.mediaType === "COMIC")) return entries;
+  if (!entries.some(({ mediaItem }) => hasPublisher(mediaItem.mediaType))) return entries;
   const comicSeries = await loadComicSeries(userId);
   return entries.map((entry) => {
     const seriesLabel = comicSeries.get(entry.id)?.name;

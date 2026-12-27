@@ -196,6 +196,7 @@ export interface VerseDbSeries {
   publisher_description?: string | null;
   publisher?: VerseDbPublisher | null;
   genres?: { id: number; name: string }[];
+  imprint?: { name: string } | null;
 }
 
 // VerseDB's /issues?include=series search (searchVerseDb).
@@ -221,6 +222,8 @@ export interface VerseDbIssueDetails extends VerseDbIssue {
   publisher?: VerseDbPublisher | null;
   creators?: { name: string; role?: string | null }[];
   characters?: { name: string }[];
+  // The single issues a collection reprints.
+  collects?: { id: number }[];
   key_issue_reasons?: { name: string }[];
 }
 

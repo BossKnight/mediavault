@@ -1,4 +1,4 @@
-import type { Credit } from "@/types/media";
+import type { CreatorCorrections, Credit } from "@/types/media";
 
 /** Creator jobs worth listing, in credit order. VerseDB also credits editors and production staff. */
 export const CREATOR_ROLES = [
@@ -35,3 +35,23 @@ export function groupByRole(people: Credit[], roles: readonly string[]): RoleCre
       return { role, names: workers.map(({ name }) => name), ...(photoUrl !== undefined && { photoUrl }) };
     });
 }
+
+/** Who did each job on a comic or manga, with the user's corrections in place. The author stands in when nobody is credited. */
+export function creatorRows(
+  creators: Credit[],
+  author: string | null | undefined,
+  corrections: CreatorCorrections = {},
+): RoleCredit[] {
+  const credited = groupByRole(creators, CREATOR_ROLES);
+  const corrected = Object.entries(corrections).map(([role, names]) => ({ role, names }));
+  const isCorrected = ({ role }: RoleCredit) => role in corrections;
+  const isAuthorNeeded = credited.length === 0 && author && !corrections.Writer;
+  return [
+    ...(isAuthorNeeded ? [{ role: "Author", names: [author] }] : []),
+    ...[...credited.filter((row) => !isCorrected(row)), ...corrected].sort(
+      (a, b) => orderOf(a.role) - orderOf(b.role),
+    ),
+  ];
+}
+
+const orderOf = (role: string) => (CREATOR_ROLES.includes(role) ? CREATOR_ROLES.indexOf(role) : CREATOR_ROLES.length);
