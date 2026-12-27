@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUserId } from "@/lib/session";
 import { fetchCatalogPage, type CatalogQueryParams } from "@/lib/catalog-query";
 import { loadCatalogStats } from "@/lib/catalog-stats";
-import { LAYOUT_COOKIE, readDescendingParam, readFilterChoices, readLayout, readSectionParam, readSectionSort } from "@/lib/catalog-params";
+import { DETAILS_COOKIE, LAYOUT_COOKIE, readDescendingParam, readFilterChoices, readLayout, readSectionParam, readSectionSort } from "@/lib/catalog-params";
 import { CatalogView } from "@/features/catalog/catalog-view";
 import { AppHeader } from "@/features/navigation/app-header";
 import { CreditsFooter } from "@/features/navigation/credits-footer";
@@ -22,7 +22,8 @@ export default async function WishlistPage({ searchParams }: WishlistPageProps) 
   if (!userId) redirect("/login");
 
   const sp = await searchParams;
-  const layout = readLayout((await cookies()).get(LAYOUT_COOKIE)?.value);
+  const saved = await cookies();
+  const layout = readLayout(saved.get(LAYOUT_COOKIE)?.value);
   const section = readSectionParam(firstValue(sp.type));
   const sort = readSectionSort(firstValue(sp.sort), "WISHLIST", section);
   const params: CatalogQueryParams = {
@@ -61,6 +62,7 @@ export default async function WishlistPage({ searchParams }: WishlistPageProps) 
             initialFilters={page.filters}
             initialStats={stats}
             initialLayout={layout}
+            initialDetails={saved.get(DETAILS_COOKIE)?.value}
           />
         </Suspense>
       </main>

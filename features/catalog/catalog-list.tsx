@@ -6,6 +6,7 @@ import { EntryCoverImage } from "@/features/catalog/entry-cover-image";
 import { ImdbRating } from "@/features/catalog/imdb-rating";
 import { chunkEntries, useChunkReveal, type EntryChunk, type EntryGrouping } from "@/features/catalog/use-entry-chunks";
 import { ROW_STATES, ROW_TITLE, SELECTED_EDGE } from "@/features/catalog/row-styles";
+import { describeSeasons } from "@/lib/seasons";
 import { cn } from "@/lib/utils";
 import { getDisplayCoverUrl, getDisplayTitle, platformName, type CatalogEntry } from "@/types/media";
 
@@ -13,7 +14,7 @@ import { getDisplayCoverUrl, getDisplayTitle, platformName, type CatalogEntry } 
 const MAX_VISIBLE_GENRES = 3;
 
 // Under the title instead on small screens, and where the details pane narrows the list.
-const GENRE_COLUMN = "hidden lg:table-cell xl:hidden 2xl:table-cell";
+const GENRE_COLUMN = "hidden lg:table-cell xl:group-data-[pane]/vault:hidden 2xl:group-data-[pane]/vault:table-cell";
 
 // A row whose title fits on one line, in pixels.
 const ROW_HEIGHT = 77;
@@ -191,6 +192,7 @@ function CatalogListRow({
   const genres = mediaItem.genres.slice(0, MAX_VISIBLE_GENRES).join(", ");
   const author = mediaItem.author?.name;
   const publisher = mediaItem.comic?.publisher;
+  const seasons = mediaItem.mediaType !== "TV" ? "" : entry.completeSeries ? "Complete" : describeSeasons(entry.ownedSeasons);
   const isWanted = entry.ownership === "WISHLIST";
   const platforms = isWanted ? (entry.wantedFormat ? [entry.wantedFormat] : []) : entry.platforms;
   // Phones have no room for every column, so these sit under the title.
@@ -248,11 +250,12 @@ function CatalogListRow({
           </p>
         )}
         {genres && (
-          <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground max-sm:hidden lg:hidden xl:block 2xl:hidden">{genres}</p>
+          <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground max-sm:hidden lg:hidden xl:group-data-[pane]/vault:block 2xl:group-data-[pane]/vault:hidden">{genres}</p>
         )}
-        {showPlatform && platforms.length > 0 && (
-          <div className="mt-1 sm:hidden">
+        {showPlatform && (platforms.length > 0 || seasons) && (
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 sm:hidden">
             <PlatformChips platforms={platforms} isWanted={isWanted} />
+            {seasons && <span className="text-xs text-muted-foreground">{seasons}</span>}
           </div>
         )}
       </td>
@@ -289,6 +292,7 @@ function CatalogListRow({
       {showPlatform && (
         <td className="hidden px-4 py-2 text-muted-foreground sm:table-cell">
           {platforms.length > 0 ? <PlatformChips platforms={platforms} /> : <span className="sr-only">None</span>}
+          {seasons && <p className="mt-1 text-xs">{seasons}</p>}
         </td>
       )}
     </tr>
