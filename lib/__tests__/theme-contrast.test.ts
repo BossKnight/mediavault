@@ -119,6 +119,8 @@ const PAIRINGS: [string, string, number][] = [
   ["foreground", "accent-muted", TEXT],
   ["surface-foreground", "accent-muted", TEXT],
   ["muted-foreground", "accent-muted", TEXT],
+  // The open row's title while it is hovered (features/catalog/row-styles.ts).
+  ["accent", "accent-muted", TEXT],
   ["success-foreground", "success", TEXT],
   // Badges (components/ui/badge.tsx), also shown over cover art.
   ["success-muted-foreground", "success-muted", TEXT],

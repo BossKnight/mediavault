@@ -1,17 +1,19 @@
 import { COVER_GRID } from "@/features/catalog/cover-grid";
 import { AppHeader } from "@/features/navigation/app-header";
-import { cn } from "@/lib/utils";
+import type { CatalogLayout } from "@/types/media";
 
 interface CatalogPageSkeletonProps {
   title: string;
+  // The layout the page will open in.
+  layout: CatalogLayout;
 }
 
 /**
  * Route-level loading UI for the catalog and wishlist pages (their
- * loading.tsx files). Mirrors the real page's header and grid so content
+ * loading.tsx files). Mirrors the real page's header and layout so content
  * doesn't jump when the server render arrives.
  */
-export function CatalogPageSkeleton({ title }: CatalogPageSkeletonProps) {
+export function CatalogPageSkeleton({ title, layout }: CatalogPageSkeletonProps) {
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 xl:max-w-[96rem]">
       <AppHeader />
@@ -24,14 +26,35 @@ export function CatalogPageSkeleton({ title }: CatalogPageSkeletonProps) {
       <p role="status" className="sr-only">
         Loading {title.toLowerCase()}...
       </p>
-      <div
-        aria-hidden
-        className={cn(COVER_GRID, "xl:ml-[14.5rem] xl:mr-[27rem]")}
-      >
-        {Array.from({ length: 12 }, (_, index) => (
-          <div key={index} className="aspect-[2/3] rounded-lg bg-surface-raised motion-safe:animate-pulse" />
-        ))}
+      <div aria-hidden className="xl:ml-[14.5rem] xl:mr-[27rem]">
+        {layout === "list" ? <RowBlanks /> : <CoverBlanks />}
       </div>
     </main>
+  );
+}
+
+function CoverBlanks() {
+  return (
+    <div className={COVER_GRID}>
+      {Array.from({ length: 12 }, (_, index) => (
+        <div key={index} className="aspect-[2/3] rounded-lg bg-surface-raised motion-safe:animate-pulse" />
+      ))}
+    </div>
+  );
+}
+
+function RowBlanks() {
+  return (
+    <div className="divide-y divide-border/40 overflow-hidden rounded-card border border-border bg-surface">
+      {Array.from({ length: 8 }, (_, index) => (
+        <div key={index} className="flex items-center gap-4 px-4 py-2 motion-safe:animate-pulse">
+          <div className="h-[60px] w-10 rounded bg-surface-raised" />
+          <div className="flex flex-1 flex-col gap-2">
+            <div className="h-4 w-1/2 rounded bg-surface-raised" />
+            <div className="h-3 w-1/3 rounded bg-surface-raised" />
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }

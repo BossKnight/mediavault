@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { ChevronDown, Pencil } from "@/components/ui/icons";
 import { chunkEntries, useChunkReveal, type EntryChunk } from "@/features/catalog/use-entry-chunks";
+import { ROW_STATES, ROW_TITLE, SELECTED_EDGE } from "@/features/catalog/row-styles";
 import { tableColumns, type TableColumn } from "@/lib/table-columns";
 import { cn } from "@/lib/utils";
 import { getDisplayTitle, type CatalogEntry, type CatalogSort, type MediaType } from "@/types/media";
@@ -36,7 +37,7 @@ export function CatalogTable({ mediaType, entries, highlightedIds, selectedId, o
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Your vault</caption>
         <thead>
-          <tr className="border-b border-border">
+          <tr className="border-b border-border/40">
             <th scope="col" className="w-10">
               <span className="sr-only">Edit</span>
             </th>
@@ -98,7 +99,7 @@ function TableChunk({ chunk, children }: { chunk: EntryChunk; children: ReactEle
   const { chunkRef, revealed } = useChunkReveal<HTMLTableSectionElement>(chunk);
 
   return (
-    <tbody ref={chunkRef} className="border-b border-border last:border-0">
+    <tbody ref={chunkRef} className="border-b border-border/40 last:border-0">
       {revealed ? children : <tr aria-hidden="true" style={{ height: children.length * ROW_HEIGHT }} />}
     </tbody>
   );
@@ -116,11 +117,11 @@ function TableRow({ entry, columns, onSelect, onEdit, highlighted, selected }: T
     <tr
       onClick={() => onSelect(entry)}
       className={cn(
-        "cursor-pointer border-b border-border last:border-0 hover:bg-surface-raised",
+        ROW_STATES,
         (highlighted || selected) && "bg-accent-muted hover:bg-accent-muted",
       )}
     >
-      <td className="py-0.5 pl-1.5 align-top">
+      <td className={cn("py-0.5 pl-1.5 align-top", selected && SELECTED_EDGE)}>
         <button
           type="button"
           onClick={(event) => {
@@ -179,7 +180,7 @@ function NameButton({ entry, text, selected, onSelect }: NameButtonProps) {
       // Many issues share a series, so that alone wouldn't say which one this opens.
       aria-label={text === title ? undefined : `${text}, ${title}`}
       aria-current={selected || undefined}
-      className="focus-ring rounded text-left font-medium text-surface-foreground"
+      className={ROW_TITLE}
     >
       {text}
     </button>

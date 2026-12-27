@@ -41,19 +41,19 @@ export function FilterBar({
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 xl:flex-col xl:items-stretch xl:gap-5">
-        <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-2 xl:flex-col xl:items-stretch xl:gap-3">
+        <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
           <span id="catalog-sort-label">Sort</span>
           {/* A native select instead of Radix here: this is the one Select
               usage that renders eagerly on every catalog/wishlist visit
               rather than inside an on-demand modal, so it's worth the
               small amount of native-picker styling it gives up. */}
-          <div className="relative">
+          <div className="relative xl:flex-1">
             <select
               aria-labelledby="catalog-sort-label"
               value={sort}
               onChange={(event) => onSortChange(event.target.value as CatalogSort)}
-              className="focus-ring h-10 appearance-none sm:h-7 rounded-full border border-border bg-transparent py-0 pl-2.5 pr-6 text-xs font-medium text-foreground"
+              className="focus-ring h-10 w-full appearance-none rounded-lg border border-border bg-surface py-0 pl-3 pr-8 text-sm font-medium text-surface-foreground transition-colors hover:bg-surface-raised sm:h-9"
             >
               {[...new Set([...sortOptions, sort])].map((option) => (
                 <option key={option} value={option}>
@@ -61,7 +61,7 @@ export function FilterBar({
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-1.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           </div>
         </div>
         {children}
