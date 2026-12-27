@@ -7,14 +7,16 @@ const PROMO_ART = "https://media.rawg.io/media/games/1/a.jpg";
 const BOX = "https://images.igdb.com/igdb/image/upload/t_1080p/box.jpg";
 
 let searches: string[];
-let igdbStatus: number;
+// The status IGDB answers a title with, when it isn't 200.
+let igdbStatusFor: (title: string) => number;
 let igdbSeries: object;
 
 async function fetchStub(input: string | URL, init?: RequestInit): Promise<Response> {
   if (new URL(input).hostname === "id.twitch.tv") return Response.json({ access_token: "t", expires_in: 5_000_000 });
   if (new URL(input).hostname === "api.rawg.io") return rawgAnswer();
-  searches.push(/(?:search|name ~) "(.*?)"/.exec(String(init?.body))?.[1] ?? "");
-  return Response.json([{ name: "Halo 3", cover: { image_id: "box" }, ...igdbSeries }], { status: igdbStatus });
+  const title = /(?:search|name ~) "(.*?)"/.exec(String(init?.body))?.[1] ?? "";
+  searches.push(title);
+  return Response.json([{ name: "Halo 3", cover: { image_id: "box" }, ...igdbSeries }], { status: igdbStatusFor(title) });
 }
 
 let rawgAnswer: () => Response;
@@ -36,7 +38,7 @@ async function addGame(title: string, coverUrl: string | null, isInCollection = 
 
 beforeEach(() => {
   searches = [];
-  igdbStatus = 200;
+  igdbStatusFor = () => 200;
   igdbSeries = {};
   rawgAnswer = () => new Response(null, { status: 500 });
   vi.stubGlobal("fetch", fetchStub);
@@ -55,7 +57,7 @@ describe("updateGames", () => {
 
     const summary = await updateGames();
 
-    expect(summary).toEqual({ checked: 1, updated: 1, grouped: 0, published: 0, developed: 0, rated: 0 });
+    expect(summary).toEqual({ checked: 1, updated: 1, grouped: 0, published: 0, developed: 0, rated: 0, failed: 0 });
     expect(await prisma.mediaItem.findUnique({ where: { id } })).toMatchObject({ coverUrl: BOX, updatedAt: LONG_AGO });
   });
 
@@ -66,7 +68,7 @@ describe("updateGames", () => {
 
     const summary = await updateGames();
 
-    expect(summary).toEqual({ checked: 1, updated: 0, grouped: 0, published: 0, developed: 0, rated: 0 });
+    expect(summary).toEqual({ checked: 1, updated: 0, grouped: 0, published: 0, developed: 0, rated: 0, failed: 0 });
     // By IGDB's search, then by the title's beginning.
     expect(searches).toEqual(["Unmatched", "Unmatched"]);
   });
@@ -75,23 +77,70 @@ describe("updateGames", () => {
     vi.stubEnv("IGDB_CLIENT_ID", "");
     await addGame("Halo 3", PROMO_ART);
 
-    expect(await updateGames()).toEqual({ checked: 0, updated: 0, grouped: 0, published: 0, developed: 0, rated: 0 });
+    expect(await updateGames()).toEqual({ checked: 0, updated: 0, grouped: 0, published: 0, developed: 0, rated: 0, failed: 0 });
     expect(searches).toEqual([]);
   });
 
-  it("stops when IGDB is down", async () => {
-    igdbStatus = 503;
-    await addGame("Halo 3", PROMO_ART);
-    await addGame("Halo 4", PROMO_ART);
+  describe("when IGDB gives errors", () => {
+    beforeEach(() => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      // Real pauses after errors would take most of a minute. The clock jumps to the next one instead.
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+      vi.setTimerTickMode("nextTimerAsync");
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
 
-    await expect(updateGames()).rejects.toThrow("503");
-    expect(searches).toHaveLength(1);
+    // The latest added is looked up first.
+    async function addInLookupOrder(titles: string[]) {
+      const ids: Record<string, string> = {};
+      for (const [position, title] of titles.entries()) {
+        ids[title] = await addGame(title, PROMO_ART, true, null);
+        const createdAt = new Date(LONG_AGO.getTime() - position * 1000);
+        await prisma.mediaItem.update({ where: { id: ids[title] }, data: { createdAt, updatedAt: LONG_AGO } });
+      }
+      return ids;
+    }
+
+    it("skips a game it fails for, updates the rest, and asks again in the next run", async () => {
+      igdbStatusFor = (title) => (title === "Broken" ? 500 : 200);
+      const ids = await addInLookupOrder(["Broken", "Halo 3"]);
+
+      const summary = await updateGames();
+
+      expect(summary).toMatchObject({ checked: 1, updated: 1, failed: 1 });
+      expect(await prisma.mediaItem.findUnique({ where: { id: ids["Halo 3"] } })).toMatchObject({ coverUrl: BOX });
+      expect(await prisma.mediaItem.findUnique({ where: { id: ids.Broken } })).toMatchObject({ coverUrl: PROMO_ART, seriesName: null });
+
+      igdbStatusFor = () => 200;
+      expect(await updateGames()).toMatchObject({ checked: 1, grouped: 1, failed: 0 });
+    });
+
+    it("stops and fails after three errors in a row, keeping what it saved", async () => {
+      igdbStatusFor = (title) => (title === "Halo 3" ? 200 : 503);
+      const ids = await addInLookupOrder(["Halo 3", "A", "B", "C", "D"]);
+
+      await expect(updateGames()).rejects.toThrow(/with 1 checked.*503/);
+
+      expect(searches).toEqual(["Halo 3", "A", "B", "C"]);
+      expect(await prisma.mediaItem.findUnique({ where: { id: ids["Halo 3"] } })).toMatchObject({ coverUrl: BOX });
+      expect(await prisma.mediaItem.count({ where: { seriesName: null } })).toBe(4);
+    });
+
+    it("carries on when errors have answers between them", async () => {
+      igdbStatusFor = (title) => (title.startsWith("Broken") ? 500 : 200);
+      await addInLookupOrder(["Broken 1", "Broken 2", "Fine 1", "Broken 3", "Broken 4", "Fine 2"]);
+
+      expect(await updateGames()).toMatchObject({ checked: 2, failed: 4 });
+    });
   });
 
   it("doesn't match a game stored from IGDB by title, which could find another region's box", async () => {
     await prisma.mediaItem.update({ where: { id: await addGame("Mother 2", null) }, data: { source: "IGDB", externalId: "2899:japan" } });
 
-    expect(await updateGames()).toEqual({ checked: 0, updated: 0, grouped: 0, published: 0, developed: 0, rated: 0 });
+    expect(await updateGames()).toEqual({ checked: 0, updated: 0, grouped: 0, published: 0, developed: 0, rated: 0, failed: 0 });
     expect(searches).toEqual([]);
   });
 
@@ -99,7 +148,7 @@ describe("updateGames", () => {
     igdbSeries = { first_release_date: Date.UTC(2007, 8, 25) / 1000, collections: [{ name: "Halo", games: [1, 2] }] };
     const id = await addGame("Halo 3", "https://images.igdb.com/igdb/image/upload/t_1080p/own.jpg", true, null);
 
-    expect(await updateGames()).toEqual({ checked: 1, updated: 0, grouped: 1, published: 0, developed: 0, rated: 0 });
+    expect(await updateGames()).toEqual({ checked: 1, updated: 0, grouped: 1, published: 0, developed: 0, rated: 0, failed: 0 });
 
     expect(await prisma.mediaItem.findUnique({ where: { id } })).toMatchObject({
       seriesName: "Halo",
@@ -107,7 +156,7 @@ describe("updateGames", () => {
       coverUrl: "https://images.igdb.com/igdb/image/upload/t_1080p/own.jpg",
       updatedAt: LONG_AGO,
     });
-    expect(await updateGames()).toEqual({ checked: 0, updated: 0, grouped: 0, published: 0, developed: 0, rated: 0 });
+    expect(await updateGames()).toEqual({ checked: 0, updated: 0, grouped: 0, published: 0, developed: 0, rated: 0, failed: 0 });
   });
 
   it("asks only once about the series of a game IGDB doesn't have", async () => {
@@ -139,7 +188,7 @@ describe("updateGames", () => {
       igdbSeries = companies;
       const id = await addGameWithoutPublisher();
 
-      expect(await updateGames()).toEqual({ checked: 1, updated: 0, grouped: 0, published: 1, developed: 0, rated: 0 });
+      expect(await updateGames()).toEqual({ checked: 1, updated: 0, grouped: 0, published: 1, developed: 0, rated: 0, failed: 0 });
 
       expect(await prisma.mediaItem.findUnique({ where: { id } })).toMatchObject({ publisher, updatedAt: LONG_AGO });
       expect((await updateGames()).checked).toBe(0);
@@ -149,7 +198,7 @@ describe("updateGames", () => {
       igdbSeries = IGDB_COMPANIES;
       const id = await addGameWithoutPublisher();
 
-      expect(await updateGames()).toEqual({ checked: 1, updated: 0, grouped: 0, published: 0, developed: 0, rated: 0 });
+      expect(await updateGames()).toEqual({ checked: 1, updated: 0, grouped: 0, published: 0, developed: 0, rated: 0, failed: 0 });
 
       expect(await prisma.mediaItem.findUnique({ where: { id } })).toMatchObject({ publisher: null });
     });
@@ -212,7 +261,7 @@ describe("updateGames", () => {
       igdbSeries = IGDB_RATINGS;
       const id = await addUnratedGame();
 
-      expect(await updateGames()).toMatchObject({ checked: 1, rated: 0 });
+      expect(await updateGames()).toMatchObject({ checked: 1, rated: 0, failed: 0 });
 
       expect(await prisma.mediaItem.findUnique({ where: { id } })).toMatchObject({ esrbRating: null });
     });
