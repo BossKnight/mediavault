@@ -77,6 +77,11 @@ export function loadSortNeighbors(
   return requestEntry<{ neighbors: SortNeighbors }>(`${id}/neighbors?${params}`, { signal }, "Couldn't check its place.");
 }
 
+export function loadIsbnMatches(id: string, isbn: string, signal: AbortSignal): Promise<Result<{ titles: string[] }>> {
+  const params = new URLSearchParams({ isbn });
+  return requestEntry<{ titles: string[] }>(`${id}/isbn-matches?${params}`, { signal }, "Couldn't check the ISBN.");
+}
+
 export function saveEntry(id: string, changes: Partial<EntryChanges>): Promise<EntryResult> {
   return requestEntry(
     id,
