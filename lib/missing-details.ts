@@ -11,6 +11,7 @@ import { toPlot } from "@/lib/plot";
 import { prisma } from "@/lib/prisma";
 import { type Publication, fillPublication, publicationData } from "@/lib/publication";
 import { screenData } from "@/lib/screen-details";
+import { askTmdbInBatches } from "@/lib/tmdb-batches";
 import type { MediaType, ScreenDetails } from "@/types/media";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -20,8 +21,6 @@ const RETRY_EVERY_DAYS = 30;
 // Leaves a scheduled run, which gets five minutes, time for books' printings, comics' people and to finish its last title.
 const TIME_LIMIT_MS = 3 * 60 * 1000;
 const TITLE_INTERVAL_MS = 1000;
-// TMDB allows about 40 requests a second, and a big collection has hundreds of its titles.
-const TMDB_INTERVAL_MS = 200;
 const PRINTED_TYPES: string[] = ["BOOK", "COMIC", "MANGA"];
 const VERSEDB_TYPES: string[] = ["COMIC", "MANGA"];
 
@@ -162,7 +161,8 @@ async function findMissing(title: Title, now: Date): Promise<FoundDetails> {
       if (needsScreenDetails(title, now)) screen = result.screen;
       if (wantsNames) names = bookNames(title, result, names);
     } catch (error) {
-      if (error instanceof VerseDbLimitError) throw error;
+      // Nobody else knows a TMDB title, and a failure tells the batch it's in that TMDB may be down.
+      if (error instanceof VerseDbLimitError || isOnTmdb(title)) throw error;
       console.warn(`Couldn't look up missing details for ${title.source} ${title.externalId}`, error);
     }
   }
@@ -189,28 +189,26 @@ async function fillTitle(title: Title, now: Date): Promise<boolean> {
   return true;
 }
 
-/** Fills blank details of the titles someone owns or wants. Only what a growing manga series says of its volumes replaces a value that's there. */
-export async function fillMissingDetails(now = new Date()): Promise<MissingDetailsSummary> {
-  const titles = await prisma.mediaItem.findMany({
+function findTitles(): Promise<Title[]> {
+  return prisma.mediaItem.findMany({
     // An item added by hand has only what its owner typed, and a scanned barcode could match another title.
     where: { source: { not: "MANUAL" }, progress: { some: {} } },
     include: titleInclude,
     orderBy: { createdAt: "desc" },
   });
-  const due = titles.filter(
-    (title) =>
-      needsPublication(title, now) ||
-      needsScreenDetails(title, now) ||
-      lacksAuthors(title) ||
-      (isIncomplete(title) && isDueToday(title.createdAt, now)),
-  );
-  // Hundreds of older titles can lack these at once, so they come after everything else.
-  due.sort((a, b) => Number(lacksScreenDetails(a)) - Number(lacksScreenDetails(b)));
+}
 
+const isDue = (title: Title, now: Date) =>
+  needsPublication(title, now) ||
+  needsScreenDetails(title, now) ||
+  lacksAuthors(title) ||
+  (isIncomplete(title) && isDueToday(title.createdAt, now));
+
+/** Games, books, comics and manga, whose providers allow far fewer requests than TMDB. */
+async function fillOneByOne(titles: Title[], now: Date, stopAt: number): Promise<MissingDetailsSummary> {
   const summary: MissingDetailsSummary = { checked: 0, updated: 0 };
   let isVerseDbUsedUp = false;
-  const stopAt = Date.now() + TIME_LIMIT_MS;
-  for (const title of due) {
+  for (const title of titles) {
     if (Date.now() >= stopAt) break;
     if (isVerseDbUsedUp && VERSEDB_TYPES.includes(title.mediaType)) continue;
     try {
@@ -221,7 +219,21 @@ export async function fillMissingDetails(now = new Date()): Promise<MissingDetai
       console.warn("VerseDB's limit is used up, so the remaining comics and manga were skipped", error);
       isVerseDbUsedUp = true;
     }
-    await new Promise((resolve) => setTimeout(resolve, isOnTmdb(title) ? TMDB_INTERVAL_MS : TITLE_INTERVAL_MS));
+    await new Promise((resolve) => setTimeout(resolve, TITLE_INTERVAL_MS));
   }
   return summary;
+}
+
+/** Fills blank details of the titles someone owns or wants. Only what a growing manga series says of its volumes replaces a value that's there. */
+export async function fillMissingDetails(now = new Date()): Promise<MissingDetailsSummary> {
+  const stopAt = Date.now() + TIME_LIMIT_MS;
+  const due = (await findTitles()).filter((title) => isDue(title, now));
+
+  // First, because hundreds take about a minute this way, where one of the others can take seconds.
+  const screens = await askTmdbInBatches(due.filter(isOnTmdb), (title) => fillTitle(title, now), stopAt);
+  const others = await fillOneByOne(due.filter((title) => !isOnTmdb(title)), now, stopAt);
+  return {
+    checked: screens.length + others.checked,
+    updated: screens.filter(Boolean).length + others.updated,
+  };
 }

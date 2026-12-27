@@ -332,6 +332,35 @@ describe("fillMissingDetails", () => {
     expect(await stored(id)).toMatchObject({ showStatus: "Ended" });
   });
 
+  it("fills hundreds of movies and shows in one run, and other titles after them", async () => {
+    const user = await prisma.user.create({ data: { email: "many@example.com", passwordHash: "unused" } });
+    const movies = Array.from({ length: 45 }, (_, index) => ({ ...SCREEN, genres: ["x"], id: `movie-${index}`, externalId: String(index), title: "x", mediaType: "MOVIE" as const, createdAt: ADDED }));
+    await prisma.mediaItem.createMany({ data: movies });
+    await prisma.userMediaProgress.createMany({ data: movies.map(({ id }) => ({ userId: user.id, mediaItemId: id })) });
+    await addTitle(GAME);
+    vi.stubGlobal("fetch", async (input: string | URL) => {
+      const { hostname, pathname } = new URL(input);
+      asked.push(hostname);
+      if (hostname !== "api.themoviedb.org") return answers[hostname]!();
+      return Response.json({ id: Number(pathname.split("/").at(-1)), title: "x", original_language: "en" });
+    });
+
+    expect(await fillMissingDetails(ADDED)).toEqual({ checked: 46, updated: 46 });
+
+    expect(asked.lastIndexOf("api.themoviedb.org")).toBeLessThan(asked.indexOf("api.rawg.io"));
+    expect(await prisma.mediaItem.count({ where: { mediaType: "MOVIE", language: "en" } })).toBe(45);
+  });
+
+  it("still fills other titles when TMDB is down", async () => {
+    vi.spyOn(answers, "api.themoviedb.org").mockImplementation(() => new Response(null, { status: 503 }));
+    await addTitle({ ...SCREEN, genres: ["x"], mediaType: "MOVIE" });
+    const gameId = await addTitle(GAME);
+
+    expect(await fillMissingDetails(ADDED)).toEqual({ checked: 1, updated: 1 });
+
+    expect(await stored(gameId)).toMatchObject({ overview: "Thirty games in one." });
+  });
+
   it("leaves an item added by hand alone, even with a barcode scanned", async () => {
     const id = await addTitle({ source: "MANUAL", mediaType: "BOOK" }, ISBN);
     const before = await stored(id);

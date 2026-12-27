@@ -1,5 +1,6 @@
 import { findPersonPhoto } from "@/lib/external-apis/tmdb";
 import { prisma } from "@/lib/prisma";
+import { askTmdbInBatches } from "@/lib/tmdb-batches";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RETRY_AFTER_DAYS = 30;
@@ -7,9 +8,6 @@ const RETRY_AFTER_DAYS = 30;
 const RECHECK_AFTER_DAYS = 150;
 // Leaves a scheduled run, which gets five minutes, time to finish.
 const TIME_LIMIT_MS = 4 * 60 * 1000;
-// TMDB allows about 40 requests a second.
-const BATCH_SIZE = 20;
-const BATCH_INTERVAL_MS = 700;
 
 export interface PersonPhotosSummary {
   checked: number;
@@ -43,20 +41,6 @@ async function updatePhoto(imdbId: string, now: Date): Promise<boolean> {
 /** Looks for the photos of people in movie and TV credits. The next run carries on where this one stops. */
 export async function updatePersonPhotos(now = new Date()): Promise<PersonPhotosSummary> {
   const people = await findDuePeople(now);
-  const summary: PersonPhotosSummary = { checked: 0, found: 0 };
-  const stopAt = Date.now() + TIME_LIMIT_MS;
-
-  for (let start = 0; start < people.length && Date.now() < stopAt; start += BATCH_SIZE) {
-    if (start > 0) await new Promise((resolve) => setTimeout(resolve, BATCH_INTERVAL_MS));
-    const batch = people.slice(start, start + BATCH_SIZE);
-    const results = await Promise.allSettled(batch.map(({ imdbId }) => updatePhoto(imdbId, now)));
-    const answered = results.filter((result) => result.status === "fulfilled");
-    summary.checked += answered.length;
-    summary.found += answered.filter(({ value }) => value).length;
-    const failure = results.find((result) => result.status === "rejected");
-    if (failure) console.warn("Couldn't look up everyone on TMDB", failure.reason);
-    // TMDB is down or not configured. Whoever is left stays due for the next run.
-    if (answered.length === 0) break;
-  }
-  return summary;
+  const answers = await askTmdbInBatches(people, ({ imdbId }) => updatePhoto(imdbId, now), Date.now() + TIME_LIMIT_MS);
+  return { checked: answers.length, found: answers.filter(Boolean).length };
 }
