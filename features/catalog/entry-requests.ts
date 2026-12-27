@@ -26,6 +26,8 @@ export interface EntryChanges
   // Left out unless edited: saving them stores an older entry's guessed
   // seasons as fact.
   copies?: CopyFields[];
+  // Sent with copies: the stored ones the edit began with.
+  startingCopyIds?: string[];
   removedImageIds: string[];
   // The boxes picked for a game, one for each platform changed.
   chosenBoxIds?: string[];

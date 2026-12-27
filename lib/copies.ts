@@ -20,6 +20,10 @@ export interface CopyFields extends Partial<BookPrinting>, Partial<GameCopyDetai
   barcode?: string | null;
 }
 
+/** The ids of an entry's stored copies. One saved before copies existed has none. */
+export const storedCopyIds = (copies: { id: string | null }[]): string[] =>
+  copies.flatMap(({ id }) => (id ? [id] : []));
+
 /** What a copy says about its printing, with null or nothing for whatever it doesn't. */
 export const printingOf = (copy: Partial<BookPrinting>): BookPrinting => ({
   publisher: copy.publisher ?? null,

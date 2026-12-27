@@ -3,7 +3,8 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUserId } from "@/lib/session";
-import { fetchCatalogPage, fetchCatalogStats, type CatalogQueryParams } from "@/lib/catalog-query";
+import { fetchCatalogPage, type CatalogQueryParams } from "@/lib/catalog-query";
+import { loadCatalogStats } from "@/lib/catalog-stats";
 import { DETAILS_COOKIE, LAYOUT_COOKIE, readDescendingParam, readFilterChoices, readLayout, readSectionParam, readSectionSort } from "@/lib/catalog-params";
 import { CatalogView } from "@/features/catalog/catalog-view";
 import { AppHeader } from "@/features/navigation/app-header";
@@ -38,7 +39,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   // Fetched together, not chained: neither depends on the other's result.
   const [page, stats] = await Promise.all([
     fetchCatalogPage(userId, params),
-    fetchCatalogStats(userId, "OWNED"),
+    loadCatalogStats(userId, "OWNED"),
   ]);
 
   return (

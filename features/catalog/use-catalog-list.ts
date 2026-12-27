@@ -69,11 +69,16 @@ export function useCatalogList({
     }
   }
 
-  function refresh() {
-    void pages.refreshLoaded();
-    void refreshStats();
+  async function refreshStatsThenPage() {
+    // One after the other, so the page reuses the counts the first request just saved.
+    await refreshStats();
     // Also replaces the router's cached page, which "Back" from an item shows.
     router.refresh();
+  }
+
+  function refresh() {
+    void pages.refreshLoaded();
+    void refreshStatsThenPage();
   }
 
   const [openedOutdated] = useState(() => isListOutdated(ownership));

@@ -280,6 +280,18 @@ describe("EntryEditForm copies", () => {
     expect((await savedBody()).copies).toMatchObject([{ format: "4K UHD" }]);
   });
 
+  it("says which stored copies the edit began with, even after the entry reloads", async () => {
+    const handlers = { onSaved: vi.fn(), onDeleted: vi.fn(), onCancel: vi.fn(), onUnsavedChange: vi.fn() };
+    const dvd = copy({ id: "dvd", format: "DVD" });
+    const { rerender } = render(<EntryEditForm entry={makeEntry("MOVIE", { copies: [dvd] })} {...handlers} />);
+    fireEvent.change(screen.getByLabelText(/Edition/), { target: { value: "Widescreen" } });
+
+    const reloaded = makeEntry("MOVIE", { copies: [dvd, copy({ id: "steelbook", format: "4K UHD" })] });
+    rerender(<EntryEditForm entry={reloaded} {...handlers} />);
+
+    expect(await savedBody()).toMatchObject({ copies: [{ edition: "Widescreen" }], startingCopyIds: ["dvd"] });
+  });
+
   it("keeps copy edits when switching to the wishlist and back", async () => {
     renderForm(makeEntry("MOVIE", { copies: [copy({ format: "DVD" })] }));
     fireEvent.click(screen.getByRole("button", { name: "Blu-Ray" }));

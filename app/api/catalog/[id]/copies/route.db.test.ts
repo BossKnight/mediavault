@@ -150,6 +150,59 @@ describe("saves that overlap", () => {
   });
 });
 
+describe("editing copies that changed since the edit began", () => {
+  it("refuses to erase a copy added on another device", async () => {
+    const id = await addEntry("MOVIE", [{ format: "DVD" }]);
+    const startingCopyIds = (await storedCopies(id)).map((copy) => copy.id);
+    await add(id, { copies: [{ format: "4K UHD", edition: "Steelbook" }] });
+
+    const response = await edit(id, { copies: [{ format: "DVD", edition: "Widescreen" }], startingCopyIds, rating: 5 });
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toMatch(/another device/);
+    expect(await storedFormats(id)).toEqual(["4K UHD", "DVD"]);
+    expect(await prisma.userMediaProgress.findUnique({ where: { id } })).toMatchObject({ rating: null });
+  });
+
+  it("refuses when a scan changed a copy without adding one", async () => {
+    const id = await addEntry("MOVIE", [{ format: "DVD" }]);
+    const startingCopyIds = (await storedCopies(id)).map((copy) => copy.id);
+    await add(id, { copies: [{ format: "DVD", barcode: "043396530218" }], matchScans: true });
+
+    expect((await edit(id, { copies: [{ format: "DVD" }], startingCopyIds })).status).toBe(409);
+    expect(await storedCopies(id)).toMatchObject([{ barcode: "043396530218" }]);
+  });
+
+  it("keeps the first of two edits sent at once", async () => {
+    const id = await addEntry("MOVIE", [{ format: "DVD" }]);
+    const startingCopyIds = (await storedCopies(id)).map((copy) => copy.id);
+
+    const responses = await Promise.all(
+      ["Blu-Ray", "VHS"].map((format) => edit(id, { copies: [{ format }], startingCopyIds })),
+    );
+
+    expect(responses.map(({ status }) => status).sort()).toEqual([200, 409]);
+    expect(await storedCopies(id)).toHaveLength(1);
+  });
+
+  it("saves when the copies are still the same, or the entry had none stored", async () => {
+    const id = await addEntry("MOVIE", [], { platforms: ["DVD"] });
+    expect((await edit(id, { copies: [{ format: "DVD" }], startingCopyIds: [] })).status).toBe(200);
+    const startingCopyIds = (await storedCopies(id)).map((copy) => copy.id);
+
+    expect((await edit(id, { copies: [{ format: "Blu-Ray" }], startingCopyIds })).status).toBe(200);
+    expect(await storedFormats(id)).toEqual(["Blu-Ray"]);
+  });
+
+  it("still saves other changes when copies aren't part of the edit", async () => {
+    const id = await addEntry("MOVIE", [{ format: "DVD" }]);
+    await add(id, { copies: [{ format: "VHS" }] });
+
+    expect((await edit(id, { rating: 4, startingCopyIds: [] })).status).toBe(200);
+    expect(await storedFormats(id)).toEqual(["DVD", "VHS"]);
+  });
+});
+
 describe("a copy's own details", () => {
   const details: [MediaType, NewCopy][] = [
     ["TV", { format: "DVD", edition: "Box set", seasons: [1, 2] }],

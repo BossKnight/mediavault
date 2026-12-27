@@ -5,7 +5,7 @@ import { readDetailFields, toDetailCorrections } from "@/features/catalog/detail
 import { deleteEntry, saveEntry, type EntryChanges } from "@/features/catalog/entry-requests";
 import { readScreenFields, toScreenCorrections } from "@/features/catalog/screen-fields";
 import { usePhotoEdits } from "@/features/catalog/use-photo-edits";
-import type { CopyFields } from "@/lib/copies";
+import { storedCopyIds, type CopyFields } from "@/lib/copies";
 import { hasPublisher, type CatalogEntry, type ChoosableBox } from "@/types/media";
 
 interface EntryFormOptions {
@@ -17,6 +17,11 @@ interface EntryFormOptions {
   onDeleted: () => void;
   // Reports whether closing the form now would lose anything.
   onUnsavedChange?: (unsaved: boolean) => void;
+}
+
+interface CopyEdits {
+  copies: CopyFields[];
+  startingCopyIds: string[];
 }
 
 function readFields(entry: CatalogEntry, showsAutomaticTitle: boolean) {
@@ -62,7 +67,7 @@ function toCorrections(fields: EntryFields, entry: CatalogEntry): Partial<EntryC
 // survive a later move back.
 function toChanges(
   fields: EntryFields,
-  copies: CopyFields[] | null,
+  copyEdits: CopyEdits | null,
   entry: CatalogEntry,
   removedImageIds: string[],
   chosenBoxes: ChoosableBox[],
@@ -84,7 +89,7 @@ function toChanges(
     titleOverride: title === automatic.title ? null : title || null,
     coverUrlOverride: fields.coverUrlOverride.trim() || null,
     ...toCorrections(fields, entry),
-    ...(copies && { copies }),
+    ...copyEdits,
     removedImageIds,
     ...(chosenBoxes.length > 0 && { chosenBoxIds: chosenBoxes.map(({ id }) => id) }),
   };
@@ -102,7 +107,7 @@ export function useEntryForm({
 }: EntryFormOptions) {
   const [initialFields] = useState(() => readFields(entry, showsAutomaticTitle));
   const [fields, setFields] = useState(initialFields);
-  const [editedCopies, setEditedCopies] = useState<CopyFields[] | null>(null);
+  const [editedCopies, setEditedCopies] = useState<CopyEdits | null>(null);
   const [chosenBoxes, setChosenBoxes] = useState<ChoosableBox[]>([]);
   const photos = usePhotoEdits(entry.images);
   const [pending, setPending] = useState<"save" | "delete" | null>(null);
@@ -121,6 +126,14 @@ export function useEntryForm({
 
   function setField<Key extends keyof EntryFields>(key: Key, value: EntryFields[Key]) {
     setFields((current) => ({ ...current, [key]: value }));
+  }
+
+  /** Remembers which stored copies the first edit was made to, even if the entry reloads after it. */
+  function setCopies(copies: CopyFields[]) {
+    setEditedCopies((current) => ({
+      copies,
+      startingCopyIds: current?.startingCopyIds ?? storedCopyIds(entry.copies),
+    }));
   }
 
   /** Shows this box for its platform, in place of any cover of the user's own. */
@@ -177,8 +190,8 @@ export function useEntryForm({
     photos,
     chosenBoxes,
     chooseBox,
-    copies: editedCopies ?? entry.copies,
-    setCopies: setEditedCopies,
+    copies: editedCopies?.copies ?? entry.copies,
+    setCopies,
     pending,
     error,
     save,

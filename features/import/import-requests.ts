@@ -1,5 +1,5 @@
 import { apiErrorMessage } from "@/lib/session-expired";
-import { mergeVolumes, type CopyFields } from "@/lib/copies";
+import { mergeVolumes, storedCopyIds, type CopyFields } from "@/lib/copies";
 import { ownedVolumes } from "@/lib/volumes";
 import type { CatalogEntry, MediaType, UnifiedSearchResult } from "@/types/media";
 
@@ -82,7 +82,11 @@ export async function saveTitle(result: UnifiedSearchResult, copies: CopyFields[
   if (!existing) throw new Error(added.error);
 
   if (existing.ownership === "WISHLIST") {
-    const body = { ownership: "OWNED", copies: toAdd(copies) };
+    const body = {
+      ownership: "OWNED",
+      copies: toAdd(copies),
+      startingCopyIds: storedCopyIds(existing.copies),
+    };
     const { error } = await request(`/api/catalog/${existing.id}`, failure, { method: "PUT", body });
     if (error) throw new Error(error);
     return "moved";
