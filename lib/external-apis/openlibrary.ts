@@ -10,6 +10,7 @@ import { lookupGoogleBooksByIsbn } from "./googlebooks";
 import { findOtherEditionCover } from "./openlibrary-covers";
 import { openLibraryHeaders } from "./openlibrary-headers";
 import { requestTimeout } from "./request-timeout";
+import { withSecondTry } from "./second-try";
 import type {
   OpenLibraryAuthor,
   OpenLibraryBookData,
@@ -21,6 +22,8 @@ import type {
 
 const OPEN_LIBRARY_BASE_URL = "https://openlibrary.org";
 const MIN_GENERAL_SEARCH_LENGTH = 3;
+// Most searches are answered within 3 seconds. Those that take longer have often stalled.
+const SECOND_TRY_AFTER_MS = 4000;
 // Each author takes a request of its own.
 const MAX_AUTHORS_LOADED = 5;
 
@@ -34,6 +37,19 @@ class OpenLibraryApiError extends Error {
   }
 }
 
+async function fetchSearch(url: URL, init: RequestInit): Promise<UnifiedSearchResult[]> {
+  const response = await fetch(url, { ...init, headers: openLibraryHeaders() });
+  if (!response.ok) {
+    throw new OpenLibraryApiError(
+      `Open Library search failed with status ${response.status}`,
+      response.status,
+    );
+  }
+
+  const data = (await response.json()) as OpenLibrarySearchResponse;
+  return data.docs.map(normalizeOpenLibrarySearchDoc);
+}
+
 /**
  * Searches Open Library by title/author and returns normalized results.
  * No API key required.
@@ -44,23 +60,17 @@ export async function searchOpenLibrary(query: string): Promise<UnifiedSearchRes
   url.searchParams.set(query.length < MIN_GENERAL_SEARCH_LENGTH ? "title" : "q", query);
   url.searchParams.set("limit", "20");
 
-  const response = await fetch(url, {
-    headers: openLibraryHeaders(),
-    signal: requestTimeout(),
+  // One limit for both tries, so that a second try can't make a search take longer.
+  const signal = requestTimeout();
+  return withSecondTry(
     // Open Library asks clients to cache whenever possible. Next only
     // caches 200 responses.
-    next: { revalidate: 60 * 60 },
-  });
-
-  if (!response.ok) {
-    throw new OpenLibraryApiError(
-      `Open Library search failed with status ${response.status}`,
-      response.status,
-    );
-  }
-
-  const data = (await response.json()) as OpenLibrarySearchResponse;
-  return data.docs.map(normalizeOpenLibrarySearchDoc);
+    () => fetchSearch(url, { signal, next: { revalidate: 60 * 60 } }),
+    // Next makes a cached request wait for an identical one that's still running,
+    // so a cached second try would hang along with the first.
+    () => fetchSearch(url, { signal, cache: "no-store" }),
+    SECOND_TRY_AFTER_MS,
+  );
 }
 
 async function fetchByIsbn<Book>(
