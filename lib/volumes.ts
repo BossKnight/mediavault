@@ -53,6 +53,12 @@ export function parseVolumeList(input: string): number[] | null {
   return sortedUnique(volumes);
 }
 
+/** Splits "Naruto 12" into its series and volume. The number can belong to the name instead, as in "Mob Psycho 100". */
+export function parseTrailingNumber(title: string): { series: string; volume: number } | null {
+  const [, series, volume] = title.trim().match(/^(.*?\p{L}.*?)[\s,#]+(\d{1,3})$/u) ?? [];
+  return series && volume ? { series, volume: Number(volume) } : null;
+}
+
 /** Splits "Naruto, Vol. 12: The Great Flight" into its series and volume. Null when it names no volume. */
 export function parseVolumeTitle(title: string): { series: string; volume: number } | null {
   const [, series, volume] = title.match(/^(.*?\S)[\s,:(-]+vol(?:ume)?s?\.?\s*(\d{1,3})(?![\d.]*\d)/i) ?? [];

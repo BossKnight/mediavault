@@ -9,7 +9,7 @@ Open Library, and VerseDB to add titles — or scan a barcode — then record yo
   and copies (format or platform, edition, seasons owned).
 - **Wishlist** — track what you want to own separately from what you already do, on its own
   page; move an item to your vault from its detail view whenever you pick it up.
-- **Comics** — single issues and graphic novels in one section, with creators and key facts
+- **Comics** — single issues and graphic novels in one section, with creators, main characters and key facts
   (first appearances, cameos, deaths, origins, iconic covers).
 - **Barcode / ISBN scanning** — scan a book's ISBN, or a movie/TV/game/comic's barcode, with your
   phone or webcam (or just type the number in) to add it without searching by title. **Add item** offers
@@ -168,14 +168,15 @@ gets everything from `npm run prisma:migrate` (development) or `npm run prisma:d
 `vercel.json` sets the app up for [Vercel](https://vercel.com) with a
 [Neon](https://neon.com) Postgres 18 database in AWS US West 2 (Oregon), next to the app's region
 (`pdx1`). Only production deploys build. Each one builds the app, then applies new migrations, so
-a failed build never touches the database.
+a failed build never touches the database. Migrations wait up to 30 seconds for a
+sleeping database to wake up.
 
 Set these for the Production environment:
 
 | Variable | Value |
 |---|---|
 | `DATABASE_URL` | Neon's pooled connection string (its host contains `-pooler`) |
-| `DATABASE_URL_UNPOOLED` | The direct connection string, used only for migrations |
+| `DATABASE_URL_UNPOOLED` | The direct connection string as Neon gives it, ending in `?sslmode=require` or similar, used only for migrations |
 | `NEXTAUTH_SECRET` | A new random value, not the development one |
 | `SIGNUP_ALLOWED_EMAILS` | Emails allowed to create an account, separated by commas |
 | `RESEND_API_KEY` | Sends password reset emails (see [Password reset](#password-reset)). Without it, resets are unavailable |
@@ -230,7 +231,8 @@ Older paperbacks often have a UPC on the back instead of an ISBN. It names the p
 the 5-digit add-on beside it is part of the ISBN. `lib/book-barcode.ts` joins the two using a table of
 publishers, and the title found always has to be confirmed. The browser's own barcode reader leaves add-ons
 out, so [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) reads them. It's about 0.4 MB, and only
-downloads when a book's UPC is in view.
+downloads when a book's UPC is in view, or when the browser's reader has found nothing for about 2 seconds.
+From then on it tries every frame the browser's reader can't read.
 
 A book without a barcode has its ISBN, or an older 9-digit SBN, printed on the copyright page. Manga also has it
 above the barcode. For both, **Read a printed ISBN** finds it with [tesseract-wasm](https://github.com/robertknight/tesseract-wasm), which runs in the

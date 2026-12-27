@@ -113,6 +113,49 @@ describe("PUT /api/catalog/[id]", () => {
     expect(entry.mediaItem.overview).toBe("A cat goes home.");
   });
 
+  it("saves corrections to a comic, leaving out jobs without names", async () => {
+    findUnique.mockResolvedValue(entryRow({ mediaType: "COMIC" }));
+
+    const response = await put({
+      storyTitleOverride: " Venom ",
+      issueNumberOverride: "",
+      coverDateOverride: "May 1988",
+      releaseDateOverride: "1938-04-18",
+      charactersOverride: ["Venom"],
+      creatorsOverride: { Writer: ["David Michelinie"], Inker: [] },
+      seriesGroup: " Spider-Man ",
+      copies: [{ variantLetter: " B ", pageCount: 48, language: "en", publisher: "Marvel" }],
+    });
+
+    expect(update.mock.calls[0]![0].data).toMatchObject({
+      storyTitleOverride: "Venom",
+      issueNumberOverride: null,
+      coverDateOverride: new Date("1988-05-01"),
+      releaseDateOverride: new Date("1938-04-18"),
+      charactersOverride: ["Venom"],
+      creatorsOverride: { Writer: ["David Michelinie"] },
+      seriesGroup: "Spider-Man",
+    });
+    const { entry } = await response.json();
+    expect(entry.copies).toMatchObject([{ variantLetter: "B", pageCount: 48, language: "en" }]);
+    expect(entry.copies[0]).not.toHaveProperty("publisher");
+  });
+
+  it.each([
+    [{ coverDateOverride: "Smarch 1988" }, "Enter the cover date like Jul 2006, or just the year."],
+    [{ creatorsOverride: { Editor: ["Jim Salicrup"] } }, expect.any(String)],
+    // The digits every issue of the series shares.
+    [{ copies: [{ barcode: "759606086030" }] }, "Enter the comic's ISBN, or its whole barcode with the small digits beside it."],
+  ])("rejects %j for a comic", async (changes, error) => {
+    findUnique.mockResolvedValue(entryRow({ mediaType: "COMIC" }));
+
+    const response = await put(changes);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error });
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("goes back to the automatic plot when the user's is cleared, and rejects one that's too long", async () => {
     await put({ overviewOverride: "" });
     const tooLong = await put({ overviewOverride: "x".repeat(10_001) });
@@ -260,7 +303,10 @@ describe("PUT /api/catalog/[id] for a book", () => {
 
     await put(corrections);
 
-    expect(update.mock.calls[0]![0].data).toEqual({ overviewOverride: corrections.overviewOverride });
+    const { data } = update.mock.calls[0]![0];
+    expect(data).toMatchObject({ overviewOverride: corrections.overviewOverride });
+    expect(data).not.toHaveProperty("authorsOverride");
+    expect(data).not.toHaveProperty("subtitleOverride");
   });
 });
 
@@ -319,12 +365,15 @@ describe("PUT /api/catalog/[id] for a game", () => {
     expect(entry.copies).toMatchObject([{ barcode: "123" }, { barcode: "850024479340", ...details }]);
   });
 
-  it("takes only the plot from corrected details for comics", async () => {
+  it("ignores a developer and age rating for comics", async () => {
     findUnique.mockResolvedValue(entryRow({ mediaType: "COMIC" }));
 
     await put({ rating: 4, ...corrections });
 
-    expect(update.mock.calls[0]![0].data).toEqual({ rating: 4, overviewOverride: "Mario meets Yoshi." });
+    const { data } = update.mock.calls[0]![0];
+    expect(data).toMatchObject({ rating: 4, overviewOverride: "Mario meets Yoshi." });
+    expect(data).not.toHaveProperty("developerOverride");
+    expect(data).not.toHaveProperty("ageRatingOverride");
   });
 
   it("refuses someone who isn't signed in", async () => {

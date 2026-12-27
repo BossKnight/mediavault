@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { fillComicPeople } from "@/lib/comic-people";
 import { isScheduler } from "@/lib/cron-auth";
 import { fillMissingPrintings } from "@/lib/book-printing";
 import { recordJobRun } from "@/lib/job-runs";
@@ -7,10 +8,11 @@ import { fillMissingDetails } from "@/lib/missing-details";
 // The most Vercel's free plan allows.
 export const maxDuration = 300;
 
-/** Books' printings first: they're few, and stop early enough to leave the rest most of the run. */
+/** Books' printings and comics' people first: they're few, and stop early enough to leave the rest most of the run. */
 async function fillDetails() {
   const printings = await fillMissingPrintings();
-  return { ...(await fillMissingDetails()), printings };
+  const people = await fillComicPeople();
+  return { ...(await fillMissingDetails()), printings, people };
 }
 
 /** Fills blank covers, plots, genres and books' printing details once a day (see vercel.json for its schedule). */

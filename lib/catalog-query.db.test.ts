@@ -37,6 +37,47 @@ beforeEach(async () => {
 });
 
 describe("fetchCatalogPage", () => {
+  it("lists series of one group together, one series after another", async () => {
+    const addIssue = async (seriesName: string, issueNumber: number, year: number, entry = {}) => {
+      const title = `${seriesName} #${issueNumber}`;
+      await addEntry(userId, title, entry, "COMIC");
+      await prisma.mediaItem.updateMany({
+        where: { title },
+        data: { releaseDate: new Date(`${year}-01-02`) },
+      });
+      const { id } = await prisma.mediaItem.findFirstOrThrow({ where: { title } });
+      await prisma.comicDetail.create({
+        data: { mediaItemId: id, seriesName, issueNumber: String(issueNumber), issueOrder: issueNumber },
+      });
+    };
+    const inGroup = { seriesGroup: "Ninja Turtles" };
+    await addIssue("TMNT Adventures", 2, 1989, inGroup);
+    await addIssue("TMNT", 1, 1984, { seriesGroup: "ninja turtles" });
+    await addIssue("TMNT Adventures", 1, 1989, { ...inGroup, issueNumberOverride: "3" });
+    await addIssue("TMNT", 2, 1985, inGroup);
+    await addIssue("Saga", 1, 2012);
+
+    const page = await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "COMIC", sort: "series" });
+    const { filters } = await fetchCatalogStats(userId, "OWNED");
+
+    expect(titles(page)).toEqual(["TMNT #1", "TMNT #2", "TMNT Adventures #2", "TMNT Adventures #3", "Saga #1"]);
+    expect(new Set(page.entries.slice(0, 4).map(({ seriesLabel }) => seriesLabel?.toLowerCase())).size).toBe(1);
+    const series = filters.COMIC?.find(({ key }) => key === "series")?.options.map(({ label, count }) => [label.toLowerCase(), count]);
+    expect(series).toEqual([["ninja turtles", 4], ["saga", 1]]);
+  });
+
+  it("lists grouped manga under the group, among the rest", async () => {
+    await addEntry(userId, "Akira", {}, "MANGA");
+    await addEntry(userId, "Boruto", { seriesGroup: "Naruto books" }, "MANGA");
+    await addEntry(userId, "Naruto", { seriesGroup: "Naruto books" }, "MANGA");
+    await addEntry(userId, "One Piece", {}, "MANGA");
+
+    const page = await fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "MANGA", sort: "series" });
+
+    expect(titles(page)).toEqual(["Akira", "Boruto", "Naruto", "One Piece"]);
+    expect(page.entries.map(({ seriesLabel }) => seriesLabel)).toEqual(["Akira", "Naruto books", "Naruto books", "One Piece"]);
+  });
+
   it("returns an empty page for a user with no entries", async () => {
     await addEntry(otherUserId, "Dune");
 

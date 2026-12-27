@@ -8,6 +8,7 @@ import { fillEntryPrintings } from "@/lib/book-printing";
 import { findInvalidBarcode } from "@/lib/copy-isbns";
 import {
   bookCorrectionFields,
+  comicCorrectionFields,
   detailCorrectionFields,
   movieCorrectionFields,
   showCorrectionFields,
@@ -16,7 +17,7 @@ import { chooseBoxesData } from "@/lib/game-boxes/choices";
 import { type CopyFields, cleanCopies, replaceCopiesData } from "@/lib/copies";
 import { deletePhotoFiles } from "@/lib/photo-storage";
 import { availableCover, isPhotoUrl } from "@/lib/photo-url";
-import { MAX_PHOTOS, MAX_TITLE_LENGTH, hasPublisher } from "@/types/media";
+import { MAX_PHOTOS, MAX_TITLE_LENGTH } from "@/types/media";
 import { copiesInputSchema, formatInputSchema } from "@/lib/copies-schema";
 
 // More platforms than one game comes out on.
@@ -54,19 +55,24 @@ const updateCatalogSchema = z.object({
   overviewOverride: detailCorrectionFields.overviewOverride,
 });
 
+const updateComicSchema = updateCatalogSchema.extend(comicCorrectionFields);
 const updateSchemas = {
   MOVIE: updateCatalogSchema.extend(movieCorrectionFields),
   TV: updateCatalogSchema.extend(showCorrectionFields),
   GAME: updateCatalogSchema.extend(detailCorrectionFields),
   BOOK: updateCatalogSchema.extend(bookCorrectionFields),
-  COMIC: updateCatalogSchema,
-  MANGA: updateCatalogSchema,
+  COMIC: updateComicSchema,
+  MANGA: updateComicSchema,
 };
 
 /** The message for a book's ISBN, or another title's barcode, typed wrong. */
 function barcodeError(copies: CopyFields[], { copies: stored, mediaItem: { mediaType } }: StoredEntry): string | null {
-  if (hasPublisher(mediaType)) return null;
+  // A manga copy holds many volumes, so it has no barcode to type.
+  if (mediaType === "MANGA") return null;
   if (!findInvalidBarcode(copies, stored, mediaType)) return null;
+  if (mediaType === "COMIC") {
+    return "Enter the comic's ISBN, or its whole barcode with the small digits beside it.";
+  }
   const number = mediaType === "BOOK" ? "ISBN" : "barcode";
   return `That ${number} isn't valid. Check the number and try again.`;
 }

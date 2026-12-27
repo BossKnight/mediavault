@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { FormField } from "@/components/ui/form-field";
-import { BookFormatSelect } from "@/features/catalog/book-format-select";
 import { ChoiceSelect } from "@/features/catalog/choice-select";
+import { FormatSelect } from "@/features/catalog/format-select";
 import { BOOK_COUNTRIES, BOOK_LANGUAGES } from "@/lib/book-origin";
 import { type CopyFields, isSamePrinting, printingOf } from "@/lib/copies";
 import { formatPublicationDate } from "@/lib/publication-date";
 import { languageName } from "@/lib/publication-facts";
-import { MAX_PUBLISHER_LENGTH, type BookPrinting, type CatalogCopy } from "@/types/media";
+import { BOOK_FORMATS, MAX_PUBLISHER_LENGTH, type BookPrinting, type CatalogCopy } from "@/types/media";
 
 type BookCopy = CopyFields & Pick<CatalogCopy, "isbn">;
 
@@ -68,7 +68,12 @@ export function BookPrintingFields({ copy, isLookedUp, onChange }: BookPrintingF
         onChange={(event) => change({ pageCount: Number(onlyDigits(event.target.value)) || null })}
       />
       <div className="sm:col-span-2">
-        <BookFormatSelect label="Format" value={copy.format} onChange={(format) => onChange({ ...copy, format })} />
+        <FormatSelect
+          label="Format"
+          value={copy.format}
+          formats={BOOK_FORMATS}
+          onChange={(format) => onChange({ ...copy, format })}
+        />
       </div>
       <FormField
         label="Publisher"

@@ -12,7 +12,6 @@ interface DetailsPaneProps {
   onDeleted: () => void;
   // Editing starts on `entry`, so the pane must stay on it as the list changes.
   onEdit: (entry: CatalogEntry) => void;
-  onUnsavedChange: (unsaved: boolean) => void;
   siblings: EntrySiblings;
   // Editing ended on another entry of the list.
   onShowEntry: (entry: CatalogEntry) => void;
@@ -34,7 +33,6 @@ export function DetailsPane({
   onUpdated,
   onDeleted,
   onEdit,
-  onUnsavedChange,
   siblings,
   onShowEntry,
   editedId,
@@ -52,7 +50,6 @@ export function DetailsPane({
       onUpdated={onUpdated}
       onDeleted={onDeleted}
       onEdit={() => onEdit(entry)}
-      onUnsavedChange={onUnsavedChange}
       siblings={siblings}
       onShowEntry={onShowEntry}
       focusEditButton={entry.id === editedId}

@@ -1,3 +1,4 @@
+import { CharacterList } from "@/features/catalog/character-list";
 import { CreditsSection } from "@/features/catalog/credits-section";
 import { DetailsShowcase } from "@/features/catalog/details-showcase";
 import type { EntryOverviewProps } from "@/features/catalog/entry-overview";
@@ -6,6 +7,7 @@ import { PublicationFacts } from "@/features/catalog/publication-facts";
 import { useReleasedVolumes } from "@/features/catalog/use-released-volumes";
 import { YourCopySection } from "@/features/catalog/your-copy-section";
 import { publicationHeading } from "@/lib/publication-facts";
+import { cn } from "@/lib/utils";
 import { ownedVolumes } from "@/lib/volumes";
 import { getDisplayTitle, type CatalogEntry } from "@/types/media";
 
@@ -13,11 +15,13 @@ import { getDisplayTitle, type CatalogEntry } from "@/types/media";
 export function PublicationOverview({ entry, headingLevel, actions }: EntryOverviewProps) {
   const { mediaItem, ownership, wantedFormat } = entry;
   const releasedVolumes = useReleasedVolumes(mediaItem);
+  const characters = mediaItem.comic?.characters ?? [];
+  const isPage = headingLevel === "h1";
 
   return (
     <DetailsShowcase
       entry={entry}
-      isPage={headingLevel === "h1"}
+      isPage={isPage}
       actions={actions}
       heading={<PublicationTitle entry={entry} headingLevel={headingLevel} volumeCount={releasedVolumes?.length} />}
       facts={<PublicationFacts entry={entry} volumeCount={releasedVolumes?.length} />}
@@ -26,7 +30,15 @@ export function PublicationOverview({ entry, headingLevel, actions }: EntryOverv
         <p className="whitespace-pre-line text-sm leading-relaxed">{mediaItem.overview}</p>
       )}
       <KeyFacts keyReasons={mediaItem.keyReasons} />
-      <CreditsSection entryId={entry.id} mediaType={mediaItem.mediaType} author={mediaItem.creator} />
+      <div className={cn("grid items-start gap-5", isPage && characters.length > 0 && "lg:grid-cols-2")}>
+        <CreditsSection
+          entryId={entry.id}
+          mediaType={mediaItem.mediaType}
+          author={mediaItem.creator}
+          corrections={entry.creatorsOverride}
+        />
+        <CharacterList characters={characters} />
+      </div>
       {ownership === "WISHLIST" && wantedFormat && (
         <p className="text-sm">
           <span className="font-medium">Format you want:</span> {wantedFormat}

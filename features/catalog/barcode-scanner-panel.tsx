@@ -7,6 +7,7 @@ import { apiErrorMessage } from "@/lib/session-expired";
 import { Input } from "@/components/ui/input";
 import { Loader } from "@/components/ui/icons";
 import { OwnedCopiesNote } from "@/features/catalog/owned-copies-note";
+import { CameraControls } from "@/features/catalog/camera-controls";
 import { IsbnXButton } from "@/features/catalog/isbn-x-button";
 import { PrintedIsbnSwitch } from "@/features/catalog/printed-isbn-switch";
 import { useBarcodeCamera } from "@/features/catalog/use-barcode-camera";
@@ -67,9 +68,8 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
   useEffect(() => () => clearTimeout(typingTimerRef.current), []);
 
   const printed = usePrintedIsbn();
-  const { videoRef, state: cameraState, start, stop } = useBarcodeCamera({
+  const { videoRef, state: cameraState, start, stop, controls } = useBarcodeCamera({
     startsOnMount: cameraSupported,
-    intervalMs: 400,
     readsBooks: mediaType === "BOOK",
     printedReader: printed.reader,
     onRead: (code) => {
@@ -258,6 +258,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
               </div>
             )}
           </div>
+          <CameraControls controls={controls} />
           {hasPrintedIsbn(mediaType) && <PrintedIsbnSwitch mediaType={mediaType} printed={printed} />}
         </div>
       )}

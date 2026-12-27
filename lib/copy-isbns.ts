@@ -1,4 +1,4 @@
-import { isReadableBarcode } from "@/lib/barcode-input";
+import { identifiesCopy, isReadableBarcode } from "@/lib/barcode-input";
 import { isIsbn, toIsbn13 } from "@/lib/isbn";
 import type { MediaType } from "@/types/media";
 
@@ -16,7 +16,13 @@ export function copyIsbns(titleIsbn: string | null, copies: WithBarcode[]): (str
   return own.map((isbn, index) => (index === firstWithout ? titleIsbn : isbn));
 }
 
-/** A number typed as a book's ISBN or another title's barcode that can't be one. A barcode saved before is left alone. */
+/** Whether a code is worth saving on a copy of this type. A comic's needs the digits that name the issue. */
+function isUsableBarcode(code: string, mediaType: MediaType): boolean {
+  if (mediaType !== "GAME" && isIsbn(code)) return true;
+  return isReadableBarcode(code, mediaType) && identifiesCopy(code, mediaType);
+}
+
+/** A number typed as a book's ISBN, or another title's barcode, that can't be one. A barcode saved before is left alone. */
 export function findInvalidBarcode(
   copies: WithBarcode[],
   stored: WithBarcode[],
@@ -25,5 +31,5 @@ export function findInvalidBarcode(
   const known = new Set(stored.map(({ barcode }) => barcode));
   return copies
     .flatMap(({ barcode }) => barcode ?? [])
-    .find((barcode) => !known.has(barcode) && !(mediaType === "BOOK" && isIsbn(barcode)) && !isReadableBarcode(barcode, mediaType));
+    .find((barcode) => !known.has(barcode) && !isUsableBarcode(barcode, mediaType));
 }

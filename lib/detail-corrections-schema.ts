@@ -2,10 +2,14 @@ import { z } from "zod";
 import { BOOK_LANGUAGES } from "@/lib/book-origin";
 import { ESRB_RATINGS } from "@/lib/esrb-ratings";
 import { nameListSchema } from "@/lib/name-list-schema";
+import { parsePublicationDate } from "@/lib/publication-date";
 import {
+  EDITABLE_JOBS,
   MAX_CERTIFICATION_LENGTH,
+  MAX_CHARACTERS,
   MAX_GENRES,
   MAX_GENRE_LENGTH,
+  MAX_ISSUE_NUMBER_LENGTH,
   MAX_OUTLINE_LENGTH,
   MAX_OVERVIEW_LENGTH,
   MAX_PUBLISHER_LENGTH,
@@ -27,6 +31,7 @@ const correctedText = (name: string, maxLength: number) =>
     .optional();
 
 const FIRST_GAME_YEAR = 1950;
+const FIRST_COMIC_YEAR = 1900;
 const FIRST_FILM_YEAR = 1888;
 
 const releaseDateSchema = (earliestYear: number) =>
@@ -36,6 +41,14 @@ const releaseDateSchema = (earliestYear: number) =>
     .transform((date) => new Date(date))
     .nullable()
     .optional();
+
+const coverDateSchema = z.string().transform((value, context) => {
+  if (!value.trim()) return null;
+  const date = parsePublicationDate(value);
+  if (date) return new Date(date);
+  context.addIssue("Enter the cover date like Jul 2006, or just the year.");
+  return z.NEVER;
+});
 
 /** Corrections to a game's details as the API accepts them. null follows the provider's value again. */
 export const detailCorrectionFields = {
@@ -55,6 +68,23 @@ export const bookCorrectionFields = {
   illustrators: nameListSchema("illustrator").optional(),
   subjectsOverride: nameListSchema("subject", MAX_SUBJECTS, MAX_SUBJECT_LENGTH).optional(),
   genresOverride: detailCorrectionFields.genresOverride,
+};
+
+/** The same for a comic or manga. A job left out, or without names, follows the provider's again. */
+export const comicCorrectionFields = {
+  releaseDateOverride: releaseDateSchema(FIRST_COMIC_YEAR),
+  coverDateOverride: coverDateSchema.nullable().optional(),
+  publisherOverride: detailCorrectionFields.publisherOverride,
+  imprintOverride: correctedText("imprint", MAX_PUBLISHER_LENGTH),
+  storyTitleOverride: correctedText("title", MAX_TITLE_LENGTH),
+  issueNumberOverride: correctedText("issue number", MAX_ISSUE_NUMBER_LENGTH),
+  seriesGroup: correctedText("series group", MAX_TITLE_LENGTH),
+  genresOverride: detailCorrectionFields.genresOverride,
+  charactersOverride: nameListSchema("character", MAX_CHARACTERS).optional(),
+  creatorsOverride: z
+    .partialRecord(z.enum(EDITABLE_JOBS), nameListSchema("creator"))
+    .transform((jobs) => Object.fromEntries(Object.entries(jobs).filter(([, names]) => names.length > 0)))
+    .optional(),
 };
 
 /** The same for a movie. */
