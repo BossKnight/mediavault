@@ -10,6 +10,19 @@ export async function loadOwnedEntry(id: string, userId: string, client: Prisma.
 }
 
 /**
+ * Whether an entry's copies differ from the ones an edit started with. Any save that rewrites
+ * copies gives them new ids. The entry's own updatedAt can't tell, since adding a copy leaves it alone.
+ */
+export async function haveCopiesChanged(
+  tx: Prisma.TransactionClient,
+  progressId: string,
+  startingCopyIds: string[],
+): Promise<boolean> {
+  const stored = await tx.copy.findMany({ where: { progressId }, select: { id: true } });
+  return stored.length !== startingCopyIds.length || stored.some(({ id }) => !startingCopyIds.includes(id));
+}
+
+/**
  * Makes other saves to this entry wait until the transaction ends. Saving
  * copies rewrites all of them, so two at once would lose one's changes.
  */

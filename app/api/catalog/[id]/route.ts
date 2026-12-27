@@ -1,9 +1,10 @@
+import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserId } from "@/lib/session";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
-import { loadOwnedEntry } from "@/lib/owned-entry";
+import { haveCopiesChanged, loadOwnedEntry, lockEntry } from "@/lib/owned-entry";
 import { fillEntryPrintings } from "@/lib/book-printing";
 import { findInvalidBarcode } from "@/lib/copy-isbns";
 import {
@@ -17,7 +18,7 @@ import { chooseBoxesData } from "@/lib/game-boxes/choices";
 import { type CopyFields, cleanCopies, replaceCopiesData } from "@/lib/copies";
 import { deletePhotoFiles } from "@/lib/photo-storage";
 import { availableCover, isPhotoUrl } from "@/lib/photo-url";
-import { MAX_PHOTOS, MAX_TITLE_LENGTH } from "@/types/media";
+import { MAX_COPIES, MAX_PHOTOS, MAX_TITLE_LENGTH } from "@/types/media";
 import { copiesInputSchema, formatInputSchema } from "@/lib/copies-schema";
 
 // More platforms than one game comes out on.
@@ -31,6 +32,8 @@ const updateCatalogSchema = z.object({
   reviewNotes: z.string().max(4000).nullable().optional(),
   // Replaces every copy.
   copies: copiesInputSchema.optional(),
+  // The copies stored when the edit began, so it can't erase one added since on another device.
+  startingCopyIds: z.array(z.string()).max(MAX_COPIES).optional(),
   // Wishlist only: the format to look for. Kept through a move to the vault and back.
   wantedFormat: formatInputSchema.optional(),
   // null clears the override and falls back to the shared MediaItem value;
@@ -77,6 +80,15 @@ function barcodeError(copies: CopyFields[], { copies: stored, mediaItem: { media
   return `That ${number} isn't valid. Check the number and try again.`;
 }
 
+/** Stores the changes, or returns null when the copies are no longer the ones the edit started with. */
+function updateEntry(id: string, data: Prisma.UserMediaProgressUpdateInput, startingCopyIds?: string[]) {
+  return prisma.$transaction(async (tx) => {
+    await lockEntry(tx, id);
+    if (startingCopyIds && (await haveCopiesChanged(tx, id, startingCopyIds))) return null;
+    return tx.userMediaProgress.update({ where: { id }, data, include: catalogEntryInclude });
+  });
+}
+
 export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -101,7 +113,14 @@ export async function PUT(
     );
   }
 
-  const { copies, chosenBoxIds = [], removedImageIds = [], coverUrlOverride = existing.coverUrlOverride, ...data } = parsed.data;
+  const {
+    copies,
+    startingCopyIds,
+    chosenBoxIds = [],
+    removedImageIds = [],
+    coverUrlOverride = existing.coverUrlOverride,
+    ...data
+  } = parsed.data;
   const invalidBarcode = copies && barcodeError(copies, existing);
   if (invalidBarcode) return NextResponse.json({ error: invalidBarcode }, { status: 400 });
   const boxesData = await chooseBoxesData(id, chosenBoxIds);
@@ -115,9 +134,9 @@ export async function PUT(
   const cover = availableCover(coverUrlOverride, keptImages);
   const copiesData = copies ? replaceCopiesData(cleanCopies(copies, existing.mediaItem.mediaType)) : {};
 
-  const updated = await prisma.userMediaProgress.update({
-    where: { id },
-    data: {
+  const updated = await updateEntry(
+    id,
+    {
       ...data,
       ...copiesData,
       ...boxesData,
@@ -126,8 +145,14 @@ export async function PUT(
         images: { deleteMany: { id: { in: removedImages.map((image) => image.id) } } },
       }),
     },
-    include: catalogEntryInclude,
-  });
+    copies && startingCopyIds,
+  );
+  if (!updated) {
+    return NextResponse.json(
+      { error: "This item's copies changed on another device or tab. Reload the page, then make your changes again." },
+      { status: 409 },
+    );
+  }
   await deletePhotoFiles(removedImages);
 
   return NextResponse.json({ entry: toCatalogEntry(copies ? await fillEntryPrintings(updated) : updated) });

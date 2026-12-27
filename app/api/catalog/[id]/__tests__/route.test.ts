@@ -7,7 +7,10 @@ const { findUnique, findBoxes, update, getCurrentUserId } = vi.hoisted(() => ({
   update: vi.fn(),
   getCurrentUserId: vi.fn(),
 }));
-vi.mock("@/lib/prisma", () => ({ prisma: { userMediaProgress: { findUnique, update }, gameBox: { findMany: findBoxes } } }));
+vi.mock("@/lib/prisma", () => {
+  const client = { userMediaProgress: { findUnique, update }, gameBox: { findMany: findBoxes }, $queryRaw: vi.fn() };
+  return { prisma: { ...client, $transaction: (run: (tx: typeof client) => unknown) => run(client) } };
+});
 vi.mock("@/lib/session", () => ({ getCurrentUserId }));
 
 import { PUT } from "@/app/api/catalog/[id]/route";
