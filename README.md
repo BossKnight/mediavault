@@ -168,14 +168,15 @@ gets everything from `npm run prisma:migrate` (development) or `npm run prisma:d
 `vercel.json` sets the app up for [Vercel](https://vercel.com) with a
 [Neon](https://neon.com) Postgres 18 database in AWS US West 2 (Oregon), next to the app's region
 (`pdx1`). Only production deploys build. Each one builds the app, then applies new migrations, so
-a failed build never touches the database.
+a failed build never touches the database. Migrations wait up to 30 seconds for a
+sleeping database to wake up.
 
 Set these for the Production environment:
 
 | Variable | Value |
 |---|---|
 | `DATABASE_URL` | Neon's pooled connection string (its host contains `-pooler`) |
-| `DATABASE_URL_UNPOOLED` | The direct connection string, used only for migrations |
+| `DATABASE_URL_UNPOOLED` | The direct connection string as Neon gives it, ending in `?sslmode=require` or similar, used only for migrations |
 | `NEXTAUTH_SECRET` | A new random value, not the development one |
 | `SIGNUP_ALLOWED_EMAILS` | Emails allowed to create an account, separated by commas |
 | `RESEND_API_KEY` | Sends password reset emails (see [Password reset](#password-reset)). Without it, resets are unavailable |
