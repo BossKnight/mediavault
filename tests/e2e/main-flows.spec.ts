@@ -1,17 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
-
-const EMAIL = process.env.SEED_DEMO_EMAIL ?? "demo@mediavault.app";
-const PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "password123";
+import { expect, test } from "@playwright/test";
+import { signIn } from "./account";
 
 const createdEntryIds: string[] = [];
-
-async function signIn(page: Page) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(EMAIL);
-  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Your vault", exact: true })).toBeVisible();
-}
 
 const uniqueTitle = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`;
 

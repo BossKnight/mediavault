@@ -108,8 +108,9 @@ before each test. It refuses any other database name, so it can't wipe your deve
 
 ## Browser tests
 
-The tests in `tests/e2e/` sign in, add a title, edit a copy and sign out in Chrome, against the
-running app. Seed the demo account, start the production build with `npm run build && npm start`,
+The tests in `tests/e2e/` run in Chrome against the running app. They sign in, add a title, edit a
+copy and sign out at desktop width, and scan barcodes and import a list at both phone and desktop
+widths. Seed the demo account, start the production build with `npm run build && npm start`,
 then run this in a second terminal:
 
 ```bash
@@ -117,7 +118,13 @@ npm run test:e2e
 ```
 
 They remove what they add. Set `CHROME_PATH` if Chrome isn't installed in its usual place. Signing
-in is limited to 10 times in 15 minutes and 20 times an hour, which is six runs an hour.
+in is limited to 10 times in 15 minutes and 20 times an hour, and each run signs in four times. That
+allows two runs in 15 minutes and five an hour.
+
+Title and barcode lookups get fixed answers, so run the app without `TMDB_API_KEY`: with it, saving
+asks TMDB about the made-up movies and is refused. Chrome plays a drawn barcode as its camera, and
+the app's backup reader reads it. The reader built into Chrome on Android can only be tried on a
+phone.
 
 ## Page size check
 
