@@ -16,6 +16,7 @@
     "test:db": "vitest run --project db",
     "test:e2e": "playwright test",
     "check:size": "tsx scripts/check-vault-size.ts",
+    "check:functions": "tsx scripts/check-function-size.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
