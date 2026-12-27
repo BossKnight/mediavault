@@ -23,7 +23,7 @@ const SORTS: CatalogSort[] = ["recent", "author", "series", "title", "imdb", "ra
 
 // What each table's headings sort by, beyond the sorts above.
 const COLUMN_SORTS: Partial<Record<MediaType, ColumnSort[]>> = {
-  BOOK: ["isbn", "format", "pages", "publisher", "released", "genre"],
+  BOOK: ["format", "pages", "publisher", "released", "genre"],
   COMIC: ["issue", "publisher", "released"],
   MANGA: ["issue", "publisher", "released"],
 };

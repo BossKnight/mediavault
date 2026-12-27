@@ -54,7 +54,7 @@ export const change: ChangelogChange = {
     },
     BOOK: {
       new: [
-        "On computers, List shows books as a table: author, title, ISBN, format, pages, publisher, publication date and genre. Choose a heading to sort by it, and again to turn the order around. The pencil opens Edit.",
+        "On computers, List shows books as a table: author, title, format, pages, publisher, publication date and genre. Choose a heading to sort by it, and again to turn the order around. The pencil opens Edit.",
         "Cards is a new view between Thumbnails and List, with each book’s cover, author, ISBN, publisher and year.",
         "Choose an author from the list to see only their books. Authors are filed by last name, and you can combine one with fiction or non-fiction.",
         "Genres come from a short list, such as Horror, Science fiction or Classics.",

@@ -26,7 +26,6 @@ describe("tableColumns for books", () => {
     expect(row).toEqual({
       Author: ["Stephen King"],
       Title: ["Nightmares & Dreamscapes"],
-      ISBN: ["9780670851089"],
       Format: ["Hardcover"],
       Pages: ["816"],
       Publisher: ["Viking"],
@@ -40,13 +39,19 @@ describe("tableColumns for books", () => {
 
     const row = rowOf(entryOf("BOOK", {}, { copies: [copy(printing), copy(printing), paperback] }));
 
-    expect(row).toMatchObject({ ISBN: ["9780670851089", null], Pages: ["816", null], "Publication date": ["Oct 1993", "1994"] });
+    expect(row).toMatchObject({ Pages: ["816", null], "Publication date": ["Oct 1993", "1994"] });
+  });
+
+  it("shows copies that differ only by ISBN once", () => {
+    const row = rowOf(entryOf("BOOK", {}, { copies: [copy(printing), copy({ ...printing, isbn: "9780450610097" })] }));
+
+    expect(row).toMatchObject({ Format: ["Hardcover"], Pages: ["816"] });
   });
 
   it("falls back to the book's own year, and leaves the rest blank", () => {
     const row = rowOf(entryOf("BOOK", { releaseDate: "1992-01-01T00:00:00.000Z" }));
 
-    expect(row).toMatchObject({ Author: [null], ISBN: [null], Genre: [null], "Publication date": ["1992"] });
+    expect(row).toMatchObject({ Author: [null], Genre: [null], "Publication date": ["1992"] });
   });
 });
 

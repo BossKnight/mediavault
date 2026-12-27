@@ -46,6 +46,15 @@ export function printingLines({ copies, mediaItem }: CatalogEntry): PrintingLine
   return different.size > 0 ? [...different.values()] : [blank];
 }
 
+/**
+ * A book's copies as the table shows them. It has no ISBN column, so copies
+ * that differ only by ISBN would look like the same line twice.
+ */
+function tableLines(entry: CatalogEntry): PrintingLine[] {
+  const lines = printingLines(entry).map((line) => ({ ...line, isbn: null }));
+  return [...new Map(lines.map((line) => [JSON.stringify(line), line])).values()];
+}
+
 export interface PublicationName {
   // With its start year, such as "Avengers (2016)". The title, when it's outside any series.
   series: string;
@@ -94,20 +103,19 @@ const publisherColumn: TableColumn = {
 const BOOK_COLUMNS: TableColumn[] = [
   { sort: "author", label: "Author", read: ({ mediaItem }) => [mediaItem.author?.name ?? null], canWrap: true },
   { sort: "title", label: "Title", read: (entry) => [getDisplayTitle(entry)], isName: true, canWrap: true },
-  { sort: "isbn", label: "ISBN", read: (entry) => printingLines(entry).map(({ isbn }) => isbn) },
-  { sort: "format", label: "Format", read: (entry) => printingLines(entry).map(({ format }) => format), canWrap: true },
+  { sort: "format", label: "Format", read: (entry) => tableLines(entry).map(({ format }) => format), canWrap: true },
   {
     sort: "pages",
     label: "Pages",
-    read: (entry) => printingLines(entry).map(({ pageCount }) => (pageCount ? String(pageCount) : null)),
+    read: (entry) => tableLines(entry).map(({ pageCount }) => (pageCount ? String(pageCount) : null)),
     isNumeric: true,
   },
-  { sort: "publisher", label: "Publisher", read: (entry) => printingLines(entry).map(({ publisher }) => publisher), canWrap: true },
+  { sort: "publisher", label: "Publisher", read: (entry) => tableLines(entry).map(({ publisher }) => publisher), canWrap: true },
   {
     sort: "released",
     label: "Publication date",
     read: (entry) =>
-      printingLines(entry).map(({ publicationDate }) => publicationDate && formatPublicationDate(publicationDate)),
+      tableLines(entry).map(({ publicationDate }) => publicationDate && formatPublicationDate(publicationDate)),
   },
   {
     sort: "genre",

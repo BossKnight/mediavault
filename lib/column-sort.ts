@@ -18,7 +18,6 @@ function firstPrinting<Key extends keyof ReturnType<typeof printingLines>[number
 const isBook = ({ mediaItem }: CatalogEntry) => mediaItem.mediaType === "BOOK";
 
 const COLUMN_VALUES: Record<ColumnSort, (entry: CatalogEntry) => SortValue> = {
-  isbn: (entry) => firstPrinting(entry, "isbn"),
   format: (entry) => firstPrinting(entry, "format"),
   pages: (entry) => firstPrinting(entry, "pageCount"),
   publisher: (entry) =>

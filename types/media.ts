@@ -634,7 +634,7 @@ export interface SortNeighbors {
 }
 
 /** The sorts that only a table's headings offer. */
-export type ColumnSort = "isbn" | "format" | "pages" | "publisher" | "released" | "genre" | "issue";
+export type ColumnSort = "format" | "pages" | "publisher" | "released" | "genre" | "issue";
 
 export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
   recent: "Recently added",
@@ -643,7 +643,6 @@ export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
   title: "Title",
   imdb: "IMDb rating",
   rating: "Your rating",
-  isbn: "ISBN",
   format: "Format",
   pages: "Pages",
   publisher: "Publisher",

@@ -15,12 +15,20 @@ const LINE_HEIGHT = 20;
 // titles, so each fact gets only what it needs and the title takes the rest.
 const BOOK_WIDTHS: Partial<Record<CatalogSort, string>> = {
   author: "w-[11%]",
-  isbn: "w-28",
   format: "w-[6.5rem]",
   pages: "w-[4.5rem]",
   publisher: "w-[13%]",
   released: "w-28",
   genre: "w-[12%]",
+};
+
+// Without an author column there's room for long formats and genres on one line,
+// which wins back the height that the author headings take.
+const BY_AUTHOR_WIDTHS: typeof BOOK_WIDTHS = {
+  ...BOOK_WIDTHS,
+  format: "w-[6.5rem] xl:w-40",
+  publisher: "w-[13%] xl:w-[15%]",
+  genre: "w-[12%] xl:w-[19%]",
 };
 
 // Below `lg` the table scrolls sideways, so the title stays put to say whose
@@ -37,6 +45,8 @@ export interface TableSort {
   onSort: (sort: CatalogSort) => void;
 }
 
+const AUTHOR_COLUMN = { sort: "author", label: "Author" } as const;
+
 interface CatalogTableProps extends TableSort {
   mediaType: MediaType;
   entries: CatalogEntry[];
@@ -50,14 +60,18 @@ interface CatalogTableProps extends TableSort {
 
 /** A section as a compact table, for comparing many titles at once. Too wide for phones. */
 export function CatalogTable({ mediaType, entries, highlightedIds, selectedId, onSelect, onEdit, ...sorting }: CatalogTableProps) {
-  const columns = tableColumns(mediaType);
   const isBooks = mediaType === "BOOK";
+  // Sorted by author, a heading above each author's books names them once, so
+  // their column would only repeat it.
+  const isByAuthor = isBooks && sorting.sort === "author";
+  const widths = isByAuthor ? BY_AUTHOR_WIDTHS : BOOK_WIDTHS;
+  const columns = tableColumns(mediaType).filter(({ sort }) => !(isByAuthor && sort === "author"));
 
   return (
     // Positioned, so that text only screen readers see scrolls with it rather than widening the page.
     // Headings can't stick to the window from inside a box that scrolls, so where the table fits it's only clipped.
     <div className="relative overflow-x-auto rounded-card [contain:inline-size] border border-border bg-surface lg:overflow-clip">
-      <table className={cn("w-full text-left text-sm", isBooks && "table-fixed max-lg:min-w-[64rem]")}>
+      <table className={cn("w-full text-left text-sm", isBooks && "table-fixed max-lg:min-w-[57rem]", isByAuthor && "max-lg:min-w-[50rem]")}>
         <caption className="sr-only">Your vault</caption>
         {/* The line under it is a shadow, because a table's borders don't move with a sticky heading. */}
         <thead className="relative z-10 shadow-[0_1px_0_hsl(var(--border)/0.4)] lg:sticky lg:top-0">
@@ -66,18 +80,32 @@ export function CatalogTable({ mediaType, entries, highlightedIds, selectedId, o
               <span className="sr-only">Edit</span>
             </th>
             {columns.map((column) => (
-              <SortHeading key={column.sort} column={column} width={isBooks ? BOOK_WIDTHS[column.sort] : undefined} {...sorting} />
+              <th
+                key={column.sort}
+                scope="col"
+                aria-sort={column.sort === sorting.sort ? (sorting.descending ? "descending" : "ascending") : undefined}
+                className={cn(
+                  "bg-surface px-0.5 py-1",
+                  (isBooks && widths[column.sort]) || "whitespace-nowrap",
+                  column.isName && PINNED_NAME,
+                )}
+              >
+                <span className="flex">
+                  {/* With no column of its own, the author order is still turned around from here. */}
+                  {isByAuthor && column.isName && <SortButton column={AUTHOR_COLUMN} {...sorting} />}
+                  <SortButton column={column} {...sorting} />
+                </span>
+              </th>
             ))}
           </tr>
         </thead>
-        {chunkEntries(entries).map((chunk) => (
+        {chunkEntries(entries, isByAuthor ? "author" : null).map((chunk) => (
           <TableChunk key={chunk.start} chunk={chunk} columns={columns}>
-            {chunk.entries.map((entry, index) => (
+            {chunk.entries.map((entry) => (
               <TableRow
                 key={entry.id}
                 entry={entry}
                 columns={columns}
-                startsAuthor={sorting.sort === "author" && startsAuthor(entries, chunk.start + index)}
                 onSelect={onSelect}
                 onEdit={onEdit}
                 highlighted={highlightedIds.has(entry.id)}
@@ -91,41 +119,30 @@ export function CatalogTable({ mediaType, entries, highlightedIds, selectedId, o
   );
 }
 
-/** Whether a book is the first of its author's in a list sorted by author. */
-function startsAuthor(entries: CatalogEntry[], index: number): boolean {
-  return entries[index]?.mediaItem.author?.filedAs !== entries[index - 1]?.mediaItem.author?.filedAs;
+interface SortButtonProps extends TableSort {
+  column: Pick<TableColumn, "sort" | "label" | "isNumeric">;
 }
 
-interface SortHeadingProps extends TableSort {
-  column: TableColumn;
-  width?: string;
-}
-
-function SortHeading({ column, width, sort, descending, onSort }: SortHeadingProps) {
+function SortButton({ column, sort, descending, onSort }: SortButtonProps) {
   const isSorted = column.sort === sort;
   return (
-    <th
-      scope="col"
-      aria-sort={isSorted ? (descending ? "descending" : "ascending") : undefined}
-      className={cn("bg-surface px-0.5 py-1", width ?? "whitespace-nowrap", column.isName && PINNED_NAME)}
+    <button
+      type="button"
+      onClick={() => onSort(column.sort)}
+      className={cn(
+        "group/heading focus-ring flex min-h-8 items-center gap-1 rounded px-1.5 text-left text-xs font-semibold hover:bg-surface-raised hover:text-surface-foreground",
+        isSorted ? "text-surface-foreground" : "text-muted-foreground",
+        column.sort !== "author" && "flex-1",
+        column.isNumeric && "justify-end",
+      )}
     >
-      <button
-        type="button"
-        onClick={() => onSort(column.sort)}
-        className={cn(
-          "group/heading focus-ring flex min-h-8 w-full items-center gap-1 rounded px-1.5 text-left text-xs font-semibold hover:bg-surface-raised hover:text-surface-foreground",
-          isSorted ? "text-surface-foreground" : "text-muted-foreground",
-          column.isNumeric && "justify-end",
-        )}
-      >
-        {column.label}
-        {/* Takes its space when hidden too, so sorting never shifts the columns. Pointing at a heading shows that it sorts. */}
-        <ChevronDown
-          aria-hidden="true"
-          className={cn("h-3.5 w-3.5 shrink-0", !isSorted && "invisible group-hover/heading:visible group-focus-visible/heading:visible", !(isSorted && descending) && "rotate-180")}
-        />
-      </button>
-    </th>
+      {column.label}
+      {/* Takes its space when hidden too, so sorting never shifts the columns. Pointing at a heading shows that it sorts. */}
+      <ChevronDown
+        aria-hidden="true"
+        className={cn("h-3.5 w-3.5 shrink-0", !isSorted && "invisible group-hover/heading:visible group-focus-visible/heading:visible", !(isSorted && descending) && "rotate-180")}
+      />
+    </button>
   );
 }
 
@@ -147,6 +164,14 @@ function TableChunk({ chunk, columns, children }: TableChunkProps) {
 
   return (
     <tbody ref={chunkRef} className="border-b border-border/40 last:border-0">
+      {chunk.heading && (
+        <tr className="border-b border-border/40 bg-surface-raised">
+          <th scope="rowgroup" colSpan={columns.length + 1} className="px-3.5 py-2 font-semibold text-surface-foreground">
+            {/* Stays on screen where the table scrolls sideways. */}
+            <span className="sticky left-3.5">{chunk.heading}</span>
+          </th>
+        </tr>
+      )}
       {revealed
         ? children
         : chunk.entries.map((entry) => (
@@ -165,13 +190,11 @@ function TableChunk({ chunk, columns, children }: TableChunkProps) {
 interface TableRowProps extends Pick<CatalogTableProps, "onSelect" | "onEdit"> {
   entry: CatalogEntry;
   columns: TableColumn[];
-  // The author's name stands out here, and not on the rest of their books.
-  startsAuthor: boolean;
   highlighted: boolean;
   selected: boolean;
 }
 
-function TableRow({ entry, columns, startsAuthor, onSelect, onEdit, highlighted, selected }: TableRowProps) {
+function TableRow({ entry, columns, onSelect, onEdit, highlighted, selected }: TableRowProps) {
   return (
     <tr
       data-entry-id={entry.id}
@@ -208,7 +231,6 @@ function TableRow({ entry, columns, startsAuthor, onSelect, onEdit, highlighted,
             column.isNumeric && "pr-6 text-right tabular-nums",
             !column.canWrap && "whitespace-nowrap",
             column.isName && cn(PINNED_NAME, "max-lg:bg-inherit"),
-            column.sort === "author" && startsAuthor && "font-medium text-surface-foreground",
           )}
         >
           {column.isName ? (
