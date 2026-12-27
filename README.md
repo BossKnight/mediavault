@@ -53,6 +53,8 @@ Open Library, and VerseDB to add titles — or scan a barcode — then record yo
      key, which fills in covers, plots and other details Open Library is missing for an ISBN. Google
      refuses requests without one. Books themselves need no key (Open Library), and neither does
      UPCitemdb's free trial tier that powers movie/TV/game barcode lookups.
+   - `OPEN_LIBRARY_CONTACT` *(optional)*: an email address sent to Open Library with each book lookup.
+     It allows 3 requests a second instead of 1 to apps that give one
    - `BLOB_READ_WRITE_TOKEN` *(optional)* — the token of a private [Vercel Blob](https://vercel.com/docs/vercel-blob)
      store, for your own photos. Without it, saving a photo says storage isn't set up
 
@@ -114,7 +116,7 @@ npm run test:e2e
 ```
 
 They remove what they add. Set `CHROME_PATH` if Chrome isn't installed in its usual place. Signing
-in is limited to 10 times in 15 minutes, which is three runs.
+in is limited to 10 times in 15 minutes and 20 times an hour, which is six runs an hour.
 
 ## Page size check
 
@@ -184,6 +186,7 @@ Set these for the Production environment:
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | Optional, as in development |
 | `VERSEDB_API_KEY` | As in development. Without it, comics and manga can't be searched or scanned |
 | `GOOGLE_BOOKS_API_KEY` | Optional, as in development |
+| `OPEN_LIBRARY_CONTACT` | Optional, as in development |
 | `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` | Added by Vercel when a Blob store is connected (see [Your own photos](#your-own-photos)) |
 | `CRON_SECRET` | A new random value. Without it, the daily updates are refused |
 
@@ -200,6 +203,10 @@ password.
 
 **Forgot password?** on the sign-in page emails a link that expires after 30 minutes and works
 once. Changing the password also signs out every device.
+
+Sign-in attempts are limited by IP address, and by account for browsers that haven't signed in to
+it before. A browser that has signed in or reset the password keeps its own limit, through the
+`mediavault-device` cookie, so other people's attempts can't lock the owner out.
 
 Emails go through [Resend](https://resend.com) from its shared `onboarding@resend.dev` address,
 which only delivers to the email on the Resend account. That suits a single owner. To let other

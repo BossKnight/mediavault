@@ -218,7 +218,7 @@ export async function fillMissingDetails(now = new Date()): Promise<MissingDetai
       summary.checked += 1;
     } catch (error) {
       if (!(error instanceof VerseDbLimitError)) throw error;
-      console.warn("VerseDB's hourly limit is used up, so the remaining comics and manga were skipped", error);
+      console.warn("VerseDB's limit is used up, so the remaining comics and manga were skipped", error);
       isVerseDbUsedUp = true;
     }
     await new Promise((resolve) => setTimeout(resolve, isOnTmdb(title) ? TMDB_INTERVAL_MS : TITLE_INTERVAL_MS));

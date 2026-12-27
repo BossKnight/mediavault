@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/auth/reset-password/route";
+import { DEVICE_COOKIE, readDeviceId } from "@/lib/known-device";
 import { createResetToken } from "@/lib/password-reset";
 import { prisma } from "@/lib/prisma";
 
@@ -36,6 +37,16 @@ describe("POST /api/auth/reset-password", () => {
 
     expect(response.status).toBe(200);
     expect(await bcrypt.compare(newPassword, await currentHash())).toBe(true);
+  });
+
+  it("marks the browser as the account's, but not when the link is refused", async () => {
+    const token = createResetToken(user);
+
+    const changed = await POST(resetRequest(token));
+    const refused = await POST(resetRequest(token));
+
+    expect(readDeviceId(changed.cookies.get(DEVICE_COOKIE)?.value, "collector@example.com")).not.toBeNull();
+    expect(refused.cookies.get(DEVICE_COOKIE)).toBeUndefined();
   });
 
   it("refuses a link that was already used", async () => {

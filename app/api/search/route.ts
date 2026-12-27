@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUserId } from "@/lib/session";
 import { searchMedia } from "@/lib/external-apis";
-import { VERSEDB_LIMIT_MESSAGE, VerseDbLimitError } from "@/lib/external-apis/versedb";
+import { VerseDbLimitError, verseDbLimitMessage } from "@/lib/external-apis/versedb";
 import { withSavedTitles } from "@/lib/saved-titles";
 import type { MediaType } from "@/types/media";
 
@@ -42,7 +42,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ results });
   } catch (error) {
     if (error instanceof VerseDbLimitError) {
-      return NextResponse.json({ error: VERSEDB_LIMIT_MESSAGE }, { status: 429 });
+      return NextResponse.json({ error: verseDbLimitMessage(error) }, { status: 429 });
     }
     console.error("Search failed", error);
     return NextResponse.json(

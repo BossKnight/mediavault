@@ -32,9 +32,6 @@ const VOLUMES_PER_PAGE = 100;
 const MAX_VOLUME_PAGES = 5;
 const VARIANT_LIMIT = 100;
 
-export const VERSEDB_LIMIT_MESSAGE =
-  "Comic and manga lookups have reached VerseDB's hourly limit. Wait a while, then try again.";
-
 class VerseDbApiError extends Error {
   constructor(
     message: string,
@@ -47,10 +44,31 @@ class VerseDbApiError extends Error {
 
 /** VerseDB refused the request because the app's key used up its allowance. */
 export class VerseDbLimitError extends Error {
-  constructor() {
+  // Null when VerseDB didn't say.
+  constructor(public retryAfterSeconds: number | null = null) {
     super("VerseDB's request limit is used up");
     this.name = "VerseDbLimitError";
   }
+}
+
+/** Rounds up, because trying again a moment too early would only be refused again. */
+function describeWait(seconds: number): string {
+  const isHours = seconds > HOUR_SECONDS;
+  const count = Math.max(1, Math.ceil(seconds / (isHours ? HOUR_SECONDS : 60)));
+  const unit = isHours ? "hour" : "minute";
+  return `${count} ${unit}${count === 1 ? "" : "s"}`;
+}
+
+/** What to tell the user. It names no period, because VerseDB has an hourly and a daily limit and doesn't say which was reached. */
+export function verseDbLimitMessage({ retryAfterSeconds }: VerseDbLimitError): string {
+  const wait = retryAfterSeconds === null ? "a while" : `about ${describeWait(retryAfterSeconds)}`;
+  return `Comic and manga lookups have reached VerseDB's limit. Wait ${wait}, then try again.`;
+}
+
+/** A missing header reads as 0 and a date as NaN. Neither is a wait worth showing. */
+function readRetryAfter(response: Response): number | null {
+  const seconds = Number(response.headers.get("Retry-After"));
+  return seconds > 0 ? seconds : null;
 }
 
 async function fetchVerseDb(url: URL, init: RequestInit): Promise<Response> {
@@ -62,7 +80,7 @@ async function fetchVerseDb(url: URL, init: RequestInit): Promise<Response> {
     ...init,
     headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
   });
-  if (response.status === 429) throw new VerseDbLimitError();
+  if (response.status === 429) throw new VerseDbLimitError(readRetryAfter(response));
   return response;
 }
 

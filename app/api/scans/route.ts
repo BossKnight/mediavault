@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { cleanBarcodeInput, isReadableBarcode, withoutEanZero } from "@/lib/barcode-input";
 import { bookBarcodeProblem } from "@/lib/book-barcode";
+import { INCOMPLETE_BARCODE_MESSAGE } from "@/lib/find-barcode";
 import { isIsbn, withSbnZero } from "@/lib/isbn";
 import { MAX_PLATFORM_LENGTH, canonicalPlatform } from "@/lib/platforms";
 import { MAX_SCANS, saveScan } from "@/lib/scans";
@@ -18,7 +19,7 @@ const scanSchema = z
       .nullable()
       .transform((value) => (value?.trim() ? canonicalPlatform(value) : null)),
   })
-  .refine(({ code, mediaType }) => isReadableBarcode(code, mediaType), "That isn't a complete barcode. Check the digits.")
+  .refine(({ code, mediaType }) => isReadableBarcode(code, mediaType), INCOMPLETE_BARCODE_MESSAGE)
   .superRefine(({ code, mediaType }, context) => {
     const problem = mediaType === "BOOK" ? bookBarcodeProblem(code) : null;
     if (problem) context.addIssue({ code: "custom", message: problem });

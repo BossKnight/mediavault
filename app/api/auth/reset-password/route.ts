@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { createDeviceCookie } from "@/lib/known-device";
 import { passwordSchema } from "@/lib/password";
 import { resetPassword } from "@/lib/password-reset";
 import { clientIpFromHeaders, consumeRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
@@ -26,12 +27,17 @@ export async function POST(request: Request) {
     );
   }
 
-  const changed = await resetPassword(parsed.data.token, parsed.data.password);
-  if (!changed) {
+  const email = await resetPassword(parsed.data.token, parsed.data.password);
+  if (!email) {
     return NextResponse.json(
       { error: "This link has expired or was already used. Request a new one." },
       { status: 410 },
     );
   }
-  return NextResponse.json({ ok: true });
+
+  // Opening the link proves whose browser this is, so it can sign in even
+  // while the account's shared limit is used up.
+  const response = NextResponse.json({ ok: true });
+  response.cookies.set(createDeviceCookie(email));
+  return response;
 }
