@@ -16,7 +16,7 @@ const placeholderFor = (job: EditableJob) => `Add ${/^[AI]/.test(job) ? "an" : "
 export function CreatorFields({ entryId, corrections, onChange }: CreatorFieldsProps) {
   const state = useTitleCredits(entryId);
   const credited = new Map(
-    groupByRole(state.status === "ready" ? state.credits.crew : [], []).map(({ role, names }) => [role, names]),
+    groupByRole(state.status === "ready" ? state.data.credits.crew : [], []).map(({ role, names }) => [role, names]),
   );
 
   function change(job: EditableJob, names: string[]) {

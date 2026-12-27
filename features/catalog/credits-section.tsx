@@ -28,7 +28,7 @@ export function CreditsSection({ entryId, mediaType, author, corrections }: Cred
       </p>
     );
   }
-  const { cast, crew } = state.credits;
+  const { cast, crew } = state.data.credits;
   if (isComic) return <CreatorsTable creators={crew} author={author} corrections={corrections} />;
   return (
     <>

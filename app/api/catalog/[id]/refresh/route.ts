@@ -4,6 +4,7 @@ import { consumeRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { toCatalogEntry } from "@/lib/catalog";
 import { fillEntryPrintings } from "@/lib/book-printing";
 import { loadOwnedEntry } from "@/lib/owned-entry";
+import { isShowOnTmdb, updateShowEpisodes } from "@/lib/show-episodes";
 import { PROVIDER_NAMES, refreshMediaItem } from "@/lib/media-metadata";
 
 /**
@@ -58,6 +59,11 @@ export async function POST(
       { error: `${providerName} no longer lists this title, so its details were left as they are.` },
       { status: 404 },
     );
+  }
+
+  if (isShowOnTmdb(mediaItem)) {
+    // The details are already refreshed, so the older episode list stays rather than failing them.
+    await updateShowEpisodes(mediaItem).catch((error) => console.warn(`Couldn't refresh the episodes of ${externalId}`, error));
   }
 
   return NextResponse.json({ entry: toCatalogEntry(await fillEntryPrintings({ ...entry, mediaItem })) });
