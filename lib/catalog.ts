@@ -76,35 +76,102 @@ function correctedDetails(row: ProgressWithMediaItem, copies: CatalogCopy[]) {
   return mediaType === "BOOK" ? correctBookDetails(row) : correctDetails(row);
 }
 
-/** Converts a Prisma UserMediaProgress + MediaItem row into the API/UI shape. */
-export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
+/** The copies to show, each with what its media type has. */
+function readCopies(row: ProgressWithMediaItem): { copies: CatalogCopy[]; seasonsGuessed: boolean } {
   const mediaType = row.mediaItem.mediaType as MediaType;
   // An entry with no stored copies yet is read from its older fields.
   const legacy = row.copies.length === 0 ? legacyCopies(row, mediaType) : null;
-  const readCopies = legacy
+  const copies = legacy
     ? legacy.copies.map((copy) => ({ id: null, ...copy }))
-    : row.copies.map(({ id, format, edition, seasons, completeSeries, volumes, barcode, publisher, pageCount, publicationDate, country, language, translators, variantName, variantCoverUrl, variantLetter, completeness, hasBox, hasManual, region }) => ({
-        id,
-        format,
-        edition,
-        seasons,
-        completeSeries,
-        barcode,
-        ...(mediaType === "MANGA" ? { volumes, language } : {}),
-        ...(mediaType === "BOOK" ? { publisher, pageCount, publicationDate, country, language, translators } : {}),
-        ...(mediaType === "COMIC" ? { variantName, variantCoverUrl, variantLetter, pageCount, language } : {}),
-        ...(mediaType === "GAME" ? { completeness, hasBox, hasManual, region } : {}),
-      }));
+    : row.copies.map((copy) => toCatalogCopy(copy, mediaType));
+  const isbns = mediaType === "BOOK" ? copyIsbns(row.mediaItem.isbn, copies) : null;
+  return {
+    copies: isbns ? copies.map((copy, index) => ({ ...copy, isbn: isbns[index] ?? null })) : copies,
+    seasonsGuessed: legacy?.seasonsGuessed ?? false,
+  };
+}
+
+function toCatalogCopy(copy: ProgressWithMediaItem["copies"][number], mediaType: MediaType) {
+  const { id, format, edition, seasons, completeSeries, barcode, volumes, language, pageCount } = copy;
+  const { publisher, publicationDate, country, translators } = copy;
+  const { variantName, variantCoverUrl, variantLetter } = copy;
+  const { completeness, hasBox, hasManual, region } = copy;
+  return {
+    id,
+    format,
+    edition,
+    seasons,
+    completeSeries,
+    barcode,
+    ...(mediaType === "MANGA" && { volumes, language }),
+    ...(mediaType === "BOOK" && { publisher, pageCount, publicationDate, country, language, translators }),
+    ...(mediaType === "COMIC" && { variantName, variantCoverUrl, variantLetter, pageCount, language }),
+    ...(mediaType === "GAME" && { completeness, hasBox, hasManual, region }),
+  };
+}
+
+/** The user's own values, which the Edit window starts from. */
+function readOwnValues(row: ProgressWithMediaItem) {
+  const mediaType = row.mediaItem.mediaType as MediaType;
+  return {
+    titleOverride: row.titleOverride,
+    coverUrlOverride: row.coverUrlOverride,
+    seriesOverride: row.seriesOverride,
+    seriesPosition: row.seriesPosition,
+    sortTitle: row.sortTitle,
+    bookKindOverride: row.bookKindOverride,
+    wantedFormat: row.wantedFormat,
+    ...(mediaType === "BOOK" && { illustrators: row.illustrators }),
+    ...(hasPublisher(mediaType) && { creatorsOverride: readCreatorCorrections(row), seriesGroup: row.seriesGroup }),
+    ...(hasImdbData(mediaType) && { englishTitle: row.englishTitle, outline: row.outline }),
+  };
+}
+
+/** The title as the user has it, with their corrections in place. */
+function toMediaItem(
+  row: ProgressWithMediaItem,
+  copies: CatalogCopy[],
+  details: ReturnType<typeof correctedDetails>["details"],
+  seriesNumber: string | undefined,
+) {
+  const { mediaItem } = row;
+  const mediaType = mediaItem.mediaType as MediaType;
   const correctedItem = withCorrectedBook(row);
-  const isbns = mediaType === "BOOK" ? copyIsbns(row.mediaItem.isbn, readCopies) : null;
-  const copies = isbns ? readCopies.map((copy, index) => ({ ...copy, isbn: isbns[index] ?? null })) : readCopies;
-  const seriesNumber = effectiveSeries(correctedItem, row.seriesOverride)?.numberLabel;
+  // Only books have a number to show instead.
+  const title = "title" in details ? details.title : seriesNumber ? bookOwnTitle(correctedItem) : mediaItem.title;
+  return {
+    id: mediaItem.id,
+    source: mediaItem.source,
+    externalId: mediaItem.externalId,
+    mediaType,
+    // A comic shows the cover its owner has. With several copies, that's the first one's.
+    coverUrl: copies[0]?.variantCoverUrl ?? bestCoverUrl(mediaItem.coverUrl),
+    comic: null,
+    ...details,
+    title,
+    ...(title !== mediaItem.title && { providerTitle: mediaItem.title }),
+    ...(mediaType === "GAME" && {
+      metacriticScores: scoresOnPlatforms(mediaItem.metacriticScores, boxPlatforms(row, copies)),
+    }),
+    ...(mediaType === "BOOK" && { author: readAuthor(correctedItem.creator), bookKind: readBookKind(correctedItem) }),
+    isbn: mediaItem.isbn,
+    imdbId: mediaItem.imdbId,
+    imdbRating: mediaItem.imdbRating,
+    imdbVotes: mediaItem.imdbVotes,
+    seriesName: automaticSeriesName(row),
+    keyReasons: mediaItem.keyReasons,
+  };
+}
+
+/** Converts a Prisma UserMediaProgress + MediaItem row into the API/UI shape. */
+export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
+  const mediaType = row.mediaItem.mediaType as MediaType;
+  const { copies, seasonsGuessed } = readCopies(row);
+  const seriesNumber = effectiveSeries(withCorrectedBook(row), row.seriesOverride)?.numberLabel;
   const seriesLabel = readSeriesLabel(row);
   const shortGenres = correctedShortGenres(row);
   const { details, automaticDetails } = correctedDetails(row, copies);
   const { screen, automaticScreen } = hasImdbData(mediaType) ? correctScreenDetails(row) : {};
-  // Only books have a number to show instead.
-  const title = "title" in details ? details.title : (seriesNumber ? bookOwnTitle(correctedItem) : row.mediaItem.title);
   return {
     id: row.id,
     ownership: row.ownership as OwnershipStatus,
@@ -115,46 +182,15 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     ...(mediaType === "MANGA" && { volumeRuns: describeRuns(ownedVolumes(copies)) }),
     images: row.images.map(toCatalogPhoto),
     ...(mediaType === "GAME" && { boxes: shownBoxes(row.boxes, boxPlatforms(row, copies)) }),
-    seasonsNeedReview: legacy?.seasonsGuessed ?? false,
+    seasonsNeedReview: seasonsGuessed,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    titleOverride: row.titleOverride,
-    coverUrlOverride: row.coverUrlOverride,
-    seriesOverride: row.seriesOverride,
-    seriesPosition: row.seriesPosition,
-    sortTitle: row.sortTitle,
+    ...readOwnValues(row),
     ...(seriesNumber && { seriesNumber }),
     ...(seriesLabel && { seriesLabel }),
     ...(shortGenres && { shortGenres }),
-    bookKindOverride: row.bookKindOverride,
-    wantedFormat: row.wantedFormat,
-    ...(mediaType === "BOOK" && { illustrators: row.illustrators }),
-    ...(hasPublisher(mediaType) && { creatorsOverride: readCreatorCorrections(row), seriesGroup: row.seriesGroup }),
-    ...(screen && { englishTitle: row.englishTitle, outline: row.outline, automaticScreen }),
+    ...(screen && { automaticScreen }),
     automaticDetails,
-    mediaItem: {
-      id: row.mediaItem.id,
-      source: row.mediaItem.source,
-      externalId: row.mediaItem.externalId,
-      mediaType: row.mediaItem.mediaType as MediaType,
-      // A comic shows the cover its owner has. With several copies, that's the first one's.
-      coverUrl: copies[0]?.variantCoverUrl ?? bestCoverUrl(row.mediaItem.coverUrl),
-      comic: null,
-      ...details,
-      title,
-      ...(title !== row.mediaItem.title && { providerTitle: row.mediaItem.title }),
-      ...(mediaType === "GAME" && { metacriticScores: scoresOnPlatforms(row.mediaItem.metacriticScores, boxPlatforms(row, copies)) }),
-      ...(mediaType === "BOOK" && {
-        author: readAuthor(correctedItem.creator),
-        bookKind: readBookKind(correctedItem),
-      }),
-      isbn: row.mediaItem.isbn,
-      imdbId: row.mediaItem.imdbId,
-      imdbRating: row.mediaItem.imdbRating,
-      imdbVotes: row.mediaItem.imdbVotes,
-      seriesName: automaticSeriesName(row),
-      keyReasons: row.mediaItem.keyReasons,
-      ...(screen && { screen }),
-    },
+    mediaItem: { ...toMediaItem(row, copies, details, seriesNumber), ...(screen && { screen }) },
   };
 }
