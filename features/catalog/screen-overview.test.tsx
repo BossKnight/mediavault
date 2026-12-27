@@ -43,6 +43,8 @@ describe("a movie or TV show's details", () => {
     expect(valueOf("Released")).toHaveTextContent("Jul 3, 1985");
     expect(valueOf("Duration")).toHaveTextContent("1 hr 56 min");
     expect(valueOf("Studios")).toHaveTextContent(/^Universal Pictures, Amblin, Third$/);
+    expect(valueOf("Language")).toHaveTextContent("English");
+    expect(valueOf("Country")).toHaveTextContent("United States of America");
     expect(valueOf("Audience rating")).toHaveTextContent("PG");
     expect(container.querySelector('img[src*="/back.jpg"]')).toBeInTheDocument();
   });
@@ -50,12 +52,13 @@ describe("a movie or TV show's details", () => {
   it("name a show's facts for a show, and say whether it has ended", () => {
     renderEntry("TV", {
       releaseDate: "2003-03-31T00:00:00.000Z",
-      screen: { ...DETAILS, runtimeMinutes: 45, studios: ["Discovery"], showStatus: "Ended" },
+      screen: { ...DETAILS, countries: ["United States of America", "Canada"], runtimeMinutes: 45, studios: ["Discovery"], showStatus: "Ended" },
     });
 
     expect(valueOf("Premiered")).toHaveTextContent("Mar 31, 2003");
     expect(valueOf("Episode length")).toHaveTextContent("45 min");
     expect(valueOf("Studio")).toHaveTextContent("Discovery");
+    expect(valueOf("Countries")).toHaveTextContent("United States of America, Canada");
     expect(valueOf("Series")).toHaveTextContent("Ended");
   });
 
@@ -78,6 +81,6 @@ describe("a movie or TV show's details", () => {
     renderEntry("MOVIE", {});
 
     expect(screen.getByRole("heading", { level: 1, name: "Example" })).toBeInTheDocument();
-    expect(screen.queryByText(/Released|Duration|Studio|Genre|Audience rating|Unknown/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Released|Duration|Studio|Genre|Language|Countr|Audience rating|Unknown/)).not.toBeInTheDocument();
   });
 });
