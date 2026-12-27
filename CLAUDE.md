@@ -31,6 +31,7 @@ Rules:
 - Extract repeated logic into hooks or helpers
 - Prefer descriptive variable names over abbreviations
 - Do not leave dead code or commented-out blocks
+- When you change a file that lint warns is too long (`max-lines`, `max-lines-per-function`), split it in the same pull request
 - Do not use em dashes in comments
 
 ## UI and Design Rules
