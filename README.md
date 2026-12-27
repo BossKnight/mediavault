@@ -395,8 +395,8 @@ Some titles are added without a date, cover, plot or genre. `/api/cron/details` 
 
 Each title is tried on its first three days, then every 30 days.
 
-Movies and TV shows also get their studio, duration, audience rating and backdrop here. Ones saved before
-those were kept go last, without waiting for their day, and a show is checked every 30 days in case it has ended.
+Movies and TV shows also get their studio, duration, audience rating and backdrop here. They go first, 20 at a
+time. Ones saved before those were kept don't wait for their day, and a show is checked every 30 days in case it has ended.
 
 ## Cast and crew photos
 
