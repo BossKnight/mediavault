@@ -34,6 +34,9 @@ export function useItemSave({ selected, copies, finishEntry, onSaved, onFinished
   const [existingEntry, setExistingEntry] = useState<CatalogEntry | null>(null);
   const [canAddCopy, setCanAddCopy] = useState(false);
   const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The last thing sent and its id. Sending the same thing again reuses the id, so the server can tell a retry from
+  // a second copy.
+  const lastRequest = useRef({ content: "", id: "" });
   const saving = state === "loading" || state === "success";
 
   function settle() {
@@ -68,7 +71,15 @@ export function useItemSave({ selected, copies, finishEntry, onSaved, onFinished
     }
   }
 
+  function identify(url: string, body: object): string {
+    const content = JSON.stringify([url, body]);
+    if (lastRequest.current.content !== content) lastRequest.current = { content, id: crypto.randomUUID() };
+    return lastRequest.current.id;
+  }
+
   function showSuccess(entry: CatalogEntry) {
+    // Adding the same thing after this is meant as another copy.
+    lastRequest.current = { content: "", id: "" };
     clearAddDraft();
     onSaved(entry);
     setState("success");
@@ -79,7 +90,7 @@ export function useItemSave({ selected, copies, finishEntry, onSaved, onFinished
     }, SUCCESS_HOLD_MS);
   }
 
-  async function post(attempted: SaveAction, url: string, body: unknown) {
+  async function post(attempted: SaveAction, url: string, body: object) {
     if (saving) return;
     setAction(attempted);
     setState("loading");
@@ -90,7 +101,7 @@ export function useItemSave({ selected, copies, finishEntry, onSaved, onFinished
       const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ ...body, requestId: identify(url, body) }),
       });
       const data = await response.json();
       if (response.ok) showSuccess(await finishEntry(data.entry as CatalogEntry));

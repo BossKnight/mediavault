@@ -14,11 +14,11 @@ const FILES: Record<string, string> = {
 };
 
 let requested: string[];
-let tmdbResponse: () => Response;
+let tmdbResponse: (path: string) => Response;
 
 function fetchStub(input: string | URL) {
   const url = new URL(input);
-  if (url.hostname === "api.themoviedb.org") return Promise.resolve(tmdbResponse());
+  if (url.hostname === "api.themoviedb.org") return Promise.resolve(tmdbResponse(url.pathname));
   const file = url.pathname.slice(1).replace(".tsv.gz", "");
   requested.push(file);
   return Promise.resolve(new Response(gzipSync(FILES[file] ?? "")));
@@ -109,6 +109,28 @@ describe("updateImdbData", () => {
 
     expect(summary.linked).toBe(1);
     expect(await readMovie(id)).toMatchObject({ imdbId: "tt1", imdbRating: 8.5 });
+  });
+
+  it("goes on past a title TMDB can't answer for", async () => {
+    await addMovie("404", null, MONDAY);
+    const id = await addMovie("100", null);
+    tmdbResponse = (path) =>
+      path.includes("404")
+        ? new Response(null, { status: 500 })
+        : Response.json({ id: 100, title: "Found", external_ids: { imdb_id: "tt1" } });
+
+    expect((await updateImdbData(SUNDAY)).linked).toBe(1);
+    expect((await readMovie(id)).imdbId).toBe("tt1");
+  });
+
+  it("stops asking TMDB after three failures in a row", async () => {
+    for (const externalId of ["1", "2", "3", "4", "5"]) await addMovie(externalId, null);
+    const lookup = vi.fn(() => new Response(null, { status: 500 }));
+    tmdbResponse = lookup;
+
+    await updateImdbData(SUNDAY);
+
+    expect(lookup).toHaveBeenCalledTimes(3);
   });
 
   it("saves the series of movies that were never looked up, once", async () => {

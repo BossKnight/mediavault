@@ -581,15 +581,45 @@ describe("fetchCatalogPage", () => {
     expect(second.nextCursor).toBeNull();
   });
 
-  it("returns nothing for a title sort cursor that is deleted or another user's", async () => {
+  it("says it lost its place when a title sort cursor is deleted or another user's", async () => {
     await addEntry(userId, "Dune");
     await addEntry(otherUserId, "Alien");
     const { id: othersId } = await prisma.userMediaProgress.findFirstOrThrow({ where: { userId: otherUserId } });
 
     for (const cursor of ["deleted", othersId]) {
       const page = await fetchCatalogPage(userId, { ownership: "OWNED", sort: "title" }, cursor);
-      expect(page).toEqual({ entries: [], nextCursor: null });
+      expect(page).toEqual({ entries: [], nextCursor: null, hasLostPlace: true });
     }
+  });
+
+  it.each(["recent", "rating", "title", "released"] as const)("tells a deleted cursor from the end of the list by %s", async (sort) => {
+    for (const title of ["Alien", "Dune", "Heat"]) await addEntry(userId, title);
+    const { entries } = await fetchCatalogPage(userId, { ownership: "OWNED", sort });
+    const last = entries.at(-1)!.id;
+
+    const atTheEnd = await fetchCatalogPage(userId, { ownership: "OWNED", sort }, last);
+    await prisma.userMediaProgress.delete({ where: { id: last } });
+    const afterDeletion = await fetchCatalogPage(userId, { ownership: "OWNED", sort }, last);
+
+    expect(atTheEnd.hasLostPlace).toBeUndefined();
+    expect(afterDeletion).toEqual({ entries: [], nextCursor: null, hasLostPlace: true });
+  });
+
+  it("keeps the places the user chose in a series when a search leaves some of it out", async () => {
+    const addFilm = async (title: string, year: number, seriesPosition?: number) => {
+      await addEntry(userId, title, { seriesOverride: "Saga", seriesPosition });
+      await prisma.mediaItem.updateMany({ where: { title }, data: { releaseDate: new Date(`${year}-01-02`) } });
+    };
+    await addFilm("First", 1990);
+    await addFilm("Second Part", 1991);
+    await addFilm("Third Part", 1992);
+    await addFilm("Late Part", 1999, 2);
+
+    const whole = await fetchCatalogPage(userId, { ownership: "OWNED", sort: "title" });
+    const found = await fetchCatalogPage(userId, { ownership: "OWNED", sort: "title", q: "part" });
+
+    expect(titles(whole)).toEqual(["First", "Late Part", "Second Part", "Third Part"]);
+    expect(titles(found)).toEqual(["Late Part", "Second Part", "Third Part"]);
   });
 
   it("returns more than one page when a list refreshes all it has loaded", async () => {

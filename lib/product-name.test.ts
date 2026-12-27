@@ -28,6 +28,18 @@ describe("readProductName for discs", () => {
     ["Boston Legal Season 1-5 DVD Complete Collection", "Boston Legal", [1, 2, 3, 4, 5], false],
     ["ER: The Complete Tenth Season [WS] [6 Discs] [DVD]", "ER", [10], false],
     ["Firefly", "Firefly", [], false],
+    ["Lost: Season One [DVD]", "Lost", [1], false],
+    ["Lost: Seasons 1 & 2 (DVD)", "Lost", [1, 2], false],
+    ["Lost: Seasons One and Two DVD", "Lost", [1, 2], false],
+    ["Lost: Season 1, 2, and 3 DVD", "Lost", [1, 2, 3], false],
+    ["Lost Seasons 1 to 3", "Lost", [1, 2, 3], false],
+    ["Lost Season 2, 6 Disc Set", "Lost", [2], false],
+    ["Lost Season 1 - 2-Disc Set", "Lost", [1], false],
+    ["Lost Season 2, 5 DVDs", "Lost", [2], false],
+    ["Lost Season 3 Disc 2", "Lost", [3], false],
+    ["Lost Season 1 & Heroes", "Lost", [1], false],
+    ["24: Season One", "24", [1], false],
+    ["Doctor Who: Series Four", "Doctor Who", [4], false],
   ])("reads the seasons in %s", (name, title, seasons, completeSeries) => {
     expect(readProductName(name, "TV")).toMatchObject({ title, seasons, completeSeries });
   });

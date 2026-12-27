@@ -62,8 +62,16 @@ const ENDING_COMPANY = new RegExp(`(?<!\\bvs\\.?)[\\s,–-]+(?:by )?(?:${GAME_CO
 const LEADING_COMPANY = /^(?:maximum games|microids|505 games|gamemill entertainment|outright games|thq nordic) (?=\S)/i;
 
 const SEASON_WORDS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+const NUMBER_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const SEASON_NUMBER = `(?:\\d{1,2}|${NUMBER_WORDS.join("|")})\\b`;
+// "Season 1 - 2 Disc Set" is one season on two discs.
+const NOT_A_COUNT = "(?![\\s-]*(?:dis[ck]s?|dvds|blu-?rays|episodes?|hours?|pack)\\b)";
+const SEASON_LIST = new RegExp(
+  `\\b(?:seasons?|series) (${SEASON_NUMBER}(?:\\s*(?:[-–&+]|,(?: ?(?:and\\b|&))?|\\b(?:and|to|through)\\b)\\s*${SEASON_NUMBER}${NOT_A_COUNT})*)`,
+  "i",
+);
 const SEASON_NOISE = new RegExp(
-  `(?:\\bthe )?(?:\\bcomplete )?\\b(?:(?:${SEASON_WORDS.join("|")}) season|seasons? \\d|series \\d|complete (?:tv )?series)\\b`,
+  `(?:\\bthe )?(?:\\bcomplete )?\\b(?:(?:${SEASON_WORDS.join("|")}) season|(?:seasons?|series) (?:\\d|(?:${NUMBER_WORDS.join("|")})\\b)|complete (?:tv )?series)\\b`,
   "i",
 );
 
@@ -103,13 +111,24 @@ function readDiscs(name: string): string[] {
   });
 }
 
+/** "One & Two", "1, 2 and 3" or "1-3" as numbers. A number that doesn't go up belongs to something else. */
+function readSeasonNumbers(list: string): number[] {
+  const seasons: number[] = [];
+  for (const [, joiner = "", written = ""] of list.matchAll(/([^\da-z]*(?:and|to|through)?[^\da-z]*)(\d+|[a-z]+)/gi)) {
+    const word = NUMBER_WORDS.indexOf(written.toLowerCase());
+    const season = word === -1 ? Number(written) : word + 1;
+    const last = seasons.at(-1) ?? 0;
+    if (!(season > last)) break;
+    const isRange = last > 0 && /[-–]|to|through/i.test(joiner);
+    for (let next = isRange ? last + 1 : season; next <= season; next += 1) seasons.push(next);
+  }
+  return seasons;
+}
+
 function readSeasons(name: string): Pick<CopyFields, "seasons" | "completeSeries"> {
   if (/\bcomplete (?:tv )?series\b/i.test(name)) return { seasons: [], completeSeries: true };
-  const [, first, last] = name.match(/\b(?:seasons?|series) (\d{1,2})(?:\s?[-–]\s?(\d{1,2}))?\b/i) ?? [];
-  if (first) {
-    const count = Math.max(1, Number(last ?? first) - Number(first) + 1);
-    return { seasons: Array.from({ length: count }, (_, index) => Number(first) + index), completeSeries: false };
-  }
+  const list = name.match(SEASON_LIST)?.[1];
+  if (list) return { seasons: readSeasonNumbers(list), completeSeries: false };
   const season = SEASON_WORDS.findIndex((ordinal) => new RegExp(`\\b${ordinal} season\\b`, "i").test(name)) + 1;
   return { seasons: season ? [season] : [], completeSeries: false };
 }

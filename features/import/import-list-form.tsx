@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { Textarea } from "@/components/ui/textarea";
 import { MediaTypeSelect } from "@/features/catalog/media-type-select";
+import { countOf } from "@/features/import/import-review";
 import { MAX_IMPORT_ROWS, parseImportList, type ImportRow, type ParsedList } from "@/lib/import/parse-list";
 import type { MediaType } from "@/types/media";
 
@@ -31,15 +32,27 @@ export function ImportListForm({ onStart }: ImportListFormProps) {
   const [defaultType, setDefaultType] = useState<MediaType>("MOVIE");
   const [error, setError] = useState<string | null>(null);
   const [problems, setProblems] = useState<ParsedList["problems"]>([]);
+  // The lines that can be read, offered on their own when others can't.
+  const [readableRows, setReadableRows] = useState<ImportRow[]>([]);
   const textId = useId();
   const hintId = useId();
   const typeId = useId();
   const fileId = useId();
 
-  function changeText(value: string) {
-    setText(value);
+  function clearProblems() {
     setError(null);
     setProblems([]);
+  }
+
+  function changeText(value: string) {
+    setText(value);
+    clearProblems();
+  }
+
+  // The lines were read with the earlier type, so what was found in them no longer holds.
+  function changeType(type: MediaType) {
+    setDefaultType(type);
+    clearProblems();
   }
 
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
@@ -58,6 +71,7 @@ export function ImportListForm({ onStart }: ImportListFormProps) {
     const problem = listError(parsed);
     setError(problem);
     setProblems(parsed.problems);
+    setReadableRows(problem ? [] : parsed.rows);
     if (!problem && parsed.problems.length === 0) onStart(parsed.rows);
   }
 
@@ -100,13 +114,13 @@ export function ImportListForm({ onStart }: ImportListFormProps) {
         <label htmlFor={typeId} className="text-sm font-medium text-foreground">
           Titles without a type are
         </label>
-        <MediaTypeSelect id={typeId} value={defaultType} onChange={setDefaultType} />
+        <MediaTypeSelect id={typeId} value={defaultType} onChange={changeType} />
       </div>
 
       {error && <ErrorMessage message={error} />}
       {problems.length > 0 && (
         <div role="alert" className="rounded-card border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
-          <p className="font-medium">Correct these lines, then try again.</p>
+          <p className="font-medium">Nothing is imported from these lines. Correct them, then try again.</p>
           <ul className="mt-2 flex max-h-48 flex-col gap-1 overflow-y-auto">
             {problems.map(({ line, message }) => (
               <li key={line}>
@@ -117,9 +131,16 @@ export function ImportListForm({ onStart }: ImportListFormProps) {
         </div>
       )}
 
-      <Button type="submit" className="sm:self-start" disabled={!text.trim()}>
-        Find these titles
-      </Button>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button type="submit" disabled={!text.trim()}>
+          Find these titles
+        </Button>
+        {problems.length > 0 && readableRows.length > 0 && (
+          <Button variant="secondary" onClick={() => onStart(readableRows)}>
+            {`Continue with the other ${countOf(readableRows.length)}`}
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

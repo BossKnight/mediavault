@@ -33,14 +33,14 @@ const MODE_HINTS: Record<ScanMode, string> = {
 interface ScanCaptureProps {
   mode: ScanMode;
   onModeChange: (mode: ScanMode) => void;
-  onSave: ReturnType<typeof useScans>["save"];
+  scans: Pick<ReturnType<typeof useScans>, "save" | "isPending">;
 }
 
 /** Reads one barcode after another, from the camera or typed in, to save each or only check for it. */
-export function ScanCapture({ mode, onModeChange, onSave }: ScanCaptureProps) {
+export function ScanCapture({ mode, onModeChange, scans }: ScanCaptureProps) {
   const [mediaType, setMediaType] = useState<MediaType>("MOVIE");
   const [format, setFormat] = useState<string | null>(null);
-  const capture = useCodeCapture(onSave, mediaType, format);
+  const capture = useCodeCapture(scans, mediaType, format);
   const ownership = useOwnershipCheck(mediaType);
   const isChecking = mode === "check";
   const printed = usePrintedIsbn();

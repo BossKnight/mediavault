@@ -97,6 +97,21 @@ describe("useCatalogList loading", () => {
     expect(result.current.pages.nextCursor).toBeNull();
   });
 
+  it("loads the list again when the last title was deleted on another device", async () => {
+    const { result } = renderList();
+
+    act(() => void result.current.pages.loadMore());
+    requests[0]!.respond({ entries: [], nextCursor: null, hasLostPlace: true });
+    await settle();
+    requests[1]!.respond({ entries: [entry("second"), entry("third")], nextCursor: "third" });
+    await settle();
+
+    expect(requests[1]!.url.searchParams.has("cursor")).toBe(false);
+    expect(requests[1]!.url.searchParams.get("limit")).toBe("61");
+    expect(ids(result.current.pages.entries)).toEqual(["second", "third"]);
+    expect(result.current.pages.nextCursor).toBe("third");
+  });
+
   it("returns to every page it had loaded, once", async () => {
     const opened = renderList();
     act(() => void opened.result.current.pages.loadMore());

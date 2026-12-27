@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { fetchCatalogPage } from "@/features/catalog/entry-requests";
+import { fetchCatalogPage, fetchMore } from "@/features/catalog/entry-requests";
 import { LIST_NAMES } from "@/lib/added-notice";
 import { clearSavedPages, readSavedPages, savePages } from "@/lib/list-return";
 import type { CatalogFilters } from "@/features/catalog/use-catalog-filters";
@@ -90,21 +90,19 @@ export function useCatalogPages({
   // While page one is loading or failed, the cursor belongs to the old filters.
   const canLoadMore = !loadingMore && !loadingPage && !loadError;
 
-  /** Adds the next page, or at least `count` entries, and returns what it added. Null when it couldn't. */
+  /** Adds the next page, or at least `count` entries, and returns the whole list. Null when it couldn't. */
   async function loadMore(count?: number): Promise<CatalogEntry[] | null> {
     if (!nextCursor || !canLoadMore) return null;
     const signal = startRequest();
-    const params = listParams(ownership, filters);
-    params.set("cursor", nextCursor);
-    if (count) params.set("limit", String(count));
     setLoadingMore(true);
     setLoadMoreError(null);
     try {
-      const page = await fetchCatalogPage(params, signal);
+      const page = await fetchMore(listParams(ownership, filters), { entries, nextCursor }, count, signal);
       if (signal.aborted) return null;
-      setEntries((current) => [...current, ...page.entries]);
+      const withPage = (current: CatalogEntry[]) => (page.isWholeList ? page.entries : [...current, ...page.entries]);
+      setEntries(withPage);
       setNextCursor(page.nextCursor);
-      return page.entries;
+      return withPage(entries);
     } catch {
       if (!signal.aborted) setLoadMoreError("Couldn't load more items.");
       return null;

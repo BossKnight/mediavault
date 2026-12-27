@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 // Enough for a big import to catch up in a day or two without crowding out
 // the download time of the credits files.
 const MAX_TITLE_LOOKUPS = 500;
+const MAX_FAILURES_IN_A_ROW = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NEW_TITLE_DAYS = 7;
 const SUNDAY = 0;
@@ -49,15 +50,18 @@ async function linkTitles(): Promise<number> {
   });
 
   let linked = 0;
+  let failuresInARow = 0;
   for (const item of unlinked) {
+    // TMDB is down or not configured. Titles already linked still get today's ratings, and the next run tries again.
+    if (failuresInARow === MAX_FAILURES_IN_A_ROW) break;
     try {
       const refreshed = await refreshMediaItem(item);
       if (!item.imdbId && refreshed?.imdbId) linked += 1;
+      failuresInARow = 0;
     } catch (error) {
-      // TMDB is down or not configured. Titles already linked still get
-      // today's ratings, and the next run tries again.
-      console.warn("Couldn't look up titles on TMDB", error);
-      break;
+      // One title TMDB can't answer for stays first in line, so stopping here would hold up the rest every day.
+      console.warn(`Couldn't look up TMDB title ${item.externalId}`, error);
+      failuresInARow += 1;
     }
   }
   return linked;

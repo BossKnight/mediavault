@@ -137,3 +137,23 @@ describe("ImportView", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });
+
+describe("ImportView with lines it can't read", () => {
+  it("says why, and goes on with the others when asked", async () => {
+    startImport("Title,Year\nAlien,1979\nThe Thing,c1982");
+
+    expect(screen.getByText(/“c1982” isn't a year/)).toBeInTheDocument();
+    expect(sent).toEqual([]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue with the other 1 title" }));
+    expect(await addButton("Add 1 title")).toBeInTheDocument();
+  });
+
+  it("forgets the lines it read when the type changes", () => {
+    startImport("Title,Year\nAlien,1979\nThe Thing,c1982");
+
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "G" });
+
+    expect(screen.queryByRole("button", { name: /^Continue with/ })).not.toBeInTheDocument();
+  });
+});

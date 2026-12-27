@@ -22,7 +22,7 @@ import { matchesName } from "@/lib/name-search";
 import { CATALOG_PAGE_SIZE } from "@/lib/page-size";
 import { buildSectionFilters, loadSectionFilters, matchesChoices } from "@/lib/section-filters";
 import { loadTaggedEntries, type ListSection } from "@/lib/section-tags";
-import { sortBySeries } from "@/lib/series-order";
+import { sortBySeries, withPlacesInSeries } from "@/lib/series-order";
 import { applySortTitles } from "@/lib/sort-title";
 import { findLetterStarts, type LetterStart } from "@/lib/title-letters";
 import { loadStandUpGroups } from "@/lib/stand-up";
@@ -54,14 +54,18 @@ export interface CatalogQueryParams {
   descending?: boolean;
 }
 
+/** A whole list, before any search or filter. */
+const sectionWhere = (userId: string, { ownership, mediaType }: CatalogQueryParams): Prisma.UserMediaProgressWhereInput => ({
+  userId,
+  ownership,
+  ...(mediaType && { mediaItem: { mediaType } }),
+});
+
 async function buildWhere(
   userId: string,
   params: CatalogQueryParams,
 ): Promise<Prisma.UserMediaProgressWhereInput> {
-  const where: Prisma.UserMediaProgressWhereInput = { userId, ownership: params.ownership };
-  if (params.mediaType) {
-    where.mediaItem = { mediaType: params.mediaType };
-  }
+  const where = sectionWhere(userId, params);
   // Apart from `id`, which the section's filters set.
   if (params.q) where.AND = { id: { in: await findByName(where, params.q) } };
 
@@ -187,6 +191,19 @@ async function loadSortables(userId: string, where: Prisma.UserMediaProgressWher
   return joinSeriesByTitle(rows.map((row) => toSortable(row, standUpGroups, comicSeries)));
 }
 
+/** The same for a list. `section` is the whole of it, when a search or filter narrows it to `where`. */
+async function loadListSortables(
+  userId: string,
+  where: Prisma.UserMediaProgressWhereInput,
+  section?: Prisma.UserMediaProgressWhereInput,
+): Promise<Sortable[]> {
+  const matching = await loadSortables(userId, where);
+  // A place the user chose counts from the series' first film, which may not be among the matches. Without such a
+  // place, the matches are enough to go by, so the rest isn't loaded.
+  if (!section || matching.every(({ seriesPosition }) => seriesPosition === null)) return matching;
+  return withPlacesInSeries(matching, applySortTitles(await loadSortables(userId, section)));
+}
+
 /** Sorts by series, with what isn't in one last. A manga entry is a whole series, so its title is the series. */
 function sortBySeriesName(entries: Sortable[]): Sortable[] {
   const sorted = sortBySeries(entries);
@@ -248,9 +265,11 @@ async function findRowsInOrder(
   where: Prisma.UserMediaProgressWhereInput,
   take: number,
   cursor?: string,
+  // The whole list `where` narrows, when it does.
+  section?: Prisma.UserMediaProgressWhereInput,
 ): Promise<ListRow[]> {
   // The cursor's own row may have left the list since, but still marks the place.
-  const entries = await loadSortables(userId, cursor ? { OR: [where, { id: cursor, userId }] } : where);
+  const entries = await loadListSortables(userId, cursor ? { OR: [where, { id: cursor, userId }] } : where, section);
   const sortedIds = (await orderEntries(entries, sort, descending)).map(({ id }) => id);
 
   const cursorIndex = cursor ? sortedIds.indexOf(cursor) : -1;
@@ -298,7 +317,12 @@ export interface CatalogPage {
   // The section's filters counted for the choices made. On the first page only,
   // and left out when nothing is chosen, since CatalogStats has those.
   filters?: SectionFilter[];
+  // The cursor's entry was deleted, so there's no telling what comes next. The list has to be loaded again.
+  hasLostPlace?: boolean;
 }
+
+const isStillListed = async (userId: string, id: string) =>
+  (await prisma.userMediaProgress.count({ where: { id, userId } })) > 0;
 
 /** Limits `where` to the filters chosen, and returns the section's filters counted for them. */
 async function narrowToChoices(
@@ -316,8 +340,9 @@ async function narrowToChoices(
 /** Where each letter begins in the list `params` describes, sorted by title from A to Z. */
 export async function fetchLetterStarts(userId: string, params: CatalogQueryParams): Promise<LetterStart[]> {
   const where = await buildWhere(userId, params);
-  await narrowToChoices(userId, where, params);
-  return findLetterStarts(await loadSortables(userId, where));
+  const narrowed = await narrowToChoices(userId, where, params);
+  const section = params.q || narrowed ? sectionWhere(userId, params) : undefined;
+  return findLetterStarts(await loadListSortables(userId, where, section));
 }
 
 /**
@@ -336,10 +361,11 @@ export async function fetchCatalogPage(
   const { sort = "recent", descending = false } = params;
   const narrowed = await narrowToChoices(userId, where, params);
   const filters = cursor ? undefined : narrowed;
+  const isNarrowed = Boolean(params.q || narrowed);
 
   const rows =
     !isDatabaseSort(sort)
-      ? await findRowsInOrder(sort, descending, userId, where, pageSize + 1, cursor)
+      ? await findRowsInOrder(sort, descending, userId, where, pageSize + 1, cursor, isNarrowed ? sectionWhere(userId, params) : undefined)
       : await prisma.userMediaProgress.findMany({
           where,
           include: catalogEntryInclude,
@@ -347,6 +373,12 @@ export async function fetchCatalogPage(
           take: pageSize + 1,
           ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
         });
+
+  // Nothing after the cursor usually means the list ended, but it also looks this way once the cursor's entry is
+  // deleted. Asking only then costs other pages nothing.
+  if (cursor && rows.length === 0 && !(await isStillListed(userId, cursor))) {
+    return { entries: [], nextCursor: null, hasLostPlace: true };
+  }
 
   const hasMore = rows.length > pageSize;
   const pageRows = hasMore ? rows.slice(0, pageSize) : rows;

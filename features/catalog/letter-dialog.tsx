@@ -30,13 +30,13 @@ export function LetterDialog({ pages, onClose, returnFocusTo }: LetterDialogProp
     if (missing > 0) {
       setFailed(false);
       setOpening(letter);
-      const added = await pages.loadMore(missing + CATALOG_PAGE_SIZE);
+      const loaded = await pages.loadMore(missing + CATALOG_PAGE_SIZE);
       setOpening(null);
-      if (!added) {
+      if (!loaded) {
         setFailed(true);
         return;
       }
-      entries = [...entries, ...added];
+      entries = loaded;
     }
     chosenId.current = entries[start]?.id ?? null;
     onClose();
