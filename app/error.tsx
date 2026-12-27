@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 interface ErrorPageProps {
@@ -23,12 +22,15 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button onClick={reset}>Try again</Button>
-        <Link
+        {/* This screen's code loads with every page, and Next's Link would add
+            3 KB to each. A plain link also reloads the app, which clears
+            whatever failed. */}
+        <a
           href="/vault"
           className="focus-ring inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-medium text-muted-foreground hover:bg-surface-raised hover:text-foreground"
         >
           Go to your vault
-        </Link>
+        </a>
       </div>
     </main>
   );

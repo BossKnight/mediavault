@@ -7,7 +7,6 @@ import { loadCatalogStats } from "@/lib/catalog-stats";
 import { DETAILS_COOKIE, LAYOUT_COOKIE, readDescendingParam, readFilterChoices, readLayout, readSectionParam, readSectionSort } from "@/lib/catalog-params";
 import { CatalogView } from "@/features/catalog/catalog-view";
 import { VAULT_WIDTH } from "@/features/catalog/vault-layout";
-import { AppHeader } from "@/features/navigation/app-header";
 import { CreditsFooter } from "@/features/navigation/credits-footer";
 import { cn } from "@/lib/utils";
 
@@ -44,9 +43,7 @@ export default async function WishlistPage({ searchParams }: WishlistPageProps) 
 
   return (
     <>
-      <main className={cn("mx-auto px-4 pb-10 pt-4 sm:pt-10 sm:px-6 lg:px-8", VAULT_WIDTH)}>
-        <AppHeader />
-
+      <main className={cn("mx-auto px-4 pb-10 sm:px-6 lg:px-8", VAULT_WIDTH)}>
         <div className="mb-4 flex items-center justify-between gap-4 sm:mb-8">
           <div className="min-w-0">
             <h1 className="text-xl font-semibold sm:text-2xl text-foreground">Your wishlist</h1>
