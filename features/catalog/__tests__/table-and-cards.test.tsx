@@ -2,6 +2,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CatalogCards } from "@/features/catalog/catalog-cards";
+import { CatalogTable } from "@/features/catalog/catalog-table";
 import { CatalogView } from "@/features/catalog/catalog-view";
 import { copy, makeEntry } from "@/features/catalog/__tests__/entry-fixtures";
 import { clearSavedPages } from "@/lib/list-return";
@@ -72,6 +73,36 @@ describe("the table's rows", () => {
     const cell = table().getByRole("button", { name: "Ghost Camp" }).closest("td")!;
 
     expect(within(cell).getByText("Goosebumps #45")).toBeInTheDocument();
+  });
+});
+
+describe("the table's rows far down the list", () => {
+  it("keep a line's space for a series number and for each copy that differs", () => {
+    vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
+    const copies = [copy({ format: "Paperback" }), copy({ format: "Hardcover" }), copy({ format: "Audiobook" })];
+    const drawn = Array.from({ length: 60 }, (_, index) => entryOf(`Book ${index}`, "BOOK"));
+    const waiting = [
+      entryOf("Plain", "BOOK"),
+      entryOf("Numbered", "BOOK", { seriesNumber: "Goosebumps #1" }),
+      entryOf("Three copies", "BOOK", { copies }),
+    ];
+
+    const { container } = render(
+      <CatalogTable
+        mediaType="BOOK"
+        entries={[...drawn, ...waiting]}
+        sort="author"
+        descending={false}
+        onSort={vi.fn()}
+        onSelect={vi.fn()}
+        onEdit={vi.fn()}
+        highlightedIds={new Set()}
+        selectedId={null}
+      />,
+    );
+
+    const heights = [...container.querySelectorAll<HTMLElement>("tr[aria-hidden]")].map((row) => row.style.height);
+    expect(heights).toEqual(["37px", "57px", "77px"]);
   });
 });
 

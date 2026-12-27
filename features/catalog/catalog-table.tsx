@@ -6,8 +6,29 @@ import { tableColumns, type TableColumn } from "@/lib/table-columns";
 import { cn } from "@/lib/utils";
 import { getDisplayTitle, type CatalogEntry, type CatalogSort, type MediaType } from "@/types/media";
 
-// A row with one line in every cell, in pixels.
+// A row with one line in every cell, and each line more, in pixels. Jumping to
+// a letter relies on both matching the real rows.
 const ROW_HEIGHT = 37;
+const LINE_HEIGHT = 20;
+
+// Left to itself the browser gives long publishers and formats more room than
+// titles, so each fact gets only what it needs and the title takes the rest.
+const BOOK_WIDTHS: Partial<Record<CatalogSort, string>> = {
+  author: "w-[11%]",
+  isbn: "w-28",
+  format: "w-[6.5rem]",
+  pages: "w-[4.5rem]",
+  publisher: "w-[13%]",
+  released: "w-28",
+  genre: "w-[12%]",
+};
+
+// Below `lg` the table scrolls sideways, so the title stays put to say whose
+// facts these are. It needs a solid background, because the others pass under it.
+const PINNED_NAME = "max-lg:sticky max-lg:left-0 max-lg:z-10 max-lg:shadow-[1px_0_0_hsl(var(--border)/0.4)]";
+
+// Keeps a row that's scrolled to, or reached by keyboard, clear of the headings.
+const BELOW_HEADINGS = "lg:scroll-mt-14";
 
 export interface TableSort {
   sort: CatalogSort;
@@ -30,29 +51,33 @@ interface CatalogTableProps extends TableSort {
 /** A section as a compact table, for comparing many titles at once. Too wide for phones. */
 export function CatalogTable({ mediaType, entries, highlightedIds, selectedId, onSelect, onEdit, ...sorting }: CatalogTableProps) {
   const columns = tableColumns(mediaType);
+  const isBooks = mediaType === "BOOK";
 
   return (
     // Positioned, so that text only screen readers see scrolls with it rather than widening the page.
-    <div className="relative overflow-x-auto rounded-card [contain:inline-size] border border-border bg-surface">
-      <table className="w-full text-left text-sm">
+    // Headings can't stick to the window from inside a box that scrolls, so where the table fits it's only clipped.
+    <div className="relative overflow-x-auto rounded-card [contain:inline-size] border border-border bg-surface lg:overflow-clip">
+      <table className={cn("w-full text-left text-sm", isBooks && "table-fixed max-lg:min-w-[64rem]")}>
         <caption className="sr-only">Your vault</caption>
-        <thead>
-          <tr className="border-b border-border/40">
-            <th scope="col" className="w-10">
+        {/* The line under it is a shadow, because a table's borders don't move with a sticky heading. */}
+        <thead className="relative z-10 shadow-[0_1px_0_hsl(var(--border)/0.4)] lg:sticky lg:top-0">
+          <tr>
+            <th scope="col" className="w-10 bg-surface">
               <span className="sr-only">Edit</span>
             </th>
             {columns.map((column) => (
-              <SortHeading key={column.sort} column={column} {...sorting} />
+              <SortHeading key={column.sort} column={column} width={isBooks ? BOOK_WIDTHS[column.sort] : undefined} {...sorting} />
             ))}
           </tr>
         </thead>
         {chunkEntries(entries).map((chunk) => (
-          <TableChunk key={chunk.start} chunk={chunk}>
-            {chunk.entries.map((entry) => (
+          <TableChunk key={chunk.start} chunk={chunk} columns={columns}>
+            {chunk.entries.map((entry, index) => (
               <TableRow
                 key={entry.id}
                 entry={entry}
                 columns={columns}
+                startsAuthor={sorting.sort === "author" && startsAuthor(entries, chunk.start + index)}
                 onSelect={onSelect}
                 onEdit={onEdit}
                 highlighted={highlightedIds.has(entry.id)}
@@ -66,44 +91,72 @@ export function CatalogTable({ mediaType, entries, highlightedIds, selectedId, o
   );
 }
 
-function SortHeading({ column, sort, descending, onSort }: TableSort & { column: TableColumn }) {
+/** Whether a book is the first of its author's in a list sorted by author. */
+function startsAuthor(entries: CatalogEntry[], index: number): boolean {
+  return entries[index]?.mediaItem.author?.filedAs !== entries[index - 1]?.mediaItem.author?.filedAs;
+}
+
+interface SortHeadingProps extends TableSort {
+  column: TableColumn;
+  width?: string;
+}
+
+function SortHeading({ column, width, sort, descending, onSort }: SortHeadingProps) {
   const isSorted = column.sort === sort;
   return (
     <th
       scope="col"
       aria-sort={isSorted ? (descending ? "descending" : "ascending") : undefined}
-      className="whitespace-nowrap px-0.5 py-1"
+      className={cn("bg-surface px-0.5 py-1", width ?? "whitespace-nowrap", column.isName && PINNED_NAME)}
     >
       <button
         type="button"
         onClick={() => onSort(column.sort)}
         className={cn(
-          "focus-ring flex min-h-8 w-full items-center gap-1 rounded px-1.5 text-xs font-semibold hover:bg-surface-raised hover:text-surface-foreground",
+          "group/heading focus-ring flex min-h-8 w-full items-center gap-1 rounded px-1.5 text-left text-xs font-semibold hover:bg-surface-raised hover:text-surface-foreground",
           isSorted ? "text-surface-foreground" : "text-muted-foreground",
           column.isNumeric && "justify-end",
         )}
       >
         {column.label}
-        {/* Takes its space when hidden too, so sorting never shifts the columns. */}
+        {/* Takes its space when hidden too, so sorting never shifts the columns. Pointing at a heading shows that it sorts. */}
         <ChevronDown
           aria-hidden="true"
-          className={cn("h-3.5 w-3.5 shrink-0", !isSorted && "invisible", !descending && "rotate-180")}
+          className={cn("h-3.5 w-3.5 shrink-0", !isSorted && "invisible group-hover/heading:visible group-focus-visible/heading:visible", !(isSorted && descending) && "rotate-180")}
         />
       </button>
     </th>
   );
 }
 
+/** The height of a row whose title fits on one line: a line for each copy that differs, or for a series number. */
+function rowHeight(entry: CatalogEntry, columns: TableColumn[]): number {
+  const lineCounts = columns.map((column) => column.read(entry).length);
+  return ROW_HEIGHT + LINE_HEIGHT * (Math.max(entry.seriesNumber ? 2 : 1, ...lineCounts) - 1);
+}
+
+interface TableChunkProps {
+  chunk: EntryChunk;
+  columns: TableColumn[];
+  children: ReactElement[];
+}
+
 /** Rows that hold their space until they're near the screen. */
-function TableChunk({ chunk, children }: { chunk: EntryChunk; children: ReactElement[] }) {
+function TableChunk({ chunk, columns, children }: TableChunkProps) {
   const { chunkRef, revealed } = useChunkReveal<HTMLTableSectionElement>(chunk);
 
   return (
     <tbody ref={chunkRef} className="border-b border-border/40 last:border-0">
       {revealed
         ? children
-        : chunk.entries.map(({ id }) => (
-            <tr key={id} data-entry-id={id} aria-hidden="true" style={{ height: ROW_HEIGHT }} />
+        : chunk.entries.map((entry) => (
+            <tr
+              key={entry.id}
+              data-entry-id={entry.id}
+              aria-hidden="true"
+              className={BELOW_HEADINGS}
+              style={{ height: rowHeight(entry, columns) }}
+            />
           ))}
     </tbody>
   );
@@ -112,17 +165,21 @@ function TableChunk({ chunk, children }: { chunk: EntryChunk; children: ReactEle
 interface TableRowProps extends Pick<CatalogTableProps, "onSelect" | "onEdit"> {
   entry: CatalogEntry;
   columns: TableColumn[];
+  // The author's name stands out here, and not on the rest of their books.
+  startsAuthor: boolean;
   highlighted: boolean;
   selected: boolean;
 }
 
-function TableRow({ entry, columns, onSelect, onEdit, highlighted, selected }: TableRowProps) {
+function TableRow({ entry, columns, startsAuthor, onSelect, onEdit, highlighted, selected }: TableRowProps) {
   return (
     <tr
       data-entry-id={entry.id}
       onClick={() => onSelect(entry)}
       className={cn(
         ROW_STATES,
+        BELOW_HEADINGS,
+        "bg-surface",
         (highlighted || selected) && "bg-accent-muted hover:bg-accent-muted",
       )}
     >
@@ -136,7 +193,7 @@ function TableRow({ entry, columns, onSelect, onEdit, highlighted, selected }: T
           }}
           aria-label={`Edit ${getDisplayTitle(entry)}`}
           title="Edit"
-          className="focus-ring flex h-8 w-8 items-center justify-center rounded text-muted-foreground hover:text-accent"
+          className="focus-ring flex h-8 w-8 scroll-mt-14 items-center justify-center rounded text-muted-foreground hover:text-accent"
         >
           <Pencil className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -145,15 +202,19 @@ function TableRow({ entry, columns, onSelect, onEdit, highlighted, selected }: T
         <td
           key={column.sort}
           className={cn(
+            // Small text on the title's line height, so every column starts level with it.
             "px-2 py-2 align-top text-muted-foreground",
+            !column.isName && "text-xs leading-5",
             column.isNumeric && "pr-6 text-right tabular-nums",
             !column.canWrap && "whitespace-nowrap",
+            column.isName && cn(PINNED_NAME, "max-lg:bg-inherit"),
+            column.sort === "author" && startsAuthor && "font-medium text-surface-foreground",
           )}
         >
           {column.isName ? (
             <>
               <NameButton entry={entry} text={column.read(entry)[0]!} selected={selected} onSelect={onSelect} />
-              {entry.seriesNumber && <span className="block">{entry.seriesNumber}</span>}
+              {entry.seriesNumber && <span className="block text-xs leading-5">{entry.seriesNumber}</span>}
             </>
           ) : (
             <CellLines lines={column.read(entry)} />
@@ -185,7 +246,7 @@ function NameButton({ entry, text, selected, onSelect }: NameButtonProps) {
       // Many issues share a series, so that alone wouldn't say which one this opens.
       aria-label={text === title ? undefined : `${text}, ${title}`}
       aria-current={selected || undefined}
-      className={ROW_TITLE}
+      className={cn(ROW_TITLE, BELOW_HEADINGS)}
     >
       {text}
     </button>
@@ -196,7 +257,7 @@ function CellLines({ lines }: { lines: (string | null)[] }) {
   if (lines.every((line) => !line)) return <span className="sr-only">Unknown</span>;
   // Copies that differ stay level across the row, so a blank one keeps its line.
   return lines.map((line, index) => (
-    <span key={index} className={cn(lines.length > 1 ? "block whitespace-nowrap" : "line-clamp-2")}>
+    <span key={index} className={cn(lines.length > 1 ? "block truncate" : "line-clamp-2")}>
       {line || "\u00a0"}
     </span>
   ));

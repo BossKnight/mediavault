@@ -139,6 +139,26 @@ describe("CatalogList", () => {
     expect(screen.getAllByRole("cell", { name: "R.L. Stine" })).toHaveLength(2);
   });
 
+  it.each([
+    { groupBy: "author" as const, line: "Goosebumps #22 · 1994 · Horror" },
+    { groupBy: null, line: "Goosebumps #22 · R.L. Stine · 1994 · Horror" },
+  ])("sums up a book in one line for phones, grouped by $groupBy", ({ groupBy, line }) => {
+    const book = entry(
+      { seriesNumber: "Goosebumps #22", shortGenres: ["Horror"] },
+      {
+        mediaType: "BOOK",
+        title: "Ghost Beach",
+        author: { name: "R.L. Stine", filedAs: "Stine, R.L." },
+        releaseDate: "1994-08-01T00:00:00.000Z",
+        genres: ["Horror tales", "Ventriloquism"],
+      },
+    );
+
+    render(<CatalogList entries={[book]} onSelect={() => {}} showAuthor groupBy={groupBy} />);
+
+    expect(screen.getByText(line)).toBeInTheDocument();
+  });
+
   it("shows a book's number in its series beside the title", () => {
     render(<CatalogList entries={[entry({ seriesNumber: "Goosebumps #21" }, { title: "Go Eat Worms!" })]} onSelect={() => {}} />);
 
