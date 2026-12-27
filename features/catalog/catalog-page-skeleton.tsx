@@ -1,6 +1,5 @@
 import { COVER_GRID } from "@/features/catalog/cover-grid";
 import { COLUMNS_WITH_DETAILS, COLUMNS_WITHOUT_DETAILS, VAULT_WIDTH } from "@/features/catalog/vault-layout";
-import { AppHeader } from "@/features/navigation/app-header";
 import { cn } from "@/lib/utils";
 import type { CatalogLayout } from "@/types/media";
 
@@ -13,14 +12,12 @@ interface CatalogPageSkeletonProps {
 
 /**
  * Route-level loading UI for the catalog and wishlist pages (their
- * loading.tsx files). Mirrors the real page's header and layout so content
+ * loading.tsx files). Mirrors the real page's title and layout so content
  * doesn't jump when the server render arrives.
  */
 export function CatalogPageSkeleton({ title, layout, detailsHidden }: CatalogPageSkeletonProps) {
   return (
-    <main className={cn("mx-auto px-4 pb-10 pt-4 sm:pt-10 sm:px-6 lg:px-8", VAULT_WIDTH)}>
-      <AppHeader />
-
+    <main className={cn("mx-auto px-4 pb-10 sm:px-6 lg:px-8", VAULT_WIDTH)}>
       <div className="mb-4 sm:mb-8">
         <h1 className="text-xl font-semibold sm:text-2xl text-foreground">{title}</h1>
         <div className="mt-2 hidden h-4 w-64 max-w-full rounded bg-surface-raised motion-safe:animate-pulse sm:block" />
