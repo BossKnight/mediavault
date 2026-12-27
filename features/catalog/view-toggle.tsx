@@ -20,7 +20,7 @@ interface ViewToggleProps {
 /** Switches the vault between its layouts. */
 export function ViewToggle({ value, onChange, offersCards }: ViewToggleProps) {
   return (
-    <div role="group" aria-label="Display" className="flex gap-1 rounded-lg border border-border bg-surface p-1">
+    <div role="group" aria-label="Display" className="col-start-2 row-start-2 flex rounded-lg sm:gap-1 border border-border bg-surface p-[3px] sm:p-1">
       {OPTIONS.filter((option) => offersCards || option.value !== "cards").map(({ value: option, label, Icon }) => (
         <button
           key={option}
@@ -28,14 +28,14 @@ export function ViewToggle({ value, onChange, offersCards }: ViewToggleProps) {
           onClick={() => onChange(option)}
           aria-pressed={value === option}
           className={cn(
-            "focus-ring flex min-h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors",
+            "focus-ring flex min-h-8 items-center gap-1.5 rounded-md px-2 text-sm font-medium sm:px-2.5 transition-colors",
             value === option
               ? "bg-accent text-accent-foreground"
               : "text-muted-foreground hover:text-surface-foreground",
           )}
         >
           <Icon className="h-4 w-4" aria-hidden="true" />
-          {label}
+          <span className="max-sm:sr-only">{label}</span>
         </button>
       ))}
     </div>

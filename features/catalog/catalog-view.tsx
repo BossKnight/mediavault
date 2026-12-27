@@ -5,9 +5,9 @@ import { FilterBar } from "@/features/catalog/filter-bar";
 import { SectionResults } from "@/features/catalog/section-results";
 import { ViewToggle } from "@/features/catalog/view-toggle";
 import { JumpToLetter } from "@/features/catalog/jump-to-letter";
-import { AddItemButton, LazyListNoticeBar } from "@/features/catalog/lazy-modals";
+import { Button } from "@/components/ui/button";
+import { AddItemButton, LazyEmptyState, LazyListNoticeBar } from "@/features/catalog/lazy-modals";
 import { DetailsPane } from "@/features/catalog/details-pane";
-import { EmptyState } from "@/features/catalog/empty-state";
 import { FilterTags } from "@/features/catalog/filter-tags";
 import { SectionFilterControl } from "@/features/catalog/section-filter-control";
 import { MediaTypeTabs } from "@/features/catalog/media-type-tabs";
@@ -16,7 +16,7 @@ import { useEntrySelection } from "@/features/catalog/use-entry-selection";
 import { cn } from "@/lib/utils";
 import { listNoticeMessage } from "@/lib/added-notice";
 import { hasTable, sectionSorts } from "@/lib/catalog-params";
-import { useLayoutPreference } from "@/lib/layout-preference";
+import { useDetailsPreference, useLayoutPreference } from "@/lib/layout-preference";
 import type {
   CatalogEntry,
   CatalogLayout,
@@ -36,6 +36,8 @@ interface CatalogViewProps {
   initialFilters?: SectionFilter[];
   initialStats: CatalogStats;
   initialLayout: CatalogLayout;
+  // "hidden" when the user turned off the details beside the list.
+  initialDetails?: string;
 }
 
 /** The vault or wishlist, one media type's section at a time. */
@@ -46,9 +48,12 @@ export function CatalogView({
   initialFilters,
   initialStats,
   initialLayout,
+  initialDetails = "shown",
 }: CatalogViewProps) {
   const [stats, setStats] = useState(initialStats);
   const [savedLayout, setLayout] = useLayoutPreference(initialLayout);
+  const [details, setDetails] = useDetailsPreference(initialDetails);
+  const detailsHidden = details === "hidden";
   const list = useCatalogList({
     ownership,
     initialEntries,
@@ -62,7 +67,8 @@ export function CatalogView({
   const layout = savedLayout === "cards" && !offersCards ? "grid" : savedLayout;
   // Its eight columns need the details pane's space, so details slide over it instead.
   const isListWide = layout === "list" && offersCards && mediaType === "BOOK";
-  const selection = useEntrySelection(ownership, list, isListWide);
+  const hasPane = !isListWide && !detailsHidden;
+  const selection = useEntrySelection(ownership, list, !hasPane);
   const { paneRef, paneEntry, openEntry, changeSection } = selection;
 
   // True totals (from the stats query, not the loaded page) tell an empty
@@ -71,7 +77,7 @@ export function CatalogView({
   const hasAnyItems = stats.byMediaType[mediaType] > 0;
 
   const emptyState = (
-    <EmptyState
+    <LazyEmptyState
       ownership={ownership}
       mediaType={mediaType}
       hasAnyEntries={hasAnyItems}
@@ -81,9 +87,11 @@ export function CatalogView({
 
   return (
     <div
+      // The columns of the titles follow whether the pane narrows them.
+      data-pane={hasPane || undefined}
       className={cn(
-        "grid grid-cols-1 gap-x-6 gap-y-4 sm:gap-y-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start",
-        hasAnyItems && !isListWide
+        "group/vault grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 gap-y-4 sm:gap-x-6 sm:gap-y-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start",
+        hasAnyItems && hasPane
           ? "xl:grid-cols-[13rem_minmax(0,1fr)_25rem]"
           : "xl:grid-cols-[13rem_minmax(0,1fr)]",
       )}
@@ -91,7 +99,7 @@ export function CatalogView({
       {/* `contents` lets one set of controls stack above the list on smaller
           screens and become a pane of its own on wide ones. */}
       <div className="contents xl:sticky xl:top-6 xl:flex xl:flex-col xl:gap-6">
-        <div className="sm:col-span-2">
+        <div className="col-span-3 sm:col-span-2">
           <MediaTypeTabs value={mediaType} counts={stats.byMediaType} onChange={changeSection} />
         </div>
         {hasAnyItems && (
@@ -117,7 +125,20 @@ export function CatalogView({
       </div>
 
       <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
-        <div className="flex flex-wrap items-center gap-2 sm:col-start-2 sm:flex-nowrap sm:has-[[data-add-draft]]:flex-wrap lg:has-[[data-add-draft]]:flex-nowrap xl:justify-end">
+        <div className="contents items-center gap-2 sm:col-start-2 sm:flex sm:flex-nowrap sm:has-[[data-add-draft]]:flex-wrap lg:has-[[data-add-draft]]:flex-nowrap xl:justify-end">
+          {hasAnyItems && !isListWide && (
+            <Button
+              variant="ghost"
+              className="hidden xl:inline-flex"
+              onClick={() => {
+                // Otherwise the open title would slide over the list at once.
+                selection.closeDrawer();
+                setDetails(detailsHidden ? "shown" : "hidden");
+              }}
+            >
+              {detailsHidden ? "Show details" : "Hide details"}
+            </Button>
+          )}
           {hasAnyItems && <ViewToggle value={layout} onChange={setLayout} offersCards={offersCards} />}
           {/* Stays mounted when a section gets its first item, so its dialog
               isn't closed on someone adding several in a row. */}
@@ -126,10 +147,11 @@ export function CatalogView({
             onOpenExisting={openEntry}
             primaryOwnership={ownership}
             defaultMediaType={mediaType}
+            isBesideSearch={hasAnyItems}
           />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6 sm:col-span-2">
+        <div className="col-span-3 flex min-w-0 flex-col gap-6 sm:col-span-2">
           {/* Always mounted so screen readers announce changes; sr-only keeps
               it out of the layout. */}
           <p role="status" className="sr-only">
@@ -188,7 +210,7 @@ export function CatalogView({
           onShowEntry={selection.showEdited}
           editedId={selection.editedId}
           editRequest={selection.editRequest}
-          hasOwnColumn={!isListWide}
+          hasOwnColumn={hasPane}
           display={selection.display}
           onClose={selection.closeDrawer}
         />

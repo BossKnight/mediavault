@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { ownedVolumes } from "@/lib/volumes";
 import { getDisplayTitle, type CatalogEntry } from "@/types/media";
 
-const CARD_GRID = "grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3";
+const CARD_GRID = "grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:group-data-[pane]/vault:grid-cols-2 2xl:group-data-[pane]/vault:grid-cols-3";
 
 // The cards a tall window shows first; see CoverTile's `priority` prop.
 const PRIORITY_CARDS = 6;

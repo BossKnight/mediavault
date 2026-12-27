@@ -29,8 +29,9 @@ export function FilterBar({
   children,
 }: FilterBarProps) {
   return (
-    <div className="flex flex-col gap-3">
-      <div className="relative max-w-sm">
+    // On phones, search shares its row with the view switch and Add item.
+    <div className="contents flex-col gap-3 sm:flex">
+      <div className="relative col-start-1 row-start-2 sm:max-w-sm">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
@@ -41,7 +42,7 @@ export function FilterBar({
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 xl:flex-col xl:items-stretch xl:gap-3">
+      <div className="col-span-3 row-start-3 flex flex-wrap items-center gap-2 xl:flex-col xl:items-stretch xl:gap-3">
         <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
           <span id="catalog-sort-label">Sort</span>
           {/* A native select instead of Radix here: this is the one Select

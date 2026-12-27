@@ -1,11 +1,13 @@
 import { COVER_GRID } from "@/features/catalog/cover-grid";
 import { AppHeader } from "@/features/navigation/app-header";
+import { cn } from "@/lib/utils";
 import type { CatalogLayout } from "@/types/media";
 
 interface CatalogPageSkeletonProps {
   title: string;
   // The layout the page will open in.
   layout: CatalogLayout;
+  detailsHidden: boolean;
 }
 
 /**
@@ -13,7 +15,7 @@ interface CatalogPageSkeletonProps {
  * loading.tsx files). Mirrors the real page's header and layout so content
  * doesn't jump when the server render arrives.
  */
-export function CatalogPageSkeleton({ title, layout }: CatalogPageSkeletonProps) {
+export function CatalogPageSkeleton({ title, layout, detailsHidden }: CatalogPageSkeletonProps) {
   return (
     <main className="mx-auto max-w-6xl px-4 pb-10 pt-4 sm:pt-10 sm:px-6 lg:px-8 xl:max-w-[96rem]">
       <AppHeader />
@@ -26,7 +28,11 @@ export function CatalogPageSkeleton({ title, layout }: CatalogPageSkeletonProps)
       <p role="status" className="sr-only">
         Loading {title.toLowerCase()}...
       </p>
-      <div aria-hidden className="xl:ml-[14.5rem] xl:mr-[27rem]">
+      <div
+        aria-hidden
+        data-pane={!detailsHidden || undefined}
+        className={cn("group/vault xl:ml-[14.5rem]", !detailsHidden && "xl:mr-[27rem]")}
+      >
         {layout === "list" ? <RowBlanks /> : <CoverBlanks />}
       </div>
     </main>
