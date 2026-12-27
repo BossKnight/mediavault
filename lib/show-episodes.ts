@@ -45,6 +45,7 @@ const episodeRow = (episode: TmdbEpisode, seasonId: number): Episode => ({
   name: episode.name?.trim() || `Episode ${episode.episode_number}`,
   overview: toPlot(episode.overview ?? null, "TV"),
   airDate: toDate(episode.air_date),
+  // No episode lasts 0 minutes, so that means unknown too.
   runtimeMinutes: episode.runtime || null,
 });
 

@@ -18,6 +18,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(Math.max(val
 
 /** A centered box of the given shape (width over height), covering most of the picture. */
 export function startingBox(pictureWidth: number, pictureHeight: number, shape: number): CropBox {
+  // The box is in fractions of each side, so its shape depends on the picture's too.
   const relativeShape = (shape * pictureHeight) / pictureWidth;
   const width = clamp(STARTING_FILL * Math.min(1, relativeShape), MIN_SIZE, 1);
   const height = clamp(STARTING_FILL * Math.min(1, 1 / relativeShape), MIN_SIZE, 1);

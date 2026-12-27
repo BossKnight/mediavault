@@ -48,6 +48,7 @@ export function useScans(initialScans: Scan[]) {
     try {
       const outcome = await saveTitle(result, group.flatMap(({ row }) => row.copies));
       markListsOutdated();
+      // Last, so a title that couldn't be saved keeps its scans. Saving one twice changes nothing.
       await Promise.all(ids.map(removeScan));
       update(ids, { status: "saved", outcome, error: null });
     } catch (error) {

@@ -55,6 +55,7 @@ export function pickIssues(issues: VerseDbIssue[], query: ComicQuery): VerseDbIs
   const score = ({ series }: VerseDbIssue) => {
     const type = series?.publication_type;
     const typeScore = type ? (wantedTypes.includes(type) ? 2 : 1) : 0;
+    // The name counts for more than the publication type, which VerseDB often leaves out.
     return (comparableName(series?.name ?? "") === seriesName ? 3 : 0) + typeScore;
   };
   return issues

@@ -93,6 +93,7 @@ function CropHandle({ label, className, areaRef, box, adjust, onChange, children
   const drag = useRef<{ x: number; y: number; box: CropBox } | null>(null);
 
   function startDrag(event: PointerEvent<HTMLButtonElement>) {
+    // Keeps the drag going when the finger slides off the handle.
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { x: event.clientX, y: event.clientY, box };
   }
@@ -100,6 +101,7 @@ function CropHandle({ label, className, areaRef, box, adjust, onChange, children
   function continueDrag(event: PointerEvent) {
     const area = areaRef.current?.getBoundingClientRect();
     if (!drag.current || !area) return;
+    // Measured from where the drag began, so a box held at an edge stays in step with the finger.
     const { x, y, box: startBox } = drag.current;
     onChange(adjust(startBox, (event.clientX - x) / area.width, (event.clientY - y) / area.height));
   }

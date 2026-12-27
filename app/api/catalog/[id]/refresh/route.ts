@@ -9,8 +9,8 @@ import { PROVIDER_NAMES, refreshMediaItem } from "@/lib/media-metadata";
 
 /**
  * Re-fetches the title behind one of the user's vault or wishlist entries
- * from its provider (TMDB, RAWG, Open Library or VerseDB) and returns the entry with
- * the updated details. Only users who have the title can refresh it.
+ * from its provider (TMDB, RAWG, IGDB, Open Library or VerseDB) and returns the
+ * entry with the updated details. Only users who have the title can refresh it.
  */
 export async function POST(
   _request: Request,

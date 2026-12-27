@@ -77,8 +77,7 @@ export function normalizeTmdbResult(
     genres: (result.genre_ids ?? [])
       .map((id) => TMDB_GENRE_NAMES[id])
       .filter((name): name is string => Boolean(name)),
-    // TMDB search results don't include crew/cast; the director/showrunner
-    // is left null here and can be enriched via a details call if needed.
+    // Always null: movies and TV shows get their makers from IMDb's credits instead.
     creator: null,
   };
 }
@@ -172,6 +171,7 @@ export function normalizeOpenLibraryWork(
   authorNames: string[],
 ): UnifiedSearchResult {
   const description = typeof work.description === "string" ? work.description : work.description?.value;
+  // Open Library lists -1 where there is no real cover.
   const coverId = work.covers?.find((id) => id > 0);
   return {
     source: "OPENLIBRARY",

@@ -22,6 +22,7 @@ const comparable = (edition: OpenLibraryEdition) =>
 
 const yearOf = (edition: OpenLibraryEdition) => Number(extractYear(edition.publish_date)?.slice(0, 4) ?? NaN);
 
+// Open Library lists -1 where there is no real cover.
 const coverIdOf = (edition: OpenLibraryEdition) => edition.covers?.find((id) => id > 0);
 
 /** How many years apart two printings are. One without a year comes after all that have one. */

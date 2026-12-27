@@ -5,10 +5,9 @@ import { THEME_COOKIE, readTheme, themeClass } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
-// Self-hosted by Next at build time, so there's no external font request at runtime,
-// so this adds no render-blocking network call. Exposed as a CSS variable
-// (rather than the default class-based swap) so tailwind.config.ts can
-// compose it into the existing `font-sans` utility.
+// Self-hosted by Next at build time, so no page waits on an external font
+// request. Exposed as a CSS variable (rather than the default class-based
+// swap) so tailwind.config.ts can compose it into the existing `font-sans` utility.
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 
 export const metadata: Metadata = {

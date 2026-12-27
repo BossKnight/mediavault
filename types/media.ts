@@ -1,6 +1,6 @@
 // Shared types for the unified media model. These are the shapes that cross
-// the boundary between external metadata providers (TMDB, RAWG, Open
-// Library, VerseDB), the database, and the UI.
+// the boundary between external metadata providers (TMDB, RAWG, IGDB,
+// Open Library, VerseDB), the database, and the UI.
 
 export type MediaType = "MOVIE" | "TV" | "GAME" | "BOOK" | "COMIC" | "MANGA";
 

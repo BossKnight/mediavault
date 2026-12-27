@@ -16,7 +16,6 @@ export interface AddDraft {
 
 const KEY = "mediavault:add-draft";
 
-
 const isTextOrNull = (value: unknown) => value === null || typeof value === "string";
 
 function isCopy(value: unknown): value is CopyFields {
@@ -47,9 +46,7 @@ function isDraft(value: unknown): value is AddDraft {
   );
 }
 
-// Storage can be unavailable (privacy modes, blocked site data) or hold
-// something stale or hand-edited; either way there's just no draft.
-
+// The browser reports a storage change to other pages only, so this page passes on its own.
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -58,6 +55,9 @@ function subscribe(listener: () => void) {
     listeners.delete(listener);
   };
 }
+
+// Storage can be unavailable (privacy modes, blocked site data) or hold
+// something stale or hand-edited; either way there's just no draft.
 
 function write(update: (storage: Storage) => void) {
   try {

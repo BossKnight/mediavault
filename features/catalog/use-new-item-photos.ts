@@ -18,6 +18,7 @@ export function useNewItemPhotos() {
     const uploadError = await edits.upload(entry.id, (previewUrl, url) => {
       if (cover === previewUrl) cover = url;
     });
+    // A cover still at its preview address wasn't uploaded, and that address only works on this page.
     const saved = await saveEntry(entry.id, { coverUrlOverride: cover && !isPreview(cover) ? cover : null });
     setError(uploadError ?? saved.error ?? null);
     return saved.error === undefined ? saved.entry : entry;

@@ -74,6 +74,7 @@ export function useImport() {
   }, [isUnfinished]);
 
   useEffect(() => {
+    // In development, React runs the cleanup below once right after mounting, so this undoes it.
     isLeaving.current = false;
     return () => {
       isLeaving.current = true;

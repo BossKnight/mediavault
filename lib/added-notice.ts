@@ -61,9 +61,9 @@ function matchesChoice(entry: CatalogEntry, key: FilterKey, choice: string): boo
 }
 
 /**
- * Whether the list's current filters show `entry`, mirroring the server's
- * rules (lib/catalog-query.ts): the search matches
- * the provider's title or the user's own, ignoring case.
+ * Whether the list's current filters show `entry`. The filters follow the server's
+ * rules (lib/catalog-query.ts), but the search is stricter: it only looks for the
+ * exact text in the provider's title or the user's own, ignoring case.
  */
 export function entryMatchesFilters(
   entry: CatalogEntry,
