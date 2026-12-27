@@ -17,10 +17,19 @@ interface OwnedCopiesProps {
   onChange: (copies: CopyFields[]) => void;
   // Games only; see CopiesEditor.
   hasGameDetails?: boolean;
+  // Movies and TV only; see CopiesEditor.
+  hasBarcode?: boolean;
 }
 
 /** The copies section of Item Detail. */
-export function OwnedCopies({ mediaItem, copies, seasonsNeedReview, onChange, hasGameDetails }: OwnedCopiesProps) {
+export function OwnedCopies({
+  mediaItem,
+  copies,
+  seasonsNeedReview,
+  onChange,
+  hasGameDetails,
+  hasBarcode,
+}: OwnedCopiesProps) {
   const headingId = useId();
   const seasonCount = useSeasonCount(mediaItem);
   const releasedVolumes = useReleasedVolumes(mediaItem);
@@ -56,6 +65,7 @@ export function OwnedCopies({ mediaItem, copies, seasonsNeedReview, onChange, ha
         mediaType={mediaItem.mediaType}
         initialCopies={copies}
         hasGameDetails={hasGameDetails}
+        hasBarcode={hasBarcode}
         seasonCount={seasonCount}
         releasedVolumes={releasedVolumes}
         covers={covers}

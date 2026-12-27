@@ -22,11 +22,11 @@ function isUsableBarcode(code: string, mediaType: MediaType): boolean {
   return isReadableBarcode(code, mediaType) && identifiesCopy(code, mediaType);
 }
 
-/** A number typed as a book's ISBN, or a comic's or game's barcode, that can't be one. A barcode saved before is left alone. */
+/** A number typed as a book's ISBN, or another title's barcode, that can't be one. A barcode saved before is left alone. */
 export function findInvalidBarcode(
   copies: WithBarcode[],
   stored: WithBarcode[],
-  mediaType: "BOOK" | "COMIC" | "GAME",
+  mediaType: MediaType,
 ): string | undefined {
   const known = new Set(stored.map(({ barcode }) => barcode));
   return copies

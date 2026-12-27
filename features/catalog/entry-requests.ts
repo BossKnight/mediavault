@@ -1,12 +1,17 @@
 import type { BookCorrections } from "@/features/catalog/book-fields";
 import type { ComicCorrections } from "@/features/catalog/comic-fields";
 import type { DetailCorrections } from "@/features/catalog/detail-fields";
+import type { ScreenCorrections } from "@/features/catalog/screen-fields";
 import { apiErrorMessage } from "@/lib/session-expired";
 import type { CopyFields } from "@/lib/copies";
 import type { LoadedPages } from "@/lib/list-return";
 import type { BookKind, BoxChoices, CatalogEntry, CatalogPhoto, OwnershipStatus, SortNeighbors } from "@/types/media";
 
-export interface EntryChanges extends Partial<DetailCorrections>, Partial<BookCorrections>, Partial<ComicCorrections> {
+export interface EntryChanges
+  extends Partial<DetailCorrections>,
+    Partial<BookCorrections>,
+    Partial<ComicCorrections>,
+    Partial<ScreenCorrections> {
   ownership: OwnershipStatus;
   rating: number | null;
   reviewNotes: string | null;

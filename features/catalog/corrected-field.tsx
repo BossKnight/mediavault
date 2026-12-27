@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes } from "react";
 import { Input } from "@/components/ui/input";
 
-interface CorrectedFieldProps extends Pick<InputHTMLAttributes<HTMLInputElement>, "type" | "maxLength" | "placeholder"> {
+interface CorrectedFieldProps extends Pick<InputHTMLAttributes<HTMLInputElement>, "type" | "inputMode" | "maxLength" | "placeholder"> {
   label: string;
   value: string;
   // What the provider says, which is used while the two match.

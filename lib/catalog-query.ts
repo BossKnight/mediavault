@@ -63,9 +63,14 @@ async function buildWhere(
     where.mediaItem = { mediaType: params.mediaType };
   }
   if (params.q) {
-    // The provider's title still matches after a rename, so either name works.
+    // The provider's title still matches after a rename, so any of its names works.
     const matchesSearch = { contains: params.q, mode: "insensitive" } as const;
-    where.OR = [{ titleOverride: matchesSearch }, { mediaItem: { title: matchesSearch } }];
+    where.OR = [
+      { titleOverride: matchesSearch },
+      { englishTitle: matchesSearch },
+      { originalTitleOverride: matchesSearch },
+      { mediaItem: { OR: [{ title: matchesSearch }, { originalTitle: matchesSearch }] } },
+    ];
     if (params.mediaType === "BOOK") {
       where.OR.push({ id: { in: await findBooksByAuthor(userId, params.q) } });
     }

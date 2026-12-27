@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { Input } from "@/components/ui/input";
+import { BarcodeField } from "@/features/catalog/barcode-field";
 import { CopyList } from "@/features/catalog/copy-list";
 import { FormatPicker } from "@/features/catalog/format-picker";
 import { GameCopyFields } from "@/features/catalog/game-copy-fields";
@@ -23,6 +24,8 @@ interface CopiesEditorProps {
   // Games only: picks each copy's platform from a menu instead of buttons, and
   // offers its barcode, region and completeness.
   hasGameDetails?: boolean;
+  // Movies and TV only: offers each copy's barcode.
+  hasBarcode?: boolean;
   // TV only; see SeasonPicker.
   seasonCount?: number | null;
   // Manga only; see VolumePicker.
@@ -52,6 +55,7 @@ function CopyDetailFields({
   copy,
   availablePlatforms,
   hasGameDetails,
+  hasBarcode,
   seasonCount,
   releasedVolumes,
   covers = [],
@@ -96,6 +100,7 @@ function CopyDetailFields({
       </div>
 
       {hasGameDetails && <GameCopyFields copy={copy} onChange={onChange} />}
+      {hasBarcode && <BarcodeField copy={copy} onChange={onChange} />}
       {mediaType === "TV" && (
         <SeasonPicker
           seasonCount={seasonCount}

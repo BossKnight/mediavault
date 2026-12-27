@@ -59,7 +59,8 @@ test("keeps an edited copy after a reload", async ({ page }) => {
 
   await page.goto(`/item/${id}`);
   await page.getByRole("button", { name: "Edit" }).click();
-  await page.getByLabel(/^Edition/).fill("Steelbook");
+  await page.getByRole("tab", { name: "Edition" }).click();
+  await page.getByRole("textbox", { name: /^Edition/ }).fill("Steelbook");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
   await page.reload();

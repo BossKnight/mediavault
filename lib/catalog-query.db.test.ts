@@ -106,6 +106,26 @@ describe("fetchCatalogPage", () => {
     expect(byOwnName.entries).toHaveLength(1);
   });
 
+  it("finds a movie by its original and English titles", async () => {
+    await addEntry(userId, "Spirited Away", { englishTitle: "The Spiriting Away" });
+    await addEntry(userId, "Unrelated");
+    await prisma.mediaItem.updateMany({ where: { title: "Spirited Away" }, data: { originalTitle: "Sen to Chihiro" } });
+    const find = async (q: string) => titles(await fetchCatalogPage(userId, { ownership: "OWNED", q }));
+
+    expect(await find("chihiro")).toEqual(["Spirited Away"]);
+    expect(await find("spiriting")).toEqual(["Spirited Away"]);
+  });
+
+  it("keeps a movie's corrections through a refresh, and says what they replaced", async () => {
+    await addEntry(userId, "Alien", { runtimeOverride: 117, studiosOverride: ["Brandywine"], ageRatingOverride: "R" });
+    await prisma.mediaItem.updateMany({ data: { runtimeMinutes: 116, studios: ["Fox"], certification: "X", tagline: "In space" } });
+
+    const { entries } = await fetchCatalogPage(userId, { ownership: "OWNED" });
+
+    expect(entries[0]!.mediaItem.screen).toMatchObject({ runtimeMinutes: 117, studios: ["Brandywine"], certification: "R", tagline: "In space" });
+    expect(entries[0]!.automaticScreen).toEqual({ runtimeMinutes: 116, studios: ["Fox"], certification: "X" });
+  });
+
   it("finds a platform in copies and in older entries, whatever their spelling", async () => {
     await addEntry(userId, "New", { copies: { create: { format: "PS2" } } }, "GAME");
     await addEntry(userId, "Old", { platforms: ["PlayStation 2"] }, "GAME");

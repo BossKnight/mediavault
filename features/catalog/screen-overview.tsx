@@ -21,7 +21,12 @@ export function ScreenOverview({ entry, headingLevel: Heading, actions }: EntryO
       isPage={Heading === "h1"}
       backdropUrl={mediaItem.screen?.backdropUrl}
       actions={actions}
-      heading={<Heading className="min-w-0 break-words text-2xl font-bold text-accent">{getDisplayTitle(entry)}</Heading>}
+      heading={
+        <div className="min-w-0 break-words">
+          <Heading className="text-2xl font-bold text-accent">{getDisplayTitle(entry)}</Heading>
+          {mediaItem.screen?.tagline && <p className="mt-1 text-sm italic">{mediaItem.screen.tagline}</p>}
+        </div>
+      }
       facts={<ScreenFacts entry={entry} />}
     >
       <ImdbSummary mediaItem={mediaItem} />
@@ -43,11 +48,15 @@ export function ScreenOverview({ entry, headingLevel: Heading, actions }: EntryO
 }
 
 /** Leaves out whatever isn't known. */
-function ScreenFacts({ entry: { mediaItem, platforms } }: { entry: CatalogEntry }) {
+function ScreenFacts({ entry }: { entry: CatalogEntry }) {
+  const { mediaItem, platforms, automaticScreen } = entry;
   const { mediaType, releaseDate, genres, screen } = mediaItem;
   const isShow = mediaType === "TV";
-  const studios = screen?.studios.slice(0, SHOWN_STUDIOS) ?? [];
+  // Studios the user typed are all shown.
+  const studios = screen?.studios.slice(0, automaticScreen?.studios ? undefined : SHOWN_STUDIOS) ?? [];
+  const originalTitle = screen?.originalTitle === getDisplayTitle(entry) ? null : screen?.originalTitle;
   const facts = [
+    { label: "Original title", value: originalTitle },
     { label: isShow ? "Premiered" : "Released", value: releaseDate && formatReleaseDate(releaseDate) },
     { label: isShow ? "Episode length" : "Duration", value: screen?.runtimeMinutes && formatDuration(screen.runtimeMinutes) },
     { label: studios.length > 1 ? "Studios" : "Studio", value: studios.join(", ") },

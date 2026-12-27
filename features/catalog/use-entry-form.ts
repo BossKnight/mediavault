@@ -3,6 +3,7 @@ import { readBookFields, toBookCorrections } from "@/features/catalog/book-field
 import { readComicFields, toComicCorrections } from "@/features/catalog/comic-fields";
 import { readDetailFields, toDetailCorrections } from "@/features/catalog/detail-fields";
 import { deleteEntry, saveEntry, type EntryChanges } from "@/features/catalog/entry-requests";
+import { readScreenFields, toScreenCorrections } from "@/features/catalog/screen-fields";
 import { usePhotoEdits } from "@/features/catalog/use-photo-edits";
 import type { CopyFields } from "@/lib/copies";
 import { hasPublisher, type CatalogEntry, type ChoosableBox } from "@/types/media";
@@ -33,6 +34,7 @@ function readFields(entry: CatalogEntry, showsAutomaticTitle: boolean) {
     ...readDetailFields(entry),
     ...readBookFields(entry),
     ...readComicFields(entry),
+    ...readScreenFields(entry),
   };
 }
 
@@ -45,14 +47,14 @@ const isSameField = (a: EntryFields[keyof EntryFields], b: EntryFields[keyof Ent
 /** The corrections offered for a title of this type. */
 function toCorrections(fields: EntryFields, entry: CatalogEntry): Partial<EntryChanges> {
   const corrections = toDetailCorrections(fields, entry);
-  if (entry.mediaItem.mediaType === "GAME") return corrections;
+  const { mediaType } = entry.mediaItem;
+  if (mediaType === "GAME") return corrections;
   const { overviewOverride, releaseDateOverride } = corrections;
-  if (hasPublisher(entry.mediaItem.mediaType)) {
+  if (mediaType === "BOOK") return { ...toBookCorrections(fields, entry), overviewOverride };
+  if (hasPublisher(mediaType)) {
     return { ...toComicCorrections(fields, entry), overviewOverride, releaseDateOverride };
   }
-  return entry.mediaItem.mediaType === "BOOK"
-    ? { ...toBookCorrections(fields, entry), overviewOverride }
-    : { overviewOverride };
+  return { ...toScreenCorrections(fields, entry), overviewOverride };
 }
 
 // Every field is sent together, so switching lists never discards edits. The

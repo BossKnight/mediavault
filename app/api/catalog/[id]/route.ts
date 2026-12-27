@@ -6,12 +6,18 @@ import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { loadOwnedEntry } from "@/lib/owned-entry";
 import { fillEntryPrintings } from "@/lib/book-printing";
 import { findInvalidBarcode } from "@/lib/copy-isbns";
-import { bookCorrectionFields, comicCorrectionFields, detailCorrectionFields } from "@/lib/detail-corrections-schema";
+import {
+  bookCorrectionFields,
+  comicCorrectionFields,
+  detailCorrectionFields,
+  movieCorrectionFields,
+  showCorrectionFields,
+} from "@/lib/detail-corrections-schema";
 import { chooseBoxesData } from "@/lib/game-boxes/choices";
 import { type CopyFields, cleanCopies, replaceCopiesData } from "@/lib/copies";
 import { deletePhotoFiles } from "@/lib/photo-storage";
 import { availableCover, isPhotoUrl } from "@/lib/photo-url";
-import { MAX_PHOTOS, MAX_TITLE_LENGTH, hasPublisher } from "@/types/media";
+import { MAX_PHOTOS, MAX_TITLE_LENGTH } from "@/types/media";
 import { copiesInputSchema, formatInputSchema } from "@/lib/copies-schema";
 
 // More platforms than one game comes out on.
@@ -49,19 +55,20 @@ const updateCatalogSchema = z.object({
   overviewOverride: detailCorrectionFields.overviewOverride,
 });
 
-const updateGameSchema = updateCatalogSchema.extend(detailCorrectionFields);
-const updateBookSchema = updateCatalogSchema.extend(bookCorrectionFields);
 const updateComicSchema = updateCatalogSchema.extend(comicCorrectionFields);
+const updateSchemas = {
+  MOVIE: updateCatalogSchema.extend(movieCorrectionFields),
+  TV: updateCatalogSchema.extend(showCorrectionFields),
+  GAME: updateCatalogSchema.extend(detailCorrectionFields),
+  BOOK: updateCatalogSchema.extend(bookCorrectionFields),
+  COMIC: updateComicSchema,
+  MANGA: updateComicSchema,
+};
 
-function updateSchemaFor({ mediaItem: { mediaType } }: StoredEntry) {
-  if (mediaType === "GAME") return updateGameSchema;
-  if (hasPublisher(mediaType)) return updateComicSchema;
-  return mediaType === "BOOK" ? updateBookSchema : updateCatalogSchema;
-}
-
-/** The message for a book's ISBN, or a comic's or game's barcode, typed wrong. */
+/** The message for a book's ISBN, or another title's barcode, typed wrong. */
 function barcodeError(copies: CopyFields[], { copies: stored, mediaItem: { mediaType } }: StoredEntry): string | null {
-  if (mediaType !== "BOOK" && mediaType !== "GAME" && mediaType !== "COMIC") return null;
+  // A manga copy holds many volumes, so it has no barcode to type.
+  if (mediaType === "MANGA") return null;
   if (!findInvalidBarcode(copies, stored, mediaType)) return null;
   if (mediaType === "COMIC") {
     return "Enter the comic's ISBN, or its whole barcode with the small digits beside it.";
@@ -86,7 +93,7 @@ export async function PUT(
   }
 
   const body = await request.json().catch(() => null);
-  const parsed = updateSchemaFor(existing).safeParse(body);
+  const parsed = updateSchemas[existing.mediaItem.mediaType].safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? "Invalid request" },

@@ -141,14 +141,20 @@ export interface ScreenDetails {
   tvdbId: string | null;
   wikidataId: string | null;
   // TV only.
-  showStatus: "Returning" | "Ended" | null;
+  showStatus: (typeof SHOW_STATUSES)[number] | null;
 }
 
-/** The ones the details show. The rest wait on the server until something needs them. */
-export type ShownScreenDetails = Pick<
-  ScreenDetails,
-  "runtimeMinutes" | "studios" | "certification" | "backdropUrl"
-> & { showStatus: string | null };
+/** The ones the details show or Edit changes. The rest wait on the server until something needs them. */
+export type ShownScreenDetails = Omit<ScreenDetails, "tvdbId" | "wikidataId" | "showStatus"> & {
+  showStatus: string | null;
+};
+
+/** Whether more of a show is coming. */
+export const SHOW_STATUSES = ["Returning", "Ended"] as const;
+export const MAX_RUNTIME_MINUTES = 9_999;
+export const MAX_CERTIFICATION_LENGTH = 20;
+export const MAX_TAGLINE_LENGTH = 300;
+export const MAX_OUTLINE_LENGTH = 1_000;
 
 export type KeyCategory = "FIRST_APPEARANCE" | "CAMEO" | "DEATH" | "ORIGIN" | "ICONIC_COVER" | "OTHER";
 
@@ -418,13 +424,18 @@ export interface CatalogEntry {
   creatorsOverride?: CreatorCorrections;
   // Comics and manga only: the user's own name for several series listed as one.
   seriesGroup?: string | null;
+  // Movies and TV only: as the user typed them.
+  englishTitle?: string | null;
+  outline?: string | null;
   // Wishlist only: the format or platform to look for.
   wantedFormat: string | null;
-  // Books, comics, manga and games only: the provider's own values for the details the user corrected.
+  // The provider's own values for the details the user corrected.
   // `mediaItem` holds the corrected ones, so everything shows and files by them.
   automaticDetails?: Partial<CorrectableDetails> &
     Partial<Pick<CatalogEntry["mediaItem"], "title" | "subtitle" | "authors" | "comic">> &
     Pick<CatalogEntry, "shortGenres">;
+  // The same for what only movies and TV shows have.
+  automaticScreen?: Partial<ShownScreenDetails>;
   mediaItem: {
     id: string;
     source: MetadataSource;
@@ -463,7 +474,7 @@ export interface CatalogEntry {
   };
 }
 
-/** What the user can correct about a game, besides its title, cover and series. */
+/** What the user can correct about most titles, besides the title, cover and series. The publisher and ESRB rating are only a game's. */
 export type CorrectableDetails = Pick<
   CatalogEntry["mediaItem"],
   "releaseDate" | "creator" | "publisher" | "esrbRating" | "genres" | "overview"

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { editHref, itemHref } from "@/lib/catalog-params";
 import { rememberListOrigin } from "@/lib/list-return";
@@ -27,15 +27,8 @@ export function useEntrySelection(
   const [editedId, setEditedId] = useState<string | null>(null);
   // The entry to open in Edit. The count tells apart presses on the same one.
   const [editRequest, setEditRequest] = useState({ id: "", count: 0 });
-  const hasUnsavedEdits = useRef(false);
   // The drawer covers the list, so it waits for a title to be picked.
   const paneEntry = { pane: list.shownEntry, drawer: list.selectedEntry, page: null }[display];
-
-  const handleUnsavedChange = useCallback((unsaved: boolean) => {
-    hasUnsavedEdits.current = unsaved;
-  }, []);
-
-  const canLeavePane = () => !hasUnsavedEdits.current || window.confirm("Discard your unsaved changes?");
 
   function openPage(href: string) {
     rememberListOrigin(ownership);
@@ -49,7 +42,6 @@ export function useEntrySelection(
       return;
     }
     if (entry.id !== paneEntry?.id) {
-      if (!canLeavePane()) return;
       list.setSelectedEntry(entry);
       setEditedId(null);
       setEditRequest(({ count }) => ({ id: "", count }));
@@ -64,7 +56,6 @@ export function useEntrySelection(
       openPage(editHref(entry.id));
       return;
     }
-    if (!canLeavePane()) return;
     list.setSelectedEntry(entry);
     setEditedId(null);
     setEditRequest(({ count }) => ({ id: entry.id, count: count + 1 }));
@@ -77,13 +68,12 @@ export function useEntrySelection(
   }
 
   function changeSection(section: MediaType) {
-    if (section === list.filters.applied.mediaType || !canLeavePane()) return;
+    if (section === list.filters.applied.mediaType) return;
     list.setSelectedEntry(null);
     list.filters.setMediaType(section);
   }
 
   function closeDrawer() {
-    if (!canLeavePane()) return;
     list.setSelectedEntry(null);
     setEditRequest(({ count }) => ({ id: "", count }));
   }
@@ -99,6 +89,5 @@ export function useEntrySelection(
     showEdited,
     closeDrawer,
     changeSection,
-    handleUnsavedChange,
   };
 }

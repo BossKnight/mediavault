@@ -299,11 +299,14 @@ describe("PUT /api/catalog/[id] for a book", () => {
   });
 
   it("ignores them for other types", async () => {
-    findUnique.mockResolvedValue(dogma);
+    findUnique.mockResolvedValue(entryRow({ mediaType: "COMIC" }));
 
     await put(corrections);
 
-    expect(update.mock.calls[0]![0].data).toEqual({ overviewOverride: corrections.overviewOverride });
+    const { data } = update.mock.calls[0]![0];
+    expect(data).toMatchObject({ overviewOverride: corrections.overviewOverride });
+    expect(data).not.toHaveProperty("authorsOverride");
+    expect(data).not.toHaveProperty("subtitleOverride");
   });
 });
 
@@ -362,12 +365,79 @@ describe("PUT /api/catalog/[id] for a game", () => {
     expect(entry.copies).toMatchObject([{ barcode: "123" }, { barcode: "850024479340", ...details }]);
   });
 
-  it("takes only the plot from corrected details for other types", async () => {
-    findUnique.mockResolvedValue(dogma);
+  it("ignores a developer and age rating for comics", async () => {
+    findUnique.mockResolvedValue(entryRow({ mediaType: "COMIC" }));
 
     await put({ rating: 4, ...corrections });
 
-    expect(update.mock.calls[0]![0].data).toEqual({ rating: 4, overviewOverride: "Mario meets Yoshi." });
+    const { data } = update.mock.calls[0]![0];
+    expect(data).toMatchObject({ rating: 4, overviewOverride: "Mario meets Yoshi." });
+    expect(data).not.toHaveProperty("developerOverride");
+    expect(data).not.toHaveProperty("ageRatingOverride");
+  });
+
+  it("refuses someone who isn't signed in", async () => {
+    getCurrentUserId.mockResolvedValue(null);
+
+    expect((await put(corrections)).status).toBe(401);
+    expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe("PUT /api/catalog/[id] for a movie or TV show", () => {
+  const corrections = {
+    releaseDateOverride: "1927-01-10",
+    runtimeOverride: 153,
+    ageRatingOverride: " Not rated ",
+    studiosOverride: [" UFA "],
+    countriesOverride: ["Germany"],
+    languageOverride: "de",
+    originalTitleOverride: "Metropolis (1927)",
+    taglineOverride: "A mediator is needed.",
+    genresOverride: ["Science Fiction"],
+  };
+  const typed = { englishTitle: " Metropolis ", outline: "A city divided. " };
+
+  it("saves corrected details and shows them in place of the provider's", async () => {
+    const { entry } = await (await put({ ...corrections, ...typed })).json();
+
+    expect(entry).toMatchObject({ englishTitle: "Metropolis", outline: "A city divided." });
+    expect(entry.mediaItem).toMatchObject({ releaseDate: "1927-01-10T00:00:00.000Z", genres: ["Science Fiction"] });
+    expect(entry.mediaItem.screen).toMatchObject({
+      runtimeMinutes: 153,
+      certification: "Not rated",
+      studios: ["UFA"],
+      countries: ["Germany"],
+      language: "de",
+      originalTitle: "Metropolis (1927)",
+      tagline: "A mediator is needed.",
+    });
+  });
+
+  it("takes a series status for a show and not for a movie", async () => {
+    await put({ showStatusOverride: "Ended" });
+    findUnique.mockResolvedValue(entryRow({ mediaType: "TV" }));
+    const { entry } = await (await put({ showStatusOverride: "Ended" })).json();
+
+    expect(update.mock.calls[0]![0].data).toEqual({});
+    expect(entry.mediaItem.screen.showStatus).toBe("Ended");
+  });
+
+  it.each([
+    { releaseDateOverride: "1066-10-14" },
+    { runtimeOverride: 0 },
+    { runtimeOverride: 10_000 },
+    { languageOverride: "Klingon" },
+    { studiosOverride: [""] },
+    { taglineOverride: "x".repeat(301) },
+    { outline: "x".repeat(1_001) },
+    { showStatusOverride: "Watching" },
+    { copies: [{ barcode: "850024479341" }] },
+  ])("rejects %j", async (body) => {
+    findUnique.mockResolvedValue(entryRow({ mediaType: "TV" }));
+
+    expect((await put(body)).status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
   });
 
   it("refuses someone who isn't signed in", async () => {

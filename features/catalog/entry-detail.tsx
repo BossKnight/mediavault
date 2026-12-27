@@ -6,19 +6,11 @@ import { Button } from "@/components/ui/button";
 import { EntryOverview } from "@/features/catalog/entry-overview";
 import type { EntrySiblings } from "@/features/catalog/entry-edit-dialog";
 import { RefreshDetailsButton } from "@/features/catalog/refresh-details-button";
-import { hasImdbData, type CatalogEntry, type MediaType } from "@/types/media";
+import type { CatalogEntry } from "@/types/media";
 
 // The form pulls in Radix Select and floating-ui, which reading doesn't need.
-const loadEditForm = () => import("@/features/catalog/entry-edit-form");
-const EntryEditForm = dynamic(() => loadEditForm().then((mod) => mod.EntryEditForm), {
-  ssr: false,
-  loading: () => <p className="text-sm text-muted-foreground">Loading...</p>,
-});
-
 const loadEditDialog = () => import("@/features/catalog/entry-edit-dialog");
 const EntryEditDialog = dynamic(() => loadEditDialog().then((mod) => mod.EntryEditDialog), { ssr: false });
-
-const opensEditDialog = (mediaType: MediaType) => !hasImdbData(mediaType);
 
 export interface EntryDetailProps {
   entry: CatalogEntry;
@@ -26,7 +18,6 @@ export interface EntryDetailProps {
   onUpdated: (entry: CatalogEntry) => void;
   onDeleted: () => void;
   onEdit?: () => void;
-  onUnsavedChange?: (unsaved: boolean) => void;
   // The list this entry is in, so the edit dialog can move through it.
   siblings?: EntrySiblings;
   // Called when the edit dialog ends on another entry of that list.
@@ -37,14 +28,13 @@ export interface EntryDetailProps {
   startsInEdit?: boolean;
 }
 
-/** One entry: its details to read, or the form to edit them. Give it `key={entry.id}`. */
+/** One entry: its details to read, with a dialog to edit them. Give it `key={entry.id}`. */
 export function EntryDetail({
   entry,
   headingLevel,
   onUpdated,
   onDeleted,
   onEdit,
-  onUnsavedChange,
   siblings,
   onShowEntry,
   focusEditButton = false,
@@ -53,10 +43,8 @@ export function EntryDetail({
   const [editing, setEditing] = useState(startsInEdit);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(focusEditButton);
-  const hasEditDialog = opensEditDialog(entry.mediaItem.mediaType);
-  const preloadEditing = () => void (hasEditDialog ? loadEditDialog() : loadEditForm());
+  const preloadEditing = () => void loadEditDialog();
 
-  // Closing the form removes the button that had focus.
   useEffect(() => {
     if (editing || !returnFocus.current) return;
     returnFocus.current = false;
@@ -82,18 +70,6 @@ export function EntryDetail({
   function closeDialog(shown: CatalogEntry) {
     stopEditing();
     if (shown.id !== entry.id) onShowEntry?.(shown);
-  }
-
-  if (editing && !hasEditDialog) {
-    return (
-      <EntryEditForm
-        entry={entry}
-        onSaved={handleSaved}
-        onDeleted={onDeleted}
-        onCancel={stopEditing}
-        onUnsavedChange={onUnsavedChange}
-      />
-    );
   }
 
   return (

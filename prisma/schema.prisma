@@ -279,10 +279,11 @@ model UserMediaProgress {
   titleOverride    String?
   coverUrlOverride String?
 
-  // The same for the rest of the details (lib/detail-corrections.ts). Books take only the plot
-  // and genres, movies and TV shows only the plot, comics and manga those, the date and the
-  // publisher, and games all of them.
-  // No genres means automatic. The age rating corrects MediaItem.esrbRating.
+  // The same for the rest of the details (lib/detail-corrections.ts). Games take all of them,
+  // movies and TV shows all but the developer and publisher, books only the plot and genres,
+  // and comics and manga those, the date and the publisher. No genres means automatic. The age
+  // rating corrects MediaItem.esrbRating for a game, and MediaItem.certification for a movie or
+  // TV show.
   releaseDateOverride DateTime?
   developerOverride   String?
   publisherOverride   String?
@@ -308,6 +309,19 @@ model UserMediaProgress {
   coverDateOverride   DateTime?
   // Comics and manga only: a name of the user's own that gathers several series into one.
   seriesGroup         String?
+
+  // Movies and TV only: the same for theirs (lib/screen-details.ts). An empty list means automatic.
+  runtimeOverride       Int?
+  studiosOverride       String[] @default([])
+  countriesOverride     String[] @default([])
+  languageOverride      String?
+  originalTitleOverride String?
+  taglineOverride       String?
+  // TV only: "Returning" or "Ended". It describes the show, not the user's progress.
+  showStatusOverride    String?
+  // Movies and TV only: always typed, because no provider has them.
+  englishTitle          String?
+  outline               String?
 
   // Movies, books and games: the user's own series, when the automatic one is wrong. Null
   // means automatic, and empty means it isn't in a series.

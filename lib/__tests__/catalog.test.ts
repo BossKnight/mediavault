@@ -25,6 +25,8 @@ describe("toCatalogEntry", () => {
       genresOverride: [],
       authorsOverride: [],
       subjectsOverride: [],
+      studiosOverride: [],
+      countriesOverride: [],
       illustrators: [],
       charactersOverride: [],
       creatorsOverride: {},
