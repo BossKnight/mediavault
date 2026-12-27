@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CatalogView } from "@/features/catalog/catalog-view";
 import { makeEntry } from "@/features/catalog/__tests__/entry-fixtures";
 import { clearSavedPages } from "@/lib/list-return";
-import type { CatalogEntry, MediaType } from "@/types/media";
+import type { CatalogEntry, CatalogLayout, MediaType } from "@/types/media";
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
 const searchParams = vi.hoisted(() => new URLSearchParams());
@@ -29,14 +29,14 @@ function setScreen(screen: "wide window" | "narrow window" | "phone") {
   }));
 }
 
-function renderVault(entries = [entry("Alien", "MOVIE")], gameCount = 0) {
+function renderVault(entries = [entry("Alien", "MOVIE")], gameCount = 0, layout: CatalogLayout = "list") {
   render(
     <CatalogView
       ownership="OWNED"
       initialEntries={entries}
       initialNextCursor={null}
-      initialStats={{ byMediaType: { MOVIE: 1, TV: 0, GAME: gameCount, BOOK: 1, MANGA: 0, COMIC: 0 }, filters: { MOVIE: [{ key: "format", total: 1, options: [{ value: "VHS", label: "VHS", count: 0 }, { value: "DVD", label: "DVD", count: 1 }] }] } }}
-      initialLayout="list"
+      initialStats={{ byMediaType: { MOVIE: 1, TV: 0, GAME: gameCount, BOOK: 1, MANGA: 0, COMIC: entries.filter(({ mediaItem }) => mediaItem.mediaType === "COMIC").length }, filters: { MOVIE: [{ key: "format", total: 1, options: [{ value: "VHS", label: "VHS", count: 0 }, { value: "DVD", label: "DVD", count: 1 }] }] } }}
+      initialLayout={layout}
     />,
   );
 }
@@ -171,7 +171,8 @@ describe("CatalogView opening a title", () => {
     setScreen("wide window");
     const confirm = vi.fn(() => false);
     vi.stubGlobal("confirm", confirm);
-    renderVault(twoMovies());
+    searchParams.set("type", "COMIC");
+    renderVault([entry("Dune", "COMIC"), entry("Heat", "COMIC")], 0, "cards");
     fireEvent.click(await pane().findByRole("button", { name: "Edit" }));
     fireEvent.change(await pane().findByLabelText("Notes"), { target: { value: "Great" } });
 

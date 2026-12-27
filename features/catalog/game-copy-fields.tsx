@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { FormField } from "@/components/ui/form-field";
 import { ToggleChip } from "@/components/ui/toggle-chip";
+import { BarcodeField } from "@/features/catalog/barcode-field";
 import { ChoiceSelect } from "@/features/catalog/choice-select";
 import type { CopyFields } from "@/lib/copies";
 import { COMPLETENESS_LABELS, GAME_REGIONS, withCompleteness, withContents } from "@/lib/game-copy";
@@ -23,14 +23,7 @@ export function GameCopyFields({ copy, onChange }: GameCopyFieldsProps) {
   return (
     <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField
-          label="Barcode"
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={20}
-          value={copy.barcode ?? ""}
-          onChange={(event) => onChange({ ...copy, barcode: event.target.value || null })}
-        />
+        <BarcodeField copy={copy} onChange={onChange} />
         <ChoiceSelect
           label="Region"
           value={copy.region ?? null}
