@@ -17,7 +17,7 @@ interface BarcodeCameraOptions {
   startsOnMount?: boolean;
   // Whether to read the 5 digits beside an older paperback's barcode.
   readsBooks: boolean;
-  // Reads the ISBN printed inside a book instead of barcodes, while it's set.
+  // Reads the ISBN printed on a book or manga instead of barcodes, while it's set.
   printedReader: PrintedIsbnReader | null;
 }
 
