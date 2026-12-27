@@ -3,6 +3,7 @@ import { getTmdbSeasons } from "@/lib/external-apis/tmdb";
 import type { TmdbEpisode, TmdbSeason } from "@/lib/external-apis/types";
 import { toPlot } from "@/lib/plot";
 import { prisma } from "@/lib/prisma";
+import { splitLongSeasons } from "@/lib/split-seasons";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RECHECK_AFTER_DAYS = 7;
@@ -87,8 +88,9 @@ function removeDropped(show: Show, seasons: Season[], episodes: Episode[]) {
  * TMDB lists. When TMDB lists none, what's stored stays.
  */
 export async function updateShowEpisodes(show: Show, now = new Date()): Promise<number> {
-  const found = await getTmdbSeasons(show.externalId);
-  if (!found?.length) return 0;
+  const listed = await getTmdbSeasons(show.externalId);
+  if (!listed?.length) return 0;
+  const found = await splitLongSeasons(show, listed);
 
   const seasons = found.map((season) => seasonRow(season, show.id, now));
   const episodes = found.flatMap((season) => (season.episodes ?? []).map((episode) => episodeRow(episode, season.id)));
