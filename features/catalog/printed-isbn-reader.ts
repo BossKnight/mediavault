@@ -1,8 +1,15 @@
+import { hideTallShapes } from "@/features/catalog/hide-tall-shapes";
 import { findPrintedIsbn } from "@/lib/printed-isbn";
 
 // Text recognition skips lines that aren't level, and a page held by hand rarely
 // is, so frames are tilted by each of these degrees in turn until one can be read.
 const TILTS = [0, 5, -5];
+// Hiding a barcode's bars lets the ISBN above them be read, but can cost letters
+// in a page's shadow, so each tilt is tried both ways.
+const ATTEMPTS = TILTS.flatMap((tilt) => [
+  { tilt, hidesBars: false },
+  { tilt, hidesBars: true },
+]);
 // The preview's shape. The rest of the frame is out of sight.
 const VISIBLE_RATIO = 16 / 9;
 // A misread number can still pass its check digit, but rarely the same way twice.
@@ -49,7 +56,7 @@ function captureVisible(video: HTMLVideoElement, tilt: number): ImageData | null
   return context.getImageData(0, 0, canvas.width, canvas.height);
 }
 
-/** Loads text recognition, about 4 MB the first time, to read the ISBN printed inside a book. */
+/** Loads text recognition, about 4 MB the first time, to read the ISBN printed on a book or manga. */
 export async function openPrintedIsbnReader(): Promise<PrintedIsbnReader> {
   const [{ OCRClient }, wasmBinary, english] = await Promise.all([
     import("tesseract-wasm"),
@@ -63,8 +70,10 @@ export async function openPrintedIsbnReader(): Promise<PrintedIsbnReader> {
   const timesRead = new Map<string, number>();
   return {
     read: async (video) => {
-      const frame = captureVisible(video, TILTS[tries % TILTS.length] ?? 0);
+      const attempt = ATTEMPTS[tries % ATTEMPTS.length];
+      const frame = attempt && captureVisible(video, attempt.tilt);
       if (!frame) return null;
+      if (attempt.hidesBars) hideTallShapes(frame);
       await client.loadImage(frame);
       const isbn = findPrintedIsbn(await client.getText());
       if (!isbn) {

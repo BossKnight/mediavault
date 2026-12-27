@@ -461,6 +461,11 @@ export function hasPublisher(mediaType: MediaType): boolean {
   return mediaType === "COMIC" || mediaType === "MANGA";
 }
 
+/** Books and manga can be found by the ISBN printed on them, without its barcode. */
+export function hasPrintedIsbn(mediaType: MediaType): boolean {
+  return mediaType === "BOOK" || mediaType === "MANGA";
+}
+
 /** One person in a title's cast or crew. */
 export interface Credit {
   name: string;

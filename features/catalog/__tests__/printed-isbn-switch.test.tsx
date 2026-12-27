@@ -5,6 +5,7 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PrintedIsbnSwitch } from "@/features/catalog/printed-isbn-switch";
 import { usePrintedIsbn } from "@/features/catalog/use-printed-isbn";
+import type { MediaType } from "@/types/media";
 
 const { getText, destroy } = vi.hoisted(() => ({ getText: vi.fn(), destroy: vi.fn() }));
 vi.mock("tesseract-wasm", () => ({
@@ -18,8 +19,8 @@ vi.mock("tesseract-wasm", () => ({
 
 const video = { videoWidth: 720, videoHeight: 1280 } as HTMLVideoElement;
 
-function Switch() {
-  return <PrintedIsbnSwitch printed={usePrintedIsbn()} />;
+function Switch({ mediaType = "BOOK" }: { mediaType?: MediaType }) {
+  return <PrintedIsbnSwitch mediaType={mediaType} printed={usePrintedIsbn()} />;
 }
 
 beforeEach(() => {
@@ -31,7 +32,7 @@ beforeEach(() => {
     translate: () => {},
     rotate: () => {},
     drawImage: () => {},
-    getImageData: () => ({}),
+    getImageData: () => ({ data: new Uint8ClampedArray(4), width: 1, height: 1 }),
   } as unknown as CanvasRenderingContext2D & ImageBitmapRenderingContext);
 });
 afterEach(() => {
@@ -50,6 +51,14 @@ describe("PrintedIsbnSwitch", () => {
 
     expect(screen.getByRole("button", { name: "Read a printed ISBN" })).toBeInTheDocument();
     expect(destroy).toHaveBeenCalledOnce();
+  });
+
+  it("points to the ISBN above a manga's barcode", async () => {
+    render(<Switch mediaType="MANGA" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Read a printed ISBN" }));
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("above the barcode"));
   });
 
   it("can be tried again when the download fails", async () => {
