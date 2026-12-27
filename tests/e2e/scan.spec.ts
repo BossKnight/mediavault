@@ -61,6 +61,20 @@ test("keeps a scan when lookups run out, and asks about a doubtful match later",
   expect(entries[0]?.copies).toMatchObject([{ format: "DVD", barcode: code }]);
 });
 
+test("remembers the type and format for the next visit", async ({ page }) => {
+  await standInForUsedUpLookups(page);
+  await page.goto("/scan");
+  await page.getByLabel("What are you scanning?").click();
+  await page.getByRole("option", { name: "TV shows" }).click();
+  await page.getByRole("button", { name: "DVD", exact: true }).click();
+
+  await page.reload();
+
+  await expect(page.getByText("DVD is from last time.")).toBeVisible();
+  await typeBarcode(page, newBarcode(), "Save");
+  await expect(page.getByText(/· TV show · DVD/)).toBeAttached();
+});
+
 test("says whether a barcode is in the vault without saving it", async ({ page, tag }) => {
   const code = newBarcode();
   const title = `Owned film ${tag}`;

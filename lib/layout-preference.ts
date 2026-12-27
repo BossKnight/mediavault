@@ -4,8 +4,8 @@ import type { CatalogLayout } from "@/types/media";
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
-/** A choice about how the page looks, saving every change as the new default. */
-function useSavedChoice<Choice extends string>(cookie: string, initial: Choice, read: (value: string) => Choice) {
+/** A choice about how a page is set up, saving every change as the new default. */
+export function useSavedChoice<Choice extends string>(cookie: string, initial: Choice, read: (value: string) => Choice) {
   const [choice, setChoiceState] = useState(() => {
     // "Back" restores the page as the server first rendered it, with the
     // choice from before any change made since.

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Camera } from "@/components/ui/icons";
 import { CameraControls } from "@/features/catalog/camera-controls";
@@ -13,10 +13,11 @@ import { ScanHint } from "@/features/scan/scan-hint";
 import { type ScanMode, ScanModeSwitch } from "@/features/scan/scan-mode-switch";
 import { TypedCodeForm } from "@/features/scan/typed-code-form";
 import { type CaptureMessage, useCodeCapture } from "@/features/scan/use-code-capture";
+import { useScanChoice } from "@/features/scan/use-scan-choice";
 import { useOwnershipCheck } from "@/features/scan/use-ownership-check";
 import type { useScans } from "@/features/scan/use-scans";
 import { cn } from "@/lib/utils";
-import { formatLabel, hasPrintedIsbn, type MediaType } from "@/types/media";
+import { formatLabel, hasPrintedIsbn, platformName, type MediaType } from "@/types/media";
 
 const MESSAGE_TONES: Record<CaptureMessage["tone"], string> = {
   saved: "text-success",
@@ -33,13 +34,14 @@ const MODE_HINTS: Record<ScanMode, string> = {
 interface ScanCaptureProps {
   mode: ScanMode;
   onModeChange: (mode: ScanMode) => void;
+  savedChoice?: string;
   scans: Pick<ReturnType<typeof useScans>, "save" | "isPending">;
 }
 
 /** Reads one barcode after another, from the camera or typed in, to save each or only check for it. */
-export function ScanCapture({ mode, onModeChange, scans }: ScanCaptureProps) {
-  const [mediaType, setMediaType] = useState<MediaType>("MOVIE");
-  const [format, setFormat] = useState<string | null>(null);
+export function ScanCapture({ mode, onModeChange, savedChoice, scans }: ScanCaptureProps) {
+  const choice = useScanChoice(savedChoice);
+  const { mediaType, format } = choice;
   const capture = useCodeCapture(scans, mediaType, format);
   const ownership = useOwnershipCheck(mediaType);
   const isChecking = mode === "check";
@@ -53,8 +55,7 @@ export function ScanCapture({ mode, onModeChange, scans }: ScanCaptureProps) {
   const isCameraOn = state === "starting" || state === "scanning";
 
   function changeType(type: MediaType) {
-    setMediaType(type);
-    setFormat(null);
+    choice.changeType(type);
     printed.turnOff();
     ownership.clear();
   }
@@ -81,8 +82,14 @@ export function ScanCapture({ mode, onModeChange, scans }: ScanCaptureProps) {
       {!isChecking && (
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium text-surface-foreground">{formatLabel(mediaType)} (optional)</p>
-          <FormatPicker key={mediaType} mediaType={mediaType} value={format} onChange={setFormat} />
-          <p className="text-sm text-muted-foreground">Applies to every barcode you scan until you change it.</p>
+          <FormatPicker key={mediaType} mediaType={mediaType} value={format} onChange={choice.changeFormat} />
+          <p className="text-sm text-muted-foreground">
+            {/* A format nobody picked today would otherwise go unnoticed onto a whole stack. */}
+            {choice.isFromLastTime && format && (
+              <strong className="font-medium text-surface-foreground">{platformName(format)} is from last time. </strong>
+            )}
+            Applies to every barcode you scan until you change it.
+          </p>
         </div>
       )}
 
