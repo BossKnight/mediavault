@@ -53,3 +53,32 @@ describe("a scanned manga", () => {
     expect(chooseTitle(item, initialD, [1])).toMatchObject({ status: "ready", row: { copies: [{ volumes: [1] }] } });
   });
 });
+
+describe("the format a scanned title's source is sure of", () => {
+  const nemesis: UnifiedSearchResult = { ...avengers, mediaType: "BOOK", externalId: "OL1M", variant: undefined, knownFormat: "Hardcover" };
+  const bookScan = (fields: Partial<Parameters<typeof toScanItem>[0]> = {}) =>
+    toScanItem({ id: "scan-1", code: "9780553286281", mediaType: "BOOK", format: null, productName: null, results: [nemesis], owned: [], ...fields });
+  const formatOf = ({ row }: ReturnType<typeof toScanItem>) => row.copies[0]?.format;
+
+  it("is filled in", () => {
+    expect(formatOf(bookScan())).toBe("Hardcover");
+  });
+
+  it("gives way to the one chosen before scanning", () => {
+    expect(formatOf(bookScan({ format: "Paperback" }))).toBe("Paperback");
+  });
+
+  it("is left out for a title in the vault, whose copy could then be added twice", () => {
+    const owned = [{ source: nemesis.source, externalId: nemesis.externalId, copies: ["Paperback"] }];
+
+    expect(formatOf(bookScan({ owned }))).toBeNull();
+    expect(formatOf(bookScan({ results: [{ ...nemesis, ownedEntryId: "entry-1" }] }))).toBeNull();
+  });
+
+  it("changes with the title", () => {
+    const item = bookScan();
+
+    expect(formatOf(chooseTitle(item, { ...nemesis, externalId: "OL2M", knownFormat: "Paperback" }))).toBe("Paperback");
+    expect(formatOf(chooseTitle(item, { ...nemesis, externalId: "OL3M", knownFormat: undefined }))).toBeNull();
+  });
+});

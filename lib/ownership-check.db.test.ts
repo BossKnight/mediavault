@@ -7,7 +7,7 @@ const { lookupIsbn, lookupVerseDbVolume, searchMedia } = vi.hoisted(() => ({
   searchMedia: vi.fn(),
 }));
 vi.mock("@/lib/external-apis", () => ({ searchMedia }));
-vi.mock("@/lib/external-apis/openlibrary", () => ({ lookupIsbn }));
+vi.mock("@/lib/external-apis/openlibrary", () => ({ lookupIsbn, fetchOpenLibraryEditionRecord: async () => null }));
 vi.mock("@/lib/external-apis/versedb", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/external-apis/versedb")>()),
   lookupVerseDbVolume,

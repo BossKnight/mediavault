@@ -4,6 +4,7 @@ import { isIsbn } from "@/lib/isbn";
 import type { CopyFields } from "@/lib/copies";
 import { matchTitle, type TitleMatch } from "@/lib/import/match-title";
 import type { ImportRow } from "@/lib/import/parse-list";
+import { formatToPreselect, hasKnownFormat } from "@/lib/known-format";
 import { readProductName } from "@/lib/product-name";
 import { scannedPart } from "@/lib/scanned-part";
 import type { UnifiedSearchResult } from "@/types/media";
@@ -66,10 +67,23 @@ export function needsVolume(item: ScanItem): boolean {
   return item.row.mediaType === "MANGA" && item.result !== null && scannedVolumes(item).length === 0;
 }
 
+const isInVault = ({ owned }: Scan, result: UnifiedSearchResult) =>
+  owned.some(({ source, externalId }) => source === result.source && externalId === result.externalId);
+
+/** The row with the format its title's source is sure of, unless one was chosen before scanning. */
+function withKnownFormat(row: ImportRow, scan: Scan, result: UnifiedSearchResult): ImportRow {
+  // A disc's or game's format comes from its product name instead.
+  if (scan.format || !hasKnownFormat(scan.mediaType)) return row;
+  // Set even when unknown, so changing the title never keeps the last one's format.
+  const format = isInVault(scan, result) ? null : formatToPreselect(result);
+  return { ...row, copies: row.copies.map((copy) => ({ ...copy, format })) };
+}
+
 /** What changes when the user picks a scan's title. A manga still waits for its volume if that isn't known. */
 export function chooseTitle(item: ScanItem, result: UnifiedSearchResult, volumes?: number[]): ScanItem {
   const copies = volumes ? item.row.copies.map((copy) => ({ ...copy, volumes })) : item.row.copies;
-  const chosen: ScanItem = { ...item, result, row: { ...item.row, copies }, error: null };
+  const row = withKnownFormat({ ...item.row, copies }, item.scan, result);
+  const chosen: ScanItem = { ...item, result, row, error: null };
   return { ...chosen, status: needsVolume(chosen) ? "check" : "ready" };
 }
 
@@ -79,5 +93,6 @@ export function toScanItem(scan: Scan): ScanItem {
   if (!scan.results) return { ...base, status: "waiting" };
   const match = matchScan(scan, row);
   if (!match) return { ...base, status: "missing" };
-  return { ...base, status: match.isCertain ? "ready" : "check", result: match.result };
+  const { isCertain, result } = match;
+  return { ...base, row: withKnownFormat(row, scan, result), status: isCertain ? "ready" : "check", result };
 }

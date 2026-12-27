@@ -160,6 +160,8 @@ export interface OpenLibraryEditionRecord {
   publish_country?: string; // e.g. "nyu"
   contributors?: { name?: string; role?: string }[];
   by_statement?: string;
+  physical_format?: string; // e.g. "Mass Market Paperback", but often only "paperback"
+  physical_dimensions?: string; // e.g. "7 x 4.2 x 1.2 inches"
 }
 
 export type OpenLibraryIsbnResponse<Book> = Record<string, Book>;
@@ -214,6 +216,8 @@ export interface VerseDbSeries {
   // "regular_series", "limited_series", "one_shot", "collected_edition",
   // "graphic_novel", "graphic_novel_series" or "special"; often null for foreign editions.
   publication_type?: string | null;
+  // "TPB", "Hardcover", "Omnibus", "Deluxe", "Standard" or "Other"; often null.
+  format?: string | null;
   cached_issues_count?: number | null;
   publisher_name?: string | null;
   cover_url?: string | null;

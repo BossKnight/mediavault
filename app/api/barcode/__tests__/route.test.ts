@@ -16,7 +16,7 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
   consumeRateLimit,
 }));
-vi.mock("@/lib/external-apis/openlibrary", () => ({ lookupIsbn }));
+vi.mock("@/lib/external-apis/openlibrary", () => ({ lookupIsbn, fetchOpenLibraryEditionRecord: async () => null }));
 vi.mock("@/lib/external-apis", () => ({ searchMedia }));
 
 import { GET } from "@/app/api/barcode/route";
@@ -265,7 +265,7 @@ describe("GET /api/barcode for older books", () => {
     const response = await GET(bookRequest("007678300595228628"));
 
     expect(lookupIsbn.mock.calls.map(([isbn]) => isbn)).toEqual(["9780553286281"]);
-    expect(await response.json()).toEqual({ results: [{ title: "Nemesis" }] });
+    expect(await response.json()).toEqual({ results: [{ title: "Nemesis", knownFormat: "Mass Market Paperback" }] });
   });
 
   it("returns every book found when a publisher has several prefixes", async () => {
