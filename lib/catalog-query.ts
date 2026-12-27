@@ -19,10 +19,12 @@ import { correctedReleaseDate } from "@/lib/detail-corrections";
 import { joinSeriesByTitle, knownGame } from "@/lib/game-series";
 import { automaticSeries, effectiveSeries, type TitleSeries } from "@/lib/movie-series";
 import { matchesName } from "@/lib/name-search";
+import { CATALOG_PAGE_SIZE } from "@/lib/page-size";
 import { buildSectionFilters, loadSectionFilters, matchesChoices } from "@/lib/section-filters";
 import { loadTaggedEntries } from "@/lib/section-tags";
 import { sortBySeries } from "@/lib/series-order";
 import { applySortTitles } from "@/lib/sort-title";
+import { findLetterStarts, type LetterStart } from "@/lib/title-letters";
 import { loadStandUpGroups } from "@/lib/stand-up";
 import {
   getDisplayTitle,
@@ -37,9 +39,6 @@ import {
   type SectionFilter,
   type SortNeighbors,
 } from "@/types/media";
-
-/** One grid's worth at the widest breakpoint (6 columns) times 10 rows. */
-export const CATALOG_PAGE_SIZE = 60;
 
 /** The most entries one request returns, when a list refreshes all it has loaded. */
 const MAX_PAGE_SIZE = 2000;
@@ -301,6 +300,26 @@ export interface CatalogPage {
   filters?: SectionFilter[];
 }
 
+/** Limits `where` to the filters chosen, and returns the section's filters counted for them. */
+async function narrowToChoices(
+  userId: string,
+  where: Prisma.UserMediaProgressWhereInput,
+  { choices = {}, mediaType, ownership }: CatalogQueryParams,
+): Promise<SectionFilter[] | undefined> {
+  if (!mediaType || !sectionFilterKeys(mediaType).some((key) => choices[key])) return undefined;
+  const section = { ownership, mediaType };
+  const tagged = await loadTaggedEntries(userId, section);
+  where.id = { in: tagged.filter((entry) => matchesChoices(entry, choices)).map(({ id }) => id) };
+  return buildSectionFilters(tagged, section, choices);
+}
+
+/** Where each letter begins in the list `params` describes, sorted by title from A to Z. */
+export async function fetchLetterStarts(userId: string, params: CatalogQueryParams): Promise<LetterStart[]> {
+  const where = await buildWhere(userId, params);
+  await narrowToChoices(userId, where, params);
+  return findLetterStarts(await loadSortables(userId, where));
+}
+
 /**
  * Fetches one page of catalog/wishlist entries. Pass the previous page's
  * `nextCursor` to continue; omit it for the first page. `limit` asks for more
@@ -314,14 +333,9 @@ export async function fetchCatalogPage(
 ): Promise<CatalogPage> {
   const pageSize = Math.min(Math.max(limit, CATALOG_PAGE_SIZE), MAX_PAGE_SIZE);
   const where = await buildWhere(userId, params);
-  const { choices = {}, mediaType, ownership, sort = "recent", descending = false } = params;
-  let filters: SectionFilter[] | undefined;
-  if (mediaType && sectionFilterKeys(mediaType).some((key) => choices[key])) {
-    const section = { ownership, mediaType };
-    const tagged = await loadTaggedEntries(userId, section);
-    where.id = { in: tagged.filter((entry) => matchesChoices(entry, choices)).map(({ id }) => id) };
-    if (!cursor) filters = buildSectionFilters(tagged, section, choices);
-  }
+  const { sort = "recent", descending = false } = params;
+  const narrowed = await narrowToChoices(userId, where, params);
+  const filters = cursor ? undefined : narrowed;
 
   const rows =
     !isDatabaseSort(sort)

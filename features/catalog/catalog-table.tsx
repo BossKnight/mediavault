@@ -100,7 +100,11 @@ function TableChunk({ chunk, children }: { chunk: EntryChunk; children: ReactEle
 
   return (
     <tbody ref={chunkRef} className="border-b border-border/40 last:border-0">
-      {revealed ? children : <tr aria-hidden="true" style={{ height: children.length * ROW_HEIGHT }} />}
+      {revealed
+        ? children
+        : chunk.entries.map(({ id }) => (
+            <tr key={id} data-entry-id={id} aria-hidden="true" style={{ height: ROW_HEIGHT }} />
+          ))}
     </tbody>
   );
 }
@@ -115,6 +119,7 @@ interface TableRowProps extends Pick<CatalogTableProps, "onSelect" | "onEdit"> {
 function TableRow({ entry, columns, onSelect, onEdit, highlighted, selected }: TableRowProps) {
   return (
     <tr
+      data-entry-id={entry.id}
       onClick={() => onSelect(entry)}
       className={cn(
         ROW_STATES,

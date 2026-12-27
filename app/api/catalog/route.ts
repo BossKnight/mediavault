@@ -7,8 +7,9 @@ import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { fillEntryPrintings } from "@/lib/book-printing";
 import { cleanCopies } from "@/lib/copies";
 import { copiesInputSchema, formatInputSchema } from "@/lib/copies-schema";
-import { fetchCatalogPage, type CatalogQueryParams } from "@/lib/catalog-query";
-import { readDescendingParam, readFilterChoices, readLimitParam, readMediaTypeParam, readSortParam } from "@/lib/catalog-params";
+import { readListParams } from "@/app/api/catalog/list-params";
+import { fetchCatalogPage } from "@/lib/catalog-query";
+import { readLimitParam } from "@/lib/catalog-params";
 import { lookupMediaDetails } from "@/lib/external-apis";
 import { manualItemDetails, manualItemSchema } from "@/lib/manual-item";
 import {
@@ -37,8 +38,6 @@ const createCatalogSchema = z.object({
   wantedFormat: formatInputSchema.optional(),
 });
 
-const VALID_OWNERSHIP = ["OWNED", "WISHLIST"];
-
 /**
  * Lists one page of the current user's catalog, with optional ownership /
  * mediaType / format / author / series / genre / date / q filters and a choice of sort, from Z to A with `dir=desc`, all applied in
@@ -53,23 +52,10 @@ export async function GET(request: Request) {
   }
 
   const { searchParams } = new URL(request.url);
-  const ownershipParam = searchParams.get("ownership");
   const cursor = searchParams.get("cursor") ?? undefined;
+  const limit = readLimitParam(searchParams.get("limit"));
 
-  const ownership = ownershipParam && VALID_OWNERSHIP.includes(ownershipParam) ? (ownershipParam as CatalogQueryParams["ownership"]) : "OWNED";
-  const mediaType = readMediaTypeParam(searchParams.get("mediaType"));
-
-  const sort = readSortParam(searchParams.get("sort"));
-  const params: CatalogQueryParams = {
-    ownership,
-    mediaType,
-    choices: mediaType && readFilterChoices((key) => searchParams.get(key), mediaType),
-    q: searchParams.get("q")?.trim() || undefined,
-    sort,
-    descending: readDescendingParam(searchParams.get("dir"), sort),
-  };
-
-  const page = await fetchCatalogPage(userId, params, cursor, readLimitParam(searchParams.get("limit")));
+  const page = await fetchCatalogPage(userId, readListParams(searchParams), cursor, limit);
   return NextResponse.json(page);
 }
 

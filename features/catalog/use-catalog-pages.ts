@@ -90,20 +90,24 @@ export function useCatalogPages({
   // While page one is loading or failed, the cursor belongs to the old filters.
   const canLoadMore = !loadingMore && !loadingPage && !loadError;
 
-  async function loadMore() {
-    if (!nextCursor || !canLoadMore) return;
+  /** Adds the next page, or at least `count` entries, and returns what it added. Null when it couldn't. */
+  async function loadMore(count?: number): Promise<CatalogEntry[] | null> {
+    if (!nextCursor || !canLoadMore) return null;
     const signal = startRequest();
     const params = listParams(ownership, filters);
     params.set("cursor", nextCursor);
+    if (count) params.set("limit", String(count));
     setLoadingMore(true);
     setLoadMoreError(null);
     try {
       const page = await fetchCatalogPage(params, signal);
-      if (signal.aborted) return;
+      if (signal.aborted) return null;
       setEntries((current) => [...current, ...page.entries]);
       setNextCursor(page.nextCursor);
+      return page.entries;
     } catch {
       if (!signal.aborted) setLoadMoreError("Couldn't load more items.");
+      return null;
     } finally {
       if (!signal.aborted) setLoadingMore(false);
     }
@@ -126,6 +130,7 @@ export function useCatalogPages({
   useEffect(() => () => latestRequest.current?.abort(), []);
 
   return {
+    listKey,
     entries,
     nextCursor,
     narrowedFilters: narrowed.mediaType === filters.mediaType ? narrowed.filters : undefined,

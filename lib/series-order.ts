@@ -50,12 +50,18 @@ function seriesKey({ id, series }: SeriesSortable): string {
   return series ? `series:${comparableTitle(series.name) || series.name}` : `film:${id}`;
 }
 
+/** The entries that share one place in the title sort, and the title that decides it. */
+export interface TitlePlace<Entry> {
+  title: string;
+  entries: Entry[];
+}
+
 /**
  * Sorts titles from A to Z with each series kept together, in series order, at
  * the place of its first film. A film alone from its series keeps its own place.
  * Stand-up shows go to their comic's name instead.
  */
-export function sortBySeries<Entry extends SeriesSortable>(entries: Entry[]): Entry[] {
+export function placeBySeries<Entry extends SeriesSortable>(entries: Entry[]): TitlePlace<Entry>[] {
   const filmsBySeries = new Map<string, Entry[]>();
   for (const entry of entries) {
     const key = seriesKey(entry);
@@ -71,5 +77,10 @@ export function sortBySeries<Entry extends SeriesSortable>(entries: Entry[]): En
     const filedUnder = films.find(({ series }) => series?.filedUnder)?.series?.filedUnder;
     return filedUnder ? { id: films[0]!.id, title: filedUnder } : films[0]!;
   });
-  return sortByTitle<TitleSortable>(places).flatMap(({ id }) => filmsByFirstId.get(id)!);
+  return sortByTitle<TitleSortable>(places).map(({ id, title }) => ({ title, entries: filmsByFirstId.get(id)! }));
+}
+
+/** The same order as `placeBySeries`, as one list. */
+export function sortBySeries<Entry extends SeriesSortable>(entries: Entry[]): Entry[] {
+  return placeBySeries(entries).flatMap((place) => place.entries);
 }

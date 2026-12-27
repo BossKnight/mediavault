@@ -40,7 +40,7 @@ function getServerThemeSnapshot(): Theme | null {
  * <html> and saves the choice in a cookie, which app/layout.tsx reads to
  * render the same class on the next load, with no script before paint.
  */
-export function ThemeToggle() {
+export function ThemeToggle({ isMenuItem = false }: { isMenuItem?: boolean }) {
   const theme = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, getServerThemeSnapshot);
 
   function toggle() {
@@ -50,6 +50,21 @@ export function ThemeToggle() {
     root.classList.add(themeClass(next));
     document.cookie = `${THEME_COOKIE}=${next}; path=/; max-age=${ONE_YEAR_SECONDS}; samesite=lax`;
     themeListeners.forEach((listener) => listener());
+  }
+
+  const Icon = theme === "dark" ? Sun : Moon;
+
+  if (isMenuItem) {
+    return (
+      <button
+        type="button"
+        onClick={toggle}
+        className="focus-ring flex h-11 w-full items-center justify-between rounded-lg px-3 text-sm font-medium transition-colors hover:bg-surface-raised"
+      >
+        {theme === "dark" ? "Light theme" : "Dark theme"}
+        <Icon className="h-4 w-4 text-muted-foreground" />
+      </button>
+    );
   }
 
   if (theme === null) {
@@ -63,7 +78,7 @@ export function ThemeToggle() {
       aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
       className="focus-ring flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:text-foreground"
     >
-      {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      <Icon className="h-4 w-4" />
     </button>
   );
 }

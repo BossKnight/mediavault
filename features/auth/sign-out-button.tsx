@@ -3,12 +3,12 @@
 import { Button } from "@/components/ui/button";
 import { loadAuthClient, preloadAuthClient } from "@/lib/auth-client";
 
-export function SignOutButton() {
+export function SignOutButton({ isMenuItem = false }: { isMenuItem?: boolean }) {
   return (
     <Button
-      variant="secondary"
+      variant={isMenuItem ? "ghost" : "secondary"}
       size="sm"
-      className="shrink-0 whitespace-nowrap"
+      className={isMenuItem ? "h-11 w-full justify-start text-surface-foreground" : "shrink-0 whitespace-nowrap"}
       onPointerEnter={preloadAuthClient}
       onFocus={preloadAuthClient}
       onClick={async () => {

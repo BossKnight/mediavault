@@ -153,7 +153,11 @@ function ListChunk({ chunk, children }: { chunk: EntryChunk; children: ReactElem
           </th>
         </tr>
       )}
-      {revealed ? children : <tr aria-hidden="true" style={{ height: children.length * ROW_HEIGHT }} />}
+      {revealed
+        ? children
+        : chunk.entries.map(({ id }) => (
+            <tr key={id} data-entry-id={id} aria-hidden="true" style={{ height: ROW_HEIGHT }} />
+          ))}
     </tbody>
   );
 }
@@ -202,6 +206,7 @@ function CatalogListRow({
 
   return (
     <tr
+      data-entry-id={entry.id}
       onClick={() => onSelect(entry)}
       className={cn(
         ROW_STATES,

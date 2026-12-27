@@ -5,6 +5,7 @@ import type { ScreenCorrections } from "@/features/catalog/screen-fields";
 import { apiErrorMessage } from "@/lib/session-expired";
 import type { CopyFields } from "@/lib/copies";
 import type { LoadedPages } from "@/lib/list-return";
+import type { LetterStart } from "@/lib/title-letters";
 import type { BookKind, BoxChoices, CatalogEntry, CatalogPhoto, OwnershipStatus, SortNeighbors } from "@/types/media";
 
 export interface EntryChanges
@@ -54,6 +55,13 @@ export async function fetchCatalogPage(params: URLSearchParams, signal?: AbortSi
   const response = await fetch(`/api/catalog?${params}`, { signal });
   if (!response.ok) throw new Error(`The catalog answered with status ${response.status}`);
   return (await response.json()) as LoadedPages;
+}
+
+/** Where each letter begins in a list. `listKey` holds its filters. */
+export async function fetchLetterStarts(listKey: string, signal: AbortSignal): Promise<LetterStart[]> {
+  const response = await fetch(`/api/catalog/letters?${listKey}`, { signal });
+  if (!response.ok) throw new Error(`The catalog answered with status ${response.status}`);
+  return ((await response.json()) as { letters: LetterStart[] }).letters;
 }
 
 export function uploadPhoto(entryId: string, jpeg: Blob): Promise<Result<{ photo: CatalogPhoto }>> {
