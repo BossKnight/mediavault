@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUserId } from "@/lib/session";
-import { fetchCatalogPage, fetchCatalogStats, type CatalogQueryParams } from "@/lib/catalog-query";
+import { fetchCatalogPage, type CatalogQueryParams } from "@/lib/catalog-query";
+import { loadCatalogStats } from "@/lib/catalog-stats";
 import { LAYOUT_COOKIE, readDescendingParam, readFilterChoices, readLayout, readSectionParam, readSectionSort } from "@/lib/catalog-params";
 import { CatalogView } from "@/features/catalog/catalog-view";
 import { AppHeader } from "@/features/navigation/app-header";
@@ -35,7 +36,7 @@ export default async function WishlistPage({ searchParams }: WishlistPageProps) 
 
   const [page, stats] = await Promise.all([
     fetchCatalogPage(userId, params),
-    fetchCatalogStats(userId, "WISHLIST"),
+    loadCatalogStats(userId, "WISHLIST"),
   ]);
 
   return (

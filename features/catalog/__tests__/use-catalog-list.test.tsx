@@ -211,6 +211,18 @@ describe("useCatalogList changes", () => {
     expect(onStatsChange).toHaveBeenCalledWith({ byMediaType: { MOVIE: 2 } });
   });
 
+  it("asks for the page only after the totals, even when those fail", async () => {
+    router.refresh.mockClear();
+    const { result } = renderList("WISHLIST");
+
+    act(() => result.current.handleAdded(entry("wanted", "WISHLIST")));
+    expect(router.refresh).not.toHaveBeenCalled();
+    requests[1]!.respond({}, 500);
+    await settle();
+
+    expect(router.refresh).toHaveBeenCalledOnce();
+  });
+
   it("starts on the first title, and saving it isn't a move", async () => {
     const { result } = renderList("WISHLIST");
     expect(result.current.shownEntry?.id).toBe("first");
