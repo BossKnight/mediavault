@@ -18,7 +18,7 @@ export function JumpToLetter({ pages }: { pages: ReturnType<typeof useCatalogPag
         onPointerEnter={preloadLetterDialog}
         onFocus={preloadLetterDialog}
         onClick={() => setOpen(true)}
-        className="focus-ring h-10 rounded-full border border-border px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-raised sm:h-7 xl:self-start"
+        className="focus-ring h-10 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-surface-foreground transition-colors hover:bg-surface-raised sm:h-9 xl:self-start"
       >
         A to Z
       </button>

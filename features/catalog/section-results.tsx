@@ -73,9 +73,15 @@ export function SectionResults({
   const itemProps = { entries, highlightedIds, selectedId, onSelect };
 
   return (
-    <>
+    // Positioned, so the pill below covers the old titles rather than moving them.
+    <div className="relative flex flex-col gap-6">
       {loadingPage && (
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div
+          className={cn(
+            "z-10 flex items-center gap-2 self-center rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-surface-foreground",
+            entries.length > 0 && "absolute top-16 shadow-md",
+          )}
+        >
           <Loader className="h-3.5 w-3.5" />
           Updating...
         </div>
@@ -84,7 +90,7 @@ export function SectionResults({
       {loadError && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-card border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
+          className="flex items-center justify-between gap-3 rounded-card border border-danger/40 bg-danger-muted px-4 py-3 text-sm text-danger-muted-foreground"
         >
           <span>{loadError}</span>
           <Button variant="secondary" size="sm" onClick={pages.reload}>
@@ -135,6 +141,6 @@ export function SectionResults({
       )}
 
       {nextCursor && entries.length > 0 && <LoadMore pages={pages} />}
-    </>
+    </div>
   );
 }
