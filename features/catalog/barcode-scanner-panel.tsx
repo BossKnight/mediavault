@@ -13,7 +13,7 @@ import { useBarcodeCamera } from "@/features/catalog/use-barcode-camera";
 import { usePrintedIsbn } from "@/features/catalog/use-printed-isbn";
 import { cleanBarcodeInput, isCompleteBarcodeLength, isFinishedBarcode, withRecentCode } from "@/lib/barcode-input";
 import { withSbnZero } from "@/lib/isbn";
-import { hasPublisher, type BarcodeMatches, type MediaType } from "@/types/media";
+import { hasPrintedIsbn, hasPublisher, type BarcodeMatches, type MediaType } from "@/types/media";
 
 const RECENT_CODES_KEY = "mediavault-recent-barcodes";
 // How long typing must pause before a finished-looking code is looked up.
@@ -258,7 +258,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
               </div>
             )}
           </div>
-          {mediaType === "BOOK" && <PrintedIsbnSwitch printed={printed} />}
+          {hasPrintedIsbn(mediaType) && <PrintedIsbnSwitch mediaType={mediaType} printed={printed} />}
         </div>
       )}
 
