@@ -109,17 +109,34 @@ describe("the table's rows far down the list", () => {
 describe("the table's headings", () => {
   it("sort by a column, then turn it around", async () => {
     await renderVault("list");
-    expect(heading("Author")).toHaveAttribute("aria-sort", "ascending");
-
     fireEvent.click(within(heading("Publisher")).getByRole("button"));
     expect(heading("Publisher")).toHaveAttribute("aria-sort", "ascending");
-    expect(heading("Author")).not.toHaveAttribute("aria-sort");
     expect(screen.getByRole("combobox", { name: "Sort" })).toHaveValue("publisher");
 
     fireEvent.click(within(heading("Publisher")).getByRole("button"));
     expect(heading("Publisher")).toHaveAttribute("aria-sort", "descending");
     expect(router.replace).toHaveBeenLastCalledWith("/vault?type=BOOK&sort=publisher&dir=desc", { scroll: false });
     expect(fetchMock.mock.lastCall?.[0]).toContain("sort=publisher&dir=desc");
+  });
+
+  it("turn the author order around, with each author's books under their name", async () => {
+    const stine = { ...makeEntry("BOOK").mediaItem, author: { name: "R.L. Stine", filedAs: "Stine, R.L." } };
+    await renderVault("list", [...books(), entryOf("Ghost Beach", "BOOK", { mediaItem: { ...stine, id: "g", title: "Ghost Beach" } })]);
+    expect(table().getAllByRole("rowheader").map(({ textContent }) => textContent)).toEqual(["Unknown author", "Stine, R.L."]);
+    expect(table().queryByRole("cell", { name: "R.L. Stine" })).not.toBeInTheDocument();
+
+    fireEvent.click(table().getByRole("button", { name: "Author" }));
+
+    expect(router.replace).toHaveBeenLastCalledWith(expect.stringContaining("dir=desc"), { scroll: false });
+  });
+
+  it("give authors a column again in any other order", async () => {
+    address = "type=BOOK&sort=title";
+
+    await renderVault("list");
+
+    expect(heading("Author")).toBeInTheDocument();
+    expect(table().queryByRole("rowheader")).not.toBeInTheDocument();
   });
 
   it("start from the order in the address", async () => {
