@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUserId } from "@/lib/session";
 
-// The most a Postgres integer holds.
-const partIdSchema = z.coerce.number().int().min(1).max(2_147_483_647);
+// The range of a Postgres integer. Seasons split off a long one have negative ids (lib/split-seasons.ts).
+const partIdSchema = z.coerce.number().int().min(-2_147_483_648).max(2_147_483_647);
 
 interface PartRequest {
   userId: string;

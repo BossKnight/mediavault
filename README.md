@@ -410,6 +410,9 @@ else after 150, because TMDB's terms allow keeping its data for six months at mo
 wants. A show is asked about again after a week while more may come, and after 150 days once it has ended. A new
 show doesn't wait for the daily run: opening its details looks it up, and so does refreshing it.
 
+TMDB keeps some shows, mostly anime, as one long season. When someone owns a season TMDB doesn't list, the show is
+split by TMDB's alternate order of type Production, if one has that season (`lib/split-seasons.ts`).
+
 A user's ratings of seasons and episodes, and corrections to them, are kept apart from TMDB's details, in
 `SeasonEdit` and `EpisodeEdit`. An update never deletes a season or episode that has one, even when TMDB drops it.
 

@@ -2,7 +2,14 @@ import { comparableTitle } from "@/lib/comparable-title";
 import type { UnifiedSearchResult } from "@/types/media";
 import { normalizeTmdbDetails, normalizeTmdbResult } from "./normalize";
 import { requestTimeout } from "./request-timeout";
-import type { TmdbDetails, TmdbFindResponse, TmdbSearchResponse, TmdbSeason, TmdbShowSeasons } from "./types";
+import type {
+  TmdbDetails,
+  TmdbEpisodeOrder,
+  TmdbFindResponse,
+  TmdbSearchResponse,
+  TmdbSeason,
+  TmdbShowSeasons,
+} from "./types";
 
 // Season 1 says how long an episode runs when the show itself doesn't.
 const APPENDED = { MOVIE: "external_ids,release_dates", TV: "external_ids,content_ratings,season/1" };
@@ -109,22 +116,35 @@ export async function findPersonPhoto(imdbId: string): Promise<string | null> {
   return person_results?.[0]?.profile_path ?? null;
 }
 
-async function fetchShowSeasons(showId: string, seasonNumbers: number[]): Promise<TmdbShowSeasons | null> {
+/** Asks TMDB for something about a TV show. Null when TMDB doesn't have it. */
+async function fetchAboutShow<Answer>(path: string, appended: string[] = []): Promise<Answer | null> {
   const apiKey = process.env.TMDB_API_KEY;
   if (!apiKey) throw new Error("TMDB_API_KEY is not configured");
 
-  const url = new URL(`${TMDB_BASE_URL}/tv/${encodeURIComponent(showId)}`);
+  const url = new URL(`${TMDB_BASE_URL}/tv/${path}`);
   url.searchParams.set("api_key", apiKey);
-  url.searchParams.set("append_to_response", seasonNumbers.map((number) => `season/${number}`).join(","));
+  if (appended.length > 0) url.searchParams.set("append_to_response", appended.join(","));
   const response = await fetch(url, {
     headers: { Accept: "application/json" },
     cache: "no-store",
     signal: requestTimeout(),
   });
   if (response.status === 404) return null;
-  if (!response.ok) throw new TmdbApiError(`TMDB seasons failed with status ${response.status}`, response.status);
-  return (await response.json()) as TmdbShowSeasons;
+  if (!response.ok) throw new TmdbApiError(`TMDB show lookup failed with status ${response.status}`, response.status);
+  return (await response.json()) as Answer;
 }
+
+const fetchShowSeasons = (showId: string, seasonNumbers: number[]) =>
+  fetchAboutShow<TmdbShowSeasons>(encodeURIComponent(showId), seasonNumbers.map((number) => `season/${number}`));
+
+/** The show's alternate orders, without their episodes. */
+export async function getTmdbEpisodeOrders(showId: string): Promise<TmdbEpisodeOrder[]> {
+  const answer = await fetchAboutShow<{ results?: TmdbEpisodeOrder[] }>(`${encodeURIComponent(showId)}/episode_groups`);
+  return answer?.results ?? [];
+}
+
+export const getTmdbEpisodeOrder = (orderId: string) =>
+  fetchAboutShow<TmdbEpisodeOrder>(`episode_group/${encodeURIComponent(orderId)}`);
 
 /** Every season of a show with its episodes, specials included. Null when TMDB doesn't have the show. */
 export async function getTmdbSeasons(showId: string): Promise<TmdbSeason[] | null> {

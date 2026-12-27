@@ -135,7 +135,8 @@ model MediaItem {
 
 // A season of a TV show, from TMDB (lib/show-episodes.ts). Shared by every user, like the title itself.
 model Season {
-  // TMDB's own number for it, which stays the same when seasons are renumbered.
+  // TMDB's own number for it, which stays the same when seasons are renumbered. Negative for
+  // a season TMDB has only in an alternate order (lib/split-seasons.ts).
   tmdbId      Int       @id
   mediaItemId String
   mediaItem   MediaItem @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)

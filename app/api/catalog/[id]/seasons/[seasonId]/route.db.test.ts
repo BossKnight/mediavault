@@ -71,6 +71,13 @@ describe("GET /api/catalog/[id]/seasons/[seasonId]", () => {
     expect(episodes).toMatchObject([{ id: SECOND }, { id: PILOT, number: 3, automatic: { number: 1 } }]);
   });
 
+  it("finds a season split off a long one, whose id is negative", async () => {
+    await prisma.season.update({ where: { tmdbId: SEASON }, data: { tmdbId: -1002 } });
+
+    expect((await loadEpisodes(-1002)).status).toBe(200);
+    expect((await saveSeason({ rating: 4 }, -1002)).status).toBe(200);
+  });
+
   it("returns 404 for a missing season or one that isn't a number", async () => {
     expect((await loadEpisodes(12)).status).toBe(404);
     expect((await loadEpisodes("one")).status).toBe(404);

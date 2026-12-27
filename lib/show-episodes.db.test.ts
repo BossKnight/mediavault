@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TmdbSeason } from "@/lib/external-apis/types";
+import type { TmdbEpisodeOrder, TmdbSeason } from "@/lib/external-apis/types";
 import { prisma } from "@/lib/prisma";
 import { updateEpisodes, updateShowEpisodes } from "@/lib/show-episodes";
 
@@ -9,6 +9,7 @@ const daysAgo = (days: number) => new Date(NOW.getTime() - days * 24 * 60 * 60 *
 
 // TMDB's shows by id, and every request made for one.
 let shows: Record<string, TmdbSeason[]>;
+let orders: TmdbEpisodeOrder[];
 let asked: { showId: string; appended: string[] }[];
 
 const episode = (id: number, number: number, name = `Name ${id}`) => ({
@@ -49,9 +50,16 @@ const readEpisodes = () => prisma.episode.findMany({ orderBy: { tmdbId: "asc" } 
 
 beforeEach(() => {
   shows = {};
+  orders = [];
   asked = [];
   vi.stubEnv("TMDB_API_KEY", "tmdb-key");
   vi.stubGlobal("fetch", async (input: URL) => {
+    if (input.pathname.endsWith("/episode_groups")) {
+      return Response.json({ results: orders.map((order) => ({ ...order, groups: undefined })) });
+    }
+    if (input.pathname.includes("/tv/episode_group/")) {
+      return Response.json(orders.find(({ id }) => input.pathname.endsWith(`/${id}`)));
+    }
     const showId = input.pathname.split("/").at(-1) ?? "";
     const appended = input.searchParams.get("append_to_response")?.split(",") ?? [];
     asked.push({ showId, appended });
@@ -150,6 +158,75 @@ describe("updateShowEpisodes", () => {
 
     expect(await updateShowEpisodes(show, NOW)).toBe(0);
     expect(await readEpisodes()).toHaveLength(1);
+  });
+});
+
+describe("a show TMDB keeps as one long season", () => {
+  const PRODUCTION = 6;
+  const STORY_ARC = 5;
+  const makeOrder = (id: string, type: number, parts: Record<string, number[]>): TmdbEpisodeOrder => ({
+    id,
+    type,
+    groups: Object.entries(parts).map(([name, ids]) => ({
+      name,
+      episodes: ids.map((episodeId, order) => ({ id: episodeId, order })),
+    })),
+  });
+  const readSeasons = () =>
+    prisma.season.findMany({
+      orderBy: { number: "asc" },
+      select: { tmdbId: true, number: true, name: true, episodes: { select: { tmdbId: true, number: true } } },
+    });
+  const SPLIT = [
+    { tmdbId: 11, number: 1, episodes: [{ tmdbId: 100, number: 1 }] },
+    { tmdbId: -1002, number: 2, name: "Season 2", episodes: [{ tmdbId: 101, number: 1 }] },
+  ];
+
+  async function addLongShow(ownedSeasons: number[]) {
+    const show = await addShow("1");
+    shows["1"] = [season(11, 1, [episode(100, 1), episode(101, 2)])];
+    orders = [
+      makeOrder("arcs", STORY_ARC, { "Season 1": [101], "Season 2": [100] }),
+      makeOrder("seasons", PRODUCTION, { "Season 1": [100], "Season 2": [101] }),
+    ];
+    const { id: progressId } = await prisma.userMediaProgress.findFirstOrThrow({ where: { mediaItemId: show.id } });
+    await prisma.copy.create({ data: { progressId, seasons: ownedSeasons } });
+    return { show, progressId };
+  }
+
+  it("is split by the production order when someone owns a later season", async () => {
+    const { show } = await addLongShow([1, 2]);
+
+    expect(await updateShowEpisodes(show, NOW)).toBe(2);
+
+    expect(await readSeasons()).toMatchObject(SPLIT);
+  });
+
+  it("stays as it is when every owned season is listed, or no order suits it", async () => {
+    const { show, progressId } = await addLongShow([1]);
+    await updateShowEpisodes(show, NOW);
+    expect(await readSeasons()).toMatchObject([{ tmdbId: 11, episodes: [{ tmdbId: 100 }, { tmdbId: 101 }] }]);
+
+    await prisma.copy.updateMany({ where: { progressId }, data: { seasons: [3] } });
+    await updateShowEpisodes(show, NOW);
+
+    expect(await prisma.season.count()).toBe(1);
+  });
+
+  it("keeps ratings given before the split, and stays split once the copy is gone", async () => {
+    const { show, progressId } = await addLongShow([1]);
+    await updateShowEpisodes(show, NOW);
+    await prisma.episodeEdit.create({ data: { progressId, episodeId: 101, rating: 5 } });
+    await prisma.seasonEdit.create({ data: { progressId, seasonId: 11, rating: 4 } });
+    await prisma.copy.updateMany({ where: { progressId }, data: { seasons: [2] } });
+    await updateShowEpisodes(show, NOW);
+    await prisma.copy.deleteMany({ where: { progressId } });
+
+    await updateShowEpisodes(show, NOW);
+
+    expect(await readSeasons()).toMatchObject(SPLIT);
+    expect(await prisma.episodeEdit.findMany()).toMatchObject([{ episodeId: 101, rating: 5 }]);
+    expect(await prisma.seasonEdit.findMany()).toMatchObject([{ seasonId: 11, rating: 4 }]);
   });
 });
 
