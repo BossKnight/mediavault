@@ -114,7 +114,7 @@ npm run test:e2e
 ```
 
 They remove what they add. Set `CHROME_PATH` if Chrome isn't installed in its usual place. Signing
-in is limited to 10 times in 15 minutes, which is three runs.
+in is limited to 10 times in 15 minutes and 20 times an hour, which is six runs an hour.
 
 ## Page size check
 
@@ -200,6 +200,10 @@ password.
 
 **Forgot password?** on the sign-in page emails a link that expires after 30 minutes and works
 once. Changing the password also signs out every device.
+
+Sign-in attempts are limited by IP address, and by account for browsers that haven't signed in to
+it before. A browser that has signed in or reset the password keeps its own limit, through the
+`mediavault-device` cookie, so other people's attempts can't lock the owner out.
 
 Emails go through [Resend](https://resend.com) from its shared `onboarding@resend.dev` address,
 which only delivers to the email on the Resend account. That suits a single owner. To let other
