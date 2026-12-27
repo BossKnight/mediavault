@@ -1,4 +1,5 @@
 import { comparableTitle } from "@/lib/comparable-title";
+import { matchesName } from "@/lib/name-search";
 import { sortBySeries, type SeriesSortable } from "@/lib/series-order";
 import type { BookAuthor } from "@/types/media";
 
@@ -68,10 +69,9 @@ export function readAuthor(creator: string | null): BookAuthor | null {
 
 /** The stored names a search matches, as stored, as shown or as filed. */
 export function authorsMatching(creators: string[], search: string): string[] {
-  const wanted = search.toLowerCase();
   return creators.filter((creator) => {
     const author = readAuthor(creator);
-    return [creator, author?.name, author?.filedAs].some((name) => name?.toLowerCase().includes(wanted));
+    return [creator, author?.name, author?.filedAs].some((name) => name && matchesName(name, search));
   });
 }
 

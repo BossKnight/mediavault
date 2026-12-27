@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUserId } from "@/lib/session";
 import { searchMedia } from "@/lib/external-apis";
 import { VERSEDB_LIMIT_MESSAGE, VerseDbLimitError } from "@/lib/external-apis/versedb";
+import { withSavedTitles } from "@/lib/saved-titles";
 import type { MediaType } from "@/types/media";
 
 // Accepts the lowercase `movie|tv|game|book|comic|manga` values of the `type` query
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const results = await searchMedia(query, mediaType);
+    const results = await withSavedTitles(userId, await searchMedia(query, mediaType));
     return NextResponse.json({ results });
   } catch (error) {
     if (error instanceof VerseDbLimitError) {

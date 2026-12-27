@@ -68,7 +68,7 @@ describe("GET /api/barcode for a book added by title", () => {
       releaseDate: null,
     };
     lookupIsbn.mockResolvedValue({ ...work, externalId: "OL1M", isbn: "9780261103573" });
-    findEntries.mockResolvedValue([{ id: "entry-1", titleOverride: null, mediaItem: work }]);
+    findEntries.mockResolvedValueOnce([{ id: "entry-1", titleOverride: null, mediaItem: work }]);
 
     const response = await GET(isbnRequest());
 

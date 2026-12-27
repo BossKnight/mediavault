@@ -204,6 +204,8 @@ export interface UnifiedSearchResult {
   // Books only, from a scan: the user's own entry for this book, added by title and
   // so without an ISBN. Not stored.
   ownedEntryId?: string;
+  // The user's own entry for this title, when there is one. Not stored.
+  saved?: SavedTitle;
   // Movies and TV only, from the details lookup: links to IMDb's data.
   imdbId?: string | null;
   screen?: ScreenDetails;
@@ -654,6 +656,15 @@ export interface ScannedGame {
   platform: string | null;
   // Whether the first result is surely this game, rather than one that shares its name.
   isCertain: boolean;
+}
+
+/** What the user's vault or wishlist already holds of a title. */
+export interface SavedTitle {
+  ownership: OwnershipStatus;
+  // "DVD · Collector's Edition", one for each copy.
+  copies: string[];
+  // Only the title and year fit, so it may be another version.
+  isByTitle: boolean;
 }
 
 /** The titles a barcode could be, best first. */

@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getCurrentUserId, searchMedia } = vi.hoisted(() => ({ getCurrentUserId: vi.fn(), searchMedia: vi.fn() }));
+const { getCurrentUserId, searchMedia, findEntries } = vi.hoisted(() => ({
+  getCurrentUserId: vi.fn(),
+  searchMedia: vi.fn(),
+  findEntries: vi.fn(),
+}));
+vi.mock("@/lib/prisma", () => ({ prisma: { userMediaProgress: { findMany: findEntries } } }));
 vi.mock("@/lib/session", () => ({ getCurrentUserId }));
 vi.mock("@/lib/external-apis", () => ({ searchMedia }));
 
@@ -13,6 +18,7 @@ const search = (params: Record<string, string>) =>
 beforeEach(() => {
   getCurrentUserId.mockReset().mockResolvedValue("user-1");
   searchMedia.mockReset().mockResolvedValue([{ title: "Alien" }]);
+  findEntries.mockReset().mockResolvedValue([]);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 

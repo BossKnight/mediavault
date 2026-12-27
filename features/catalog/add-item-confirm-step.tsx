@@ -7,6 +7,7 @@ import { ErrorMessage } from "@/components/ui/error-message";
 import { CopiesEditor } from "@/features/catalog/copies-editor";
 import { BLANK_COPY } from "@/features/catalog/use-copy-rows";
 import { CoverImage } from "@/features/catalog/cover-image";
+import { SavedTitleNote } from "@/features/catalog/saved-title-note";
 import { ManualItemFields } from "@/features/catalog/manual-item-fields";
 import type { useItemSave } from "@/features/catalog/use-item-save";
 import type { useNewItemPhotos } from "@/features/catalog/use-new-item-photos";
@@ -167,6 +168,7 @@ function PickedTitle({ selected, coverUrl }: { selected: UnifiedSearchResult; co
           {selected.releaseDate?.slice(0, 4) ?? "Unknown year"}
           {selected.creator ? ` · ${selected.creator}` : ""}
         </p>
+        {selected.saved && !selected.ownedEntryId && <SavedTitleNote saved={selected.saved} />}
         {selected.genres.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1">
             {selected.genres.slice(0, 4).map((genre) => (

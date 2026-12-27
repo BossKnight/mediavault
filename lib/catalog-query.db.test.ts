@@ -106,6 +106,20 @@ describe("fetchCatalogPage", () => {
     expect(byOwnName.entries).toHaveLength(1);
   });
 
+  it("ignores accents and punctuation in a search, and keeps the filters in use", async () => {
+    await addEntry(userId, "Pokémon Red", { copies: { create: { format: "Game Boy" } } }, "GAME");
+    await addEntry(userId, "Pokémon Pearl", { copies: { create: { format: "DS" } } }, "GAME");
+    await addEntry(userId, "Tetris", { copies: { create: { format: "DS" } } }, "GAME");
+    await addEntry(otherUserId, "Pokémon Blue", {}, "GAME");
+    const search = { ownership: "OWNED", mediaType: "GAME", q: "pokemon" } as const;
+
+    const all = await fetchCatalogPage(userId, { ...search, sort: "title" });
+    const onDs = await fetchCatalogPage(userId, { ...search, choices: { format: "DS" } });
+
+    expect(titles(all)).toEqual(["Pokémon Pearl", "Pokémon Red"]);
+    expect(titles(onDs)).toEqual(["Pokémon Pearl"]);
+  });
+
   it("finds a movie by its original and English titles", async () => {
     await addEntry(userId, "Spirited Away", { englishTitle: "The Spiriting Away" });
     await addEntry(userId, "Unrelated");

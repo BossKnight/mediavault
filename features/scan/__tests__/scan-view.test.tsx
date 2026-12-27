@@ -35,6 +35,7 @@ let sent: string[];
 let savedCodes: string[];
 let answerLookup: (id: string) => Response;
 let answerSave: () => Response;
+let answerCheck: () => Response;
 let codeInView: string | null;
 let ownedCopies: string[];
 const stopTrack = vi.fn();
@@ -42,6 +43,7 @@ const stopTrack = vi.fn();
 async function fetchStub(url: string, init?: RequestInit): Promise<Response> {
   const method = init?.method ?? "GET";
   sent.push(`${method} ${url}`);
+  if (url.startsWith("/api/barcode/ownership")) return answerCheck();
   if (url.endsWith("/lookup")) return answerLookup(url.split("/")[3] ?? "");
   if (url === "/api/scans") {
     const { code } = JSON.parse(String(init?.body)) as { code: string };
@@ -317,5 +319,67 @@ describe("ScanView manga without a volume", () => {
     fireEvent.change(screen.getByLabelText("Which volume is it?"), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Use Initial D" }));
     expect(screen.getByText("1 ready to add")).toBeInTheDocument();
+  });
+});
+
+describe("ScanView checking what's owned", () => {
+  const alien = { verdict: "owned", scanned: "Alien (1979)", titles: [{ title: "Alien (1979)", copies: ["DVD", "4K UHD"] }], wanted: [] };
+  async function startChecking() {
+    render(<ScanView initialScans={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Do I own it?" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
+    codeInView = ALIEN;
+    await wait(2000);
+  }
+  const checks = () => sent.filter((request) => request.includes("/api/barcode/ownership"));
+
+  it("names the formats owned, asks once and saves nothing", async () => {
+    answerCheck = () => Response.json(alien);
+
+    await startChecking();
+
+    expect(screen.getByText("You own this")).toBeInTheDocument();
+    expect(screen.getByText("DVD, 4K UHD")).toBeInTheDocument();
+    expect(checks()).toEqual([`GET /api/barcode/ownership?code=${ALIEN}&type=MOVIE`]);
+    expect(savedCodes).toEqual([]);
+  });
+
+  it("doesn't look up a barcode again when the camera returns to it", async () => {
+    answerCheck = () => Response.json(alien);
+    await startChecking();
+
+    codeInView = HEAT;
+    await wait(2000);
+    codeInView = ALIEN;
+    await wait(2000);
+
+    expect(checks()).toHaveLength(2);
+  });
+
+  it.each([
+    [{ verdict: "missing", scanned: "Alien (1979)", titles: [], wanted: ["Alien"] }, "Not in your vault", "On your wishlist: Alien"],
+    [{ ...alien, verdict: "part", missingPart: "Volume 4" }, "You don’t have volume 4", "Alien (1979)"],
+    [{ ...alien, verdict: "maybe", scanned: "Alien" }, "You may own this", "You scanned Alien. Check that it’s the same one."],
+    [{ verdict: "unknown", scanned: null, titles: [], wanted: [] }, "Barcode not recognized", "Search your vault by title instead."],
+  ])("answers %o", async (answer, heading, detail) => {
+    answerCheck = () => Response.json(answer);
+
+    await startChecking();
+
+    expect(screen.getByText(heading)).toBeInTheDocument();
+    expect(screen.getByText(detail)).toBeInTheDocument();
+  });
+
+  it("waits for Try again after a failure", async () => {
+    answerCheck = () => Response.json({ error: "Run out for today." }, { status: 429 });
+    await startChecking();
+    expect(screen.getByText("Run out for today.")).toBeInTheDocument();
+    expect(checks()).toHaveLength(1);
+
+    answerCheck = () => Response.json(alien);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await wait(0);
+
+    expect(screen.getByText("You own this")).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 import { apiErrorMessage } from "@/lib/session-expired";
 import type { MediaType } from "@/types/media";
-import type { Scan, ScanOutcome } from "@/types/scan";
+import type { OwnershipAnswer, Scan, ScanOutcome } from "@/types/scan";
 
 /** A failed request. `retryAfterSeconds` is set when a lookup limit was reached. */
 export class ScanRequestError extends Error {
@@ -46,4 +46,9 @@ export async function lookUpScan(id: string): Promise<Scan> {
 
 export async function removeScan(id: string): Promise<void> {
   await request(`/api/scans/${id}`, { method: "DELETE" }, "Couldn't remove this barcode.");
+}
+
+export function checkOwnership(code: string, mediaType: MediaType): Promise<OwnershipAnswer> {
+  const params = new URLSearchParams({ code, type: mediaType });
+  return request(`/api/barcode/ownership?${params}`, {}, "Couldn't check this barcode. Try again.");
 }

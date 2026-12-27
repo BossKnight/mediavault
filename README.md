@@ -240,6 +240,10 @@ browser: no picture leaves the phone. Its engine and English data are about 4 MB
 turned on. A number counts once its check digit is right and two frames agree. Every other frame has a barcode's
 bars painted out first (`features/catalog/hide-tall-shapes.ts`), since Tesseract skips text boxed in with them.
 
+**Do I own it?** on the same page only answers whether a barcode is in the vault, and saves nothing
+(`lib/ownership-check.ts`). Few copies have a barcode saved, so the rest are compared by title and year
+(`lib/saved-titles.ts`), as Add item's results are. It spends the same daily lookups, up to 30 an hour.
+
 ## Title details
 
 A title's shared details (name, cover, overview, genres, creator) come from its provider (TMDB,
