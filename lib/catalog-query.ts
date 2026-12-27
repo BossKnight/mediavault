@@ -9,6 +9,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorsMatching, readAuthor, sortByAuthor } from "@/lib/book-author";
+import { correctedAuthors, correctedCreator } from "@/lib/book-details";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { sectionFilterKeys } from "@/lib/catalog-params";
 import { columnValue, reverseGroups, sortByValue } from "@/lib/column-sort";
@@ -65,24 +66,23 @@ async function buildWhere(
     const matchesSearch = { contains: params.q, mode: "insensitive" } as const;
     where.OR = [{ titleOverride: matchesSearch }, { mediaItem: { title: matchesSearch } }];
     if (params.mediaType === "BOOK") {
-      where.OR.push({ mediaItem: { creator: { in: await findAuthors(userId, params.q) } } });
+      where.OR.push({ id: { in: await findBooksByAuthor(userId, params.q) } });
     }
   }
 
   return where;
 }
 
-/** The authors on the user's lists that a search matches, by stored or displayed name. */
-async function findAuthors(userId: string, search: string): Promise<string[]> {
-  const books = await prisma.mediaItem.findMany({
-    where: { mediaType: "BOOK", creator: { not: null }, progress: { some: { userId } } },
-    distinct: ["creator"],
-    select: { creator: true },
+/** The user's books with an author a search matches, by stored, displayed or corrected name. */
+async function findBooksByAuthor(userId: string, search: string): Promise<string[]> {
+  const books = await prisma.userMediaProgress.findMany({
+    where: { userId, mediaItem: { mediaType: "BOOK" } },
+    select: { id: true, authorsOverride: true, mediaItem: { select: { creator: true, authors: true } } },
   });
-  return authorsMatching(
-    books.flatMap(({ creator }) => creator ?? []),
-    search,
-  );
+  return books.flatMap((book) => {
+    const names = [correctedCreator(book) ?? "", ...correctedAuthors(book)];
+    return authorsMatching(names, search).length > 0 ? [book.id] : [];
+  });
 }
 
 type NameSort = "title" | "author" | "series";
@@ -119,6 +119,7 @@ const sortSelect = {
   seriesPosition: true,
   sortTitle: true,
   releaseDateOverride: true,
+  authorsOverride: true,
   mediaItem: {
     select: {
       id: true,
@@ -142,7 +143,8 @@ function toSortable(
   standUpGroups: Awaited<ReturnType<typeof loadStandUpGroups>>,
   comicSeries: Map<string, TitleSeries>,
 ) {
-  const { mediaItem, seriesOverride, seriesPosition, sortTitle } = row;
+  const { seriesOverride, seriesPosition, sortTitle } = row;
+  const mediaItem = { ...row.mediaItem, creator: correctedCreator(row) };
   // A series the user typed, or cleared, wins over the comic's name.
   const series =
     comicSeries.get(row.id) ||

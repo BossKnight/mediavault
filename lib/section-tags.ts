@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { readAuthor } from "@/lib/book-author";
-import { readEntryGenres } from "@/lib/book-genres";
+import { correctedCreator, correctedShortGenres, withCorrectedBook } from "@/lib/book-details";
 import { readBookKind } from "@/lib/book-kind";
 import { loadComicSeries } from "@/lib/comic-series";
 import { correctedGenres, correctedReleaseDate } from "@/lib/detail-corrections";
@@ -64,6 +64,8 @@ const tagSelect = {
   completeSeries: true,
   releaseDateOverride: true,
   genresOverride: true,
+  authorsOverride: true,
+  subjectsOverride: true,
   copies: { select: { format: true, edition: true, seasons: true, completeSeries: true, volumes: true } },
   mediaItem: { select: { mediaType: true, title: true, genres: true, creator: true, releaseDate: true } },
 } satisfies Prisma.UserMediaProgressSelect;
@@ -76,20 +78,20 @@ type TagRow = Prisma.UserMediaProgressGetPayload<{ select: typeof tagSelect }>;
  * which a database filter would miss.
  */
 function formatTags(row: TagRow, { ownership, mediaType }: ListSection): FilterTag[] {
-  if (mediaType === "BOOK") return [makeTag(bookKindLabel(row.bookKindOverride ?? readBookKind(row.mediaItem)))];
+  if (mediaType === "BOOK") return [makeTag(bookKindLabel(row.bookKindOverride ?? readBookKind(withCorrectedBook(row))))];
   const makeFormatTag = (name: string) => makeTag(name, { label: platformName(name) });
   if (ownership === "WISHLIST") return [row.wantedFormat ? makeFormatTag(row.wantedFormat) : makeLastTag(NOT_SET)];
   const copies = row.copies.length > 0 ? row.copies : legacyCopies(row, mediaType).copies;
   return copiesSummary(copies).platforms.map(makeFormatTag);
 }
 
-function authorTag({ mediaItem }: TagRow): FilterTag {
-  const author = readAuthor(mediaItem.creator);
+function authorTag(row: TagRow): FilterTag {
+  const author = readAuthor(correctedCreator(row));
   return author ? makeTag(author.name, { sortKey: author.filedAs }) : makeLastTag(UNKNOWN_AUTHOR);
 }
 
 function genreTags(row: TagRow): FilterTag[] {
-  const genres = readEntryGenres(row) ?? [...new Set(correctedGenres(row))];
+  const genres = correctedShortGenres(row) ?? [...new Set(correctedGenres(row))];
   return genres.length > 0 ? genres.map((genre) => makeTag(genre)) : [makeLastTag(NO_GENRE)];
 }
 

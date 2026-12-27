@@ -123,13 +123,23 @@ export interface OpenLibraryEditionsResponse {
   entries?: OpenLibraryEdition[];
 }
 
-export type OpenLibraryIsbnResponse = Record<string, OpenLibraryBookData>;
+// Open Library's /api/books?jscmd=details endpoint: what a printing's own record
+// has that jscmd=data leaves out. The languages and country are MARC codes.
+export interface OpenLibraryEditionRecord {
+  languages?: { key?: string }[]; // e.g. "/languages/eng"
+  publish_country?: string; // e.g. "nyu"
+  contributors?: { name?: string; role?: string }[];
+  by_statement?: string;
+}
+
+export type OpenLibraryIsbnResponse<Book> = Record<string, Book>;
 
 // Open Library's /works/{id}.json endpoint (getOpenLibraryWork): the same
 // work a search result points at. Authors are only keys here; their names
 // need a separate /authors/{id}.json call.
 export interface OpenLibraryWork {
   title?: string;
+  subtitle?: string;
   description?: string | { value?: string };
   covers?: number[];
   subjects?: string[];

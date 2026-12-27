@@ -201,6 +201,69 @@ describe("PUT /api/catalog/[id]", () => {
   });
 });
 
+describe("PUT /api/catalog/[id] for a book", () => {
+  const corrections = {
+    subtitleOverride: " A Romance ",
+    authorsOverride: [" John Fowles ", "Someone Else"],
+    illustrators: ["An Illustrator"],
+    genresOverride: ["Romance"],
+    subjectsOverride: ["Lyme Regis"],
+    overviewOverride: "A gentleman meets an outcast.",
+  };
+
+  beforeEach(() => findUnique.mockResolvedValue(entryRow({ mediaType: "BOOK" })));
+
+  it("saves corrected details and shows them in place of the provider's", async () => {
+    const { entry } = await (await put(corrections)).json();
+
+    expect(entry).toMatchObject({ illustrators: ["An Illustrator"], shortGenres: ["Romance"] });
+    expect(entry.mediaItem).toMatchObject({
+      subtitle: "A Romance",
+      authors: ["John Fowles", "Someone Else"],
+      author: { name: "John Fowles", filedAs: "Fowles, John" },
+      genres: ["Lyme Regis"],
+      overview: "A gentleman meets an outcast.",
+    });
+    expect(entry.automaticDetails).toEqual({ subtitle: null, authors: [], shortGenres: [], genres: [], overview: null });
+  });
+
+  it("follows the provider again when the corrections are cleared", async () => {
+    await put({ subtitleOverride: null, authorsOverride: [], subjectsOverride: [], genresOverride: [] });
+
+    expect(update.mock.calls[0]![0].data).toMatchObject({ subtitleOverride: null, authorsOverride: [] });
+  });
+
+  it("saves a copy's country, language and translators", async () => {
+    const origin = { country: "Canada", language: "en", translators: ["Matthew Ward"] };
+
+    const { entry } = await (await put({ copies: [origin] })).json();
+
+    expect(entry.copies).toMatchObject([origin]);
+  });
+
+  it.each([
+    { authorsOverride: [""] },
+    { authorsOverride: Array(21).fill("Name") },
+    { illustrators: ["x".repeat(121)] },
+    { subtitleOverride: "x".repeat(201) },
+    { subjectsOverride: "Fiction" },
+    { copies: [{ country: "Narnia" }] },
+    { copies: [{ language: "eng" }] },
+    { copies: [{ translators: [""] }] },
+  ])("rejects %j", async (body) => {
+    expect((await put(body)).status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("ignores them for other types", async () => {
+    findUnique.mockResolvedValue(dogma);
+
+    await put(corrections);
+
+    expect(update.mock.calls[0]![0].data).toEqual({ overviewOverride: corrections.overviewOverride });
+  });
+});
+
 describe("PUT /api/catalog/[id] for a game", () => {
   const corrections = {
     releaseDateOverride: "1990-11-21",

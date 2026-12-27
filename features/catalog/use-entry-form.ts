@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isSameList, readBookFields, toBookCorrections } from "@/features/catalog/book-fields";
 import { readDetailFields, toDetailCorrections } from "@/features/catalog/detail-fields";
 import { deleteEntry, saveEntry, type EntryChanges } from "@/features/catalog/entry-requests";
 import { usePhotoEdits } from "@/features/catalog/use-photo-edits";
@@ -29,38 +30,52 @@ function readFields(entry: CatalogEntry, showsAutomaticTitle: boolean) {
     bookKindOverride: entry.bookKindOverride,
     wantedFormat: entry.wantedFormat,
     ...readDetailFields(entry),
+    ...readBookFields(entry),
   };
 }
 
 export type EntryFields = ReturnType<typeof readFields>;
 
+const isSameField = (a: EntryFields[keyof EntryFields], b: EntryFields[keyof EntryFields]) =>
+  Array.isArray(a) && Array.isArray(b) ? isSameList(a, b) : a === b;
+
+/** The corrections offered for a title of this type. */
+function toCorrections(fields: EntryFields, entry: CatalogEntry): Partial<EntryChanges> {
+  const corrections = toDetailCorrections(fields, entry);
+  if (entry.mediaItem.mediaType === "GAME") return corrections;
+  const { overviewOverride } = corrections;
+  return entry.mediaItem.mediaType === "BOOK"
+    ? { ...toBookCorrections(fields, entry), overviewOverride }
+    : { overviewOverride };
+}
+
 // Every field is sent together, so switching lists never discards edits. The
 // owned-only ones are hidden for a wishlist item but still sent, so they
 // survive a later move back.
 function toChanges(
-  { series, seriesPosition, releaseDate, developer, publisher, esrbRating, genres, overview, ...fields }: EntryFields,
+  fields: EntryFields,
   copies: CopyFields[] | null,
   entry: CatalogEntry,
   removedImageIds: string[],
   chosenBoxes: ChoosableBox[],
 ): EntryChanges {
   const { mediaItem: automatic } = entry;
-  const details = { releaseDate, developer, publisher, esrbRating, genres, overview };
-  const corrections = toDetailCorrections(details, entry);
-  const seriesName = series.trim();
+  const seriesName = fields.series.trim();
   const title = fields.titleOverride.trim();
   return {
-    ...fields,
+    ownership: fields.ownership,
+    rating: fields.rating,
+    bookKindOverride: fields.bookKindOverride,
+    wantedFormat: fields.wantedFormat,
     // Matching the automatic series keeps following it.
     seriesOverride: seriesName === (automatic.seriesName ?? "") ? null : seriesName,
     // A place means nothing outside a series.
-    seriesPosition: seriesName && seriesPosition ? Number(seriesPosition) : null,
+    seriesPosition: seriesName && fields.seriesPosition ? Number(fields.seriesPosition) : null,
     sortTitle: fields.sortTitle.trim() || null,
     reviewNotes: fields.reviewNotes.trim() || null,
     titleOverride: title === automatic.title ? null : title || null,
     coverUrlOverride: fields.coverUrlOverride.trim() || null,
-    // The other corrections are only offered for games.
-    ...(automatic.mediaType === "GAME" ? corrections : { overviewOverride: corrections.overviewOverride }),
+    ...toCorrections(fields, entry),
     ...(copies && { copies }),
     removedImageIds,
     ...(chosenBoxes.length > 0 && { chosenBoxIds: chosenBoxes.map(({ id }) => id) }),
@@ -89,7 +104,7 @@ export function useEntryForm({
     editedCopies !== null ||
     photos.changed ||
     chosenBoxes.length > 0 ||
-    (Object.keys(fields) as (keyof EntryFields)[]).some((key) => fields[key] !== initialFields[key]);
+    (Object.keys(fields) as (keyof EntryFields)[]).some((key) => !isSameField(fields[key], initialFields[key]));
 
   useEffect(() => {
     onUnsavedChange?.(unsaved);

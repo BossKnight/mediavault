@@ -275,6 +275,8 @@ describe("normalizeOpenLibraryBookData", () => {
       overview: null,
       genres: ["Fantasy fiction", "Middle Earth"],
       creator: "J.R.R. Tolkien",
+      authors: ["J.R.R. Tolkien"],
+      subtitle: null,
       isbn: "9780345275608",
       publication: { publisher: "Scholastic", pageCount: 287 },
     });
@@ -339,6 +341,8 @@ describe("normalizeGoogleBooksVolume", () => {
       overview: "A hobbit sets out on an adventure.",
       genres: ["Fiction / Fantasy"],
       creator: "J.R.R. Tolkien",
+      authors: ["J.R.R. Tolkien"],
+      subtitle: null,
       isbn: "9780345275608",
       publication: { publisher: "Ballantine Books", pageCount: null, language: "en" },
     });
@@ -446,7 +450,7 @@ describe("normalizeOpenLibraryWork", () => {
         subjects: ["Science fiction", "Deserts", "Ecology", "Politics", "Religion", "Spice", "Extra"],
         first_publish_date: "August 1965",
       },
-      "Frank Herbert",
+      ["Frank Herbert", "Brian Herbert"],
     );
 
     expect(result).toEqual({
@@ -459,13 +463,25 @@ describe("normalizeOpenLibraryWork", () => {
       overview: "Arrakis, the desert planet.",
       genres: ["Science fiction", "Deserts", "Ecology", "Politics", "Religion", "Spice"],
       creator: "Frank Herbert",
+      authors: ["Frank Herbert", "Brian Herbert"],
+      subtitle: null,
       isbn: null,
     });
   });
 
   it("accepts a plain string description and a work with no covers", () => {
-    const result = normalizeOpenLibraryWork("OL1W", { title: "X", description: "Plain." }, null);
+    const result = normalizeOpenLibraryWork("OL1W", { title: "X", description: "Plain." }, []);
     expect(result.overview).toBe("Plain.");
     expect(result.coverUrl).toBeNull();
+  });
+
+  it.each([
+    ["Dracula", "A Novel", "A Novel"],
+    ["Batman: Knightfall", "Knightfall", null],
+    ["The Barking Ghost", "Goosebumps #32", null],
+    ["The Gunslinger", "Book 1 of The Dark Tower", null],
+    ["Dracula", " ", null],
+  ])("keeps the subtitle of %j, %j, as %j", (title, subtitle, kept) => {
+    expect(normalizeOpenLibraryWork("OL1W", { title, subtitle }, []).subtitle).toBe(kept);
   });
 });

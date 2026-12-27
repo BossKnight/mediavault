@@ -198,6 +198,9 @@ export interface UnifiedSearchResult {
   // Games only, from the details lookup. The score is Metacritic's, 0 to 100.
   esrbRating?: string | null;
   metacriticScore?: number | null;
+  // Books only, from the details lookup: every author, and the subtitle if the title doesn't include it.
+  authors?: string[];
+  subtitle?: string | null;
   // Comics and manga only. The key facts and creators come from the details lookup;
   // search results don't have them.
   comic?: ComicInfo;
@@ -237,7 +240,18 @@ export interface BookPrinting {
   pageCount: number | null;
   // As much as is known: "2009", "2009-03" or "2009-03-05".
   publicationDate: string | null;
+  // One of BOOK_COUNTRIES and of BOOK_LANGUAGES (lib/book-origin.ts).
+  country: string | null;
+  language: string | null;
+  translators: string[];
 }
+
+/** Most authors, illustrators or translators one book can list. */
+export const MAX_NAMES = 20;
+/** Longest name of a person. */
+export const MAX_NAME_LENGTH = 120;
+export const MAX_SUBJECTS = 40;
+export const MAX_SUBJECT_LENGTH = 200;
 
 /** Longest publisher or developer name. */
 export const MAX_PUBLISHER_LENGTH = 120;
@@ -379,11 +393,15 @@ export interface CatalogEntry {
   shortGenres?: string[];
   // Books only: the user's own choice. Null means automatic.
   bookKindOverride: BookKind | null;
+  // Books only: as the user typed them.
+  illustrators?: string[];
   // Wishlist only: the format or platform to look for.
   wantedFormat: string | null;
-  // Games only: the provider's own values for the details the user corrected.
+  // Books and games only: the provider's own values for the details the user corrected.
   // `mediaItem` holds the corrected ones, so everything shows and files by them.
-  automaticDetails?: Partial<CorrectableDetails>;
+  automaticDetails?: Partial<CorrectableDetails> &
+    Partial<Pick<CatalogEntry["mediaItem"], "subtitle" | "authors">> &
+    Pick<CatalogEntry, "shortGenres">;
   mediaItem: {
     id: string;
     source: MetadataSource;
@@ -400,8 +418,12 @@ export interface CatalogEntry {
     // Games only. Null when it isn't known.
     esrbRating?: string | null;
     metacriticScore?: number | null;
-    // Books only. Null when the author is unknown.
+    // Books only: the first author, whom it's filed under. Null when unknown.
     author?: BookAuthor | null;
+    // Books only: every author, the first one first.
+    authors?: string[];
+    // Books only. Null when there is none, or the title already includes it.
+    subtitle?: string | null;
     // Books only: read from the title and subjects. Null when they don't say.
     bookKind?: BookKind | null;
     isbn: string | null;

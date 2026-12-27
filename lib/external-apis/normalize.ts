@@ -9,7 +9,7 @@ import { americanGodzillaName } from "@/lib/godzilla-series";
 import { collectionSeriesName } from "@/lib/movie-series";
 import { normalizePlatforms } from "@/lib/platforms";
 import { languageCode, positiveInteger } from "@/lib/publication";
-import type { UnifiedSearchResult } from "@/types/media";
+import { MAX_TITLE_LENGTH, type UnifiedSearchResult } from "@/types/media";
 import { readScreenDetails } from "./tmdb-screen";
 import type {
   GoogleBooksVolumeInfo,
@@ -169,7 +169,7 @@ export function normalizeOpenLibrarySearchDoc(doc: OpenLibrarySearchDoc): Unifie
 export function normalizeOpenLibraryWork(
   workId: string,
   work: OpenLibraryWork,
-  authorName: string | null,
+  authorNames: string[],
 ): UnifiedSearchResult {
   const description = typeof work.description === "string" ? work.description : work.description?.value;
   const coverId = work.covers?.find((id) => id > 0);
@@ -182,7 +182,9 @@ export function normalizeOpenLibraryWork(
     coverUrl: coverId ? `https://covers.openlibrary.org/b/id/${coverId}-L.jpg` : null,
     overview: description?.trim() || null,
     genres: pickSubjects(work.title ?? "", work.subjects ?? []),
-    creator: authorName,
+    creator: authorNames[0] ?? null,
+    authors: authorNames,
+    subtitle: subtitleBeside(work.title, work.subtitle),
     isbn: null,
   };
 }
@@ -206,6 +208,16 @@ export function bookTitle({ title, subtitle }: { title?: string; subtitle?: stri
   return `${mainTitle}: ${bookName}`;
 }
 
+// "Goosebumps #32" and "Book 4 of the series" say where a book sits, which the series fields hold.
+const SERIES_NUMBER = /#\s*\d|\b(?:book|bk|no|number|vol|volume)\b\.?\s*\d/i;
+
+/** The subtitle to keep apart from a title: none that the title already includes, or that only numbers a series. */
+function subtitleBeside(title: string | undefined, subtitle: string | undefined): string | null {
+  const text = subtitle?.trim().slice(0, MAX_TITLE_LENGTH) ?? "";
+  if (!text || SERIES_NUMBER.test(text)) return null;
+  return title?.toLowerCase().includes(text.toLowerCase()) ? null : text;
+}
+
 /** "Scholastic, Incorporated" is just Scholastic. */
 const publisherName = (name: string | undefined) =>
   name?.replace(/,?\s+(?:incorporated|inc\.?|llc|ltd\.?)$/i, "").trim() || null;
@@ -224,6 +236,8 @@ export function normalizeOpenLibraryBookData(isbn: string, data: OpenLibraryBook
       (data.subjects ?? []).map((subject) => subject.name),
     ),
     creator: data.authors?.[0]?.name ?? null,
+    authors: data.authors?.map(({ name }) => name) ?? [],
+    subtitle: subtitleBeside(bookTitle(data), data.subtitle),
     isbn,
     publication: {
       publisher: publisherName(data.publishers?.[0]?.name),
@@ -247,6 +261,8 @@ export function normalizeGoogleBooksVolume(isbn: string, info: GoogleBooksVolume
     overview: info.description?.trim() || null,
     genres: pickSubjects(bookTitle(info), info.categories ?? []),
     creator: info.authors?.[0] ?? null,
+    authors: info.authors ?? [],
+    subtitle: subtitleBeside(bookTitle(info), info.subtitle),
     isbn,
     publication: {
       publisher: publisherName(info.publisher),

@@ -19,6 +19,24 @@ export interface CopyFields extends Partial<BookPrinting>, Partial<GameCopyDetai
   barcode?: string | null;
 }
 
+/** What a copy says about its printing, with null or nothing for whatever it doesn't. */
+export const printingOf = (copy: Partial<BookPrinting>): BookPrinting => ({
+  publisher: copy.publisher ?? null,
+  pageCount: copy.pageCount ?? null,
+  publicationDate: copy.publicationDate ?? null,
+  country: copy.country ?? null,
+  language: copy.language ?? null,
+  translators: copy.translators ?? [],
+});
+
+export const isSamePrinting = (a: BookPrinting, b: BookPrinting) =>
+  a.publisher === b.publisher &&
+  a.pageCount === b.pageCount &&
+  a.publicationDate === b.publicationDate &&
+  a.country === b.country &&
+  a.language === b.language &&
+  a.translators.join("\n") === b.translators.join("\n");
+
 /**
  * Tidies copies for a title: volumes only apply to manga and seasons to TV ("complete series"
  * means every season, so no list with it), and copies with nothing
@@ -29,8 +47,7 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
     .map((copy) => {
       const isTv = mediaType === "TV";
       const volumes = mediaType === "MANGA" ? { volumes: sortedUnique(copy.volumes ?? []) } : {};
-      const { publisher = null, pageCount = null, publicationDate = null } = copy;
-      const printing = mediaType === "BOOK" ? { publisher, pageCount, publicationDate } : {};
+      const printing: Partial<BookPrinting> = mediaType === "BOOK" ? printingOf(copy) : {};
       const { variantName = null, variantCoverUrl = null } = copy;
       const variant =
         mediaType === "COMIC" ? { variantName, variantCoverUrl: variantName && variantCoverUrl } : {};
@@ -61,6 +78,9 @@ export function cleanCopies(copies: CopyFields[], mediaType: MediaType): CopyFie
         copy.publisher ||
         copy.pageCount ||
         copy.publicationDate ||
+        copy.country ||
+        copy.language ||
+        copy.translators?.length ||
         copy.barcode ||
         copy.completeness ||
         copy.hasBox ||

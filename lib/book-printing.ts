@@ -1,4 +1,5 @@
 import type { Copy, Prisma } from "@prisma/client";
+import { isSamePrinting, printingOf } from "@/lib/copies";
 import { copyIsbns } from "@/lib/copy-isbns";
 import { lookupPrinting } from "@/lib/external-apis/book-printing";
 import { isDueToday } from "@/lib/missing-details";
@@ -17,10 +18,11 @@ interface EntryWithCopies<CopyRow extends PrintingCopy> {
   copies: CopyRow[];
 }
 
-const isBlank = ({ publisher, pageCount, publicationDate }: BookPrinting) =>
-  !publisher && !pageCount && !publicationDate;
-const isIncomplete = ({ publisher, pageCount, publicationDate }: BookPrinting) =>
-  !publisher || !pageCount || !publicationDate;
+/** Copies saved before these were kept, and new ones, don't wait for their day. */
+const lacksOrigin = ({ country, language }: BookPrinting) => !country && !language;
+// Few books are translations, so having no translator doesn't count.
+const isIncomplete = ({ publisher, pageCount, publicationDate, country, language }: BookPrinting) =>
+  !publisher || !pageCount || !publicationDate || !country || !language;
 
 /** Each copy that has an ISBN but lacks something its printing could fill in. */
 function findIncomplete<CopyRow extends PrintingCopy>({ mediaItem, ownership, copies }: EntryWithCopies<CopyRow>) {
@@ -37,18 +39,19 @@ function findIncomplete<CopyRow extends PrintingCopy>({ mediaItem, ownership, co
 async function fillCopy(copy: PrintingCopy, isbn: string): Promise<BookPrinting | null> {
   const found = await lookupPrinting(isbn);
   if (!found) return null;
-  const { publisher, pageCount, publicationDate } = copy;
-  const filled = {
-    publisher: publisher ?? found.publisher,
-    pageCount: pageCount ?? found.pageCount,
-    publicationDate: publicationDate ?? found.publicationDate,
+  const known = printingOf(copy);
+  const filled: BookPrinting = {
+    publisher: known.publisher ?? found.publisher,
+    pageCount: known.pageCount ?? found.pageCount,
+    publicationDate: known.publicationDate ?? found.publicationDate,
+    country: known.country ?? found.country,
+    language: known.language ?? found.language,
+    translators: known.translators.length > 0 ? known.translators : found.translators,
   };
-  const isUnchanged =
-    filled.publisher === publisher && filled.pageCount === pageCount && filled.publicationDate === publicationDate;
-  if (isUnchanged) return null;
+  if (isSamePrinting(filled, known)) return null;
   // Matching the values read earlier keeps this from replacing something typed in the meantime.
   const { count } = await prisma.copy.updateMany({
-    where: { id: copy.id, publisher, pageCount, publicationDate },
+    where: { ...known, id: copy.id, translators: { equals: known.translators } },
     data: filled,
   });
   return count > 0 ? filled : null;
@@ -85,8 +88,8 @@ export interface PrintingsSummary {
 
 /**
  * Looks up the printing of every owned book that has an ISBN and blanks. One
- * with nothing at all is tried daily, and one with only some blanks on the
- * same days as other missing details.
+ * with no country or language is tried daily, and one with only other blanks on
+ * the same days as other missing details.
  */
 export async function fillMissingPrintings(now = new Date()): Promise<PrintingsSummary> {
   const entries = await prisma.userMediaProgress.findMany({
@@ -96,7 +99,7 @@ export async function fillMissingPrintings(now = new Date()): Promise<PrintingsS
   });
   const due = entries
     .flatMap((entry) => findIncomplete(entry))
-    .filter(({ copy }) => isBlank(copy) || isDueToday(copy.createdAt, now));
+    .filter(({ copy }) => lacksOrigin(copy) || isDueToday(copy.createdAt, now));
 
   const summary: PrintingsSummary = { checked: 0, updated: 0 };
   const stopAt = Date.now() + TIME_LIMIT_MS;

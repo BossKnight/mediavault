@@ -14,6 +14,9 @@ const editions: Record<string, object> = {
 };
 const PAPERBACK_PRINTING = { publisher: "Bantam Books", pageCount: 835, publicationDate: "1997" };
 
+const ORIGIN = { country: "United States", language: "en" };
+
+let record: object;
 let asked: string[];
 let whileLookingUp: () => Promise<unknown>;
 
@@ -37,6 +40,7 @@ async function addBook(
 const load = (id: string) => prisma.userMediaProgress.findUniqueOrThrow({ where: { id }, include: catalogEntryInclude });
 
 beforeEach(() => {
+  record = { publish_country: "nyu", languages: [{ key: "/languages/eng" }], by_statement: "translated by A. Person" };
   asked = [];
   whileLookingUp = async () => {};
   vi.stubEnv("GOOGLE_BOOKS_API_KEY", "");
@@ -45,6 +49,7 @@ beforeEach(() => {
     const isbn = key.replace("ISBN:", "");
     asked.push(isbn);
     await whileLookingUp();
+    if (new URL(input).searchParams.get("jscmd") === "details") return Response.json({ [key]: { details: record } });
     return Response.json(editions[isbn] ? { [key]: editions[isbn] } : {});
   });
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -115,11 +120,26 @@ describe("fillMissingPrintings", () => {
   });
 
   it("leaves complete books alone, and partly filled ones until they're due", async () => {
-    await addBook([{ barcode: PAPERBACK, ...PAPERBACK_PRINTING, pageCount: null }]);
+    await addBook([{ barcode: PAPERBACK, ...PAPERBACK_PRINTING, ...ORIGIN, pageCount: null }]);
 
     expect(await fillMissingPrintings(NOT_DUE)).toEqual({ checked: 0, updated: 0 });
     expect(await fillMissingPrintings(ADDED)).toEqual({ checked: 1, updated: 1 });
     expect(await fillMissingPrintings(ADDED)).toEqual({ checked: 0, updated: 0 });
+  });
+
+  it("gives a book saved before they were kept its language, country and translators on any day", async () => {
+    const id = await addBook([{ barcode: PAPERBACK, ...PAPERBACK_PRINTING }]);
+
+    expect(await fillMissingPrintings(NOT_DUE)).toEqual({ checked: 1, updated: 1 });
+    expect((await load(id)).copies).toMatchObject([{ ...ORIGIN, translators: ["A. Person"] }]);
+  });
+
+  it("keeps a translator the user typed", async () => {
+    const id = await addBook([{ barcode: PAPERBACK, translators: ["My Translator"] }]);
+
+    await fillMissingPrintings(NOT_DUE);
+
+    expect((await load(id)).copies).toMatchObject([{ ...ORIGIN, translators: ["My Translator"] }]);
   });
 
   it("skips the wishlist", async () => {

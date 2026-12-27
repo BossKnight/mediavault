@@ -75,7 +75,7 @@ model MediaItem {
   coverUrl            String?
   overview            String?
   genres              String[]
-  // Director (movie), showrunner/network (TV), developer (game), or writer (comic).
+  // Director (movie), showrunner/network (TV), developer (game), writer (comic) or first author (book).
   creator             String?
   // Games only. Empty when no provider knows it, null when nobody has asked yet
   // (lib/game-updates.ts). A comic's is on ComicDetail.
@@ -85,6 +85,10 @@ model MediaItem {
   // Games only: RAWG's copy of the Metacritic score, 0 to 100, looked up with the ESRB
   // rating. Null when RAWG has none.
   metacriticScore     Int?
+  // Books only: every author in the provider's order, and the subtitle where the title
+  // doesn't already include it. No authors means nobody has asked yet (lib/missing-details.ts).
+  authors             String[]       @default([])
+  subtitle            String?
   // Books and comics only: the barcode-lookup key.
   isbn                String?
   // Movies and TV only. The id comes from TMDB; the rating and votes come
@@ -268,7 +272,8 @@ model UserMediaProgress {
   titleOverride    String?
   coverUrlOverride String?
 
-  // Games only: the same for the rest of the details (lib/detail-corrections.ts).
+  // The same for the rest of the details (lib/detail-corrections.ts). Books take only the plot
+  // and genres, movies, TV shows, comics and manga only the plot, and games all of them.
   // No genres means automatic. The age rating corrects MediaItem.esrbRating.
   releaseDateOverride DateTime?
   developerOverride   String?
@@ -276,6 +281,14 @@ model UserMediaProgress {
   ageRatingOverride   String?
   overviewOverride    String?
   genresOverride      String[]  @default([])
+
+  // Books only: the same for theirs (lib/book-details.ts). An empty list means automatic.
+  // `genresOverride` corrects the short genres, and `subjectsOverride` MediaItem.genres.
+  subtitleOverride String?
+  authorsOverride  String[] @default([])
+  subjectsOverride String[] @default([])
+  // Books only: always typed, because no provider lists them.
+  illustrators     String[] @default([])
 
   // Movies, books and games: the user's own series, when the automatic one is wrong. Null
   // means automatic, and empty means it isn't in a series.
@@ -337,6 +350,10 @@ model Copy {
   // As much as is known: "2009", "2009-03" or "2009-03-05". A date column
   // would turn a lone year into January 1.
   publicationDate String?
+  // An English name and a language code, both as lib/book-origin.ts lists them.
+  country         String?
+  language        String?
+  translators     String[] @default([])
 
   // Comics only: which cover this copy has, or null for the standard one. The
   // name can be typed, and then there's no picture of it.

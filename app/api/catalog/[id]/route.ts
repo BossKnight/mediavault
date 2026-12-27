@@ -6,7 +6,7 @@ import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { loadOwnedEntry } from "@/lib/owned-entry";
 import { fillEntryPrintings } from "@/lib/book-printing";
 import { findInvalidBarcode } from "@/lib/copy-isbns";
-import { detailCorrectionFields } from "@/lib/detail-corrections-schema";
+import { bookCorrectionFields, detailCorrectionFields } from "@/lib/detail-corrections-schema";
 import { chooseBoxesData } from "@/lib/game-boxes/choices";
 import { type CopyFields, cleanCopies, replaceCopiesData } from "@/lib/copies";
 import { deletePhotoFiles } from "@/lib/photo-storage";
@@ -50,6 +50,12 @@ const updateCatalogSchema = z.object({
 });
 
 const updateGameSchema = updateCatalogSchema.extend(detailCorrectionFields);
+const updateBookSchema = updateCatalogSchema.extend(bookCorrectionFields);
+
+function updateSchemaFor({ mediaItem: { mediaType } }: StoredEntry) {
+  if (mediaType === "GAME") return updateGameSchema;
+  return mediaType === "BOOK" ? updateBookSchema : updateCatalogSchema;
+}
 
 /** The message for a book's ISBN or a game's barcode typed wrong. */
 function barcodeError(copies: CopyFields[], { copies: stored, mediaItem: { mediaType } }: StoredEntry): string | null {
@@ -75,8 +81,7 @@ export async function PUT(
   }
 
   const body = await request.json().catch(() => null);
-  const isGame = existing.mediaItem.mediaType === "GAME";
-  const parsed = (isGame ? updateGameSchema : updateCatalogSchema).safeParse(body);
+  const parsed = updateSchemaFor(existing).safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? "Invalid request" },

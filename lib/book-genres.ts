@@ -72,6 +72,9 @@ export function readShortGenres({ title, creator, genres }: GenreSource, kind: B
   return [...new Set([...named, ...byAuthor, ...byTitle])];
 }
 
+/** Every short genre a book can have. */
+export const BOOK_GENRES: readonly string[] = [...STORY_GENRES, ...FACTUAL_GENRES, ...SHARED_GENRES].map(([genre]) => genre);
+
 interface GenreEntry {
   bookKindOverride: BookKind | null;
   mediaItem: GenreSource & { mediaType: MediaType };
