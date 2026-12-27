@@ -16,7 +16,8 @@ test("scans a barcode from the Add item window and saves its movie", async ({ pa
   await expect(dialog.getByText(title)).toBeVisible({ timeout: 15_000 });
   await dialog.getByRole("button", { name: "DVD", exact: true }).click();
   await dialog.getByRole("button", { name: "Add to vault" }).click();
-  await expect(dialog.getByRole("button", { name: "Add another" })).toBeVisible();
+  // Exact, because "Add another copy" is there before anything is saved.
+  await expect(dialog.getByRole("button", { name: "Add another", exact: true })).toBeVisible();
 
   const [entry] = await savedEntries(page, tag);
   expect(entry?.copies).toMatchObject([{ format: "DVD", barcode: CAMERA_BARCODE }]);
