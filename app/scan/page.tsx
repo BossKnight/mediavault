@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ScanView } from "@/features/scan/scan-view";
 import { AppHeader } from "@/features/navigation/app-header";
 import { CreditsFooter } from "@/features/navigation/credits-footer";
+import { SCAN_CHOICE_COOKIE } from "@/lib/scan-choice";
 import { listScans } from "@/lib/scans";
 import { getCurrentUserId } from "@/lib/session";
 
@@ -12,6 +14,8 @@ export const metadata: Metadata = { title: "Scan barcodes | MediaVault" };
 export default async function ScanPage() {
   const userId = await getCurrentUserId();
   if (!userId) redirect("/login?next=/scan");
+
+  const savedChoice = (await cookies()).get(SCAN_CHOICE_COOKIE)?.value;
 
   return (
     <>
@@ -27,7 +31,7 @@ export default async function ScanPage() {
         <p className="mb-8 mt-1 text-sm text-muted-foreground">
           Add what you scan to your vault, or check whether you already own it.
         </p>
-        <ScanView initialScans={await listScans(userId)} />
+        <ScanView initialScans={await listScans(userId)} savedChoice={savedChoice} />
       </main>
       <CreditsFooter />
     </>

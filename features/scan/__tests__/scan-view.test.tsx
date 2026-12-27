@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ScanView } from "@/features/scan/scan-view";
+import { SCAN_CHOICE_COOKIE } from "@/lib/scan-choice";
 import type { Scan } from "@/types/scan";
 
 const ALIEN = "043396530218";
@@ -33,6 +34,7 @@ const found = (code: string, title: string) =>
 
 let sent: string[];
 let savedCodes: string[];
+let savedAs: { mediaType: string; format: string | null }[];
 let answerLookup: (id: string) => Response;
 let answerSave: () => Response;
 let answerCheck: () => Response;
@@ -46,8 +48,9 @@ async function fetchStub(url: string, init?: RequestInit): Promise<Response> {
   if (url.startsWith("/api/barcode/ownership")) return answerCheck();
   if (url.endsWith("/lookup")) return answerLookup(url.split("/")[3] ?? "");
   if (url === "/api/scans") {
-    const { code } = JSON.parse(String(init?.body)) as { code: string };
+    const { code, mediaType, format } = JSON.parse(String(init?.body)) as Scan;
     savedCodes.push(code);
+    savedAs.push({ mediaType, format });
     if (ownedCopies.length > 0) return Response.json({ ownedCopies });
     return Response.json({ scan: scanOf(code), isNew: true }, { status: 201 });
   }
@@ -61,6 +64,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   sent = [];
   savedCodes = [];
+  savedAs = [];
   codeInView = null;
   ownedCopies = [];
   answerLookup = () => Response.json({ error: "Later", retryAfterSeconds: 86400 }, { status: 429 });
@@ -80,6 +84,7 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
 });
 afterEach(() => {
+  document.cookie = `${SCAN_CHOICE_COOKIE}=; max-age=0; path=/`;
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -175,6 +180,71 @@ describe("ScanView camera", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("The camera isn't available here");
     expect(savedCodes).toEqual([ALIEN]);
+  });
+});
+
+describe("ScanView on the next visit", () => {
+  function pickType(section: string) {
+    const typeMenu = screen.getByLabelText("What are you scanning?");
+    for (const key of section) fireEvent.keyDown(typeMenu, { key });
+  }
+  async function saveTyped(code: string) {
+    fireEvent.change(screen.getByLabelText("Or type the number"), { target: { value: code } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await wait(0);
+  }
+
+  it("still has the type and format picked last, says so, and saves with them", async () => {
+    const { unmount } = render(<ScanView initialScans={[]} />);
+    pickType("TV");
+    fireEvent.click(screen.getByRole("button", { name: "DVD" }));
+    expect(screen.queryByText(/from last time/)).not.toBeInTheDocument();
+    unmount();
+
+    render(<ScanView initialScans={[]} />);
+    await saveTyped(ALIEN);
+
+    expect(screen.getByText("DVD is from last time.")).toBeInTheDocument();
+    expect(savedAs).toEqual([{ mediaType: "TV", format: "DVD" }]);
+  });
+
+  it("keeps a typed platform with unusual characters", () => {
+    const { unmount } = render(<ScanView initialScans={[]} />);
+    pickType("Games");
+    fireEvent.change(screen.getByLabelText("Other platform"), { target: { value: "Lynx; 50% é" } });
+    unmount();
+
+    render(<ScanView initialScans={[]} />);
+
+    expect(screen.getByRole("button", { name: "Lynx; 50% é", pressed: true })).toBeInTheDocument();
+  });
+
+  it("uses a book's format for this visit only", async () => {
+    const { unmount } = render(<ScanView initialScans={[]} />);
+    pickType("Books");
+    fireEvent.click(screen.getByRole("button", { name: "Hardcover" }));
+    await saveTyped("9780553286281");
+    unmount();
+
+    render(<ScanView initialScans={[]} />);
+    await saveTyped("9780261103573");
+
+    expect(savedAs).toEqual([
+      { mediaType: "BOOK", format: "Hardcover" },
+      { mediaType: "BOOK", format: null },
+    ]);
+  });
+
+  it("forgets a format that was turned off, and the note goes once one is picked", () => {
+    const { unmount } = render(<ScanView initialScans={[]} savedChoice="MOVIE:DVD" />);
+    fireEvent.click(screen.getByRole("button", { name: "Blu-Ray" }));
+    expect(screen.queryByText(/from last time/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Blu-Ray" }));
+    unmount();
+
+    render(<ScanView initialScans={[]} savedChoice="MOVIE:DVD" />);
+
+    expect(screen.queryByRole("button", { pressed: true, name: /DVD|Blu-Ray/ })).not.toBeInTheDocument();
   });
 });
 
