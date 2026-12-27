@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { findUnique, consumeRateLimit, compare } = vi.hoisted(() => ({
+const { findUnique, consumeRateLimit, compare, setCookie } = vi.hoisted(() => ({
   findUnique: vi.fn(),
   consumeRateLimit: vi.fn(),
   compare: vi.fn(),
+  setCookie: vi.fn(),
 }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, set: setCookie }) }));
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique } } }));
 vi.mock("@/lib/rate-limit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
@@ -31,6 +33,7 @@ beforeEach(() => {
     passwordHash: "hash",
   });
   compare.mockReset().mockResolvedValue(true);
+  setCookie.mockReset();
   consumeRateLimit.mockReset().mockResolvedValue({ allowed: true, retryAfterSeconds: 0 });
 });
 
@@ -51,10 +54,11 @@ describe("credentials authorize", () => {
     expect(findUnique).toHaveBeenCalledWith({ where: { email: "reader@example.com" } });
   });
 
-  it("rejects a wrong password", async () => {
+  it("rejects a wrong password, without marking the browser as known", async () => {
     compare.mockResolvedValue(false);
 
     expect(await authorize(credentials, request)).toBeNull();
+    expect(setCookie).not.toHaveBeenCalled();
   });
 
   it("rejects an unknown email only after checking the password against a stand-in", async () => {

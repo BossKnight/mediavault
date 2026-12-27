@@ -4,10 +4,10 @@ import { searchMedia } from "@/lib/external-apis";
 import { lookupIsbn } from "@/lib/external-apis/openlibrary";
 import { UpcLimitError } from "@/lib/external-apis/upcitemdb";
 import {
-  VERSEDB_LIMIT_MESSAGE,
   VerseDbLimitError,
   lookupVerseDbCode,
   lookupVerseDbVolume,
+  verseDbLimitMessage,
 } from "@/lib/external-apis/versedb";
 import { comparableTitle } from "@/lib/comparable-title";
 import { isIsbn } from "@/lib/isbn";
@@ -38,7 +38,10 @@ const UPC_LIMITS: Record<UpcLimitError["period"], LookupLimit> = {
 /** The limit a failed lookup ran into, or null when it failed for another reason. */
 export function lookupLimit(error: unknown): LookupLimit | null {
   if (error instanceof UpcLimitError) return UPC_LIMITS[error.period];
-  if (error instanceof VerseDbLimitError) return { message: VERSEDB_LIMIT_MESSAGE, retryAfterSeconds: HOUR_SECONDS };
+  if (error instanceof VerseDbLimitError) {
+    // The scan page needs a time to try again, and the hourly limit is the one usually reached.
+    return { message: verseDbLimitMessage(error), retryAfterSeconds: error.retryAfterSeconds ?? HOUR_SECONDS };
+  }
   return null;
 }
 

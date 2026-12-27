@@ -354,7 +354,7 @@ describe("fillMissingDetails", () => {
     expect(await fillMissingDetails()).toMatchObject({ checked: 1 });
   });
 
-  it("skips the other comics, but not other titles, once VerseDB's hourly limit is used up", async () => {
+  it("skips the other comics, but not other titles, once VerseDB's limit is used up", async () => {
     verseDbStatus = 429;
     const minutesLater = (minutes: number) => new Date(ADDED.getTime() + minutes * 60_000);
     await addTitle({ isbn: ISBN, createdAt: minutesLater(2) });

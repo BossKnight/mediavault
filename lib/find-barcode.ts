@@ -1,4 +1,4 @@
-import { cleanBarcodeInput, withoutEanZero } from "@/lib/barcode-input";
+import { cleanBarcodeInput, isReadableBarcode, withoutEanZero } from "@/lib/barcode-input";
 import { lookupLimit, searchByIsbn, searchByProductName, searchComicByCode, searchMangaByCode } from "@/lib/barcode-lookup";
 import { bookBarcodeProblem } from "@/lib/book-barcode";
 import { lookupUpc } from "@/lib/external-apis/upcitemdb";
@@ -6,6 +6,8 @@ import { isIsbn, withSbnZero } from "@/lib/isbn";
 import { RATE_LIMITS, type RateLimitRule, consumeRateLimit } from "@/lib/rate-limit";
 import { findScannedGame } from "@/lib/scanned-game";
 import type { BarcodeMatches, MediaType } from "@/types/media";
+
+export const INCOMPLETE_BARCODE_MESSAGE = "That isn't a complete barcode. Check the digits.";
 
 /** Why a barcode wasn't looked up, as the API answers it. */
 export class BarcodeRefusal extends Error {
@@ -64,6 +66,18 @@ async function findTitles(userId: string, code: string, mediaType?: MediaType): 
 }
 
 /**
+ * Why a code can't be looked up, or null when it can. Checked before any lookup, since a
+ * misread one would use up one of UPCitemdb's 100 a day. Without a type, only an ISBN can
+ * be looked up, which findTitles checks.
+ */
+function barcodeProblem(code: string, mediaType?: MediaType): string | null {
+  if (!mediaType || isIsbn(code)) return null;
+  // Its messages say where else on the book to look.
+  if (mediaType === "BOOK") return bookBarcodeProblem(code);
+  return isReadableBarcode(code, mediaType) ? null : INCOMPLETE_BARCODE_MESSAGE;
+}
+
+/**
  * Finds the titles a barcode could be. Throws a BarcodeRefusal when it can't be looked up.
  *
  * An ISBN names a book, unless it's being filed as a comic or manga. With books, an older
@@ -72,7 +86,7 @@ async function findTitles(userId: string, code: string, mediaType?: MediaType): 
  * itself, and the rest by the product name it resolves to.
  */
 export async function findBarcode(userId: string, code: string, mediaType?: MediaType): Promise<FoundBarcode> {
-  const problem = mediaType === "BOOK" ? bookBarcodeProblem(code) : null;
+  const problem = barcodeProblem(code, mediaType);
   if (problem) throw new BarcodeRefusal(problem, 400);
   try {
     return await findTitles(userId, code, mediaType);
