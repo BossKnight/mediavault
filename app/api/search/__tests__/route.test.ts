@@ -10,7 +10,7 @@ vi.mock("@/lib/session", () => ({ getCurrentUserId }));
 vi.mock("@/lib/external-apis", () => ({ searchMedia }));
 
 import { GET } from "@/app/api/search/route";
-import { VERSEDB_LIMIT_MESSAGE, VerseDbLimitError } from "@/lib/external-apis/versedb";
+import { VerseDbLimitError } from "@/lib/external-apis/versedb";
 
 const search = (params: Record<string, string>) =>
   GET(new Request(`http://localhost/api/search?${new URLSearchParams(params)}`));
@@ -51,12 +51,14 @@ describe("GET /api/search", () => {
   });
 
   it("says when VerseDB's limit is reached", async () => {
-    searchMedia.mockRejectedValue(new VerseDbLimitError());
+    searchMedia.mockRejectedValue(new VerseDbLimitError(20 * 60));
 
     const response = await search({ q: "Saga", type: "comic" });
 
     expect(response.status).toBe(429);
-    expect(await response.json()).toEqual({ error: VERSEDB_LIMIT_MESSAGE });
+    expect(await response.json()).toEqual({
+      error: "Comic and manga lookups have reached VerseDB's limit. Wait about 20 minutes, then try again.",
+    });
   });
 
   it("hides the details of a provider's failure", async () => {

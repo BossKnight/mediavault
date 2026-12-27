@@ -162,17 +162,32 @@ describe("GET /api/barcode disc and game lookups", () => {
   });
 
   it.each([
-    ["daily", "0", /run out for today/],
-    ["per-minute", "57", /Wait a minute/],
-  ])("explains when UPCitemdb's %s limit is hit", async (_limit, remaining, message) => {
+    ["daily", { code: "EXCEED_LIMIT" }, "0", /run out for today/],
+    ["per-minute", { code: "TOO_FAST" }, "0", /Wait a minute/],
+    ["daily, without a code,", {}, "0", /run out for today/],
+    ["per-minute, without a code,", {}, "57", /Wait a minute/],
+  ])("explains when UPCitemdb's %s limit is hit", async (_limit, body, remaining, message) => {
     upcFetch.mockResolvedValue(
-      new Response("{}", { status: 429, headers: { "X-RateLimit-Remaining": remaining } }),
+      Response.json(body, { status: 429, headers: { "X-RateLimit-Remaining": remaining } }),
     );
 
     const response = await GET(upcRequest());
 
     expect(response.status).toBe(429);
     expect((await response.json()).error).toMatch(message);
+  });
+
+  it.each([
+    ["too short", "02519235462", "movie"],
+    ["with a misread digit", "025192354626", "game"],
+    ["too short for a comic", "7619413417", "comic"],
+  ])("refuses a barcode %s without spending a lookup", async (_problem, code, type) => {
+    const response = await GET(new Request(`http://localhost/api/barcode?code=${code}&type=${type}`));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toMatch(/isn't a complete barcode/);
+    expect(consumeRateLimit).not.toHaveBeenCalled();
+    expect(upcFetch).not.toHaveBeenCalled();
   });
 
   it("returns 502 when UPCitemdb is down", async () => {
@@ -224,13 +239,19 @@ describe("GET /api/barcode comic lookups", () => {
     expect(await response.json()).toEqual({ results: [{ title: "Fun Home", mediaType: "COMIC" }] });
   });
 
-  it("explains when VerseDB's hourly limit is hit", async () => {
-    upcFetch.mockResolvedValue(new Response("{}", { status: 429 }));
+  it.each([
+    ["a few minutes", "90", /Wait about 2 minutes,/],
+    ["a minute", "20", /Wait about 1 minute,/],
+    ["hours", "18000", /Wait about 5 hours,/],
+    ["an unknown time", null, /Wait a while,/],
+  ])("says to wait %s when VerseDB's limit is hit", async (_wait, retryAfter, message) => {
+    const headers = retryAfter ? { "Retry-After": retryAfter } : undefined;
+    upcFetch.mockResolvedValue(new Response("{}", { status: 429, headers }));
 
     const response = await GET(comicRequest("76194134174305011"));
 
     expect(response.status).toBe(429);
-    expect((await response.json()).error).toMatch(/hourly limit/);
+    expect((await response.json()).error).toMatch(message);
   });
 });
 

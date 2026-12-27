@@ -53,6 +53,8 @@ Open Library, and VerseDB to add titles — or scan a barcode — then record yo
      key, which fills in covers, plots and other details Open Library is missing for an ISBN. Google
      refuses requests without one. Books themselves need no key (Open Library), and neither does
      UPCitemdb's free trial tier that powers movie/TV/game barcode lookups.
+   - `OPEN_LIBRARY_CONTACT` *(optional)*: an email address sent to Open Library with each book lookup.
+     It allows 3 requests a second instead of 1 to apps that give one
    - `BLOB_READ_WRITE_TOKEN` *(optional)* — the token of a private [Vercel Blob](https://vercel.com/docs/vercel-blob)
      store, for your own photos. Without it, saving a photo says storage isn't set up
 
@@ -184,6 +186,7 @@ Set these for the Production environment:
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | Optional, as in development |
 | `VERSEDB_API_KEY` | As in development. Without it, comics and manga can't be searched or scanned |
 | `GOOGLE_BOOKS_API_KEY` | Optional, as in development |
+| `OPEN_LIBRARY_CONTACT` | Optional, as in development |
 | `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` | Added by Vercel when a Blob store is connected (see [Your own photos](#your-own-photos)) |
 | `CRON_SECRET` | A new random value. Without it, the daily updates are refused |
 

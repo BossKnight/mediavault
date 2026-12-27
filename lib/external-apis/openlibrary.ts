@@ -8,6 +8,7 @@ import {
 } from "./normalize";
 import { lookupGoogleBooksByIsbn } from "./googlebooks";
 import { findOtherEditionCover } from "./openlibrary-covers";
+import { openLibraryHeaders } from "./openlibrary-headers";
 import type {
   OpenLibraryAuthor,
   OpenLibraryBookData,
@@ -43,7 +44,7 @@ export async function searchOpenLibrary(query: string): Promise<UnifiedSearchRes
   url.searchParams.set("limit", "20");
 
   const response = await fetch(url, {
-    headers: { Accept: "application/json" },
+    headers: openLibraryHeaders(),
     // Open Library asks clients to cache whenever possible. Next only
     // caches 200 responses.
     next: { revalidate: 60 * 60 },
@@ -67,7 +68,7 @@ async function fetchByIsbn<Book>(isbn: string, detail: "data" | "details", signa
   url.searchParams.set("jscmd", detail);
 
   const response = await fetch(url, {
-    headers: { Accept: "application/json" },
+    headers: openLibraryHeaders(),
     signal,
     // An ISBN's edition data almost never changes, so this can live longer
     // than search results.
@@ -140,7 +141,7 @@ async function withCover(book: UnifiedSearchResult): Promise<UnifiedSearchResult
  */
 export async function getOpenLibraryWork(workId: string): Promise<UnifiedSearchResult | null> {
   const response = await fetch(`${OPEN_LIBRARY_BASE_URL}/works/${encodeURIComponent(workId)}.json`, {
-    headers: { Accept: "application/json" },
+    headers: openLibraryHeaders(),
     cache: "no-store",
   });
   if (response.status === 404) return null;
@@ -170,7 +171,7 @@ async function getFirstPublishYear(workId: string): Promise<number | null> {
   url.searchParams.set("q", `key:"/works/${workId}"`);
   url.searchParams.set("fields", "key,first_publish_year");
   const response = await fetch(url, {
-    headers: { Accept: "application/json" },
+    headers: openLibraryHeaders(),
     next: { revalidate: 24 * 60 * 60 },
   });
   if (!response.ok) return null;
@@ -179,7 +180,7 @@ async function getFirstPublishYear(workId: string): Promise<number | null> {
 
 async function getOpenLibraryAuthorName(authorKey: string): Promise<string | null> {
   const response = await fetch(`${OPEN_LIBRARY_BASE_URL}${authorKey}.json`, {
-    headers: { Accept: "application/json" },
+    headers: openLibraryHeaders(),
     // An author's name is about as stable as data gets.
     next: { revalidate: 24 * 60 * 60 },
   });

@@ -1,4 +1,5 @@
 import { bookTitle, extractYear } from "./normalize";
+import { openLibraryHeaders } from "./openlibrary-headers";
 import type { OpenLibraryEdition, OpenLibraryEditionsResponse } from "./types";
 
 const OPEN_LIBRARY_BASE_URL = "https://openlibrary.org";
@@ -7,7 +8,7 @@ const TIMEOUT_MS = 5000;
 
 async function getJson<T>(path: string): Promise<T | null> {
   const response = await fetch(`${OPEN_LIBRARY_BASE_URL}${path}`, {
-    headers: { Accept: "application/json" },
+    headers: openLibraryHeaders(),
     signal: AbortSignal.timeout(TIMEOUT_MS),
     next: { revalidate: 24 * 60 * 60 },
   });
