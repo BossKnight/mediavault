@@ -13,12 +13,12 @@ interface CatalogPageSkeletonProps {
  */
 export function CatalogPageSkeleton({ title }: CatalogPageSkeletonProps) {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 xl:max-w-[96rem]">
+    <main className="mx-auto max-w-6xl px-4 pb-10 pt-4 sm:pt-10 sm:px-6 lg:px-8 xl:max-w-[96rem]">
       <AppHeader />
 
-      <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
-        <div className="mt-2 h-4 w-64 max-w-full rounded bg-surface-raised motion-safe:animate-pulse" />
+      <div className="mb-4 sm:mb-8">
+        <h1 className="text-xl font-semibold sm:text-2xl text-foreground">{title}</h1>
+        <div className="mt-2 hidden h-4 w-64 max-w-full rounded bg-surface-raised motion-safe:animate-pulse sm:block" />
       </div>
 
       <p role="status" className="sr-only">

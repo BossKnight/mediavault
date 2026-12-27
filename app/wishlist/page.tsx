@@ -40,13 +40,13 @@ export default async function WishlistPage({ searchParams }: WishlistPageProps) 
 
   return (
     <>
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 xl:max-w-[96rem]">
+      <main className="mx-auto max-w-6xl px-4 pb-10 pt-4 sm:pt-10 sm:px-6 lg:px-8 xl:max-w-[96rem]">
         <AppHeader />
 
-        <div className="mb-8 flex items-center justify-between gap-4">
+        <div className="mb-4 flex items-center justify-between gap-4 sm:mb-8">
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold text-foreground">Your wishlist</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <h1 className="text-xl font-semibold sm:text-2xl text-foreground">Your wishlist</h1>
+            <p className="mt-1 hidden text-sm text-muted-foreground sm:block">
               Movies, TV shows, games, books, comics, and manga you want to own next.
             </p>
           </div>

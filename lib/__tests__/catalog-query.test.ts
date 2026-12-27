@@ -6,7 +6,8 @@ vi.mock("@/lib/prisma", () => ({
   prisma: { userMediaProgress: { findMany, count } },
 }));
 
-import { CATALOG_PAGE_SIZE, fetchCatalogPage, fetchCatalogStats } from "@/lib/catalog-query";
+import { fetchCatalogPage, fetchCatalogStats } from "@/lib/catalog-query";
+import { CATALOG_PAGE_SIZE } from "@/lib/page-size";
 
 function makeRow(id: string) {
   const date = new Date("2024-01-01T00:00:00.000Z");
