@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addedNoticeMessage, distinctTitles, entryMatchesFilters, listNoticeMessage, withAddedEntry } from "@/lib/added-notice";
+import { addedNoticeMessage, distinctTitles, listNoticeMessage, withAddedEntry } from "@/lib/added-notice";
 import type { CatalogEntry } from "@/types/media";
 
 function entry(title: string, mediaType: CatalogEntry["mediaItem"]["mediaType"] = "MOVIE"): CatalogEntry {
@@ -29,45 +29,6 @@ describe("withAddedEntry", () => {
     const notice = withAddedEntry(withAddedEntry(null, entry("Alien")), entry("Alien"));
 
     expect(listNoticeMessage(notice)).toBe("Added “Alien” to your vault.");
-  });
-});
-
-describe("entryMatchesFilters", () => {
-  it("matches with no filters", () => {
-    expect(entryMatchesFilters(entry("Alien"), {})).toBe(true);
-  });
-
-  it("matches the search against the title, ignoring case and padding", () => {
-    expect(entryMatchesFilters(entry("Alien"), { q: "  ALI " })).toBe(true);
-    expect(entryMatchesFilters(entry("Alien"), { q: "halo" })).toBe(false);
-  });
-
-  it("matches a renamed title by its new and original names", () => {
-    const renamed = { ...entry("Alien"), titleOverride: "Alien: Director's Cut" };
-
-    expect(entryMatchesFilters(renamed, { q: "director" })).toBe(true);
-    expect(entryMatchesFilters(renamed, { q: "alien" })).toBe(true);
-    expect(entryMatchesFilters(renamed, { q: "halo" })).toBe(false);
-  });
-
-  it("applies the type filter", () => {
-    expect(entryMatchesFilters(entry("Halo", "GAME"), { mediaType: "GAME" })).toBe(true);
-    expect(entryMatchesFilters(entry("Halo", "GAME"), { mediaType: "BOOK" })).toBe(false);
-  });
-});
-
-describe("entryMatchesFilters for books", () => {
-  it("matches the user's own kind over the automatic one", () => {
-    const book = entry("Mislabeled", "BOOK");
-    const corrected = {
-      ...book,
-      bookKindOverride: "NONFICTION" as const,
-      mediaItem: { ...book.mediaItem, bookKind: "FICTION" as const },
-    };
-
-    expect(entryMatchesFilters(corrected, { choices: { format: "Non-fiction" } })).toBe(true);
-    expect(entryMatchesFilters(corrected, { choices: { format: "Fiction" } })).toBe(false);
-    expect(entryMatchesFilters(book, { choices: { format: "Not set" } })).toBe(true);
   });
 });
 

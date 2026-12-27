@@ -3,6 +3,7 @@ import { FormField } from "@/components/ui/form-field";
 import { ChoiceSelect } from "@/features/catalog/choice-select";
 import { FormatSelect } from "@/features/catalog/format-select";
 import { IsbnMatchWarning } from "@/features/catalog/isbn-match-warning";
+import { PageCountField } from "@/features/catalog/page-count-field";
 import { BOOK_COUNTRIES, BOOK_LANGUAGES } from "@/lib/book-origin";
 import { type CopyFields, isSamePrinting, printingOf } from "@/lib/copies";
 import { formatPublicationDate } from "@/lib/publication-date";
@@ -18,8 +19,6 @@ interface BookPrintingFieldsProps {
   isLookedUp: boolean;
   onChange: (copy: BookCopy) => void;
 }
-
-const onlyDigits = (value: string) => value.replace(/\D/g, "").slice(0, 5);
 
 const BLANK_PRINTING = printingOf({});
 const nameOfLanguage = (code: string) => languageName(code) ?? code;
@@ -66,12 +65,7 @@ export function BookPrintingFields({ entryId, copy, isLookedUp, onChange }: Book
         />
         <IsbnMatchWarning entryId={entryId} isbn={copy.isbn ?? ""} />
       </div>
-      <FormField
-        label="Pages"
-        inputMode="numeric"
-        value={copy.pageCount?.toString() ?? ""}
-        onChange={(event) => change({ pageCount: Number(onlyDigits(event.target.value)) || null })}
-      />
+      <PageCountField value={copy.pageCount} onChange={(pageCount) => change({ pageCount })} />
       <div className="sm:col-span-2">
         <FormatSelect
           label="Format"

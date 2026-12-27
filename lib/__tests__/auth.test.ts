@@ -14,6 +14,7 @@ vi.mock("bcryptjs", () => ({ default: { compare } }));
 
 import type { CredentialsConfig } from "next-auth/providers/credentials";
 import { authOptions } from "@/lib/auth";
+import { PLACEHOLDER_HASH } from "@/lib/password";
 import { TOO_MANY_LOGIN_ATTEMPTS } from "@/lib/auth-errors";
 
 // CredentialsProvider keeps the user-supplied authorize on `options`.
@@ -54,6 +55,13 @@ describe("credentials authorize", () => {
     compare.mockResolvedValue(false);
 
     expect(await authorize(credentials, request)).toBeNull();
+  });
+
+  it("rejects an unknown email only after checking the password against a stand-in", async () => {
+    findUnique.mockResolvedValue(null);
+
+    expect(await authorize(credentials, request)).toBeNull();
+    expect(compare).toHaveBeenCalledWith("correct-horse", PLACEHOLDER_HASH);
   });
 
   it("throws a dedicated error once the IP is over the limit, before checking the password", async () => {
