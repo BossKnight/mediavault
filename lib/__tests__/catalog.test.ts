@@ -25,6 +25,8 @@ describe("toCatalogEntry", () => {
       genresOverride: [],
       authorsOverride: [],
       subjectsOverride: [],
+      studiosOverride: [],
+      countriesOverride: [],
       illustrators: [],
       mediaItem: { id: "media-1", source: "TMDB", externalId: "60573", mediaType, title: "Silicon Valley", releaseDate: null, coverUrl: null, overview: null, genres: [], creator: null, authors: [], subtitle: null, isbn: null, createdAt: new Date(), updatedAt: new Date() },
       ...fields,

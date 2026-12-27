@@ -1,6 +1,6 @@
 import type { CatalogEntry } from "@/types/media";
 
-/** Corrections to a title's details, as the API takes them. Only games take all of them. */
+/** Corrections to a title's details, as the API takes them. Movies and TV shows take theirs from screen-fields.ts, and only games take all of these. */
 export interface DetailCorrections {
   releaseDateOverride: string | null;
   developerOverride: string | null;

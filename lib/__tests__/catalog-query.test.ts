@@ -25,6 +25,8 @@ function makeRow(id: string) {
     genresOverride: [],
     authorsOverride: [],
     subjectsOverride: [],
+    studiosOverride: [],
+    countriesOverride: [],
     illustrators: [],
     createdAt: date,
     updatedAt: date,
@@ -69,7 +71,7 @@ describe("fetchCatalogPage filtering", () => {
     expect(lastQuery().where).toEqual({ userId: "user-1", ownership: "WISHLIST" });
   });
 
-  it("combines media type and a case-insensitive search of both titles", async () => {
+  it("combines media type and a case-insensitive search of every name", async () => {
     await fetchCatalogPage("user-1", {
       ownership: "OWNED",
       mediaType: "GAME",
@@ -82,7 +84,16 @@ describe("fetchCatalogPage filtering", () => {
       mediaItem: { mediaType: "GAME" },
       OR: [
         { titleOverride: { contains: "dune", mode: "insensitive" } },
-        { mediaItem: { title: { contains: "dune", mode: "insensitive" } } },
+        { englishTitle: { contains: "dune", mode: "insensitive" } },
+        { originalTitleOverride: { contains: "dune", mode: "insensitive" } },
+        {
+          mediaItem: {
+            OR: [
+              { title: { contains: "dune", mode: "insensitive" } },
+              { originalTitle: { contains: "dune", mode: "insensitive" } },
+            ],
+          },
+        },
       ],
     });
   });

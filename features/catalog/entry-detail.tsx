@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { EntryOverview } from "@/features/catalog/entry-overview";
 import type { EntrySiblings } from "@/features/catalog/entry-edit-dialog";
 import { RefreshDetailsButton } from "@/features/catalog/refresh-details-button";
-import type { CatalogEntry, MediaType } from "@/types/media";
+import { hasPublisher, type CatalogEntry, type MediaType } from "@/types/media";
 
 // The form pulls in Radix Select and floating-ui, which reading doesn't need.
 const loadEditForm = () => import("@/features/catalog/entry-edit-form");
@@ -18,7 +18,7 @@ const EntryEditForm = dynamic(() => loadEditForm().then((mod) => mod.EntryEditFo
 const loadEditDialog = () => import("@/features/catalog/entry-edit-dialog");
 const EntryEditDialog = dynamic(() => loadEditDialog().then((mod) => mod.EntryEditDialog), { ssr: false });
 
-const opensEditDialog = (mediaType: MediaType) => mediaType === "GAME" || mediaType === "BOOK";
+const opensEditDialog = (mediaType: MediaType) => !hasPublisher(mediaType);
 
 export interface EntryDetailProps {
   entry: CatalogEntry;
