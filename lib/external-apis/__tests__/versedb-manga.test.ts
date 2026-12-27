@@ -174,7 +174,56 @@ describe("a manga's barcode", () => {
     expect(results).toEqual([expect.objectContaining({ externalId: "5", volumeNumber: 2 })]);
   });
 
-  it("finds nothing for a book that isn't a numbered volume", async () => {
+  describe("when VerseDB doesn't have the ISBN", () => {
+    const editions = {
+      data: [
+        series(178742, "Initial D", { publisher_name: "Kodansha Comics USA" }),
+        series(179284, "Initial D", { publisher_name: "Tokyopop" }),
+        series(189631, "Initial D (Omnibus)", { publisher_name: "Kodansha Comics USA" }),
+      ],
+    };
+    const lookUpBook = (book: Record<string, unknown>, mangaSeries: unknown) => {
+      serve({ "openlibrary.org/api/books": { "ISBN:9781718339309": { key: "/books/OL1M", ...book } }, "/series": mangaSeries });
+      return searchByIsbn("9781718339309", "MANGA");
+    };
+
+    it("reads a volume number without \"Vol.\"", async () => {
+      const found = await lookUpBook(
+        { title: "Gushing Over Magical Girls 1", publishers: [{ name: "jnc" }] },
+        { data: [series(188072, "Gushing Over Magical Girls", { publisher_name: "J-Novel Club" })] },
+      );
+
+      expect(found).toEqual([expect.objectContaining({ externalId: "188072", volumeNumber: 1 })]);
+    });
+
+    it("reads a volume from the subtitle", async () => {
+      const found = await lookUpBook({ title: "Initial D", subtitle: "Volume 13 (Initial D (Sagebrush))" }, editions);
+
+      expect(found.map(({ volumeNumber }) => volumeNumber)).toEqual([13, 13]);
+    });
+
+    it("keeps the edition from the book's publisher, without a volume when none is given", async () => {
+      const found = await lookUpBook({ title: "Initial D.", publishers: [{ name: "Tokyopop" }] }, editions);
+
+      expect(found.map(({ externalId }) => externalId)).toEqual(["179284"]);
+      expect(found[0]).not.toHaveProperty("volumeNumber");
+    });
+
+    it("offers every edition when none is from the book's publisher", async () => {
+      const found = await lookUpBook({ title: "Initial D 11", publishers: [{ name: "Tandem Library" }] }, editions);
+
+      expect(found.map(({ externalId }) => externalId)).toEqual(["178742", "179284"]);
+    });
+
+    it("keeps a number that belongs to the series' name", async () => {
+      const found = await lookUpBook({ title: "Mob Psycho 100" }, { data: [series(9, "Mob Psycho 100")] });
+
+      expect(found).toHaveLength(1);
+      expect(found[0]).not.toHaveProperty("volumeNumber");
+    });
+  });
+
+  it("finds nothing for a book that isn't a manga", async () => {
     serve({ "openlibrary.org/api/books": { "ISBN:9780261103573": { title: "The Hobbit", key: "/books/OL2M" } } });
     expect(await searchByIsbn("9780261103573", "MANGA")).toEqual([]);
   });

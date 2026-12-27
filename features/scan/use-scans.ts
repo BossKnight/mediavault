@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ImportStoppedError, saveTitle } from "@/features/import/import-requests";
 import { SAVES_AT_ONCE, groupByTitle } from "@/features/import/use-import";
-import { type ScanItem, toScanItem } from "@/features/scan/scan-item";
+import { type ScanItem, chooseTitle, toScanItem } from "@/features/scan/scan-item";
 import { removeScan, saveScan } from "@/features/scan/scan-requests";
 import { useScanLookups } from "@/features/scan/use-scan-lookups";
 import { markListsOutdated } from "@/lib/list-return";
@@ -81,7 +81,10 @@ export function useScans(initialScans: Scan[]) {
     stopMessage: lookups.stopMessage,
     save,
     remove,
-    choose: (id: string, result: UnifiedSearchResult) => update([id], { status: "ready", result, error: null }),
+    choose: (id: string, result: UnifiedSearchResult, volumes?: number[]) =>
+      setItems((current) =>
+        current.map((item) => (item.scan.id === id ? chooseTitle(item, result, volumes) : item)),
+      ),
     addReady,
     retryLookups,
   };

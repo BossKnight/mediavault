@@ -230,7 +230,8 @@ Older paperbacks often have a UPC on the back instead of an ISBN. It names the p
 the 5-digit add-on beside it is part of the ISBN. `lib/book-barcode.ts` joins the two using a table of
 publishers, and the title found always has to be confirmed. The browser's own barcode reader leaves add-ons
 out, so [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) reads them. It's about 0.4 MB, and only
-downloads when a book's UPC is in view.
+downloads when a book's UPC is in view, or when the browser's reader has found nothing for about 2 seconds.
+From then on it tries every frame the browser's reader can't read.
 
 A book without a barcode has its ISBN, or an older 9-digit SBN, printed on the copyright page. Manga also has it
 above the barcode. For both, **Read a printed ISBN** finds it with [tesseract-wasm](https://github.com/robertknight/tesseract-wasm), which runs in the
