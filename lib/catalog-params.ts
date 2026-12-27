@@ -102,6 +102,8 @@ export function editHref(entryId: string): string {
 // rather than localStorage so the server renders the chosen layout straight
 // away instead of flashing thumbnails first (see useLayoutPreference).
 export const LAYOUT_COOKIE = "mediavault-layout";
+// "hidden" while the details beside the list are turned off.
+export const DETAILS_COOKIE = "mediavault-details";
 
 export function readLayout(value: string | null | undefined): CatalogLayout {
   return value === "list" || value === "cards" ? value : "grid";

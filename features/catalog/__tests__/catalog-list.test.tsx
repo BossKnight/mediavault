@@ -84,6 +84,25 @@ describe("CatalogList", () => {
     expect(cellTexts()).toContain("4K UHD, DVD");
   });
 
+  it("shows the seasons owned of a TV show, and nothing when none are recorded", () => {
+    const show = (id: string, fields: Partial<CatalogEntry>) =>
+      entry({ id, platforms: ["DVD"], ownedSeasons: [], completeSeries: false, ...fields }, { mediaType: "TV", title: id });
+    render(
+      <CatalogList
+        entries={[
+          show("Complete show", { completeSeries: true }),
+          show("Partial show", { ownedSeasons: [1, 2, 3] }),
+          show("Unrecorded show", {}),
+        ]}
+        onSelect={() => {}}
+        showPlatform
+      />,
+    );
+    const formats = screen.getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").at(-1)?.textContent);
+
+    expect(formats).toEqual(["DVDComplete", "DVDSeasons 1–3", "DVD"]);
+  });
+
   it("says a wished-for format is wanted", () => {
     const wished = entry({ ownership: "WISHLIST", wantedFormat: "DVD", platforms: [] });
     render(<CatalogList entries={[wished]} onSelect={() => {}} variant="wishlist" showPlatform platformLabel="Wanted" />);
