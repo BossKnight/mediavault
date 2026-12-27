@@ -5,7 +5,7 @@ import { ImdbSummary } from "@/features/catalog/imdb-summary";
 import { Fact, PlatformBadges } from "@/features/catalog/showcase-facts";
 import { YourCopySection } from "@/features/catalog/your-copy-section";
 import { formatDuration } from "@/lib/format-duration";
-import { formatReleaseDate } from "@/lib/publication-facts";
+import { formatReleaseDate, languageName } from "@/lib/publication-facts";
 import { getDisplayTitle, platformName, type CatalogEntry } from "@/types/media";
 
 // TMDB lists every company that put money in, the main ones first.
@@ -54,6 +54,7 @@ function ScreenFacts({ entry }: { entry: CatalogEntry }) {
   const isShow = mediaType === "TV";
   // Studios the user typed are all shown.
   const studios = screen?.studios.slice(0, automaticScreen?.studios ? undefined : SHOWN_STUDIOS) ?? [];
+  const countries = screen?.countries ?? [];
   const originalTitle = screen?.originalTitle === getDisplayTitle(entry) ? null : screen?.originalTitle;
   const facts = [
     { label: "Original title", value: originalTitle },
@@ -61,6 +62,8 @@ function ScreenFacts({ entry }: { entry: CatalogEntry }) {
     { label: isShow ? "Episode length" : "Duration", value: screen?.runtimeMinutes && formatDuration(screen.runtimeMinutes) },
     { label: studios.length > 1 ? "Studios" : "Studio", value: studios.join(", ") },
     { label: genres.length > 1 ? "Genres" : "Genre", value: genres.join(", ") },
+    { label: "Language", value: screen?.language && languageName(screen.language) },
+    { label: countries.length > 1 ? "Countries" : "Country", value: countries.join(", ") },
     { label: "Audience rating", value: screen?.certification },
     { label: "Series", value: screen?.showStatus },
   ];
