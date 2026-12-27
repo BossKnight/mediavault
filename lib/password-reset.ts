@@ -73,5 +73,6 @@ export async function resetPassword(token: string, newPassword: string): Promise
     where: { id: user.id, passwordHash: user.passwordHash },
     data: { passwordHash },
   });
+  // The email lets the reset route mark this browser as known.
   return count === 1 ? user.email : null;
 }

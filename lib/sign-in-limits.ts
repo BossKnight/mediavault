@@ -17,6 +17,7 @@ interface SignInAttempt {
  * answer doesn't reveal which ones have one.
  */
 export async function isSignInAllowed({ email, clientIp, deviceCookie }: SignInAttempt): Promise<boolean> {
+  // Checked first and returned early, so other people's attempts never affect a known browser.
   const deviceId = readDeviceId(deviceCookie, email);
   if (deviceId) return (await consumeRateLimit(`login-device:${deviceId}`, RATE_LIMITS.login)).allowed;
 

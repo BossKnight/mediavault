@@ -28,6 +28,7 @@ export const authOptions: AuthOptions = {
           return null;
         }
 
+        // Lowercased once, so the limit, the cookie and the lookup all mean the same account.
         const email = credentials.email.toLowerCase();
         const cookieStore = await cookies();
         const allowed = await isSignInAllowed({
@@ -47,6 +48,7 @@ export const authOptions: AuthOptions = {
         );
         if (!user || !isValid) return null;
 
+        // Set only after a correct password, since that is what makes a browser known.
         cookieStore.set(createDeviceCookie(email));
 
         return {
