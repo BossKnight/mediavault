@@ -9,7 +9,7 @@ Open Library, and VerseDB to add titles — or scan a barcode — then record yo
   and copies (format or platform, edition, seasons owned).
 - **Wishlist** — track what you want to own separately from what you already do, on its own
   page; move an item to your vault from its detail view whenever you pick it up.
-- **Comics** — single issues and graphic novels in one section, with creators and key facts
+- **Comics** — single issues and graphic novels in one section, with creators, main characters and key facts
   (first appearances, cameos, deaths, origins, iconic covers).
 - **Barcode / ISBN scanning** — scan a book's ISBN, or a movie/TV/game/comic's barcode, with your
   phone or webcam (or just type the number in) to add it without searching by title. **Add item** offers

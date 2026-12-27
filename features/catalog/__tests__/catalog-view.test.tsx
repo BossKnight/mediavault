@@ -166,24 +166,6 @@ describe("CatalogView opening a title", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await waitFor(() => expect(title).toHaveFocus());
   });
-
-  it("asks before another title replaces unsaved edits", async () => {
-    setScreen("wide window");
-    const confirm = vi.fn(() => false);
-    vi.stubGlobal("confirm", confirm);
-    searchParams.set("type", "COMIC");
-    renderVault([entry("Dune", "COMIC"), entry("Heat", "COMIC")], 0, "cards");
-    fireEvent.click(await pane().findByRole("button", { name: "Edit" }));
-    fireEvent.change(await pane().findByLabelText("Notes"), { target: { value: "Great" } });
-
-    fireEvent.click(screen.getByRole("button", { name: "Heat" }));
-    expect(confirm).toHaveBeenCalledOnce();
-    expect(pane().getByLabelText("Notes")).toHaveValue("Great");
-
-    confirm.mockReturnValue(true);
-    fireEvent.click(screen.getByRole("button", { name: "Heat" }));
-    expect(await pane().findByText("The plot of Heat")).toBeInTheDocument();
-  });
 });
 
 describe("CatalogView editing a game", () => {

@@ -111,7 +111,19 @@ export interface PublicationDetails {
   volumeCount?: number | null;
   firstVolumeDate?: string | null;
   latestVolumeDate?: string | null;
+  // Main characters first.
+  characters?: string[];
+  // The issue's own title, such as "Venom".
+  storyTitle?: string | null;
+  imprint?: string | null;
 }
+
+/** The jobs on a comic or manga the user can correct, in credit order. Manga often credit one artist for all the art. */
+export const EDITABLE_JOBS = ["Writer", "Artist", "Penciller", "Inker", "Colorist", "Letterer"] as const;
+export type EditableJob = (typeof EDITABLE_JOBS)[number];
+
+/** The user's own names for the jobs they corrected. */
+export type CreatorCorrections = Partial<Record<EditableJob, string[]>>;
 
 /** What only movies and TV shows have. For a show, the runtime is one episode's and the studios are its networks. */
 export interface ScreenDetails {
@@ -214,6 +226,8 @@ export interface UnifiedSearchResult {
   publication?: PublicationDetails & { publisher?: string | null };
   keyReasons?: KeyReason[];
   creators?: Credit[];
+  // Comics only, from the details lookup: the provider's ids of the issues it collects. Not stored.
+  collectedIds?: string[];
   // Comics only: the other covers it was sold with, from the details lookup, and
   // the one a barcode names. Neither is stored on the title.
   variants?: ComicVariant[];
@@ -256,6 +270,10 @@ export interface BookPrinting {
 export const MAX_NAMES = 20;
 /** Longest name of a person. */
 export const MAX_NAME_LENGTH = 120;
+/** Most characters one comic or manga can list. */
+export const MAX_CHARACTERS = 80;
+export const MAX_ISSUE_NUMBER_LENGTH = 20;
+export const MAX_VARIANT_LETTER_LENGTH = 10;
 export const MAX_SUBJECTS = 40;
 export const MAX_SUBJECT_LENGTH = 200;
 
@@ -291,6 +309,7 @@ export interface CatalogCopy extends Partial<BookPrinting>, Partial<GameCopyDeta
   // Comics only. null for the standard cover.
   variantName?: string | null;
   variantCoverUrl?: string | null;
+  variantLetter?: string | null;
   // What it was scanned by, or for a game, what was typed. null when not recorded.
   barcode?: string | null;
   // Books only: from its barcode, or the title's own ISBN.
@@ -401,15 +420,19 @@ export interface CatalogEntry {
   bookKindOverride: BookKind | null;
   // Books only: as the user typed them.
   illustrators?: string[];
+  // Comics and manga only.
+  creatorsOverride?: CreatorCorrections;
+  // Comics and manga only: the user's own name for several series listed as one.
+  seriesGroup?: string | null;
   // Movies and TV only: as the user typed them.
   englishTitle?: string | null;
   outline?: string | null;
   // Wishlist only: the format or platform to look for.
   wantedFormat: string | null;
-  // Every type but comics and manga: the provider's own values for the details the user corrected.
+  // The provider's own values for the details the user corrected.
   // `mediaItem` holds the corrected ones, so everything shows and files by them.
   automaticDetails?: Partial<CorrectableDetails> &
-    Partial<Pick<CatalogEntry["mediaItem"], "subtitle" | "authors">> &
+    Partial<Pick<CatalogEntry["mediaItem"], "title" | "subtitle" | "authors" | "comic">> &
     Pick<CatalogEntry, "shortGenres">;
   // The same for what only movies and TV shows have.
   automaticScreen?: Partial<ShownScreenDetails>;

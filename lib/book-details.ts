@@ -44,8 +44,8 @@ export function withCorrectedBook<Row extends CorrectedSubjects>(row: Row): Row[
 
 /** The short genres of a book, comic or manga, as the user has them. */
 export function correctedShortGenres(row: CorrectedGenres): string[] | undefined {
-  const isCorrected = row.mediaItem.mediaType === "BOOK" && row.genresOverride.length > 0;
-  return isCorrected ? row.genresOverride : readEntryGenres({ ...row, mediaItem: withCorrectedBook(row) });
+  const automatic = readEntryGenres({ ...row, mediaItem: withCorrectedBook(row) });
+  return automatic && row.genresOverride.length > 0 ? row.genresOverride : automatic;
 }
 
 /** Every author of a book, as the user has them. */

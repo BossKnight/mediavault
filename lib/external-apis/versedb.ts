@@ -22,7 +22,7 @@ import {
   sortByTitle,
 } from "./versedb-normalize";
 
-const VERSEDB_BASE_URL = "https://versedb.com/api/v1";
+export const VERSEDB_BASE_URL = "https://versedb.com/api/v1";
 // The issue asked for can rank below many foreign editions, so pickIssues
 // needs plenty to pick from.
 const SEARCH_LIMIT = "50";
@@ -97,7 +97,7 @@ async function findPublisherLogo(publisher: VerseDbPublisher | null | undefined)
   if (!publisher?.id) return null;
   try {
     const url = new URL(`${VERSEDB_BASE_URL}/publishers/${publisher.id}`);
-    const found = await fetchData<{ logo_url?: string | null }>(url, 24 * HOUR_SECONDS);
+    const found = await fetchVerseDbData<{ logo_url?: string | null }>(url, 24 * HOUR_SECONDS);
     const logoUrl = found?.logo_url;
     return logoUrl && isVerseDbImage(logoUrl) ? logoUrl : null;
   } catch (error) {
@@ -119,7 +119,7 @@ async function listVariants(issueId: string): Promise<ComicVariant[]> {
   try {
     const url = new URL(`${VERSEDB_BASE_URL}/issues/${encodeURIComponent(issueId)}/variants`);
     url.searchParams.set("limit", String(VARIANT_LIMIT));
-    const variants = (await fetchData<VerseDbVariant[]>(url, 24 * HOUR_SECONDS)) ?? [];
+    const variants = (await fetchVerseDbData<VerseDbVariant[]>(url, 24 * HOUR_SECONDS)) ?? [];
     return variants.filter((variant) => !variant.is_nsfw).flatMap((variant) => normalizeVerseDbVariant(variant) ?? []);
   } catch (error) {
     console.warn(`Couldn't list the variants of VerseDB issue ${issueId}`, error);
@@ -149,7 +149,7 @@ export async function getVerseDbIssue(id: string): Promise<UnifiedSearchResult |
 type SeriesResult = VerseDbSeries & { id: number };
 
 /** One endpoint's answer, or null when VerseDB has nothing there. */
-async function fetchData<Data>(url: URL, cacheSeconds: number): Promise<Data | null> {
+export async function fetchVerseDbData<Data>(url: URL, cacheSeconds: number): Promise<Data | null> {
   const response = await fetchVerseDb(url, { next: { revalidate: cacheSeconds } });
   if (response.status === 404) return null;
   if (!response.ok) {
@@ -165,7 +165,7 @@ async function searchSeries(query: string, medium: string): Promise<SeriesResult
   // English editions only; each language is a series of its own.
   url.searchParams.set("languages", "en");
   url.searchParams.set("limit", SERIES_LIMIT);
-  return (await fetchData<SeriesResult[]>(url, HOUR_SECONDS)) ?? [];
+  return (await fetchVerseDbData<SeriesResult[]>(url, HOUR_SECONDS)) ?? [];
 }
 
 /**
@@ -200,7 +200,7 @@ async function listVolumes(seriesId: string): Promise<VerseDbIssue[]> {
     url.searchParams.set("direction", "asc");
     url.searchParams.set("limit", String(VOLUMES_PER_PAGE));
     url.searchParams.set("page", String(page));
-    const found = (await fetchData<VerseDbIssue[]>(url, HOUR_SECONDS)) ?? [];
+    const found = (await fetchVerseDbData<VerseDbIssue[]>(url, HOUR_SECONDS)) ?? [];
     volumes.push(...found);
     if (found.length < VOLUMES_PER_PAGE) break;
   }
@@ -214,13 +214,13 @@ async function listVolumes(seriesId: string): Promise<VerseDbIssue[]> {
  */
 export async function getVerseDbSeries(id: string): Promise<UnifiedSearchResult | null> {
   const [series, volumes] = await Promise.all([
-    fetchData<SeriesResult>(new URL(`${VERSEDB_BASE_URL}/series/${encodeURIComponent(id)}`), HOUR_SECONDS),
+    fetchVerseDbData<SeriesResult>(new URL(`${VERSEDB_BASE_URL}/series/${encodeURIComponent(id)}`), HOUR_SECONDS),
     listVolumes(id),
   ]);
   if (!series) return null;
   const first = volumes[0];
   const firstVolume = first
-    ? await fetchData<VerseDbIssueDetails>(new URL(`${VERSEDB_BASE_URL}/issues/${first.id}`), HOUR_SECONDS)
+    ? await fetchVerseDbData<VerseDbIssueDetails>(new URL(`${VERSEDB_BASE_URL}/issues/${first.id}`), HOUR_SECONDS)
     : null;
   return withPublisherLogo(normalizeVerseDbSeriesDetails(series, volumes, firstVolume), series.publisher);
 }

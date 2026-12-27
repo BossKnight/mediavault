@@ -3,7 +3,7 @@
 
 import type { GameCopyDetails } from "@/types/media";
 
-type CopyInput = { format?: string | null; edition?: string | null; seasons?: number[]; completeSeries?: boolean; volumes?: number[]; barcode?: string | null; publisher?: string | null; pageCount?: number | null; publicationDate?: string | null; country?: string | null; language?: string | null; translators?: string[] } & Partial<GameCopyDetails>;
+type CopyInput = { format?: string | null; edition?: string | null; seasons?: number[]; completeSeries?: boolean; volumes?: number[]; barcode?: string | null; publisher?: string | null; pageCount?: number | null; publicationDate?: string | null; country?: string | null; language?: string | null; translators?: string[]; variantName?: string | null; variantLetter?: string | null } & Partial<GameCopyDetails>;
 
 const storedCopy = (copy: CopyInput, index: number) => ({
   id: `copy-${index + 1}`,
@@ -20,6 +20,9 @@ const storedCopy = (copy: CopyInput, index: number) => ({
   country: copy.country ?? null,
   language: copy.language ?? null,
   translators: copy.translators ?? [],
+  variantName: copy.variantName ?? null,
+  variantCoverUrl: null,
+  variantLetter: copy.variantLetter ?? null,
   completeness: copy.completeness ?? null,
   hasBox: copy.hasBox ?? false,
   hasManual: copy.hasManual ?? false,
@@ -66,6 +69,13 @@ export function entryRow({
     authorsOverride: [],
     subjectsOverride: [],
     illustrators: [],
+    charactersOverride: [],
+    creatorsOverride: {},
+    storyTitleOverride: null,
+    imprintOverride: null,
+    issueNumberOverride: null,
+    coverDateOverride: null,
+    seriesGroup: null,
     bookKindOverride: null,
     wantedFormat: null,
     images: [],

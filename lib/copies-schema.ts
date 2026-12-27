@@ -13,6 +13,7 @@ import {
   MAX_EDITION_LENGTH,
   MAX_PAGE_COUNT,
   MAX_PUBLISHER_LENGTH,
+  MAX_VARIANT_LETTER_LENGTH,
   MAX_VARIANT_NAME_LENGTH,
 } from "@/types/media";
 
@@ -80,6 +81,11 @@ const copyInputSchema = z.object({
   variantName: z
     .string()
     .max(MAX_VARIANT_NAME_LENGTH, `Keep each variant name under ${MAX_VARIANT_NAME_LENGTH} characters`)
+    .nullish()
+    .transform((value) => value?.trim() || null),
+  variantLetter: z
+    .string()
+    .max(MAX_VARIANT_LETTER_LENGTH, `Keep each variant under ${MAX_VARIANT_LETTER_LENGTH} characters`)
     .nullish()
     .transform((value) => value?.trim() || null),
   variantCoverUrl: z

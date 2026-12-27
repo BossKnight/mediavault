@@ -12,8 +12,11 @@ export const positiveInteger = (value: number | null | undefined): number | null
 export const languageCode = (code: string | null | undefined): string | null =>
   code && /^[a-z]{2,3}(?:-[a-z]{2})?$/i.test(code) ? code : null;
 
+const isKnown = (value: Publication[keyof Publication]) =>
+  value !== null && value !== undefined && !(Array.isArray(value) && value.length === 0);
+
 const known = (publication: Publication): Publication =>
-  Object.fromEntries(Object.entries(publication).filter(([, value]) => value !== null && value !== undefined));
+  Object.fromEntries(Object.entries(publication).filter(([, value]) => isKnown(value)));
 
 /** `publication` with its blanks filled from `other`. */
 export const fillPublication = (publication: Publication = {}, other: Publication = {}): Publication => ({

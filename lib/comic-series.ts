@@ -1,4 +1,5 @@
 import { comparableTitle } from "@/lib/comparable-title";
+import { readIssueOrder } from "@/lib/issue-number";
 import type { TitleSeries } from "@/lib/movie-series";
 import { prisma } from "@/lib/prisma";
 
@@ -42,6 +43,12 @@ export function readComicSeries(item: ComicItem, seriesOverride: string | null =
   return { name: item.comic.seriesName, startYear: item.comic.seriesStartYear, issueOrder };
 }
 
+interface ListedComic {
+  id: string;
+  series: ComicSeries | null;
+  seriesGroup?: string | null;
+}
+
 /** A series as the user would type it to mean this run and no other. */
 export function describeComicSeries({ name, startYear }: ComicSeries): string {
   return startYear ? `${name} (${startYear})` : name;
@@ -52,7 +59,7 @@ export function describeComicSeries({ name, startYear }: ComicSeries): string {
  * or punctuation are one series, and the start year is added only where the
  * list holds several runs of a name.
  */
-export function groupComicSeries(comics: { id: string; series: ComicSeries | null }[]): Map<string, TitleSeries> {
+function groupRuns(comics: ListedComic[]): Map<string, TitleSeries> {
   const runsByName = new Map<string, { name: string; years: Set<number> }>();
   const keyOf = ({ name }: ComicSeries) => comparableTitle(name) || name;
   for (const { series } of comics) {
@@ -72,13 +79,39 @@ export function groupComicSeries(comics: { id: string; series: ComicSeries | nul
   );
 }
 
-/** The series of every comic on the user's lists, by entry id. */
+/**
+ * The same, with the series the user gave a group name listed together under it,
+ * one series after another. A group named like a series takes that series in.
+ */
+export function groupComicSeries(comics: ListedComic[]): Map<string, TitleSeries> {
+  const seriesById = groupRuns(comics);
+  const groupNames = new Map<string, string>();
+  for (const { id, seriesGroup } of comics) {
+    if (!seriesGroup) continue;
+    const key = comparableTitle(seriesGroup) || seriesGroup;
+    const name = groupNames.get(key) ?? seriesGroup;
+    groupNames.set(key, name);
+    const own = seriesById.get(id);
+    seriesById.set(id, { name, filedUnder: name, version: own?.name, order: own?.order, followsMainFilms: false });
+  }
+  return seriesById;
+}
+
+/** The series of every comic on the user's lists, and of every manga in a series group, by entry id. */
 export async function loadComicSeries(userId: string): Promise<Map<string, TitleSeries>> {
   const rows = await prisma.userMediaProgress.findMany({
-    where: { userId, mediaItem: { mediaType: "COMIC" } },
+    where: {
+      userId,
+      OR: [
+        { mediaItem: { mediaType: "COMIC" } },
+        { mediaItem: { mediaType: "MANGA" }, seriesGroup: { not: null } },
+      ],
+    },
     select: {
       id: true,
       seriesOverride: true,
+      issueNumberOverride: true,
+      seriesGroup: true,
       mediaItem: {
         select: {
           title: true,
@@ -90,6 +123,10 @@ export async function loadComicSeries(userId: string): Promise<Map<string, Title
     orderBy: { id: "asc" },
   });
   return groupComicSeries(
-    rows.map(({ id, seriesOverride, mediaItem }) => ({ id, series: readComicSeries(mediaItem, seriesOverride) })),
+    rows.map(({ id, seriesOverride, issueNumberOverride, seriesGroup, mediaItem }) => {
+      const series = readComicSeries(mediaItem, seriesOverride);
+      const issueOrder = issueNumberOverride ? readIssueOrder(issueNumberOverride) : series?.issueOrder;
+      return { id, series: series && { ...series, issueOrder: issueOrder ?? null }, seriesGroup };
+    }),
   );
 }

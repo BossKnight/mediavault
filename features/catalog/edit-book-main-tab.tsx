@@ -1,13 +1,13 @@
 import { BookDetailFields } from "@/features/catalog/book-detail-fields";
-import { BookFormatSelect } from "@/features/catalog/book-format-select";
 import { BookPrintingFields } from "@/features/catalog/book-printing-fields";
 import { CopyList } from "@/features/catalog/copy-list";
 import { CorrectedField } from "@/features/catalog/corrected-field";
 import { EditListFooter } from "@/features/catalog/edit-list-footer";
+import { FormatSelect } from "@/features/catalog/format-select";
 import { SortTitleField } from "@/features/catalog/sort-title-field";
 import type { CopyRows } from "@/features/catalog/use-copy-rows";
 import type { EntryForm } from "@/features/catalog/use-entry-form";
-import { MAX_TITLE_LENGTH, type CatalogEntry } from "@/types/media";
+import { BOOK_FORMATS, MAX_TITLE_LENGTH, type CatalogEntry } from "@/types/media";
 
 interface EditBookTabProps {
   entry: CatalogEntry;
@@ -45,8 +45,9 @@ export function EditBookMainTab({ entry, form, copyRows }: EditBookTabProps) {
               )}
             </CopyList>
           ) : (
-            <BookFormatSelect
+            <FormatSelect
               label="Format you want"
+              formats={BOOK_FORMATS}
               value={fields.wantedFormat}
               onChange={(format) => setField("wantedFormat", format)}
             />

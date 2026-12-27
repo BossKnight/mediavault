@@ -1,4 +1,4 @@
-import type { CatalogEntry, ComicInfo } from "@/types/media";
+import type { CatalogEntry, ComicInfo, PublicationDetails } from "@/types/media";
 
 export interface PublicationHeading {
   name: string;
@@ -6,16 +6,16 @@ export interface PublicationHeading {
   startYear: number | null;
   // "#8" or "Vol. 1"
   badge: string | null;
-  // A collection's own name, such as "The Dying City".
+  // Its own title, such as "The Dying City".
   subtitle: string | null;
 }
 
 /** Splits a comic's title, such as "Avengers #8", so that the number can stand out. */
-export function publicationHeading(title: string, comic: ComicInfo | null): PublicationHeading {
+export function publicationHeading(title: string, comic: (ComicInfo & Pick<PublicationDetails, "storyTitle">) | null): PublicationHeading {
   const plain = { name: title, startYear: null, badge: null, subtitle: null };
   if (!comic?.issueNumber) return plain;
-  const { seriesName: name, seriesStartYear: startYear, issueNumber } = comic;
-  if (title === `${name} #${issueNumber}`) return { name, startYear, badge: `#${issueNumber}`, subtitle: null };
+  const { seriesName: name, seriesStartYear: startYear, issueNumber, storyTitle } = comic;
+  if (title === `${name} #${issueNumber}`) return { name, startYear, badge: `#${issueNumber}`, subtitle: storyTitle ?? null };
 
   const volume = `Vol. ${issueNumber}`;
   if (title === `${name} ${volume}`) return { ...plain, name, badge: volume };
@@ -31,7 +31,7 @@ export function formatReleaseDate(date: string): string {
 }
 
 /** "Aug 2017" */
-const formatCoverDate = (date: string) =>
+export const formatCoverDate = (date: string) =>
   new Date(date).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 
 export interface DatedFact {
