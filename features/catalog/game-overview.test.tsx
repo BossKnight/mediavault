@@ -36,12 +36,18 @@ describe("a game's details", () => {
       copy({ format: "PS2", hasManual: true }),
     ];
 
-    renderGame({ esrbRating: "E", metacriticScore: 97 }, { copies });
+    renderGame({ esrbRating: "E", metacriticScores: [{ platform: "SNES", score: 97 }] }, { copies });
 
     expect(screen.getByText("E").previousSibling).toHaveTextContent("ESRB rating");
     expect(screen.getByText("97 out of 100").previousSibling).toHaveTextContent("Metacritic");
     expect(screen.getByText("Complete in box · Japan")).toBeInTheDocument();
     expect(screen.getByText("Has manual")).toBeInTheDocument();
+  });
+
+  it("say which platform each Metacritic score is for when there are several", () => {
+    renderGame({ metacriticScores: [{ platform: "PS4", score: 97 }, { platform: "Xbox One", score: 95 }] });
+
+    expect(screen.getByText("97 on PlayStation 4, 95 on Xbox One")).toBeInTheDocument();
   });
 
   it("leave out whatever isn't known", () => {

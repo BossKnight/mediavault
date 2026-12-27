@@ -6,6 +6,7 @@ import { isIgdbConfigured } from "@/lib/external-apis/igdb-client";
 import { getIgdbDetails } from "@/lib/external-apis/igdb-games";
 import { getRawgDetails } from "@/lib/external-apis/rawg";
 import { prisma } from "@/lib/prisma";
+import type { UnifiedSearchResult } from "@/types/media";
 
 // Over three minutes of requests, within a scheduled run's five.
 const MAX_GAMES = 400;
@@ -24,7 +25,7 @@ export interface GameUpdateSummary {
   published: number;
   // The same for developers.
   developed: number;
-  // The same for ESRB ratings, which are looked up with the Metacritic score.
+  // The same for ESRB ratings, which are looked up with the Metacritic scores.
   rated: number;
 }
 
@@ -39,7 +40,6 @@ const gameSelect = {
   publisher: true,
   creator: true,
   esrbRating: true,
-  metacriticScore: true,
   updatedAt: true,
 } as const;
 type Game = Pick<MediaItem, keyof typeof gameSelect>;
@@ -63,31 +63,32 @@ const lookupPriority = (game: Game) => Number(needsSeries(game)) * 2 + Number(ne
 
 type Found = Awaited<ReturnType<typeof lookUp>>;
 
-type Details = Pick<Game, "publisher" | "creator" | "esrbRating" | "metacriticScore">;
+type Details = Pick<Game, "publisher" | "creator" | "esrbRating"> & Pick<UnifiedSearchResult, "metacriticScores">;
 
 /** The details a game lacks. Empty when nobody knows one, so it's only asked about once. */
-const missingDetails = (game: Game, known: Partial<Details> | null): Partial<Details> => ({
+const missingDetails = (game: Game, known: Partial<Details> | null) => ({
   ...(needsPublisher(game) && { publisher: known?.publisher ?? "" }),
   ...(needsDeveloper(game) && { creator: known?.creator ?? "" }),
   ...(needsRating(game) && {
     esrbRating: known?.esrbRating ?? "",
-    metacriticScore: known?.metacriticScore ?? game.metacriticScore,
+    ...(known?.metacriticScores?.length && { metacriticScores: known.metacriticScores }),
   }),
 });
 
 /**
  * RAWG knows a game stored from it by id, so its answer comes before IGDB's, which
- * is matched by title. Nothing when RAWG couldn't say, to ask again another day.
+ * is matched by title. ESRB ratings are the exception: RAWG's are often wrong, such as
+ * Adults Only for a Mature game. Nothing when RAWG couldn't say, to ask again another day.
  */
-async function findDetails(game: Game, found: Found): Promise<Partial<Details>> {
+async function findDetails(game: Game, found: Found) {
   if (game.source !== "RAWG") return missingDetails(game, found);
   try {
     const details = await getRawgDetails(rawgIdOf(game.externalId));
     return missingDetails(game, {
       publisher: details?.publisher ?? found?.publisher,
       creator: details?.creator ?? found?.creator,
-      esrbRating: details?.esrbRating ?? found?.esrbRating,
-      metacriticScore: details?.metacriticScore,
+      esrbRating: found?.esrbRating ?? details?.esrbRating,
+      metacriticScores: details?.metacriticScores,
     });
   } catch (error) {
     console.warn(`Couldn't look up the details of RAWG ${game.externalId}`, error);

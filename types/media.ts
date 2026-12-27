@@ -2,6 +2,22 @@
 // the boundary between external metadata providers (TMDB, RAWG, IGDB,
 // Open Library, VerseDB), the database, and the UI.
 
+import type { CatalogCopy, CatalogPhoto, GameBox } from "@/types/catalog-copy";
+import type {
+  ComicInfo,
+  CreatorCorrections,
+  KeyReason,
+  PlatformScore,
+  PublicationDetails,
+  ShownScreenDetails,
+} from "@/types/media-details";
+import type { UnifiedSearchResult } from "@/types/search-result";
+
+export * from "@/types/catalog-copy";
+export * from "@/types/media-details";
+
+export type { UnifiedSearchResult };
+
 export type MediaType = "MOVIE" | "TV" | "GAME" | "BOOK" | "COMIC" | "MANGA";
 
 /** Every media type, in the order the app lists them. */
@@ -76,198 +92,6 @@ export const COMIC_FORMATS = ["Single issue", "Trade paperback", "Hardcover", "O
 /** Manga formats, stored in a copy's `format` like those above. */
 export const MANGA_FORMATS = ["Paperback", "Hardcover", "Box set"] as const;
 
-/** Where a comic sits in its series. A manga entry is a whole series, so it has no issue number. */
-export interface ComicInfo {
-  seriesName: string;
-  // Tells apart series that share a name, like the 1963 and 2018 runs of
-  // The Amazing Spider-Man.
-  seriesStartYear: number | null;
-  // Text, since real issues are numbered "1/2", "700.1" and "1.MU".
-  issueNumber: string | null;
-  publisher: string | null;
-}
-
-/** Longest variant name. VerseDB's say who drew the cover, which shop sold it and how many were printed. */
-export const MAX_VARIANT_NAME_LENGTH = 200;
-
-/** A cover an issue was also sold with. */
-export interface ComicVariant {
-  name: string;
-  coverUrl: string | null;
-}
-
-/** How a comic or manga was published. Each part is missing or null when the provider doesn't say. */
-export interface PublicationDetails {
-  // ISO dates. The cover date is the month printed on the cover, often later than the release.
-  coverDate?: string | null;
-  pageCount?: number | null;
-  // A language code, such as "en".
-  language?: string | null;
-  // The youngest reader the publisher suggests.
-  minAge?: number | null;
-  publisherLogoUrl?: string | null;
-  // Manga only: "Completed" or "Ongoing", how many volumes are out, and when they came out.
-  seriesStatus?: string | null;
-  volumeCount?: number | null;
-  firstVolumeDate?: string | null;
-  latestVolumeDate?: string | null;
-  // Main characters first.
-  characters?: string[];
-  // The issue's own title, such as "Venom".
-  storyTitle?: string | null;
-  imprint?: string | null;
-}
-
-/** The jobs on a comic or manga the user can correct, in credit order. Manga often credit one artist for all the art. */
-export const EDITABLE_JOBS = ["Writer", "Artist", "Penciller", "Inker", "Colorist", "Letterer"] as const;
-export type EditableJob = (typeof EDITABLE_JOBS)[number];
-
-/** The user's own names for the jobs they corrected. */
-export type CreatorCorrections = Partial<Record<EditableJob, string[]>>;
-
-/** What only movies and TV shows have. For a show, the runtime is one episode's and the studios are its networks. */
-export interface ScreenDetails {
-  runtimeMinutes: number | null;
-  studios: string[];
-  countries: string[];
-  // A language code, such as "en".
-  language: string | null;
-  // The US audience rating, such as "PG-13" or "TV-MA".
-  certification: string | null;
-  // Only when it differs from the title.
-  originalTitle: string | null;
-  tagline: string | null;
-  backdropUrl: string | null;
-  tvdbId: string | null;
-  wikidataId: string | null;
-  // TV only.
-  showStatus: (typeof SHOW_STATUSES)[number] | null;
-}
-
-/** The ones the details show or Edit changes. The rest wait on the server until something needs them. */
-export type ShownScreenDetails = Omit<ScreenDetails, "tvdbId" | "wikidataId" | "showStatus"> & {
-  showStatus: string | null;
-};
-
-/** Whether more of a show is coming. */
-export const SHOW_STATUSES = ["Returning", "Ended"] as const;
-export const MAX_RUNTIME_MINUTES = 9_999;
-export const MAX_CERTIFICATION_LENGTH = 20;
-export const MAX_TAGLINE_LENGTH = 300;
-export const MAX_OUTLINE_LENGTH = 1_000;
-
-export type KeyCategory = "FIRST_APPEARANCE" | "CAMEO" | "DEATH" | "ORIGIN" | "ICONIC_COVER" | "OTHER";
-
-/** Every kind of key fact, in the order the app lists them. */
-export const KEY_CATEGORIES: readonly KeyCategory[] = [
-  "FIRST_APPEARANCE",
-  "CAMEO",
-  "DEATH",
-  "ORIGIN",
-  "ICONIC_COVER",
-  "OTHER",
-];
-
-export const KEY_CATEGORY_LABELS: Record<KeyCategory, string> = {
-  FIRST_APPEARANCE: "First appearances",
-  CAMEO: "Cameos",
-  DEATH: "Deaths",
-  ORIGIN: "Origins",
-  ICONIC_COVER: "Iconic cover",
-  OTHER: "Also notable",
-};
-
-/** One reason collectors look for an issue. */
-export interface KeyReason {
-  category: KeyCategory;
-  description: string;
-}
-
-/**
- * A single search result, normalized from whichever external provider
- * produced it. This is the shape every provider adapter must return, and the
- * shape the "Add Item" flow works with before anything is persisted.
- */
-export interface UnifiedSearchResult {
-  source: MetadataSource;
-  externalId: string;
-  mediaType: MediaType;
-  title: string;
-  releaseDate: string | null; // ISO date string, e.g. "2010-07-16"
-  coverUrl: string | null;
-  overview: string | null;
-  genres: string[];
-  creator: string | null;
-  // Book only: carried through so a barcode-scanned title round-trips
-  // straight to the catalog with its ISBN attached.
-  isbn?: string | null;
-  // Books only, from a scan: the user's own entry for this book, added by title and
-  // so without an ISBN. Not stored.
-  ownedEntryId?: string;
-  // The user's own entry for this title, when there is one. Not stored.
-  saved?: SavedTitle;
-  // Movies and TV only, from the details lookup: links to IMDb's data.
-  imdbId?: string | null;
-  screen?: ScreenDetails;
-  // Movies and games only, from the details lookup: TMDB's collection or IGDB's series, or empty for none.
-  seriesName?: string;
-  // Games only, from the details lookup: when the game first came out, on any platform.
-  originalReleaseDate?: string | null;
-  // Games only, from the details lookup. A comic's is in `comic` or `publication`.
-  publisher?: string | null;
-  // Games only, from the details lookup. The score is Metacritic's, 0 to 100.
-  esrbRating?: string | null;
-  metacriticScore?: number | null;
-  // Books only, from the details lookup: every author, and the subtitle if the title doesn't include it.
-  authors?: string[];
-  subtitle?: string | null;
-  // Comics and manga only. The key facts and creators come from the details lookup;
-  // search results don't have them.
-  comic?: ComicInfo;
-  // From the details lookup. The publisher is here only when `comic` isn't, as for an Open Library book.
-  publication?: PublicationDetails & { publisher?: string | null };
-  keyReasons?: KeyReason[];
-  creators?: Credit[];
-  // Comics only, from the details lookup: the provider's ids of the issues it collects. Not stored.
-  collectedIds?: string[];
-  // Comics only: the other covers it was sold with, from the details lookup, and
-  // the one a barcode names. Neither is stored on the title.
-  variants?: ComicVariant[];
-  variant?: ComicVariant;
-  // Comics only: a graphic novel or collected edition, not a single issue.
-  // Labels search results. Not stored (the catalog API ignores it).
-  isGraphicNovel?: boolean;
-  // Movies, TV and manga: left out of ordinary searches. Labels
-  // search results. Not stored (the catalog API ignores it).
-  isAdult?: boolean;
-  // Manga only: how many volumes the search found, the released ones from the
-  // details lookup, and the one a barcode names. None are stored on the title.
-  volumeCount?: number;
-  volumes?: number[];
-  volumeNumber?: number;
-  // Game only: the platforms it was released on, offered as choices when
-  // adding it. Not stored (the catalog API ignores it).
-  availablePlatforms?: string[];
-  // Game only: set when this is the release sold in Japan under another title.
-  // Labels search results. Not stored either.
-  isJapaneseRelease?: boolean;
-  // TV only, from the details lookup (search results don't have it): how
-  // many seasons to offer when adding the show. Not stored either.
-  seasonCount?: number;
-}
-
-/** What belongs to one printing of a book, rather than to the book itself. */
-export interface BookPrinting {
-  publisher: string | null;
-  pageCount: number | null;
-  // As much as is known: "2009", "2009-03" or "2009-03-05".
-  publicationDate: string | null;
-  // One of BOOK_COUNTRIES and of BOOK_LANGUAGES (lib/book-origin.ts).
-  country: string | null;
-  language: string | null;
-  translators: string[];
-}
-
 /** Most authors, illustrators or translators one book can list. */
 export const MAX_NAMES = 20;
 /** Longest name of a person. */
@@ -285,70 +109,6 @@ export const MAX_PAGE_COUNT = 20_000;
 export const MAX_GENRES = 20;
 export const MAX_GENRE_LENGTH = 60;
 export const MAX_OVERVIEW_LENGTH = 10_000;
-
-export type Completeness = "LOOSE" | "CIB" | "NEW";
-
-/** What sets one copy of a game apart from another. */
-export interface GameCopyDetails {
-  completeness: Completeness | null;
-  hasBox: boolean;
-  hasManual: boolean;
-  // One of GAME_REGIONS (lib/game-copy.ts).
-  region: string | null;
-}
-
-/** One physical copy of an entry's title. */
-export interface CatalogCopy extends Partial<BookPrinting>, Partial<GameCopyDetails> {
-  // null for a copy read from an entry saved before copies existed; it
-  // gets an id when the entry is next saved.
-  id: string | null;
-  format: string | null;
-  edition: string | null;
-  seasons: number[];
-  completeSeries: boolean;
-  // Manga only.
-  volumes?: number[];
-  // Comics only. null for the standard cover.
-  variantName?: string | null;
-  variantCoverUrl?: string | null;
-  variantLetter?: string | null;
-  // What it was scanned by, or for a game, what was typed. null when not recorded.
-  barcode?: string | null;
-  // Books only: from its barcode, or the title's own ISBN.
-  isbn?: string | null;
-}
-
-/** The most photos one entry can hold. */
-export const MAX_PHOTOS = 10;
-
-/** A photo the user added to an entry. */
-export interface CatalogPhoto {
-  id: string;
-  // Only opens for the photo's owner.
-  url: string;
-}
-
-/** The real box front of a game on one platform. */
-export interface GameBox {
-  platform: string;
-  url: string;
-  // Its width over its height. Null until it has been measured.
-  shape: number | null;
-}
-
-/** A box a game's cover can be changed to. */
-export interface ChoosableBox extends GameBox {
-  id: string;
-  // Where it was sold, if known.
-  region: string | null;
-  isShown: boolean;
-}
-
-export interface BoxChoices {
-  platform: string;
-  // Best match first.
-  boxes: ChoosableBox[];
-}
 
 export type BookKind = "FICTION" | "NONFICTION";
 
@@ -455,7 +215,8 @@ export interface CatalogEntry {
     publisher?: string | null;
     // Games only. Null when it isn't known.
     esrbRating?: string | null;
-    metacriticScore?: number | null;
+    // Games only: for the platforms the user owns, or the one they want.
+    metacriticScores?: PlatformScore[];
     // Books only: the first author, whom it's filed under. Null when unknown.
     author?: BookAuthor | null;
     // Books only: every author, the first one first.

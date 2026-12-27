@@ -82,8 +82,10 @@ model MediaItem {
   publisher           String?
   // Games only, on the same terms as the publisher: "E", "T" and so on (lib/esrb-ratings.ts).
   esrbRating          String?
-  // Games only: RAWG's copy of the Metacritic score, 0 to 100, looked up with the ESRB
-  // rating. Null when RAWG has none.
+  // Games only: RAWG's copy of the Metacritic score for each platform, looked up with the
+  // ESRB rating, as [{ platform: "PS4", score: 97 }]. Null when RAWG has none.
+  metacriticScores    Json?
+  // Replaced by metacriticScores, and no longer read or written.
   metacriticScore     Int?
   // Books only: every author in the provider's order, and the subtitle where the title
   // doesn't already include it. No authors means nobody has asked yet (lib/missing-details.ts).
