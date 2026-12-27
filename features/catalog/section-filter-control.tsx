@@ -55,7 +55,7 @@ export function SectionFilterControl({ mediaType, filters, narrowedFilters, choi
         onPointerEnter={preloadFilterDialog}
         onFocus={preloadFilterDialog}
         onClick={() => setOpen(true)}
-        className="focus-ring flex h-10 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-raised sm:h-7 xl:hidden"
+        className="focus-ring flex h-10 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-surface-foreground transition-colors hover:bg-surface-raised sm:h-9 xl:hidden"
       >
         Filters{" "}
         {active.length > 0 && (
@@ -63,7 +63,7 @@ export function SectionFilterControl({ mediaType, filters, narrowedFilters, choi
             {active.length} <span className="sr-only">in use</span>
           </span>
         )}
-        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
       </button>
       {open && (
         <LazyFilterDialog title="Filters" onClose={() => setOpen(false)} returnFocusTo={triggerRef}>

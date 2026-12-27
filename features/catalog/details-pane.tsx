@@ -66,6 +66,7 @@ export function DetailsPane({
           className="focus-ring sticky top-6 hidden max-h-[calc(100vh-3rem)] min-h-96 self-start overflow-y-auto rounded-card border border-border bg-surface p-5 xl:block"
         >
           {display === "pane" && detail}
+          {!entry && <p className="py-32 text-center text-sm text-muted-foreground">Details of the title you choose appear here.</p>}
         </aside>
       )}
       {display === "drawer" && entry && <LazyDetailsDrawer onClose={onClose}>{detail}</LazyDetailsDrawer>}

@@ -78,6 +78,20 @@ describe("CatalogList", () => {
     expect(screen.queryByText(/Blu-Ray/)).not.toBeInTheDocument();
   });
 
+  it("reads several formats as a list and shows each on its own", () => {
+    render(<CatalogList entries={[entry({ platforms: ["4K UHD", "DVD"] })]} onSelect={() => {}} showPlatform />);
+
+    expect(cellTexts()).toContain("4K UHD, DVD");
+  });
+
+  it("says a wished-for format is wanted", () => {
+    const wished = entry({ ownership: "WISHLIST", wantedFormat: "DVD", platforms: [] });
+    render(<CatalogList entries={[wished]} onSelect={() => {}} variant="wishlist" showPlatform platformLabel="Wanted" />);
+
+    expect(screen.getByRole("columnheader", { name: "Wanted" })).toBeInTheDocument();
+    expect(cellTexts()).toContain("DVD");
+  });
+
   it("shows a comic's publisher only where asked", () => {
     const comic = { seriesName: "Hellboy", seriesStartYear: 1994, issueNumber: "1", publisher: "Dark Horse Comics" };
     const hellboy = entry({}, { mediaType: "COMIC", comic });
