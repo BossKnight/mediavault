@@ -25,7 +25,7 @@ export default async function ScanPage() {
         </Link>
         <h1 className="mt-4 text-2xl font-semibold text-foreground">Scan barcodes</h1>
         <p className="mb-8 mt-1 text-sm text-muted-foreground">
-          Each barcode is saved as you scan it. Titles are found while this page is open.
+          Add what you scan to your vault, or check whether you already own it.
         </p>
         <ScanView initialScans={await listScans(userId)} />
       </main>

@@ -25,3 +25,22 @@ export interface Scan {
 
 /** What came of scanning a barcode: it was saved, was waiting already, or is on a copy in the vault. */
 export type ScanOutcome = { scan: Scan; isNew: boolean } | { ownedCopies: string[] };
+
+/**
+ * Whether the user owns what they scanned: "part" when they have the series but not this
+ * volume or season, "maybe" when the barcode or the title isn't certain, and "unknown" when
+ * nobody knows the barcode.
+ */
+export type OwnershipVerdict = "owned" | "part" | "maybe" | "missing" | "unknown";
+
+export interface OwnershipAnswer {
+  verdict: OwnershipVerdict;
+  // What the barcode is on, such as "Alien (1979)". Null when nobody knows it.
+  scanned: string | null;
+  // The volume or season scanned, such as "Volume 4". Only for "part".
+  missingPart?: string;
+  // The user's own titles it is or could be, with a line for each copy.
+  titles: { title: string; copies: string[] }[];
+  // Titles on the wishlist that it is or could be.
+  wanted: string[];
+}

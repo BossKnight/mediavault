@@ -71,31 +71,14 @@ describe("fetchCatalogPage filtering", () => {
     expect(lastQuery().where).toEqual({ userId: "user-1", ownership: "WISHLIST" });
   });
 
-  it("combines media type and a case-insensitive search of every name", async () => {
-    await fetchCatalogPage("user-1", {
-      ownership: "OWNED",
-      mediaType: "GAME",
-      q: "dune",
-    });
+  it("looks for a search's words within the section, and lists only what matched", async () => {
+    findMany.mockResolvedValueOnce([makeRow("row-1")]);
 
-    expect(lastQuery().where).toEqual({
-      userId: "user-1",
-      ownership: "OWNED",
-      mediaItem: { mediaType: "GAME" },
-      OR: [
-        { titleOverride: { contains: "dune", mode: "insensitive" } },
-        { englishTitle: { contains: "dune", mode: "insensitive" } },
-        { originalTitleOverride: { contains: "dune", mode: "insensitive" } },
-        {
-          mediaItem: {
-            OR: [
-              { title: { contains: "dune", mode: "insensitive" } },
-              { originalTitle: { contains: "dune", mode: "insensitive" } },
-            ],
-          },
-        },
-      ],
-    });
+    await fetchCatalogPage("user-1", { ownership: "OWNED", mediaType: "GAME", q: "title-row" });
+
+    const section = { userId: "user-1", ownership: "OWNED", mediaItem: { mediaType: "GAME" } };
+    expect(findMany.mock.calls[0]?.[0].where).toMatchObject(section);
+    expect(lastQuery().where).toEqual({ ...section, AND: { id: { in: ["row-1"] } } });
   });
 });
 

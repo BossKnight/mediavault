@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Check } from "@/components/ui/icons";
 import { CoverImage } from "@/features/catalog/cover-image";
+import { SavedTitleNote } from "@/features/catalog/saved-title-note";
 import { resultKey, resultMeta } from "@/features/catalog/search-result";
 import type { OwnershipStatus, UnifiedSearchResult } from "@/types/media";
 
@@ -32,6 +33,7 @@ export function SearchResultList({ results, addedLists, onSelect }: SearchResult
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-2 text-sm font-medium text-surface-foreground">{result.title}</p>
                 <p className="line-clamp-2 text-xs text-muted-foreground">{resultMeta(result)}</p>
+                {result.saved && !list && <SavedTitleNote saved={result.saved} />}
               </div>
               {list && (
                 <Badge tone="success" className="shrink-0 gap-1">

@@ -18,6 +18,7 @@ import { loadComicSeries } from "@/lib/comic-series";
 import { correctedReleaseDate } from "@/lib/detail-corrections";
 import { joinSeriesByTitle, knownGame } from "@/lib/game-series";
 import { automaticSeries, effectiveSeries, type TitleSeries } from "@/lib/movie-series";
+import { matchesName } from "@/lib/name-search";
 import { buildSectionFilters, loadSectionFilters, matchesChoices } from "@/lib/section-filters";
 import { loadTaggedEntries } from "@/lib/section-tags";
 import { sortBySeries } from "@/lib/series-order";
@@ -62,32 +63,37 @@ async function buildWhere(
   if (params.mediaType) {
     where.mediaItem = { mediaType: params.mediaType };
   }
-  if (params.q) {
-    // The provider's title still matches after a rename, so any of its names works.
-    const matchesSearch = { contains: params.q, mode: "insensitive" } as const;
-    where.OR = [
-      { titleOverride: matchesSearch },
-      { englishTitle: matchesSearch },
-      { originalTitleOverride: matchesSearch },
-      { mediaItem: { OR: [{ title: matchesSearch }, { originalTitle: matchesSearch }] } },
-    ];
-    if (params.mediaType === "BOOK") {
-      where.OR.push({ id: { in: await findBooksByAuthor(userId, params.q) } });
-    }
-  }
+  // Apart from `id`, which the section's filters set.
+  if (params.q) where.AND = { id: { in: await findByName(where, params.q) } };
 
   return where;
 }
 
-/** The user's books with an author a search matches, by stored, displayed or corrected name. */
-async function findBooksByAuthor(userId: string, search: string): Promise<string[]> {
-  const books = await prisma.userMediaProgress.findMany({
-    where: { userId, mediaItem: { mediaType: "BOOK" } },
-    select: { id: true, authorsOverride: true, mediaItem: { select: { creator: true, authors: true } } },
+/**
+ * The entries a search finds, by any name of the title's or a book's authors. The provider's
+ * title still finds one that was renamed. The database can't ignore accents and punctuation,
+ * so names are compared here.
+ */
+async function findByName(where: Prisma.UserMediaProgressWhereInput, search: string): Promise<string[]> {
+  const entries = await prisma.userMediaProgress.findMany({
+    where,
+    select: {
+      id: true,
+      titleOverride: true,
+      englishTitle: true,
+      originalTitleOverride: true,
+      authorsOverride: true,
+      mediaItem: { select: { mediaType: true, title: true, originalTitle: true, creator: true, authors: true } },
+    },
   });
-  return books.flatMap((book) => {
-    const names = [correctedCreator(book) ?? "", ...correctedAuthors(book)];
-    return authorsMatching(names, search).length > 0 ? [book.id] : [];
+  return entries.flatMap((entry) => {
+    const { mediaItem, titleOverride, englishTitle, originalTitleOverride } = entry;
+    const titles = [titleOverride, englishTitle, originalTitleOverride, mediaItem.title, mediaItem.originalTitle];
+    const isFound =
+      titles.some((title) => title && matchesName(title, search)) ||
+      (mediaItem.mediaType === "BOOK" &&
+        authorsMatching([correctedCreator(entry) ?? "", ...correctedAuthors(entry)], search).length > 0);
+    return isFound ? [entry.id] : [];
   });
 }
 
