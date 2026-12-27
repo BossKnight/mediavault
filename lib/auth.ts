@@ -1,7 +1,7 @@
 import type { AuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
-import { passwordFingerprint } from "@/lib/password";
+import { PLACEHOLDER_HASH, passwordFingerprint } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { TOO_MANY_LOGIN_ATTEMPTS } from "@/lib/auth-errors";
 import { clientIpFromHeaders, consumeRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
@@ -36,13 +36,12 @@ export const authOptions: AuthOptions = {
         const user = await prisma.user.findUnique({
           where: { email: credentials.email.toLowerCase() },
         });
-        if (!user) return null;
-
+        // Compared even without an account, so every failed sign-in takes as long.
         const isValid = await bcrypt.compare(
           credentials.password,
-          user.passwordHash,
+          user?.passwordHash ?? PLACEHOLDER_HASH,
         );
-        if (!isValid) return null;
+        if (!user || !isValid) return null;
 
         return {
           id: user.id,

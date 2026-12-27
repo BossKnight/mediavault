@@ -71,6 +71,18 @@ describe("BookPrintingFields", () => {
   });
 });
 
+describe("BookPrintingFields page count", () => {
+  it("says at once when it's more than can be saved", () => {
+    renderFields({ isbn: ISBN, barcode: ISBN });
+
+    type("Pages", "20001");
+    expect(screen.getByRole("alert").textContent).toBe("Enter at most 20,000 pages.");
+
+    type("Pages", "20000");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
 describe("BookPrintingFields ISBN check", () => {
   it("warns when another book has the ISBN, and stops once it's changed", async () => {
     matches = () => new Response(JSON.stringify({ titles: ["Say Cheese and Die!"] }));

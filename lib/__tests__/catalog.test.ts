@@ -106,6 +106,7 @@ describe("toCatalogEntry", () => {
     book.mediaItem = { ...book.mediaItem, title, creator: "Robert Lawrence Stine" };
 
     expect(toCatalogEntry(book).mediaItem.title).toBe("The Barking Ghost");
+    expect(toCatalogEntry(book).mediaItem.providerTitle).toBe(title);
     expect(toCatalogEntry({ ...book, seriesOverride: "" }).mediaItem.title).toBe(title);
   });
 });
