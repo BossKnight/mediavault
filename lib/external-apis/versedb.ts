@@ -1,6 +1,7 @@
 import type { ComicVariant, UnifiedSearchResult } from "@/types/media";
 import { comparableTitle } from "@/lib/comparable-title";
 import { isVerseDbImage } from "@/lib/versedb-image";
+import { requestTimeout } from "./request-timeout";
 import type {
   VerseDbBarcodeMatch,
   VerseDbIssue,
@@ -78,6 +79,7 @@ async function fetchVerseDb(url: URL, init: RequestInit): Promise<Response> {
   }
   const response = await fetch(url, {
     ...init,
+    signal: requestTimeout(),
     headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
   });
   if (response.status === 429) throw new VerseDbLimitError(readRetryAfter(response));

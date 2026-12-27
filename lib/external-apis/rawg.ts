@@ -1,5 +1,6 @@
 import type { UnifiedSearchResult } from "@/types/media";
 import { normalizeRawgDetails, normalizeRawgResult } from "./normalize";
+import { requestTimeout } from "./request-timeout";
 import type { RawgGameDetails, RawgSearchResponse } from "./types";
 
 const RAWG_BASE_URL = "https://api.rawg.io/api";
@@ -31,6 +32,7 @@ export async function searchRawg(query: string): Promise<UnifiedSearchResult[]> 
 
   const response = await fetch(url, {
     headers: { Accept: "application/json" },
+    signal: requestTimeout(),
     // RAWG encourages caching (the free plan is 20k requests a month), and
     // game search results are stable. Next only caches 200 responses.
     next: { revalidate: 60 * 60 },
@@ -62,7 +64,11 @@ export async function getRawgDetails(id: string): Promise<UnifiedSearchResult | 
   url.searchParams.set("key", apiKey);
 
   // Only called when adding a new title or refreshing one on request.
-  const response = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
+  const response = await fetch(url, {
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+    signal: requestTimeout(),
+  });
   if (response.status === 404) return null;
   if (!response.ok) {
     throw new RawgApiError(`RAWG details failed with status ${response.status}`, response.status);

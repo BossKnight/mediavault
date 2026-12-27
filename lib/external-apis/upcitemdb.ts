@@ -1,3 +1,5 @@
+import { requestTimeout } from "./request-timeout";
+
 const UPCITEMDB_TRIAL_URL = "https://api.upcitemdb.com/prod/trial/lookup";
 
 class UpcLookupError extends Error {
@@ -47,6 +49,7 @@ export async function lookupUpc(code: string): Promise<string | null> {
 
   const response = await fetch(url, {
     headers: { Accept: "application/json" },
+    signal: requestTimeout(),
     cache: "no-store",
   });
 

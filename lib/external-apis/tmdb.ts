@@ -1,6 +1,7 @@
 import { comparableTitle } from "@/lib/comparable-title";
 import type { UnifiedSearchResult } from "@/types/media";
 import { normalizeTmdbDetails, normalizeTmdbResult } from "./normalize";
+import { requestTimeout } from "./request-timeout";
 import type { TmdbDetails, TmdbFindResponse, TmdbSearchResponse, TmdbSeason, TmdbShowSeasons } from "./types";
 
 // Season 1 says how long an episode runs when the show itself doesn't.
@@ -37,6 +38,7 @@ async function fetchTmdbSearch(
 
   const response = await fetch(url, {
     headers: { Accept: "application/json" },
+    signal: requestTimeout(),
     // Results for a given query rarely change within an hour, and repeat
     // searches (retyping, other users) are common. TMDB's terms allow
     // caching for up to six months. Next only caches 200 responses.
@@ -96,7 +98,11 @@ export async function findPersonPhoto(imdbId: string): Promise<string | null> {
   const url = new URL(`${TMDB_BASE_URL}/find/${encodeURIComponent(imdbId)}`);
   url.searchParams.set("api_key", apiKey);
   url.searchParams.set("external_source", "imdb_id");
-  const response = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
+  const response = await fetch(url, {
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+    signal: requestTimeout(),
+  });
   if (!response.ok) throw new TmdbApiError(`TMDB person lookup failed with status ${response.status}`, response.status);
 
   const { person_results } = (await response.json()) as TmdbFindResponse;
@@ -110,7 +116,11 @@ async function fetchShowSeasons(showId: string, seasonNumbers: number[]): Promis
   const url = new URL(`${TMDB_BASE_URL}/tv/${encodeURIComponent(showId)}`);
   url.searchParams.set("api_key", apiKey);
   url.searchParams.set("append_to_response", seasonNumbers.map((number) => `season/${number}`).join(","));
-  const response = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
+  const response = await fetch(url, {
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+    signal: requestTimeout(),
+  });
   if (response.status === 404) return null;
   if (!response.ok) throw new TmdbApiError(`TMDB seasons failed with status ${response.status}`, response.status);
   return (await response.json()) as TmdbShowSeasons;
@@ -152,7 +162,11 @@ export async function getTmdbDetails(
 
   // Only called when adding a new title or refreshing one on request, so
   // it should see TMDB's current data rather than a cached copy.
-  const response = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
+  const response = await fetch(url, {
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+    signal: requestTimeout(),
+  });
   if (response.status === 404) return null;
   if (!response.ok) {
     throw new TmdbApiError(`TMDB details failed with status ${response.status}`, response.status);
