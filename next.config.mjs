@@ -30,6 +30,12 @@ const nextConfig = {
     // 90 for the user's own covers, 75 for small search results.
     qualities: [75, 90],
   },
+  // Prisma ships its engines for every database as embedded text, for runtimes
+  // that can't load a native engine. Vercel can, so these would only add about
+  // 56 MB to each function, and every deployment counts against its storage limit.
+  outputFileTracingExcludes: {
+    "/**": ["node_modules/@prisma/client/runtime/*.wasm-base64.*"],
+  },
   experimental: {
     // Radix isn't in Next's built-in optimized-imports list. This lets the
     // compiler rewrite our `import * as X from "@radix-ui/react-dialog"` /
