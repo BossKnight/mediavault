@@ -41,8 +41,12 @@ function isSameSignature(actual: string, expected: string): boolean {
   return actualBytes.length === expectedBytes.length && timingSafeEqual(actualBytes, expectedBytes);
 }
 
+interface ResetAccount extends PasswordOwner {
+  email: string;
+}
+
 /** The account a reset link belongs to, or null if it's invalid, expired or used. */
-export async function findUserByResetToken(token: string): Promise<PasswordOwner | null> {
+export async function findUserByResetToken(token: string): Promise<ResetAccount | null> {
   const [encodedPayload, signature] = token.split(".");
   if (!encodedPayload || !signature) return null;
 
@@ -51,16 +55,16 @@ export async function findUserByResetToken(token: string): Promise<PasswordOwner
 
   const user = await prisma.user.findUnique({
     where: { id: payload.userId },
-    select: { id: true, passwordHash: true },
+    select: { id: true, email: true, passwordHash: true },
   });
   if (!user || !isSameSignature(signature, signPayload(encodedPayload, user.passwordHash))) return null;
   return user;
 }
 
-/** Sets a new password. Returns false if the link is invalid, expired or used. */
-export async function resetPassword(token: string, newPassword: string): Promise<boolean> {
+/** Sets a new password. Returns the account's email, or null if the link is invalid, expired or used. */
+export async function resetPassword(token: string, newPassword: string): Promise<string | null> {
   const user = await findUserByResetToken(token);
-  if (!user) return false;
+  if (!user) return null;
 
   const passwordHash = await hashPassword(newPassword);
   // Matching the old hash too means only one of two simultaneous uses of a
@@ -69,5 +73,5 @@ export async function resetPassword(token: string, newPassword: string): Promise
     where: { id: user.id, passwordHash: user.passwordHash },
     data: { passwordHash },
   });
-  return count === 1;
+  return count === 1 ? user.email : null;
 }

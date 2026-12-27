@@ -1,10 +1,13 @@
+import { cookies } from "next/headers";
 import type { AuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import { createDeviceCookie, DEVICE_COOKIE } from "@/lib/known-device";
 import { PLACEHOLDER_HASH, passwordFingerprint } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { TOO_MANY_LOGIN_ATTEMPTS } from "@/lib/auth-errors";
-import { clientIpFromHeaders, consumeRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
+import { clientIpFromHeaders } from "@/lib/rate-limit";
+import { isSignInAllowed } from "@/lib/sign-in-limits";
 
 export const authOptions: AuthOptions = {
   session: {
@@ -25,23 +28,26 @@ export const authOptions: AuthOptions = {
           return null;
         }
 
-        const rateLimit = await consumeRateLimit(
-          `login:${clientIpFromHeaders(req.headers ?? {})}`,
-          RATE_LIMITS.login,
-        );
+        const email = credentials.email.toLowerCase();
+        const cookieStore = await cookies();
+        const allowed = await isSignInAllowed({
+          email,
+          clientIp: clientIpFromHeaders(req.headers ?? {}),
+          deviceCookie: cookieStore.get(DEVICE_COOKIE)?.value,
+        });
         // NextAuth surfaces a thrown error's message to the client as
         // `signIn(...).error`, which the login form maps to its own copy.
-        if (!rateLimit.allowed) throw new Error(TOO_MANY_LOGIN_ATTEMPTS);
+        if (!allowed) throw new Error(TOO_MANY_LOGIN_ATTEMPTS);
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email.toLowerCase() },
-        });
+        const user = await prisma.user.findUnique({ where: { email } });
         // Compared even without an account, so every failed sign-in takes as long.
         const isValid = await bcrypt.compare(
           credentials.password,
           user?.passwordHash ?? PLACEHOLDER_HASH,
         );
         if (!user || !isValid) return null;
+
+        cookieStore.set(createDeviceCookie(email));
 
         return {
           id: user.id,

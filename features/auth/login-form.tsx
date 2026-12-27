@@ -58,7 +58,7 @@ export function LoginForm({ redirectTo = "/vault" }: LoginFormProps) {
     if (result.error) {
       setError(
         result.error === TOO_MANY_LOGIN_ATTEMPTS
-          ? "Too many sign-in attempts. Wait a few minutes and try again."
+          ? "Too many sign-in attempts. Try again later, or reset your password."
           : "Incorrect email or password.",
       );
       setSubmitting(false);
