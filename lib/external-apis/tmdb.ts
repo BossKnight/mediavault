@@ -1,10 +1,12 @@
 import { comparableTitle } from "@/lib/comparable-title";
 import type { UnifiedSearchResult } from "@/types/media";
 import { normalizeTmdbDetails, normalizeTmdbResult } from "./normalize";
-import type { TmdbDetails, TmdbFindResponse, TmdbSearchResponse } from "./types";
+import type { TmdbDetails, TmdbFindResponse, TmdbSearchResponse, TmdbSeason, TmdbShowSeasons } from "./types";
 
 // Season 1 says how long an episode runs when the show itself doesn't.
 const APPENDED = { MOVIE: "external_ids,release_dates", TV: "external_ids,content_ratings,season/1" };
+// The most TMDB adds to one response.
+const MAX_APPENDED = 20;
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 
 class TmdbApiError extends Error {
@@ -99,6 +101,35 @@ export async function findPersonPhoto(imdbId: string): Promise<string | null> {
 
   const { person_results } = (await response.json()) as TmdbFindResponse;
   return person_results?.[0]?.profile_path ?? null;
+}
+
+async function fetchShowSeasons(showId: string, seasonNumbers: number[]): Promise<TmdbShowSeasons | null> {
+  const apiKey = process.env.TMDB_API_KEY;
+  if (!apiKey) throw new Error("TMDB_API_KEY is not configured");
+
+  const url = new URL(`${TMDB_BASE_URL}/tv/${encodeURIComponent(showId)}`);
+  url.searchParams.set("api_key", apiKey);
+  url.searchParams.set("append_to_response", seasonNumbers.map((number) => `season/${number}`).join(","));
+  const response = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new TmdbApiError(`TMDB seasons failed with status ${response.status}`, response.status);
+  return (await response.json()) as TmdbShowSeasons;
+}
+
+/** Every season of a show with its episodes, specials included. Null when TMDB doesn't have the show. */
+export async function getTmdbSeasons(showId: string): Promise<TmdbSeason[] | null> {
+  // Most shows fit in the first request. TMDB leaves out seasons that don't exist.
+  const firstNumbers = Array.from({ length: MAX_APPENDED }, (_, number) => number);
+  const show = await fetchShowSeasons(showId, firstNumbers);
+  if (!show) return null;
+
+  const seasons = show.seasons ?? [];
+  const found: TmdbShowSeasons = { ...show };
+  const laterNumbers = seasons.map(({ season_number }) => season_number).filter((number) => number >= MAX_APPENDED);
+  for (let start = 0; start < laterNumbers.length; start += MAX_APPENDED) {
+    Object.assign(found, await fetchShowSeasons(showId, laterNumbers.slice(start, start + MAX_APPENDED)));
+  }
+  return seasons.map((season) => ({ ...season, episodes: found[`season/${season.season_number}`]?.episodes ?? [] }));
 }
 
 /**

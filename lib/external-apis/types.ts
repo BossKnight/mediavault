@@ -52,6 +52,29 @@ export interface TmdbDetails extends Omit<TmdbMovieResult, "genre_ids"> {
   belongs_to_collection?: { name?: string | null } | null;
 }
 
+export interface TmdbEpisode {
+  id: number;
+  episode_number: number;
+  name?: string | null;
+  overview?: string | null;
+  air_date?: string | null;
+  runtime?: number | null;
+}
+
+// Listed in a show's details without its episodes, and on its own with them.
+export interface TmdbSeason {
+  id: number;
+  season_number: number;
+  name?: string | null;
+  overview?: string | null;
+  air_date?: string | null;
+  poster_path?: string | null;
+  episodes?: TmdbEpisode[];
+}
+
+// A show's details with some of its seasons appended.
+export type TmdbShowSeasons = { seasons?: TmdbSeason[] } & { [season: `season/${number}`]: TmdbSeason | undefined };
+
 // RAWG's /games search endpoint (searchRawg) has no description or
 // developer; only the /games/{id} details endpoint below does.
 export interface RawgGame {

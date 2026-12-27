@@ -27,8 +27,12 @@ export function publicationHeading(title: string, comic: (ComicInfo & Pick<Publi
 /** "Jun 7, 2017", or "2017" for January 1, which is how a date is stored when only its year is known. */
 export function formatReleaseDate(date: string): string {
   if (date.slice(5, 10) === "01-01") return date.slice(0, 4);
-  return new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  return formatDay(date);
 }
+
+/** "Aug 4, 2017" */
+export const formatDay = (date: string) =>
+  new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 /** "Aug 2017" */
 export const formatCoverDate = (date: string) =>

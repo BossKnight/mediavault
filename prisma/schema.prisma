@@ -122,12 +122,47 @@ model MediaItem {
   credits    Credit[]
   comic      ComicDetail?
   keyReasons KeyReason[]
+  seasons    Season[]
 
   // The same external title should never be stored twice. mediaType is part
   // of the key because TMDB numbers movies and TV shows separately: movie 1399
   // and show 1399 are different titles with the same source and id.
   @@unique([source, mediaType, externalId])
   @@index([mediaType])
+}
+
+// A season of a TV show, from TMDB (lib/show-episodes.ts). Shared by every user, like the title itself.
+model Season {
+  // TMDB's own number for it, which stays the same when seasons are renumbered.
+  tmdbId      Int       @id
+  mediaItemId String
+  mediaItem   MediaItem @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
+  // 0 holds the specials.
+  number      Int
+  name        String
+  overview    String?
+  airDate     DateTime?
+  // TMDB's path, such as "/abc.jpg".
+  posterPath  String?
+  // When TMDB was last asked.
+  checkedAt   DateTime
+
+  episodes Episode[]
+
+  @@index([mediaItemId])
+}
+
+model Episode {
+  tmdbId         Int       @id
+  seasonId       Int
+  season         Season    @relation(fields: [seasonId], references: [tmdbId], onDelete: Cascade)
+  number         Int
+  name           String
+  overview       String?
+  airDate        DateTime?
+  runtimeMinutes Int?
+
+  @@index([seasonId])
 }
 
 enum CreditKind {
@@ -482,7 +517,7 @@ model ScannedBarcode {
 // so a run that was cut off is left with no finishedAt.
 model JobRun {
   id         String    @id @default(cuid())
-  // The last part of its route: "imdb", "covers", "details" or "boxes".
+  // The last part of its route, such as "imdb" or "covers" (lib/job-runs.ts).
   job        String
   startedAt  DateTime  @default(now())
   finishedAt DateTime?

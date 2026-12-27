@@ -509,6 +509,23 @@ export interface Credit {
   photoUrl?: string | null;
 }
 
+export interface ShowSeason {
+  // 0 holds the specials.
+  number: number;
+  name: string;
+  overview: string | null;
+  airDate: string | null;
+  episodeCount: number;
+}
+
+export interface SeasonEpisode {
+  number: number;
+  name: string;
+  overview: string | null;
+  airDate: string | null;
+  runtimeMinutes: number | null;
+}
+
 export interface TitleCredits {
   cast: Credit[];
   crew: Credit[];
