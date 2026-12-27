@@ -13,6 +13,7 @@ import { correctedAuthors, correctedCreator } from "@/lib/book-details";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { sectionFilterKeys } from "@/lib/catalog-params";
 import { columnValue, reverseGroups, sortByValue } from "@/lib/column-sort";
+import { bookOwnTitle } from "@/lib/book-series";
 import { loadComicSeries } from "@/lib/comic-series";
 import { correctedReleaseDate } from "@/lib/detail-corrections";
 import { joinSeriesByTitle, knownGame } from "@/lib/game-series";
@@ -144,16 +145,18 @@ function toSortable(
 ) {
   const { seriesOverride, seriesPosition, sortTitle } = row;
   const mediaItem = { ...row.mediaItem, creator: correctedCreator(row) };
+  // A series the user typed, or cleared, wins over the comic's name.
+  const series =
+    comicSeries.get(row.id) ||
+    (seriesOverride === null && standUpGroups.get(mediaItem.id)) || effectiveSeries(mediaItem, seriesOverride);
+  const title = series?.numberLabel ? bookOwnTitle(mediaItem) : mediaItem.title;
   return {
     id: row.id,
-    title: getDisplayTitle(row),
+    title: getDisplayTitle({ ...row, mediaItem: { title } }),
     creator: mediaItem.creator,
     releaseDate: correctedReleaseDate(row),
     originalReleaseDate: knownGame(mediaItem)?.originalReleaseDate ?? mediaItem.originalReleaseDate,
-    // A series the user typed, or cleared, wins over the comic's name.
-    series:
-      comicSeries.get(row.id) ||
-      (seriesOverride === null && standUpGroups.get(mediaItem.id)) || effectiveSeries(mediaItem, seriesOverride),
+    series,
     isWithoutSeries: mediaItem.mediaType === "GAME" && seriesOverride === null && !automaticSeries(mediaItem),
     seriesPosition,
     sortTitle,

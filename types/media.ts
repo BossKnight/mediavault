@@ -371,9 +371,6 @@ export interface CatalogEntry {
   seasonsNeedReview: boolean;
   // Every format or platform owned, e.g. ["DVD", "4K UHD"] or ["PS2", "Xbox"].
   platforms: string[];
-  hoursPlayed: number | null;
-  startedAt: string | null;
-  completedAt: string | null;
   createdAt: string;
   updatedAt: string;
   // Per-user corrections for a missing or wrong title/cover: null means
@@ -469,6 +466,8 @@ export interface Credit {
   name: string;
   // The character played (cast) or the job done (crew).
   role: string | null;
+  // Movies and TV only. Null when there's no photo.
+  photoUrl?: string | null;
 }
 
 export interface TitleCredits {

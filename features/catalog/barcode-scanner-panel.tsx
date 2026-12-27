@@ -58,16 +58,13 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
   // "Scan barcode", so it never renders on the server.
   const [cameraSupported] = useState(() => Boolean(window.BarcodeDetector));
   const [manualCode, setManualCode] = useState("");
-  const [recentCodes, setRecentCodes] = useState<string[]>([]);
+  const [recentCodes, setRecentCodes] = useState(loadRecentCodes);
   const [looking, setLooking] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [ownedCopies, setOwnedCopies] = useState<string[]>([]);
   const manualCodeId = useId();
 
-  useEffect(() => {
-    setRecentCodes(loadRecentCodes());
-    return () => clearTimeout(typingTimerRef.current);
-  }, []);
+  useEffect(() => () => clearTimeout(typingTimerRef.current), []);
 
   const printed = usePrintedIsbn();
   const { videoRef, state: cameraState, start, stop } = useBarcodeCamera({

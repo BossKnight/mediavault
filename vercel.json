@@ -7,6 +7,7 @@
     { "path": "/api/cron/imdb", "schedule": "0 11 * * *" },
     { "path": "/api/cron/covers", "schedule": "0 12 * * *" },
     { "path": "/api/cron/details", "schedule": "0 13 * * *" },
-    { "path": "/api/cron/boxes", "schedule": "0 14 * * *" }
+    { "path": "/api/cron/boxes", "schedule": "0 14 * * *" },
+    { "path": "/api/cron/people", "schedule": "0 15 * * *" }
   ]
 }

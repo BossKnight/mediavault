@@ -9,6 +9,7 @@ export interface Principal {
 }
 
 export interface TitleCredit {
+  personId: string;
   kind: CreditKind;
   name: string;
   role: string | null;
@@ -64,7 +65,7 @@ export function buildCredits(principals: Principal[], namesById: ReadonlyMap<str
     const name = namesById.get(personId);
     if (!name) continue;
     const key = `${kind}:${personId}`;
-    const credit = credits.get(key) ?? { kind, name, role: null, position, roles: new Set<string>() };
+    const credit = credits.get(key) ?? { personId, kind, name, role: null, position, roles: new Set<string>() };
     if (role) credit.roles.add(role);
     credits.set(key, credit);
   }

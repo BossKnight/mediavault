@@ -89,10 +89,12 @@ async function updateRatings(titles: LinkedTitle[]): Promise<number> {
 
 /**
  * The credits files are over 1 GB and change little, so they're read weekly,
- * and on other days only while a recently added title has no credits.
+ * and on other days only while a recently added title has no credits,
+ * or the first time after people started being kept.
  */
 async function areCreditsDue(now: Date): Promise<boolean> {
   if (now.getUTCDay() === SUNDAY) return true;
+  if (await arePeopleUnknown()) return true;
   const waiting = await prisma.mediaItem.findFirst({
     where: {
       imdbId: { not: null },
@@ -102,6 +104,13 @@ async function areCreditsDue(now: Date): Promise<boolean> {
     select: { id: true },
   });
   return waiting !== null;
+}
+
+/** Whether credits are stored, but nobody in them is known by IMDb id. */
+async function arePeopleUnknown(): Promise<boolean> {
+  if (await prisma.person.findFirst({ select: { imdbId: true } })) return false;
+  const credit = await prisma.credit.findFirst({ where: { mediaItem: { imdbId: { not: null } } }, select: { id: true } });
+  return credit !== null;
 }
 
 async function updateCredits(titles: LinkedTitle[]): Promise<number> {
@@ -125,7 +134,9 @@ async function updateCredits(titles: LinkedTitle[]): Promise<number> {
   // Only titles IMDb has credits for are replaced: a gap in its files
   // shouldn't blank what's stored.
   const creditedIds = [...new Set(credits.map(({ mediaItemId }) => mediaItemId))];
+  const people = [...new Set(credits.map(({ personId }) => personId))].map((imdbId) => ({ imdbId }));
   await prisma.$transaction([
+    prisma.person.createMany({ data: people, skipDuplicates: true }),
     prisma.credit.deleteMany({ where: { mediaItemId: { in: creditedIds } } }),
     prisma.credit.createMany({ data: credits }),
   ]);

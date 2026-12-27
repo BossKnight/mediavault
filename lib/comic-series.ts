@@ -16,7 +16,7 @@ interface ComicItem {
 }
 
 const GOOSEBUMPS_GRAPHIC_NOVELS = "Goosebumps Graphic Novels";
-const GOOSEBUMPS_NUMBER = /\bgoosebumps graphic novel #(\d+)/i;
+const GOOSEBUMPS_NUMBER = /\bgoosebumps graphic novels?(?:,?\s*(?:#|no\.?|book|volume|vol\.?))?\s*(\d+)/i;
 // "The Amazing Spider-Man (2018)"
 const NAME_WITH_YEAR = /^(.+?)\s*\(((?:19|20)\d{2})\)$/;
 

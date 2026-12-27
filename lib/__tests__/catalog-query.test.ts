@@ -14,7 +14,6 @@ function makeRow(id: string) {
     id,
     userId: "user-1",
     mediaItemId: `media-${id}`,
-    status: "PLAN_TO_WATCH",
     ownership: "OWNED",
     rating: null,
     reviewNotes: null,
@@ -27,9 +26,6 @@ function makeRow(id: string) {
     authorsOverride: [],
     subjectsOverride: [],
     illustrators: [],
-    hoursPlayed: null,
-    startedAt: null,
-    completedAt: null,
     createdAt: date,
     updatedAt: date,
     mediaItem: {

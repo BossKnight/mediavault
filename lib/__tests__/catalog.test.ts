@@ -9,7 +9,6 @@ describe("toCatalogEntry", () => {
       id: "entry-1",
       userId: "user-1",
       mediaItemId: "media-1",
-      status: "PLAN_TO_WATCH",
       ownership: "OWNED",
       rating: null,
       reviewNotes: null,
@@ -17,9 +16,6 @@ describe("toCatalogEntry", () => {
       completeSeries: false,
       platforms: [],
       platform: null,
-      hoursPlayed: null,
-      startedAt: null,
-      completedAt: null,
       createdAt: new Date("2026-01-01"),
       updatedAt: new Date("2026-01-01"),
       titleOverride: null,
@@ -93,5 +89,14 @@ describe("toCatalogEntry", () => {
     expect(toCatalogEntry(book).seriesNumber).toBe("Goosebumps #21");
     expect(toCatalogEntry({ ...book, seriesOverride: "" })).not.toHaveProperty("seriesNumber");
     expect(toCatalogEntry({ ...book, seriesOverride: "Slappy" })).not.toHaveProperty("seriesNumber");
+  });
+
+  it("leaves the series out of a book's title only when its number is shown", () => {
+    const title = "The Barking Ghost: Goosebumps #32";
+    const book = row({ seriesOverride: null }, "BOOK");
+    book.mediaItem = { ...book.mediaItem, title, creator: "Robert Lawrence Stine" };
+
+    expect(toCatalogEntry(book).mediaItem.title).toBe("The Barking Ghost");
+    expect(toCatalogEntry({ ...book, seriesOverride: "" }).mediaItem.title).toBe(title);
   });
 });

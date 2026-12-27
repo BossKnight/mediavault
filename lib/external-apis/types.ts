@@ -4,7 +4,6 @@
 
 export interface TmdbMovieResult {
   id: number;
-  media_type?: "movie" | "tv";
   title?: string; // movies
   name?: string; // tv shows
   release_date?: string; // movies
@@ -16,6 +15,11 @@ export interface TmdbMovieResult {
 
 export interface TmdbSearchResponse {
   results: TmdbMovieResult[];
+}
+
+// TMDB's /find/{imdb id} endpoint (findPersonPhoto).
+export interface TmdbFindResponse {
+  person_results?: { profile_path?: string | null }[];
 }
 
 // TMDB's /movie/{id} and /tv/{id} details endpoints (getTmdbDetails). Genres
@@ -157,7 +161,7 @@ export interface GoogleBooksVolumeInfo {
   publisher?: string;
   pageCount?: number;
   description?: string;
-  imageLinks?: { thumbnail?: string; smallThumbnail?: string };
+  imageLinks?: { thumbnail?: string };
   categories?: string[];
   language?: string;
   industryIdentifiers?: { identifier: string }[];
@@ -217,7 +221,7 @@ export interface VerseDbIssueDetails extends VerseDbIssue {
   publisher?: VerseDbPublisher | null;
   creators?: { name: string; role?: string | null }[];
   characters?: { name: string }[];
-  key_issue_reasons?: { name: string; category?: string | null }[];
+  key_issue_reasons?: { name: string }[];
 }
 
 // One of the issues sharing a barcode, from VerseDB's 409 answer.

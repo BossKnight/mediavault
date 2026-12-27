@@ -12,7 +12,7 @@ import { type AddDraft, clearAddDraft, useAddDraft } from "@/lib/add-draft";
 
 const loadAddItemModal = () => import("@/features/catalog/add-item-modal");
 
-export function preloadAddItemModal() {
+function preloadAddItemModal() {
   void loadAddItemModal();
 }
 

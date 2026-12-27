@@ -43,7 +43,6 @@ const mediaItem = {
 const entry = {
   id: "entry-1",
   userId: "user-1",
-  status: "PLAN_TO_WATCH",
   ownership: "OWNED",
   rating: null,
   reviewNotes: null,
@@ -57,9 +56,6 @@ const entry = {
   subjectsOverride: [],
   illustrators: [],
   platform: null,
-  hoursPlayed: null,
-  startedAt: null,
-  completedAt: null,
   createdAt: new Date(),
   updatedAt: new Date(),
   mediaItem,

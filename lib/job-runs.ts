@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
-type JobName = "imdb" | "covers" | "details" | "boxes";
+type JobName = "imdb" | "covers" | "details" | "boxes" | "people";
 
 const KEEP_DAYS = 90;
 const DAY_MS = 24 * 60 * 60 * 1000;

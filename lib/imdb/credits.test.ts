@@ -54,8 +54,8 @@ describe("buildCredits", () => {
     );
 
     expect(credits).toEqual([
-      { kind: "CAST", name: "Actor", role: "Rocky", position: 1 },
-      { kind: "CREW", name: "Filmmaker", role: "Director, Writer", position: 2 },
+      { personId: "nm1", kind: "CAST", name: "Actor", role: "Rocky", position: 1 },
+      { personId: "nm2", kind: "CREW", name: "Filmmaker", role: "Director, Writer", position: 2 },
     ]);
   });
 
