@@ -66,6 +66,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Check the size of the server functions
+        run: npm run check:functions
+
       - name: Check the vault's page size and the main flows in a browser
         run: |
           npm run prisma:seed

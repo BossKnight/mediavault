@@ -88,6 +88,7 @@ Open Library, and VerseDB to add titles — or scan a barcode — then record yo
 | `npm run test:db` | Run the database tests (see [Database tests](#database-tests)) |
 | `npm run test:e2e` | Run the main flows in a real browser (see [Browser tests](#browser-tests)) |
 | `npm run check:size` | Check how much JavaScript the vault downloads (see [Page size check](#page-size-check)) |
+| `npm run check:functions` | Check how large the server functions are (see [Function size check](#function-size-check)) |
 | `npm run prisma:migrate` | Apply migrations in development (and create new ones) |
 | `npm run prisma:deploy` | Apply migrations in production |
 | `npm run prisma:studio` | Browse the database |
@@ -130,6 +131,16 @@ npm run check:size
 
 It needs Chrome. Set `CHROME_PATH` if `google-chrome` isn't on your path. To accept a larger page
 on purpose, raise the limit in the same pull request and say why.
+
+## Function size check
+
+Vercel stores the server functions of every deployment it keeps, and the free plan has a storage
+limit. CI fails when a page or API route needs more files than the limit in
+`scripts/function-size-report.ts`. To run it yourself after `npm run build`:
+
+```bash
+npm run check:functions
+```
 
 ## Project structure
 
