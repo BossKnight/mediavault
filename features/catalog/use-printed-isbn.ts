@@ -3,7 +3,7 @@ import { type PrintedIsbnReader, openPrintedIsbnReader } from "@/features/catalo
 
 export type PrintedIsbnState = "off" | "loading" | "on" | "failed";
 
-/** Switches the camera between barcodes and the ISBN printed inside a book. */
+/** Switches the camera between barcodes and the ISBN printed on a book or manga. */
 export function usePrintedIsbn() {
   const [state, setState] = useState<PrintedIsbnState>("off");
   const [reader, setReader] = useState<PrintedIsbnReader | null>(null);

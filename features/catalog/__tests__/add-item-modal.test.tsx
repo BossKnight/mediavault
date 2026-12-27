@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AddItemModal } from "@/features/catalog/add-item-modal";
 import { parseAddDraft } from "@/lib/add-draft";
-import type { UnifiedSearchResult } from "@/types/media";
+import type { OwnershipStatus, UnifiedSearchResult } from "@/types/media";
 
 function result(title: string, mediaType: UnifiedSearchResult["mediaType"]): UnifiedSearchResult {
   return {
@@ -467,9 +467,11 @@ describe("AddItemModal comic barcodes", () => {
 });
 
 describe("AddItemModal scanning a book added by title", () => {
-  it("saves the ISBN to that book instead of adding it again", async () => {
-    const owned = { ...result("Monster Blood", "BOOK"), ownedEntryId: "entry-1" };
-    responses = { book: [owned, result("Goosebumps: Monster Blood", "BOOK")] };
+  const owned = { ...result("Monster Blood", "BOOK"), externalId: "OL1W", ownedEntryId: "entry-1" };
+  const printing = { ...result("Goosebumps: Monster Blood", "BOOK"), externalId: "OL2M" };
+
+  function scanBook(results: UnifiedSearchResult[], primaryOwnership: OwnershipStatus = "OWNED") {
+    responses = { book: results };
     render(
       <AddItemModal
         open
@@ -477,19 +479,51 @@ describe("AddItemModal scanning a book added by title", () => {
         returnFocusTo={{ current: null }}
         onAdded={() => {}}
         defaultMediaType="BOOK"
-        primaryOwnership="WISHLIST"
+        primaryOwnership={primaryOwnership}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Scan barcode" }));
     fireEvent.change(screen.getByLabelText("Barcode or ISBN number"), { target: { value: "9780590453677" } });
+  }
+
+  function lastRequest() {
+    const [url, init] = fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit];
+    return { url, body: JSON.parse(String(init.body)) };
+  }
+
+  it("goes straight to saving the ISBN to that book", async () => {
+    scanBook([owned, printing], "WISHLIST");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Save to your copy" }));
+
+    expect(screen.getByRole("dialog", { name: "You may already have this book" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add to wishlist" })).not.toBeInTheDocument();
+    expect(lastRequest()).toMatchObject({
+      url: "/api/catalog/entry-1/copies",
+      body: { copies: [{ barcode: "9780590453677" }], matchScans: true },
+    });
+  });
+
+  it("can add the scanned printing as a separate book", async () => {
+    scanBook([owned, printing]);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Add as a separate book" }));
+
+    expect(screen.queryByRole("button", { name: "Add as a separate book" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add to vault" }));
+    expect(lastRequest()).toMatchObject({
+      url: "/api/catalog",
+      body: { externalId: "OL2M", ownership: "OWNED", copies: [{ barcode: "9780590453677" }] },
+    });
+  });
+
+  it("asks which book it is when several could match", async () => {
+    scanBook([owned, printing, { ...result("Monster Blood II", "BOOK"), externalId: "OL3M" }]);
+
     fireEvent.click(await screen.findByRole("button", { name: /Monster Blood.*In your vault/ }));
 
-    expect(screen.queryByRole("button", { name: "Add to wishlist" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Save to your copy" }));
-
-    const [url, init] = fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit];
-    expect(url).toBe("/api/catalog/entry-1/copies");
-    expect(JSON.parse(String(init.body))).toMatchObject({ copies: [{ barcode: "9780590453677" }], matchScans: true });
+    expect(screen.getByRole("button", { name: "Save to your copy" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add as a separate book" })).not.toBeInTheDocument();
   });
 });
 

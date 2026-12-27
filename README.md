@@ -232,10 +232,11 @@ publishers, and the title found always has to be confirmed. The browser's own ba
 out, so [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) reads them. It's about 0.4 MB, and only
 downloads when a book's UPC is in view.
 
-A book without a barcode has its ISBN, or an older 9-digit SBN, printed on the copyright page. **Read a printed
-ISBN** finds it with [tesseract-wasm](https://github.com/robertknight/tesseract-wasm), which runs in the
+A book without a barcode has its ISBN, or an older 9-digit SBN, printed on the copyright page. Manga also has it
+above the barcode. For both, **Read a printed ISBN** finds it with [tesseract-wasm](https://github.com/robertknight/tesseract-wasm), which runs in the
 browser: no picture leaves the phone. Its engine and English data are about 4 MB, and only download when it's
-turned on. A number counts once its check digit is right and two frames agree.
+turned on. A number counts once its check digit is right and two frames agree. Every other frame has a barcode's
+bars painted out first (`features/catalog/hide-tall-shapes.ts`), since Tesseract skips text boxed in with them.
 
 ## Title details
 

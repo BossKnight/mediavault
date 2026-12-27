@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BarcodeScannerPanel } from "@/features/catalog/barcode-scanner-panel";
 
@@ -93,5 +93,21 @@ describe("BarcodeScannerPanel ISBNs from a copyright page", () => {
     });
 
     expect(lookedUp()).toEqual(["0425015602"]);
+  });
+});
+
+describe("BarcodeScannerPanel camera", () => {
+  it.each([
+    ["BOOK", true],
+    ["MANGA", true],
+    ["COMIC", false],
+  ] as const)("offers to read a printed ISBN for %s: %s", async (mediaType, isOffered) => {
+    cleanup();
+    vi.stubGlobal("BarcodeDetector", class {});
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: () => new Promise(() => {}) } });
+
+    render(<BarcodeScannerPanel mediaType={mediaType} onResults={() => {}} onBack={() => {}} />);
+
+    expect(screen.queryAllByRole("button", { name: "Read a printed ISBN" })).toHaveLength(isOffered ? 1 : 0);
   });
 });

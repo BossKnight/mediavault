@@ -12,7 +12,7 @@ import { usePrintedIsbn } from "@/features/catalog/use-printed-isbn";
 import { type CaptureMessage, useCodeCapture } from "@/features/scan/use-code-capture";
 import type { useScans } from "@/features/scan/use-scans";
 import { cn } from "@/lib/utils";
-import { formatLabel, type MediaType } from "@/types/media";
+import { formatLabel, hasPrintedIsbn, type MediaType } from "@/types/media";
 
 const FRAME_INTERVAL_MS = 200;
 
@@ -76,13 +76,19 @@ export function ScanCapture({ onSave }: ScanCaptureProps) {
           choose Read a printed ISBN, or type the number from the copyright page.
         </p>
       )}
+      {mediaType === "MANGA" && (
+        <p className="text-sm text-muted-foreground">
+          Scan the barcode that starts with 978 or 979. If it won&apos;t scan, start the camera and choose Read a printed
+          ISBN, or type the number.
+        </p>
+      )}
       {isCameraOn && (
         <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-black">
           <video ref={videoRef} muted playsInline className="h-full w-full object-cover" />
           <div className="pointer-events-none absolute inset-8 rounded-lg border-2 border-white/70" />
         </div>
       )}
-      {isCameraOn && mediaType === "BOOK" && <PrintedIsbnSwitch printed={printed} />}
+      {isCameraOn && hasPrintedIsbn(mediaType) && <PrintedIsbnSwitch mediaType={mediaType} printed={printed} />}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Button variant={isCameraOn ? "secondary" : "primary"} onClick={isCameraOn ? stop : start}>
           <Camera className="h-4 w-4" />

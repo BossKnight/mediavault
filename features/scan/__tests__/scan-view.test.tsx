@@ -84,6 +84,23 @@ afterEach(() => {
 });
 
 describe("ScanView camera", () => {
+  it.each([
+    ["Books", true],
+    ["Manga", true],
+    ["Movies", false],
+    ["Comics", false],
+  ])("offers to read a printed ISBN for %s: %s", async (section, isOffered) => {
+    render(<ScanView initialScans={[]} />);
+    const typeMenu = screen.getByLabelText("What are you scanning?");
+    for (const key of section) fireEvent.keyDown(typeMenu, { key });
+    expect(typeMenu).toHaveTextContent(section);
+
+    fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
+    await wait(0);
+
+    expect(screen.queryAllByRole("button", { name: "Read a printed ISBN" })).toHaveLength(isOffered ? 1 : 0);
+  });
+
   it("saves each barcode once and keeps scanning", async () => {
     render(<ScanView initialScans={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
