@@ -12,12 +12,13 @@ import { shownBoxes } from "@/lib/game-boxes/shown-boxes";
 import { describeRuns } from "@/lib/number-runs";
 import { toCatalogPhoto } from "@/lib/photo-url";
 import { normalizePlatforms } from "@/lib/platforms";
-import { shownScreenDetails } from "@/lib/screen-details";
+import { correctScreenDetails } from "@/lib/screen-details";
 import { ownedVolumes } from "@/lib/volumes";
 import { automaticSeries, effectiveSeries } from "@/lib/movie-series";
 import {
   getDisplayTitle,
   hasImdbData,
+  hasPublisher,
   type CatalogEntry,
   type MediaType,
   type OwnershipStatus,
@@ -97,6 +98,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
   const seriesLabel = readSeriesLabel(row);
   const shortGenres = correctedShortGenres(row);
   const { details, automaticDetails } = mediaType === "BOOK" ? correctBookDetails(row) : correctDetails(row);
+  const { screen, automaticScreen } = hasImdbData(mediaType) ? correctScreenDetails(row) : {};
   return {
     id: row.id,
     ownership: row.ownership as OwnershipStatus,
@@ -121,7 +123,8 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     bookKindOverride: row.bookKindOverride,
     wantedFormat: row.wantedFormat,
     ...(mediaType === "BOOK" && { illustrators: row.illustrators }),
-    ...((mediaType === "GAME" || mediaType === "BOOK") && { automaticDetails }),
+    ...(screen && { englishTitle: row.englishTitle, outline: row.outline, automaticScreen }),
+    ...(!hasPublisher(mediaType) && { automaticDetails }),
     mediaItem: {
       id: row.mediaItem.id,
       source: row.mediaItem.source,
@@ -144,7 +147,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       seriesName: automaticSeriesName(row),
       comic: row.mediaItem.comic && toComic(row.mediaItem.comic),
       keyReasons: row.mediaItem.keyReasons,
-      ...(hasImdbData(mediaType) && { screen: shownScreenDetails(row.mediaItem) }),
+      ...(screen && { screen }),
     },
   };
 }

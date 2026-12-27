@@ -1,5 +1,6 @@
 import { isReadableBarcode } from "@/lib/barcode-input";
 import { isIsbn, toIsbn13 } from "@/lib/isbn";
+import type { MediaType } from "@/types/media";
 
 type WithBarcode = { barcode?: string | null };
 
@@ -15,11 +16,11 @@ export function copyIsbns(titleIsbn: string | null, copies: WithBarcode[]): (str
   return own.map((isbn, index) => (index === firstWithout ? titleIsbn : isbn));
 }
 
-/** A number typed as a book's ISBN or a game's barcode that can't be one. A barcode saved before is left alone. */
+/** A number typed as a book's ISBN or another title's barcode that can't be one. A barcode saved before is left alone. */
 export function findInvalidBarcode(
   copies: WithBarcode[],
   stored: WithBarcode[],
-  mediaType: "BOOK" | "GAME",
+  mediaType: MediaType,
 ): string | undefined {
   const known = new Set(stored.map(({ barcode }) => barcode));
   return copies

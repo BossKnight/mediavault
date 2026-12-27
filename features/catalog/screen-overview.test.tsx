@@ -11,6 +11,10 @@ const DETAILS: ShownScreenDetails = {
   certification: "PG",
   backdropUrl: "https://image.tmdb.org/t/p/w1280/back.jpg",
   showStatus: null,
+  countries: ["United States of America"],
+  language: "en",
+  originalTitle: null,
+  tagline: null,
 };
 
 function renderEntry(mediaType: MediaType, details: Partial<CatalogEntry["mediaItem"]>, fields: Partial<CatalogEntry> = {}) {
@@ -53,6 +57,21 @@ describe("a movie or TV show's details", () => {
     expect(valueOf("Episode length")).toHaveTextContent("45 min");
     expect(valueOf("Studio")).toHaveTextContent("Discovery");
     expect(valueOf("Series")).toHaveTextContent("Ended");
+  });
+
+  it("show the tagline, a different original title and every studio the user typed", () => {
+    const screenDetails = { ...DETAILS, originalTitle: "Retour vers le futur", tagline: "He was never in time." };
+    renderEntry("MOVIE", { screen: screenDetails }, { automaticScreen: { studios: [] } });
+
+    expect(valueOf("Original title")).toHaveTextContent("Retour vers le futur");
+    expect(screen.getByText("He was never in time.")).toBeInTheDocument();
+    expect(valueOf("Studios")).toHaveTextContent("Universal Pictures, Amblin, Third, Fourth");
+  });
+
+  it("leave out an original title that is already the one shown", () => {
+    renderEntry("MOVIE", { screen: { ...DETAILS, originalTitle: "Example" } });
+
+    expect(screen.queryByText("Original title")).not.toBeInTheDocument();
   });
 
   it("leave out whatever isn't known", () => {

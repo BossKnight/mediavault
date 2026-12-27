@@ -52,7 +52,7 @@ export function correctDetails(row: Corrections & { mediaItem: Automatic }): {
     ...(row.releaseDateOverride && { releaseDate: row.releaseDateOverride.toISOString() }),
     ...(row.developerOverride && { creator: row.developerOverride }),
     ...(row.publisherOverride && { publisher: row.publisherOverride }),
-    ...(row.ageRatingOverride && { esrbRating: row.ageRatingOverride }),
+    ...(mediaItem.mediaType === "GAME" && row.ageRatingOverride && { esrbRating: row.ageRatingOverride }),
     ...(row.genresOverride.length > 0 && { genres: row.genresOverride }),
     ...(row.overviewOverride && { overview: row.overviewOverride }),
   };
