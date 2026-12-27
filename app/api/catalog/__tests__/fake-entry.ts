@@ -3,7 +3,7 @@
 
 import type { GameCopyDetails } from "@/types/media";
 
-type CopyInput = { format?: string | null; edition?: string | null; seasons?: number[]; completeSeries?: boolean; volumes?: number[]; barcode?: string | null; publisher?: string | null; pageCount?: number | null; publicationDate?: string | null } & Partial<GameCopyDetails>;
+type CopyInput = { format?: string | null; edition?: string | null; seasons?: number[]; completeSeries?: boolean; volumes?: number[]; barcode?: string | null; publisher?: string | null; pageCount?: number | null; publicationDate?: string | null; country?: string | null; language?: string | null; translators?: string[] } & Partial<GameCopyDetails>;
 
 const storedCopy = (copy: CopyInput, index: number) => ({
   id: `copy-${index + 1}`,
@@ -17,6 +17,9 @@ const storedCopy = (copy: CopyInput, index: number) => ({
   publisher: copy.publisher ?? null,
   pageCount: copy.pageCount ?? null,
   publicationDate: copy.publicationDate ?? null,
+  country: copy.country ?? null,
+  language: copy.language ?? null,
+  translators: copy.translators ?? [],
   completeness: copy.completeness ?? null,
   hasBox: copy.hasBox ?? false,
   hasManual: copy.hasManual ?? false,
@@ -50,6 +53,10 @@ export function entryRow({
     ageRatingOverride: null,
     overviewOverride: null,
     genresOverride: [],
+    subtitleOverride: null,
+    authorsOverride: [],
+    subjectsOverride: [],
+    illustrators: [],
     bookKindOverride: null,
     wantedFormat: null,
     images: [],
@@ -67,6 +74,8 @@ export function entryRow({
       overview: null,
       genres: [],
       creator: null,
+      authors: [],
+      subtitle: null,
       isbn: null,
       imdbId: null,
       imdbRating: null,

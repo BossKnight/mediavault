@@ -1,12 +1,10 @@
 import { CorrectedField } from "@/features/catalog/corrected-field";
+import { EditListFooter } from "@/features/catalog/edit-list-footer";
 import { GameDetailFields } from "@/features/catalog/game-detail-fields";
 import { OwnedCopies } from "@/features/catalog/owned-copies";
-import { OwnershipField } from "@/features/catalog/ownership-field";
 import { PlatformSelect } from "@/features/catalog/platform-select";
-import { RemoveEntry } from "@/features/catalog/remove-entry";
 import { SortingFields } from "@/features/catalog/sorting-fields";
 import type { EntryForm } from "@/features/catalog/use-entry-form";
-import { LIST_NAMES } from "@/lib/added-notice";
 import { MAX_TITLE_LENGTH, type CatalogEntry } from "@/types/media";
 
 interface EditMainTabProps {
@@ -14,9 +12,9 @@ interface EditMainTabProps {
   form: EntryForm;
 }
 
-/** What the title is, and the copies owned or wanted. */
+/** What the game is, and the copies owned or wanted. */
 export function EditMainTab({ entry, form }: EditMainTabProps) {
-  const { fields, setField, pending } = form;
+  const { fields, setField } = form;
 
   return (
     <div className="flex flex-col gap-6">
@@ -30,9 +28,7 @@ export function EditMainTab({ entry, form }: EditMainTabProps) {
             onChange={(title) => setField("titleOverride", title)}
           />
           <SortingFields entry={entry} form={form} />
-          {entry.mediaItem.mediaType === "GAME" && (
-            <GameDetailFields entry={entry} fields={fields} setField={setField} />
-          )}
+          <GameDetailFields entry={entry} fields={fields} setField={setField} />
         </div>
         <div className="min-w-0">
           {fields.ownership === "OWNED" ? (
@@ -52,17 +48,7 @@ export function EditMainTab({ entry, form }: EditMainTabProps) {
           )}
         </div>
       </div>
-      <div className="flex flex-col gap-4 border-t border-border pt-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="sm:w-72">
-          <OwnershipField
-            value={fields.ownership}
-            saved={entry.ownership}
-            disabled={pending !== null}
-            onChange={(ownership) => setField("ownership", ownership)}
-          />
-        </div>
-        <RemoveEntry list={LIST_NAMES[entry.ownership]} removing={pending === "delete"} onRemove={form.remove} />
-      </div>
+      <EditListFooter entry={entry} form={form} />
     </div>
   );
 }

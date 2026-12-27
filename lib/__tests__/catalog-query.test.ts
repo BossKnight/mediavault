@@ -23,6 +23,9 @@ function makeRow(id: string) {
     copies: [],
     images: [],
     genresOverride: [],
+    authorsOverride: [],
+    subjectsOverride: [],
+    illustrators: [],
     createdAt: date,
     updatedAt: date,
     mediaItem: {

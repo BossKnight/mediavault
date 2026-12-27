@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { StepDirection } from "@/features/catalog/step-buttons";
-import { type EditTab, TabbedEditForm } from "@/features/catalog/tabbed-edit-form";
+import { TabbedEditForm } from "@/features/catalog/tabbed-edit-form";
+import type { EditTab } from "@/features/catalog/use-edit-tabs";
 import { getDisplayTitle, type CatalogEntry } from "@/types/media";
 
 /** The list an entry was opened from, as far as it's loaded. */

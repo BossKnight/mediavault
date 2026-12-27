@@ -8,12 +8,14 @@ interface ChoiceSelectProps {
   label: string;
   value: string | null;
   choices: readonly string[];
+  // How a choice is shown, where that differs.
+  nameOf?: (choice: string) => string;
   canClear?: boolean;
   onChange: (choice: string | null) => void;
 }
 
 /** A menu of fixed choices, or none of them. */
-export function ChoiceSelect({ label, value, choices, canClear = true, onChange }: ChoiceSelectProps) {
+export function ChoiceSelect({ label, value, choices, nameOf = (choice) => choice, canClear = true, onChange }: ChoiceSelectProps) {
   const labelId = useId();
 
   return (
@@ -29,7 +31,7 @@ export function ChoiceSelect({ label, value, choices, canClear = true, onChange 
           {canClear && <SelectItem value={NOT_SET}>Not set</SelectItem>}
           {choices.map((choice) => (
             <SelectItem key={choice} value={choice}>
-              {choice}
+              {nameOf(choice)}
             </SelectItem>
           ))}
         </SelectContent>

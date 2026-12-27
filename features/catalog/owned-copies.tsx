@@ -56,7 +56,6 @@ export function OwnedCopies({ mediaItem, copies, seasonsNeedReview, onChange, ha
         mediaType={mediaItem.mediaType}
         initialCopies={copies}
         hasGameDetails={hasGameDetails}
-        printings={mediaItem.mediaType === "BOOK" ? (mediaItem.source === "MANUAL" ? "typed" : "looked-up") : undefined}
         seasonCount={seasonCount}
         releasedVolumes={releasedVolumes}
         covers={covers}
