@@ -58,8 +58,33 @@ const isSameEpisode = (a: Episode, b: Episode) =>
   a.runtimeMinutes === b.runtimeMinutes;
 
 /**
+ * Deletes what TMDB no longer lists, except what someone rated or corrected. It runs after everything else
+ * is stored, so that an episode moved out of a dropped season isn't deleted with it.
+ */
+function removeDropped(show: Show, seasons: Season[], episodes: Episode[]) {
+  return [
+    prisma.episode.deleteMany({
+      where: {
+        season: { mediaItemId: show.id },
+        tmdbId: { notIn: episodes.map(({ tmdbId }) => tmdbId) },
+        edits: { none: {} },
+      },
+    }),
+    prisma.season.deleteMany({
+      where: {
+        mediaItemId: show.id,
+        tmdbId: { notIn: seasons.map(({ tmdbId }) => tmdbId) },
+        edits: { none: {} },
+        // One kept for its edits needs its season.
+        episodes: { none: {} },
+      },
+    }),
+  ];
+}
+
+/**
  * Makes a show's stored seasons and episodes match TMDB's, and returns how many episodes
- * it has. When TMDB lists none, what's stored stays.
+ * TMDB lists. When TMDB lists none, what's stored stays.
  */
 export async function updateShowEpisodes(show: Show, now = new Date()): Promise<number> {
   const found = await getTmdbSeasons(show.externalId);
@@ -78,13 +103,7 @@ export async function updateShowEpisodes(show: Show, now = new Date()): Promise<
     ...seasons.map((season) => prisma.season.upsert({ where: { tmdbId: season.tmdbId }, create: season, update: season })),
     prisma.episode.createMany({ data: episodes.filter(({ tmdbId }) => !storedById.has(tmdbId)), skipDuplicates: true }),
     ...changed.map((episode) => prisma.episode.update({ where: { tmdbId: episode.tmdbId }, data: episode })),
-    // Last, so that an episode moved out of a removed season isn't deleted with it.
-    prisma.episode.deleteMany({
-      where: { season: { mediaItemId: show.id }, tmdbId: { notIn: episodes.map(({ tmdbId }) => tmdbId) } },
-    }),
-    prisma.season.deleteMany({
-      where: { mediaItemId: show.id, tmdbId: { notIn: seasons.map(({ tmdbId }) => tmdbId) } },
-    }),
+    ...removeDropped(show, seasons, episodes),
   ]);
   return episodes.length;
 }
@@ -93,7 +112,13 @@ export async function updateShowEpisodes(show: Show, now = new Date()): Promise<
 async function findDueShows(now: Date): Promise<Show[]> {
   const shows = await prisma.mediaItem.findMany({
     where: { source: "TMDB", mediaType: "TV", progress: { some: {} } },
-    select: { id: true, externalId: true, showStatus: true, seasons: { select: { checkedAt: true }, take: 1 } },
+    select: {
+      id: true,
+      externalId: true,
+      showStatus: true,
+      // The latest, because a season TMDB dropped keeps its old date.
+      seasons: { select: { checkedAt: true }, orderBy: { checkedAt: "desc" }, take: 1 },
+    },
   });
   return shows
     .map((show) => ({ ...show, checkedAt: show.seasons[0]?.checkedAt.getTime() ?? 0 }))

@@ -150,6 +150,7 @@ model Season {
   checkedAt   DateTime
 
   episodes Episode[]
+  edits    SeasonEdit[]
 
   @@index([mediaItemId])
 }
@@ -164,7 +165,49 @@ model Episode {
   airDate        DateTime?
   runtimeMinutes Int?
 
+  edits EpisodeEdit[]
+
   @@index([seasonId])
+}
+
+// One user's rating of a season, and their corrections to it (lib/season-edits.ts). Null follows
+// TMDB. There is no row while everything does. A season with one stays when TMDB drops it.
+model SeasonEdit {
+  progressId String
+  progress   UserMediaProgress @relation(fields: [progressId], references: [id], onDelete: Cascade)
+  seasonId   Int
+  season     Season            @relation(fields: [seasonId], references: [tmdbId], onDelete: Cascade)
+
+  rating           Int? // 1-5
+  numberOverride   Int?
+  nameOverride     String?
+  overviewOverride String?
+  airDateOverride  DateTime?
+  coverUrlOverride String?
+
+  @@id([progressId, seasonId])
+  @@index([seasonId])
+}
+
+// The same for an episode.
+model EpisodeEdit {
+  progressId String
+  progress   UserMediaProgress @relation(fields: [progressId], references: [id], onDelete: Cascade)
+  episodeId  Int
+  episode    Episode           @relation(fields: [episodeId], references: [tmdbId], onDelete: Cascade)
+
+  rating           Int? // 1-5
+  numberOverride   Int?
+  nameOverride     String?
+  overviewOverride String?
+  airDateOverride  DateTime?
+  runtimeOverride  Int?
+  // Always typed, because TMDB's answers have only one name.
+  originalTitle    String?
+  englishTitle     String?
+
+  @@id([progressId, episodeId])
+  @@index([episodeId])
 }
 
 enum CreditKind {
@@ -307,6 +350,10 @@ model UserMediaProgress {
 
   // Games only: the box fronts known for each platform owned or wanted.
   boxes GameBox[]
+
+  // TV only: the user's ratings of and corrections to its seasons and episodes.
+  seasonEdits  SeasonEdit[]
+  episodeEdits EpisodeEdit[]
 
   // Per-user corrections for when the shared MediaItem's title or cover is
   // missing or wrong: free-tier metadata providers (especially Open

@@ -12,21 +12,39 @@ interface PlotFieldProps extends Pick<EntryForm, "fields" | "setField"> {
 
 /** The plot, open to the user's own wording. */
 export function PlotField({ entry, label, rows, fields, setField }: PlotFieldProps) {
-  const automatic = automaticFields(entry).overview;
+  return (
+    <CorrectedPlot
+      label={label}
+      rows={rows}
+      value={fields.overview}
+      automatic={automaticFields(entry).overview}
+      onChange={(overview) => setField("overview", overview)}
+    />
+  );
+}
 
+interface CorrectedPlotProps extends Pick<PlotFieldProps, "label" | "rows"> {
+  value: string;
+  // What the provider says.
+  automatic: string;
+  onChange: (value: string) => void;
+}
+
+/** The plot of a title, season or episode. */
+export function CorrectedPlot({ label, rows, value, automatic, onChange }: CorrectedPlotProps) {
   return (
     <div className="flex flex-col items-start gap-3 text-sm">
       <label className="flex w-full flex-col gap-1.5">
         <span className="font-medium text-surface-foreground">{label}</span>
         <Textarea
           rows={rows}
-          value={fields.overview}
+          value={value}
           maxLength={MAX_OVERVIEW_LENGTH}
-          onChange={(event) => setField("overview", event.target.value)}
+          onChange={(event) => onChange(event.target.value)}
         />
       </label>
-      {automatic && fields.overview.trim() !== automatic.trim() && (
-        <Button type="button" variant="secondary" size="sm" onClick={() => setField("overview", automatic)}>
+      {automatic && value.trim() !== automatic.trim() && (
+        <Button type="button" variant="secondary" size="sm" onClick={() => onChange(automatic)}>
           Reset to the original {label.toLowerCase()}
         </Button>
       )}

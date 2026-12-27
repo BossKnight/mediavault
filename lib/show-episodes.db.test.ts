@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { updateEpisodes, updateShowEpisodes } from "@/lib/show-episodes";
 
 const NOW = new Date("2026-06-30T16:00:00Z");
+const LATER = new Date(NOW.getTime() + 8 * 24 * 60 * 60 * 1000);
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000);
 
 // TMDB's shows by id, and every request made for one.
@@ -116,6 +117,29 @@ describe("updateShowEpisodes", () => {
       { tmdbId: 103 },
     ]);
     expect(await prisma.season.count()).toBe(1);
+  });
+
+  it("keeps what TMDB drops when someone rated or edited it", async () => {
+    const show = await addShow("1");
+    shows["1"] = [
+      season(11, 1, [episode(100, 1)]),
+      season(12, 2, [episode(101, 1), episode(102, 2)]),
+      season(13, 3, [episode(103, 1)]),
+    ];
+    await updateShowEpisodes(show, NOW);
+    const user = await prisma.user.create({ data: { email: "rater@example.com", passwordHash: "unused" } });
+    const { id: progressId } = await prisma.userMediaProgress.create({ data: { userId: user.id, mediaItemId: show.id } });
+    await prisma.episodeEdit.create({ data: { progressId, episodeId: 101, rating: 4 } });
+    shows["1"] = [season(11, 1, [episode(100, 1)])];
+
+    await updateShowEpisodes(show, LATER);
+
+    expect((await readEpisodes()).map(({ tmdbId }) => tmdbId)).toEqual([100, 101]);
+    // The dropped season stays for its rated episode, and doesn't make the show look overdue.
+    expect((await prisma.season.findMany({ orderBy: { number: "asc" } })).map(({ tmdbId }) => tmdbId)).toEqual([11, 12]);
+    asked = [];
+    await updateEpisodes(LATER);
+    expect(asked).toEqual([]);
   });
 
   it("keeps what's stored when TMDB no longer has the show", async () => {

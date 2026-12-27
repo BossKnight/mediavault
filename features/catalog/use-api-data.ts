@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export type ApiDataState<Data> = { status: "loading" } | { status: "error" } | { status: "ready"; data: Data };
 
-/** Loads what a list leaves out to stay light. A changed `version` loads it again, showing the earlier data meanwhile. */
-export function useApiData<Data>(url: string, version?: unknown): ApiDataState<Data> {
+/** Loads what a list leaves out to stay light. A changed `version`, or `reload`, loads it again, showing the earlier data meanwhile. */
+export function useApiData<Data>(url: string, version?: unknown): ApiDataState<Data> & { reload: () => void } {
   const [state, setState] = useState<ApiDataState<Data>>({ status: "loading" });
+  const [reloads, setReloads] = useState(0);
+  const reload = useCallback(() => setReloads((count) => count + 1), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -21,7 +23,7 @@ export function useApiData<Data>(url: string, version?: unknown): ApiDataState<D
 
     void load();
     return () => controller.abort();
-  }, [url, version]);
+  }, [url, version, reloads]);
 
-  return state;
+  return { ...state, reload };
 }

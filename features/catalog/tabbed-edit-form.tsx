@@ -1,7 +1,6 @@
-import { Button } from "@/components/ui/button";
-import { ErrorMessage } from "@/components/ui/error-message";
 import { Tabs } from "@/components/ui/tabs";
-import { StepButtons, type StepDirection } from "@/features/catalog/step-buttons";
+import { EditFooter, type EditSteps } from "@/features/catalog/edit-footer";
+import type { StepDirection } from "@/features/catalog/step-buttons";
 import { type EditTab, useEditTabs } from "@/features/catalog/use-edit-tabs";
 import { useEntryForm } from "@/features/catalog/use-entry-form";
 import { LIST_NAMES } from "@/lib/added-notice";
@@ -12,7 +11,7 @@ interface TabbedEditFormProps {
   tab: EditTab;
   onTabChange: (tab: EditTab) => void;
   // null when the entry wasn't opened from a list.
-  steps: { canStep: Record<StepDirection, boolean>; onStep: (direction: StepDirection) => void } | null;
+  steps: EditSteps | null;
   // The button that led to this entry, which gets focus back.
   steppedBy: StepDirection | null;
   onSaved: (entry: CatalogEntry) => void;
@@ -47,16 +46,15 @@ export function TabbedEditForm({
         value={tabs.some(({ id }) => id === tab) ? tab : "main"}
         onChange={onTabChange}
       />
-      {error && <ErrorMessage message={error} />}
-      <div className="flex shrink-0 items-center gap-2 border-t border-border pt-4">
-        {steps && <StepButtons {...steps} disabled={pending !== null} focusOnMount={steppedBy} />}
-        <Button variant="ghost" onClick={onCancel} disabled={pending !== null} className="ml-auto">
-          Cancel
-        </Button>
-        <Button onClick={form.save} disabled={pending !== null}>
-          {pending === "save" ? "Saving..." : saveLabel}
-        </Button>
-      </div>
+      <EditFooter
+        error={error}
+        steps={steps}
+        steppedBy={steppedBy}
+        disabled={pending !== null}
+        saveLabel={pending === "save" ? "Saving..." : saveLabel}
+        onSave={form.save}
+        onCancel={onCancel}
+      />
     </div>
   );
 }
