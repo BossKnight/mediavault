@@ -44,6 +44,16 @@ const MANUAL_HEADING = {
   description: "Type the details yourself. Automatic updates won't change them.",
 };
 
+const OWNED_BOOK_HEADING = {
+  title: "You may already have this book",
+  description: "Your copy has no ISBN yet, so this one can be saved to it.",
+};
+
+function confirmHeading(selected: UnifiedSearchResult | null) {
+  if (selected?.source === "MANUAL") return MANUAL_HEADING;
+  return selected?.ownedEntryId ? OWNED_BOOK_HEADING : STEP_HEADINGS.confirm;
+}
+
 interface AddItemModalProps {
   // Controlled by AddItemButton (features/catalog/lazy-modals.tsx), which
   // renders the trigger so it doesn't wait on this module to load.
@@ -94,6 +104,8 @@ export function AddItemModal({
   const [barcodeMatches, setBarcodeMatches] = useState<UnifiedSearchResult[]>([]);
   const [scannedCode, setScannedCode] = useState<string | null>(null);
   const [scannedGame, setScannedGame] = useState<ScannedGame | null>(null);
+  // The printing a scan found, when the user's own book was picked in its place.
+  const [separateBook, setSeparateBook] = useState<UnifiedSearchResult | null>(null);
   const [selected, setSelected] = useState<UnifiedSearchResult | null>(draft?.result ?? null);
   const [copies, setCopies] = useState<CopyFields[]>(draft?.copies ?? []);
   // The entry just saved, shown on the confirmation step.
@@ -131,6 +143,7 @@ export function AddItemModal({
     photos.clear();
     setStep("search");
     setSelected(null);
+    setSeparateBook(null);
     setAdded(null);
     setCopies([]);
     setScannedCode(null);
@@ -176,11 +189,17 @@ export function AddItemModal({
   // the first place. If the code turned out to be a book's ISBN, the media
   // type tab switches to match even if a different tab was active.
   function handleBarcodeResults({ results, game }: BarcodeMatches, code: string) {
-    const [first] = results;
+    const [first, second] = results;
     if (!first) return;
     setScannedCode(code);
     setScannedGame(game ?? null);
     setMediaType(first.mediaType);
+    // The found printing looks like the better match, so listing both leads to adding the book twice.
+    if (first.ownedEntryId && second && !second.ownedEntryId && results.length === 2) {
+      setSeparateBook(second);
+      pick(first, code);
+      return;
+    }
     const isShared = (hasPublisher(first.mediaType) || first.mediaType === "BOOK") && results.length > 1;
     if (isShared || game?.isCertain === false) {
       setBarcodeMatches(results);
@@ -206,7 +225,7 @@ export function AddItemModal({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        {...(step === "confirm" && selected?.source === "MANUAL" ? MANUAL_HEADING : STEP_HEADINGS[step])}
+        {...(step === "confirm" ? confirmHeading(selected) : STEP_HEADINGS[step])}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocusTo.current?.focus();
@@ -265,6 +284,7 @@ export function AddItemModal({
             copies={copies}
             onCopiesChange={setCopies}
             save={save}
+            onAddSeparately={selected.ownedEntryId && separateBook ? () => setSelected(separateBook) : undefined}
             primaryOwnership={selected.ownedEntryId ? "OWNED" : primaryOwnership}
             onOpenExisting={
               onOpenExisting &&
