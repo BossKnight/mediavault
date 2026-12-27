@@ -347,7 +347,8 @@ curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/imdb
 RAWG only has promo art, so a game's cover comes from [IGDB](https://www.igdb.com) when it's added or
 refreshed. Games are matched by title, and by release year when several share one. A game that can't
 be matched keeps RAWG's art. `/api/cron/covers` looks again once a day (12:00 UTC) for up to 400 games
-without a box cover, or whose series was never looked up.
+without a box cover, or whose series was never looked up. A game IGDB gives an error for is
+skipped until the next run, and three errors in a row stop the run and record it as failed.
 
 RAWG lists Pokémon versions sold separately as one game, such as "Pokémon X, Y".
 `lib/external-apis/game-versions.ts` separates them, so each version is its own title with its own box
