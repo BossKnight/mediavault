@@ -56,12 +56,12 @@ describe("lookupMediaDetails", () => {
   });
 
   it("fetches a game's details from RAWG", async () => {
-    fetchMock.mockResolvedValue(json({ id: 5286, name: "Destroy All Humans!", developers: [{ name: "Pandemic" }], publishers: [{ name: "THQ" }], esrb_rating: { name: "Teen" }, metacritic: 74 }));
+    fetchMock.mockResolvedValue(json({ id: 5286, name: "Destroy All Humans!", developers: [{ name: "Pandemic" }], publishers: [{ name: "THQ" }], esrb_rating: { name: "Teen" }, metacritic_platforms: [{ metascore: 74, platform: { name: "PlayStation 2" } }, { metascore: 76 }] }));
 
     const result = await lookupMediaDetails({ source: "RAWG", externalId: "5286", mediaType: "GAME" });
 
     expect(requestedUrl().pathname).toBe("/api/games/5286");
-    expect(result).toMatchObject({ creator: "Pandemic", publisher: "THQ", esrbRating: "T", metacriticScore: 74 });
+    expect(result).toMatchObject({ creator: "Pandemic", publisher: "THQ", esrbRating: "T", metacriticScores: [{ platform: "PS2", score: 74 }] });
   });
 
   it("returns null when the provider has no such title", async () => {

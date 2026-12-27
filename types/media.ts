@@ -183,6 +183,9 @@ export interface KeyReason {
   description: string;
 }
 
+/** A game's Metacritic score on one platform, 0 to 100. A type, since Prisma's JSON columns don't take interfaces. */
+export type PlatformScore = { platform: string; score: number };
+
 /**
  * A single search result, normalized from whichever external provider
  * produced it. This is the shape every provider adapter must return, and the
@@ -215,9 +218,9 @@ export interface UnifiedSearchResult {
   originalReleaseDate?: string | null;
   // Games only, from the details lookup. A comic's is in `comic` or `publication`.
   publisher?: string | null;
-  // Games only, from the details lookup. The score is Metacritic's, 0 to 100.
+  // Games only, from the details lookup.
   esrbRating?: string | null;
-  metacriticScore?: number | null;
+  metacriticScores?: PlatformScore[];
   // Books only, from the details lookup: every author, and the subtitle if the title doesn't include it.
   authors?: string[];
   subtitle?: string | null;
@@ -455,7 +458,8 @@ export interface CatalogEntry {
     publisher?: string | null;
     // Games only. Null when it isn't known.
     esrbRating?: string | null;
-    metacriticScore?: number | null;
+    // Games only: for the platforms the user owns, or the one they want.
+    metacriticScores?: PlatformScore[];
     // Books only: the first author, whom it's filed under. Null when unknown.
     author?: BookAuthor | null;
     // Books only: every author, the first one first.

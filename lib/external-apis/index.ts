@@ -60,7 +60,8 @@ async function withBoxDetails(game: UnifiedSearchResult | null): Promise<Unified
       ...found,
       creator: game.creator ?? found.creator,
       publisher: game.publisher ?? found.publisher,
-      esrbRating: game.esrbRating ?? found.esrbRating,
+      // RAWG's ESRB ratings are often wrong, such as Adults Only for a Mature game.
+      esrbRating: found.esrbRating ?? game.esrbRating,
     };
   } catch (error) {
     // A missing cover or series isn't worth failing over. The daily update tries again.

@@ -14,6 +14,7 @@ import { describeRuns } from "@/lib/number-runs";
 import { toCatalogPhoto } from "@/lib/photo-url";
 import { normalizePlatforms } from "@/lib/platforms";
 import { correctScreenDetails } from "@/lib/screen-details";
+import { scoresOnPlatforms } from "@/lib/metacritic";
 import { ownedVolumes } from "@/lib/volumes";
 import { automaticSeries, effectiveSeries } from "@/lib/movie-series";
 import {
@@ -142,7 +143,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       ...details,
       title,
       ...(title !== row.mediaItem.title && { providerTitle: row.mediaItem.title }),
-      ...(mediaType === "GAME" && { metacriticScore: row.mediaItem.metacriticScore }),
+      ...(mediaType === "GAME" && { metacriticScores: scoresOnPlatforms(row.mediaItem.metacriticScores, boxPlatforms(row, copies)) }),
       ...(mediaType === "BOOK" && {
         author: readAuthor(correctedItem.creator),
         bookKind: readBookKind(correctedItem),
