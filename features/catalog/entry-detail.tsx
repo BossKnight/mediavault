@@ -18,7 +18,7 @@ const EntryEditForm = dynamic(() => loadEditForm().then((mod) => mod.EntryEditFo
 const loadEditDialog = () => import("@/features/catalog/entry-edit-dialog");
 const EntryEditDialog = dynamic(() => loadEditDialog().then((mod) => mod.EntryEditDialog), { ssr: false });
 
-const opensEditDialog = (mediaType: MediaType) => mediaType === "GAME";
+const opensEditDialog = (mediaType: MediaType) => mediaType === "GAME" || mediaType === "BOOK";
 
 export interface EntryDetailProps {
   entry: CatalogEntry;

@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EntryEditForm } from "@/features/catalog/entry-edit-form";
 import { copy, makeEntry } from "@/features/catalog/__tests__/entry-fixtures";
-import type { BookKind, CatalogEntry } from "@/types/media";
+import type { CatalogEntry } from "@/types/media";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -76,19 +76,19 @@ describe("EntryEditForm saving", () => {
 });
 
 describe("EntryEditForm plot", () => {
-  const book = makeEntry("BOOK");
-  book.mediaItem.overview = "A leather-look edition.";
+  const movie = makeEntry("MOVIE");
+  movie.mediaItem.overview = "A leather-look edition.";
   const plotField = () => screen.getByLabelText("Plot");
 
   it("saves the user's own plot, on the wishlist too", async () => {
-    renderForm({ ...book, ownership: "WISHLIST" });
+    renderForm({ ...movie, ownership: "WISHLIST" });
     fireEvent.change(plotField(), { target: { value: " A count leaves home. " } });
 
     expect(await savedBody()).toMatchObject({ overviewOverride: "A count leaves home." });
   });
 
   it("keeps following the automatic plot when it isn't changed", async () => {
-    renderForm(book);
+    renderForm(movie);
 
     const body = await savedBody();
 
@@ -97,7 +97,7 @@ describe("EntryEditForm plot", () => {
   });
 
   it("goes back to the automatic plot", () => {
-    const own = { ...book, mediaItem: { ...book.mediaItem, overview: "Mine." }, automaticDetails: { overview: "Theirs." } };
+    const own = { ...movie, mediaItem: { ...movie.mediaItem, overview: "Mine." }, automaticDetails: { overview: "Theirs." } };
     renderForm(own);
 
     clickButton("Reset to the original plot");
@@ -184,15 +184,6 @@ describe("EntryEditForm series", () => {
     expect(await savedBody()).toMatchObject({ seriesOverride: null });
   });
 
-  it("groups a book with its series, without the hint about remakes", async () => {
-    renderForm(makeEntry("BOOK"));
-    openSeries();
-    expect(screen.queryByText(/Reboot/)).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Series"), { target: { value: "The Dark Tower" } });
-
-    expect(await savedBody()).toMatchObject({ seriesOverride: "The Dark Tower", seriesPosition: null });
-  });
-
   it("groups a show with its series, keeping a place already set", async () => {
     renderForm(makeEntry("TV", { seriesPosition: 2 }));
     expect(screen.queryByText(/Reboot/)).not.toBeInTheDocument();
@@ -263,44 +254,6 @@ describe("EntryEditForm sort title", () => {
 
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("You can still save it."));
     expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
-  });
-});
-
-describe("EntryEditForm book kind", () => {
-  const makeBook = (bookKind: BookKind | null, bookKindOverride: BookKind | null = null) => {
-    const book = makeEntry("BOOK", { bookKindOverride });
-    return { ...book, mediaItem: { ...book.mediaItem, bookKind } };
-  };
-
-  it("shows the automatic kind and keeps following it", async () => {
-    renderForm(makeBook("FICTION"));
-
-    expect(screen.getByRole("button", { name: "Fiction", pressed: true })).toBeInTheDocument();
-    expect(await savedBody()).toMatchObject({ bookKindOverride: null });
-  });
-
-  it("saves a choice for a book that isn't set", async () => {
-    renderForm(makeBook(null));
-    expect(screen.getByText(/^Not set/)).toBeInTheDocument();
-
-    clickButton("Non-fiction");
-
-    expect(await savedBody()).toMatchObject({ bookKindOverride: "NONFICTION" });
-  });
-
-  it("goes back to the automatic kind", async () => {
-    renderForm(makeBook("FICTION", "NONFICTION"));
-
-    clickButton("Reset to automatic (Fiction)");
-
-    expect(screen.getByRole("button", { name: "Fiction", pressed: true })).toBeInTheDocument();
-    expect(await savedBody()).toMatchObject({ bookKindOverride: null });
-  });
-
-  it("is offered for books only", () => {
-    renderForm(makeEntry("MOVIE"));
-
-    expect(screen.queryByRole("group", { name: "Category" })).not.toBeInTheDocument();
   });
 });
 

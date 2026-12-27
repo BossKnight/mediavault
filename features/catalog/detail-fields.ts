@@ -1,6 +1,6 @@
 import type { CatalogEntry } from "@/types/media";
 
-/** Corrections to a title's details, as the API takes them. Only games take more than the overview. */
+/** Corrections to a title's details, as the API takes them. Only games take all of them. */
 export interface DetailCorrections {
   releaseDateOverride: string | null;
   developerOverride: string | null;

@@ -118,6 +118,26 @@ describe("fillMissingDetails", () => {
     });
   });
 
+  it("adds every author and the subtitle to a book saved before they were kept, only once", async () => {
+    const names = { authors: [{ name: "R. L. Stine" }, { name: "A. Coauthor" }], subtitle: "They slither, they slide, and they are coming for you" };
+    vi.stubGlobal("fetch", async () => Response.json({ [`ISBN:${ISBN}`]: { key: "/books/OL1M", title: "Go Eat Worms!", ...names } }));
+    const complete = { releaseDate: ADDED, coverUrl: "x", overview: "x", genres: ["x"], creator: "R. L. Stine" };
+    const id = await addTitle({ mediaType: "BOOK", isbn: ISBN, ...complete });
+    const notDue = new Date("2026-01-10");
+
+    expect(await fillMissingDetails(notDue)).toEqual({ checked: 1, updated: 1 });
+    expect(await stored(id)).toMatchObject({ authors: ["R. L. Stine", "A. Coauthor"], subtitle: names.subtitle, title: "Monster Blood" });
+    expect(await fillMissingDetails(notDue)).toEqual({ checked: 0, updated: 0 });
+  });
+
+  it("asks only once about a book whose authors no source lists", async () => {
+    const id = await addTitle({ mediaType: "BOOK", isbn: ISBN, creator: "R. L. Stine", releaseDate: ADDED, coverUrl: "x", overview: "x", genres: ["x"] });
+
+    await fillMissingDetails(new Date("2026-01-10"));
+
+    expect(await stored(id)).toMatchObject({ authors: ["R. L. Stine"], subtitle: null });
+  });
+
   it("asks the next source for a plot when the first only has release history", async () => {
     rawgGame = { name: "Rare Replay", description_raw: "Rare Replay is a game compilation developed by Rare." };
     const id = await addTitle(GAME);

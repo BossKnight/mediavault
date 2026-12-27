@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { readAuthor } from "@/lib/book-author";
-import { readEntryGenres } from "@/lib/book-genres";
+import { correctBookDetails, correctedShortGenres, withCorrectedBook } from "@/lib/book-details";
 import { readBookKind } from "@/lib/book-kind";
 import { copyIsbns } from "@/lib/copy-isbns";
 import { bestCoverUrl } from "@/lib/covers";
@@ -56,7 +56,8 @@ function readSeriesLabel(row: ProgressWithMediaItem): string | undefined {
   return readComicSeries(row.mediaItem, row.seriesOverride)?.name;
 }
 
-function automaticSeriesName({ mediaItem }: ProgressWithMediaItem): string | null {
+function automaticSeriesName(row: ProgressWithMediaItem): string | null {
+  const mediaItem = withCorrectedBook(row);
   if (mediaItem.mediaType !== "COMIC") return automaticSeries(mediaItem)?.name ?? null;
   const series = readComicSeries(mediaItem);
   return series && describeComicSeries(series);
@@ -76,7 +77,7 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
   const legacy = row.copies.length === 0 ? legacyCopies(row, mediaType) : null;
   const readCopies = legacy
     ? legacy.copies.map((copy) => ({ id: null, ...copy }))
-    : row.copies.map(({ id, format, edition, seasons, completeSeries, volumes, barcode, publisher, pageCount, publicationDate, variantName, variantCoverUrl, completeness, hasBox, hasManual, region }) => ({
+    : row.copies.map(({ id, format, edition, seasons, completeSeries, volumes, barcode, publisher, pageCount, publicationDate, country, language, translators, variantName, variantCoverUrl, completeness, hasBox, hasManual, region }) => ({
         id,
         format,
         edition,
@@ -84,16 +85,17 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
         completeSeries,
         barcode,
         ...(mediaType === "MANGA" ? { volumes } : {}),
-        ...(mediaType === "BOOK" ? { publisher, pageCount, publicationDate } : {}),
+        ...(mediaType === "BOOK" ? { publisher, pageCount, publicationDate, country, language, translators } : {}),
         ...(mediaType === "COMIC" ? { variantName, variantCoverUrl } : {}),
         ...(mediaType === "GAME" ? { completeness, hasBox, hasManual, region } : {}),
       }));
+  const correctedItem = withCorrectedBook(row);
   const isbns = mediaType === "BOOK" ? copyIsbns(row.mediaItem.isbn, readCopies) : null;
   const copies = isbns ? readCopies.map((copy, index) => ({ ...copy, isbn: isbns[index] ?? null })) : readCopies;
-  const seriesNumber = effectiveSeries(row.mediaItem, row.seriesOverride)?.numberLabel;
+  const seriesNumber = effectiveSeries(correctedItem, row.seriesOverride)?.numberLabel;
   const seriesLabel = readSeriesLabel(row);
-  const shortGenres = readEntryGenres(row);
-  const { details, automaticDetails } = correctDetails(row);
+  const shortGenres = correctedShortGenres(row);
+  const { details, automaticDetails } = mediaType === "BOOK" ? correctBookDetails(row) : correctDetails(row);
   return {
     id: row.id,
     ownership: row.ownership as OwnershipStatus,
@@ -120,7 +122,8 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
     ...(shortGenres && { shortGenres }),
     bookKindOverride: row.bookKindOverride,
     wantedFormat: row.wantedFormat,
-    ...(mediaType === "GAME" && { automaticDetails }),
+    ...(mediaType === "BOOK" && { illustrators: row.illustrators }),
+    ...((mediaType === "GAME" || mediaType === "BOOK") && { automaticDetails }),
     mediaItem: {
       id: row.mediaItem.id,
       source: row.mediaItem.source,
@@ -132,8 +135,8 @@ export function toCatalogEntry(row: ProgressWithMediaItem): CatalogEntry {
       ...details,
       ...(mediaType === "GAME" && { metacriticScore: row.mediaItem.metacriticScore }),
       ...(mediaType === "BOOK" && {
-        author: readAuthor(row.mediaItem.creator),
-        bookKind: readBookKind(row.mediaItem),
+        author: readAuthor(correctedItem.creator),
+        bookKind: readBookKind(correctedItem),
       }),
       isbn: row.mediaItem.isbn,
       imdbId: row.mediaItem.imdbId,

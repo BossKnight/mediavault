@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { cleanBarcodeInput, withoutEanZero } from "@/lib/barcode-input";
+import { BOOK_COUNTRIES, BOOK_LANGUAGES } from "@/lib/book-origin";
 import { GAME_REGIONS } from "@/lib/game-copy";
 import { sortedUnique } from "@/lib/number-runs";
+import { nameListSchema } from "@/lib/name-list-schema";
 import { MAX_PLATFORM_LENGTH, canonicalPlatform } from "@/lib/platforms";
 import { parsePublicationDate } from "@/lib/publication-date";
 import { isVerseDbImage } from "@/lib/versedb-image";
@@ -72,6 +74,9 @@ const copyInputSchema = z.object({
     .nullish()
     .transform((value) => value ?? null),
   publicationDate: publicationDateSchema,
+  country: z.enum(BOOK_COUNTRIES, "Choose a country from the list.").nullish(),
+  language: z.enum(BOOK_LANGUAGES, "Choose a language from the list.").nullish(),
+  translators: nameListSchema("translator").optional(),
   variantName: z
     .string()
     .max(MAX_VARIANT_NAME_LENGTH, `Keep each variant name under ${MAX_VARIANT_NAME_LENGTH} characters`)

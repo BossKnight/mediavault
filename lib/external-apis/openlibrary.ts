@@ -11,6 +11,7 @@ import { findOtherEditionCover } from "./openlibrary-covers";
 import type {
   OpenLibraryAuthor,
   OpenLibraryBookData,
+  OpenLibraryEditionRecord,
   OpenLibraryIsbnResponse,
   OpenLibrarySearchResponse,
   OpenLibraryWork,
@@ -18,6 +19,8 @@ import type {
 
 const OPEN_LIBRARY_BASE_URL = "https://openlibrary.org";
 const MIN_GENERAL_SEARCH_LENGTH = 3;
+// Each author takes a request of its own.
+const MAX_AUTHORS_LOADED = 5;
 
 class OpenLibraryApiError extends Error {
   constructor(
@@ -57,12 +60,11 @@ export async function searchOpenLibrary(query: string): Promise<UnifiedSearchRes
   return data.docs.map(normalizeOpenLibrarySearchDoc);
 }
 
-/** The edition Open Library has for an ISBN, or null when it has none. */
-export async function fetchOpenLibraryEdition(isbn: string, signal?: AbortSignal): Promise<OpenLibraryBookData | null> {
+async function fetchByIsbn<Book>(isbn: string, detail: "data" | "details", signal?: AbortSignal): Promise<Book | null> {
   const url = new URL(`${OPEN_LIBRARY_BASE_URL}/api/books`);
   url.searchParams.set("bibkeys", `ISBN:${isbn}`);
   url.searchParams.set("format", "json");
-  url.searchParams.set("jscmd", "data");
+  url.searchParams.set("jscmd", detail);
 
   const response = await fetch(url, {
     headers: { Accept: "application/json" },
@@ -79,8 +81,21 @@ export async function fetchOpenLibraryEdition(isbn: string, signal?: AbortSignal
     );
   }
 
-  const data = (await response.json()) as OpenLibraryIsbnResponse;
+  const data = (await response.json()) as OpenLibraryIsbnResponse<Book>;
   return data[`ISBN:${isbn}`] ?? null;
+}
+
+/** The edition Open Library has for an ISBN, or null when it has none. */
+export const fetchOpenLibraryEdition = (isbn: string, signal?: AbortSignal) =>
+  fetchByIsbn<OpenLibraryBookData>(isbn, "data", signal);
+
+/** The same edition's own record, which names its language, country and translators. */
+export async function fetchOpenLibraryEditionRecord(
+  isbn: string,
+  signal?: AbortSignal,
+): Promise<OpenLibraryEditionRecord | null> {
+  const book = await fetchByIsbn<{ details?: OpenLibraryEditionRecord }>(isbn, "details", signal);
+  return book?.details ?? null;
 }
 
 /**
@@ -101,6 +116,8 @@ export async function lookupIsbn(isbn: string): Promise<UnifiedSearchResult | nu
   return withCover({
     ...result,
     ...fillBlanks(result, googleResult),
+    authors: result.authors?.length ? result.authors : googleResult.authors,
+    subtitle: result.subtitle ?? googleResult.subtitle,
     publication: fillPublication(result.publication, googleResult.publication),
   });
 }
@@ -117,7 +134,7 @@ async function withCover(book: UnifiedSearchResult): Promise<UnifiedSearchResult
 
 /**
  * Fetches one work (what a title search returns) by its id, e.g. "OL45804W".
- * The first author's name and usually the year take a request each; if one
+ * Each author's name and usually the year take a request each; if one
  * fails, the work is still returned, just without that detail. Returns null when Open
  * Library has no such work; throws when it can't be reached.
  */
@@ -135,16 +152,16 @@ export async function getOpenLibraryWork(workId: string): Promise<UnifiedSearchR
   }
 
   const work = (await response.json()) as OpenLibraryWork;
-  const authorKey = work.authors?.[0]?.author?.key;
-  // The key goes into a URL, so only an author key of the expected shape is followed.
-  const [authorName, firstYear] = await Promise.all([
-    authorKey && /^\/authors\/OL\d+A$/.test(authorKey)
-      ? getOpenLibraryAuthorName(authorKey).catch(() => null)
-      : null,
+  // The keys go into URLs, so only author keys of the expected shape are followed.
+  const authorKeys = (work.authors ?? [])
+    .flatMap(({ author }) => author?.key ?? [])
+    .filter((key) => /^\/authors\/OL\d+A$/.test(key));
+  const [authorNames, firstYear] = await Promise.all([
+    Promise.all(authorKeys.slice(0, MAX_AUTHORS_LOADED).map((key) => getOpenLibraryAuthorName(key).catch(() => null))),
     work.first_publish_date ? null : getFirstPublishYear(workId).catch(() => null),
   ]);
   const publishedWork = firstYear === null ? work : { ...work, first_publish_date: String(firstYear) };
-  return normalizeOpenLibraryWork(workId, publishedWork, authorName);
+  return normalizeOpenLibraryWork(workId, publishedWork, authorNames.flatMap((name) => name ?? []));
 }
 
 /** Few works have a date of their own. Search works one out from their editions. */

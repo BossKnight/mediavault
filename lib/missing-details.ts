@@ -95,7 +95,22 @@ function findIsbn({ isbn, progress }: Title): string | null {
   return [isbn, ...scanned].find((code) => code && isIsbn(code)) ?? null;
 }
 
-type LookedUpDetails = FillableDetails & { publication?: Publication; screen?: ScreenDetails };
+interface BookNames {
+  authors: string[];
+  subtitle: string | null;
+}
+
+/** Books saved before every author was kept don't wait for their day. */
+const lacksAuthors = ({ mediaType, creator, authors }: Title) =>
+  mediaType === "BOOK" && Boolean(creator) && authors.length === 0;
+
+/** A book's authors and subtitle, which is on few books. At least the author it's filed under, so that it's asked about once. */
+const bookNames = (title: Title, found: LookedUpDetails, earlier?: BookNames): BookNames => ({
+  authors: [earlier?.authors, found.authors, [title.creator ?? ""]].find((names) => names?.length) ?? [],
+  subtitle: earlier?.subtitle ?? found.subtitle ?? null,
+});
+
+type LookedUpDetails = FillableDetails & Partial<BookNames> & { publication?: Publication; screen?: ScreenDetails };
 
 /** Where to look, in order: the title's own provider, then whatever else knows it. */
 function lookupsFor(title: Title): (() => Promise<LookedUpDetails | null>)[] {
@@ -124,6 +139,7 @@ interface FoundDetails {
   details: Partial<FillableDetails>;
   publication: Publication;
   screen?: ScreenDetails;
+  names?: BookNames;
 }
 
 async function findMissing(title: Title, now: Date): Promise<FoundDetails> {
@@ -131,10 +147,12 @@ async function findMissing(title: Title, now: Date): Promise<FoundDetails> {
   let found: Partial<FillableDetails> = {};
   let publication: Publication = {};
   let screen: ScreenDetails | undefined;
+  let names: BookNames | undefined;
   const wantsPublication = needsPublication(title, now);
   for (const lookUp of lookupsFor(title)) {
     const current = { ...known, ...found };
-    if (!hasBlanks(current) && !(wantsPublication && Object.keys(publication).length === 0)) break;
+    const wantsNames = lacksAuthors(title) && !names?.subtitle;
+    if (!hasBlanks(current) && !(wantsPublication && Object.keys(publication).length === 0) && !wantsNames) break;
     try {
       const result = await lookUp();
       if (!result) continue;
@@ -142,23 +160,24 @@ async function findMissing(title: Title, now: Date): Promise<FoundDetails> {
       found = { ...found, ...fillBlanks(current, { ...result, overview }) };
       if (wantsPublication) publication = fillPublication(publication, result.publication);
       if (needsScreenDetails(title, now)) screen = result.screen;
+      if (wantsNames) names = bookNames(title, result, names);
     } catch (error) {
       if (error instanceof VerseDbLimitError) throw error;
       console.warn(`Couldn't look up missing details for ${title.source} ${title.externalId}`, error);
     }
   }
-  return { details: found, publication, screen };
+  return { details: found, publication, screen, names };
 }
 
 /** Returns whether anything was found. */
 async function fillTitle(title: Title, now: Date): Promise<boolean> {
-  const { details, publication, screen } = await findMissing(title, now);
+  const { details, publication, screen, names } = await findMissing(title, now);
   const { releaseDate, ...found } = details;
   const { publisher, ...published } = publicationData(publication);
   const hasPublication = Object.keys(publication).length > 0;
-  if (!releaseDate && Object.keys(found).length === 0 && !hasPublication && !screen) return false;
+  if (!releaseDate && Object.keys(found).length === 0 && !hasPublication && !screen && !names) return false;
 
-  const data = { ...found, ...screenData(screen), ...(releaseDate && { releaseDate: new Date(releaseDate) }) };
+  const data = { ...found, ...names, ...screenData(screen), ...(releaseDate && { releaseDate: new Date(releaseDate) }) };
   // updatedAt says how old the title's own details are, and those haven't been replaced.
   await prisma.mediaItem.updateMany({ where: { id: title.id }, data: { ...data, updatedAt: title.updatedAt } });
   if (hasPublication) {
@@ -182,6 +201,7 @@ export async function fillMissingDetails(now = new Date()): Promise<MissingDetai
     (title) =>
       needsPublication(title, now) ||
       needsScreenDetails(title, now) ||
+      lacksAuthors(title) ||
       (isIncomplete(title) && isDueToday(title.createdAt, now)),
   );
   // Hundreds of older titles can lack these at once, so they come after everything else.

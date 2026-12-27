@@ -98,8 +98,8 @@ describe("the table's pencil", () => {
 
     fireEvent.click(editButton("Emma"));
 
-    const drawer = within(await screen.findByRole("dialog", { name: "Details" }));
-    expect(await drawer.findByRole("button", { name: /^Save/ })).toBeInTheDocument();
+    const editWindow = within(await screen.findByRole("dialog", { name: "Edit Emma" }));
+    expect(editWindow.getByRole("button", { name: "Save" })).toBeInTheDocument();
   });
 
   it("opens only the details from a row", async () => {

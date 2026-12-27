@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { FormField } from "@/components/ui/form-field";
-import type { CopyFields } from "@/lib/copies";
+import { BookFormatSelect } from "@/features/catalog/book-format-select";
+import { ChoiceSelect } from "@/features/catalog/choice-select";
+import { BOOK_COUNTRIES, BOOK_LANGUAGES } from "@/lib/book-origin";
+import { type CopyFields, isSamePrinting, printingOf } from "@/lib/copies";
 import { formatPublicationDate } from "@/lib/publication-date";
+import { languageName } from "@/lib/publication-facts";
 import { MAX_PUBLISHER_LENGTH, type BookPrinting, type CatalogCopy } from "@/types/media";
 
 type BookCopy = CopyFields & Pick<CatalogCopy, "isbn">;
@@ -15,15 +19,10 @@ interface BookPrintingFieldsProps {
 
 const onlyDigits = (value: string) => value.replace(/\D/g, "").slice(0, 5);
 
-const printingOf = ({ publisher, pageCount, publicationDate }: CopyFields): BookPrinting => ({
-  publisher: publisher ?? null,
-  pageCount: pageCount ?? null,
-  publicationDate: publicationDate ?? null,
-});
-const isSamePrinting = (a: BookPrinting, b: BookPrinting) =>
-  a.publisher === b.publisher && a.pageCount === b.pageCount && a.publicationDate === b.publicationDate;
+const BLANK_PRINTING = printingOf({});
+const nameOfLanguage = (code: string) => languageName(code) ?? code;
 
-/** The ISBN, publisher, pages and publication date of one copy of a book. */
+/** The ISBN, format and printing details of one copy of a book. */
 export function BookPrintingFields({ copy, isLookedUp, onChange }: BookPrintingFieldsProps) {
   const [saved] = useState(() => ({ isbn: copy.isbn ?? "", barcode: copy.barcode, printing: printingOf(copy) }));
   // Kept as typed, since a half-typed date can't be read back.
@@ -42,13 +41,13 @@ export function BookPrintingFields({ copy, isLookedUp, onChange }: BookPrintingF
 
   function changeIsbn(isbn: string) {
     if (isbn.trim() === saved.isbn) {
-      const isCleared = isSamePrinting(printingOf(copy), { publisher: null, pageCount: null, publicationDate: null });
+      const isCleared = isSamePrinting(printingOf(copy), BLANK_PRINTING);
       onChange({ ...copy, isbn, barcode: saved.barcode, ...(isCleared && showPrinting(saved.printing)) });
       return;
     }
     // The saved details describe the saved ISBN's printing, so another ISBN starts without them.
     const isOutdated = saved.isbn !== "" && isSamePrinting(printingOf(copy), saved.printing);
-    const cleared = isOutdated && showPrinting({ publisher: null, pageCount: null, publicationDate: null });
+    const cleared = isOutdated && showPrinting(BLANK_PRINTING);
     onChange({ ...copy, isbn, barcode: isbn.trim() || null, ...cleared });
   }
 
@@ -63,16 +62,19 @@ export function BookPrintingFields({ copy, isLookedUp, onChange }: BookPrintingF
         onChange={(event) => changeIsbn(event.target.value)}
       />
       <FormField
-        label="Publisher"
-        value={copy.publisher ?? ""}
-        maxLength={MAX_PUBLISHER_LENGTH}
-        onChange={(event) => change({ publisher: event.target.value || null })}
-      />
-      <FormField
         label="Pages"
         inputMode="numeric"
         value={copy.pageCount?.toString() ?? ""}
         onChange={(event) => change({ pageCount: Number(onlyDigits(event.target.value)) || null })}
+      />
+      <div className="sm:col-span-2">
+        <BookFormatSelect label="Format" value={copy.format} onChange={(format) => onChange({ ...copy, format })} />
+      </div>
+      <FormField
+        label="Publisher"
+        value={copy.publisher ?? ""}
+        maxLength={MAX_PUBLISHER_LENGTH}
+        onChange={(event) => change({ publisher: event.target.value || null })}
       />
       <FormField
         label="Publication date"
@@ -83,6 +85,19 @@ export function BookPrintingFields({ copy, isLookedUp, onChange }: BookPrintingF
           setDateText(event.target.value);
           change({ publicationDate: event.target.value.trim() || null });
         }}
+      />
+      <ChoiceSelect
+        label="Country"
+        value={copy.country ?? null}
+        choices={BOOK_COUNTRIES}
+        onChange={(country) => change({ country })}
+      />
+      <ChoiceSelect
+        label="Language"
+        value={copy.language ?? null}
+        choices={BOOK_LANGUAGES}
+        nameOf={nameOfLanguage}
+        onChange={(language) => change({ language })}
       />
     </div>
   );

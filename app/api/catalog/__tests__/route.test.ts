@@ -72,6 +72,9 @@ function progressRow(data: Record<string, unknown>) {
     platforms: [],
     images: [],
     genresOverride: [],
+    authorsOverride: [],
+    subjectsOverride: [],
+    illustrators: [],
     boxes: [],
     ...fields,
     copies: (copies?.create ?? []).map((copy, index) => ({

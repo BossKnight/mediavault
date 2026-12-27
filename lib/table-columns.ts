@@ -25,7 +25,7 @@ export interface TableColumn {
   isName?: boolean;
 }
 
-export interface PrintingLine extends BookPrinting {
+export interface PrintingLine extends Pick<BookPrinting, "publisher" | "pageCount" | "publicationDate"> {
   isbn: string | null;
   format: string | null;
 }

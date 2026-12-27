@@ -1,17 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
-import { Camera, FileText, Gamepad, User } from "@/components/ui/icons";
-import { type Tab, Tabs } from "@/components/ui/tabs";
-import { EditCoverTab } from "@/features/catalog/edit-cover-tab";
-import { EditMainTab } from "@/features/catalog/edit-main-tab";
-import { EditPersonalTab } from "@/features/catalog/edit-personal-tab";
-import { PlotField } from "@/features/catalog/plot-field";
+import { Tabs } from "@/components/ui/tabs";
 import { StepButtons, type StepDirection } from "@/features/catalog/step-buttons";
+import { type EditTab, useEditTabs } from "@/features/catalog/use-edit-tabs";
 import { useEntryForm } from "@/features/catalog/use-entry-form";
 import { LIST_NAMES } from "@/lib/added-notice";
 import type { CatalogEntry } from "@/types/media";
-
-export type EditTab = "main" | "personal" | "cover" | "description";
 
 interface TabbedEditFormProps {
   entry: CatalogEntry;
@@ -40,28 +34,10 @@ export function TabbedEditForm({
   onUnsavedChange,
 }: TabbedEditFormProps) {
   const form = useEntryForm({ entry, showsAutomaticTitle: true, onSaved, onDeleted, onUnsavedChange });
-  const { fields, setField, pending, error } = form;
+  const { fields, pending, error } = form;
   const saveLabel = fields.ownership === entry.ownership ? "Save" : `Move to ${LIST_NAMES[fields.ownership]}`;
 
-  const tabs: Tab<EditTab>[] = [
-    { id: "main", label: "Main", icon: Gamepad, content: <EditMainTab entry={entry} form={form} /> },
-    { id: "cover", label: "Cover", icon: Camera, content: <EditCoverTab entry={entry} form={form} /> },
-    {
-      id: "description",
-      label: "Description",
-      icon: FileText,
-      content: <PlotField entry={entry} label="Description" rows={14} fields={fields} setField={setField} />,
-    },
-  ];
-  // Rating and notes belong to things the user owns.
-  if (fields.ownership === "OWNED") {
-    tabs.splice(1, 0, {
-      id: "personal",
-      label: "Personal",
-      icon: User,
-      content: <EditPersonalTab fields={fields} setField={setField} />,
-    });
-  }
+  const tabs = useEditTabs(entry, form);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">

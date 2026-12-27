@@ -4,6 +4,7 @@ import { MissingVolumes } from "@/features/catalog/missing-volumes";
 import { describeCopy } from "@/lib/describe-copy";
 import { describeGameCopy } from "@/lib/game-copy";
 import { ownedVolumes } from "@/lib/volumes";
+import { languageName } from "@/lib/publication-facts";
 import { formatPublicationDate } from "@/lib/publication-date";
 import { bookKindLabel, getBookKind, type CatalogCopy, type CatalogEntry } from "@/types/media";
 
@@ -61,11 +62,14 @@ export function YourCopySection({ entry, releasedVolumes }: YourCopySectionProps
 
 /** A copy's printing, for a book, what a game's comes with, and its barcode. */
 function copyDetails(copy: CatalogCopy): string[] {
-  const { isbn, barcode, publisher, pageCount, publicationDate } = copy;
+  const { isbn, barcode, publisher, pageCount, publicationDate, country, language, translators = [] } = copy;
   const pages = pageCount && `${pageCount} ${pageCount === 1 ? "page" : "pages"}`;
   const printing = [publisher, pages, publicationDate && formatPublicationDate(publicationDate)];
+  const origin = [language && languageName(language), country];
   return [
     printing.filter(Boolean).join(" · "),
+    origin.filter(Boolean).join(" · "),
+    translators.length > 0 ? `Translated by ${translators.join(", ")}` : "",
     describeGameCopy(copy),
     isbn ? `ISBN ${isbn}` : "",
     barcode && barcode !== isbn ? `Barcode ${barcode}` : "",

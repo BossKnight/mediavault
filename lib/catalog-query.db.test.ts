@@ -103,6 +103,21 @@ describe("fetchCatalogPage", () => {
     expect(automatic.entries).toEqual([]);
   });
 
+  it("sorts, files and finds a book by its corrected authors and genres", async () => {
+    await addEntry(userId, "The Magus", { authorsOverride: ["John Fowles", "Zadie Coauthor"], genresOverride: ["Romance"] }, "BOOK");
+    await addEntry(userId, "Emma", {}, "BOOK");
+    await prisma.mediaItem.updateMany({ where: { title: "The Magus" }, data: { creator: "Aaron Wrong" } });
+    await prisma.mediaItem.updateMany({ where: { title: "Emma" }, data: { creator: "Jane Austen", authors: ["Jane Austen", "A Helper"] } });
+    const show = (params: object) => fetchCatalogPage(userId, { ownership: "OWNED", mediaType: "BOOK", sort: "author", ...params });
+
+    expect(titles(await show({}))).toEqual(["Emma", "The Magus"]);
+    expect(titles(await show({ choices: { author: "John Fowles" } }))).toEqual(["The Magus"]);
+    expect(titles(await show({ choices: { genre: "Romance" } }))).toEqual(["The Magus"]);
+    expect(titles(await show({ q: "zadie" }))).toEqual(["The Magus"]);
+    expect(titles(await show({ q: "helper" }))).toEqual(["Emma"]);
+    expect(titles(await show({ q: "wrong" }))).toEqual([]);
+  });
+
   it("filters books by kind, with the user's own choice winning", async () => {
     await addEntry(userId, "Dracula", {}, "BOOK");
     await addEntry(userId, "Mislabeled", { bookKindOverride: "NONFICTION" }, "BOOK");
