@@ -133,6 +133,7 @@ export async function findGameDetails(game: WantedGame): Promise<FillableDetails
       overview: match.summary ?? null,
       genres: toGameGenres((match.genres ?? []).map(({ name }) => name)),
       releaseDate: toIsoDate(match.first_release_date),
+      // lib/game-updates.ts looks up the developer, along with the publisher.
       creator: null,
     }
   );

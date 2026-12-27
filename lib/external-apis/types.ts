@@ -1,5 +1,5 @@
-// Minimal shapes for the slices of the TMDB, RAWG, Open Library, and Google
-// Books payloads we actually use. These are intentionally partial: we only
+// Minimal shapes for the slices of the TMDB, RAWG, Open Library, Google Books,
+// and VerseDB payloads we actually use. These are intentionally partial: we only
 // declare the fields the normalizer reads, not the full API response.
 
 export interface TmdbMovieResult {
@@ -174,8 +174,8 @@ export interface OpenLibraryAuthor {
   name?: string;
 }
 
-// Google Books' /volumes endpoint, used only to backfill a cover or
-// description Open Library is missing for a given ISBN.
+// Google Books' /volumes endpoint, used to fill in what Open Library is
+// missing for a given ISBN.
 export interface GoogleBooksVolumeInfo {
   title?: string;
   subtitle?: string;

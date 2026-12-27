@@ -42,6 +42,7 @@ function readLines(buffer: Buffer, ids: ReadonlySet<string>, onRow: (columns: st
   let start = 0;
   let end = buffer.indexOf(NEWLINE, start);
   while (end !== -1) {
+    // Ids are plain ASCII, so only the rows that are wanted need the slower UTF-8 decoding.
     const id = buffer.toString("latin1", start, buffer.indexOf(TAB, start));
     if (ids.has(id)) onRow(buffer.toString("utf8", start, end).split("\t"));
     start = end + 1;

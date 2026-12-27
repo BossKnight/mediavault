@@ -13,6 +13,7 @@ async function fillPeople(item: MediaItem): Promise<void> {
   const found = await lookupMediaDetails(item);
   // A title VerseDB no longer has isn't worth asking about every day.
   const title = found && (await withCollectedPeople(found));
+  // The imprint is saved even when it's empty, because null marks a comic nobody has asked about.
   const { characters = [], storyTitle, imprint = "" } = title?.publication ?? {};
   const credits = title ? creditRows(title) : [];
   await prisma.$transaction([

@@ -44,6 +44,7 @@ function averageAround(brightness: Uint8Array, width: number, height: number): U
 function takeShape(isDark: Uint8Array, start: number, width: number): number[] {
   const shape = [start];
   isDark[start] = 0;
+  // The loop also visits the pixels it adds. Recursion could run out of stack on a large shape.
   for (const pixel of shape) {
     const column = pixel % width;
     const neighbors = [pixel - width, pixel + width];

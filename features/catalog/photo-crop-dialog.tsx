@@ -65,6 +65,7 @@ export function PhotoCropDialog({ file, shape, onCropped, onClose }: PhotoCropDi
         title="Crop photo"
         description="Drag the corners to fit the cover."
         className="p-4 sm:p-6"
+        // A press just outside the dialog would otherwise close it and lose the crop.
         onInteractOutside={(event) => event.preventDefault()}
       >
         <div className="flex flex-col gap-4">

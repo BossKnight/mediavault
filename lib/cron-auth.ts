@@ -9,5 +9,7 @@ export function isScheduler(request: Request): boolean {
   const secret = process.env.CRON_SECRET;
   if (!secret) return false;
   const sent = request.headers.get("authorization") ?? "";
+  // Compared in constant time, so the time taken doesn't give the secret away. Hashed because
+  // timingSafeEqual throws when the lengths differ.
   return timingSafeEqual(sha256(sent), sha256(`Bearer ${secret}`));
 }

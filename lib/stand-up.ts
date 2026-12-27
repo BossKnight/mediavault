@@ -12,6 +12,7 @@ export interface FilmedShow {
 }
 
 const SHOW_GENRES = ["Comedy", "Documentary", "TV Movie"];
+// Someone seen only in archive footage is who the film is about, not a comic performing in it.
 const PLAYS_SELF = /^self\b(?!.*archive)/i;
 // Stunt videos and hosted films are credited like stand-up: "The Steve-O Video", "Bam Margera Presents".
 const OTHER_SHOW = /\b(?:presents|videos?)\b/i;
@@ -32,6 +33,7 @@ function comicGroup(show: FilmedShow, comic: string): TitleSeries {
     name: comic,
     filedUnder: comic,
     followsMainFilms: false,
+    // A show outside a collection is a version of its own, so it sorts by date among the collections.
     version: show.seriesName ? show.seriesName.toLowerCase() : `film ${show.externalId}`,
   };
 }

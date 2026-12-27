@@ -72,6 +72,7 @@ function endOf(lineName: string): number {
 function unlistedPlace({ lineName, number }: GoosebumpsNote): Pick<TitleSeries, "order" | "numberLabel"> {
   const line = LINES.find(({ name }) => name === (lineName ?? "Goosebumps"))!;
   if (!number) return { order: lineName ? endOf(line.name) + 0.9 : END_OF_ALL };
+  // Between this line's listed books and the next line's first, numbered ones come before those without a number.
   const isListedNumber = number <= line.titles.length;
   return {
     order: isListedNumber ? line.start + number : endOf(line.name) + Math.min(number, 899) / 1000,

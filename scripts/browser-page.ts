@@ -91,6 +91,7 @@ export async function withBrowserPage<Result>(visit: (page: BrowserPage) => Prom
     return await visit(page).finally(page.disconnect);
   } finally {
     chrome.kill();
+    // Chrome writes to its profile until it has closed.
     await closed;
     await rm(profile, { recursive: true, force: true, maxRetries: 5 });
   }

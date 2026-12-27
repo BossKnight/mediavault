@@ -23,6 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!isPhotoStorageConfigured()) return refuse("Photo storage isn't set up yet.", 503);
   if (entry.images.length >= MAX_PHOTOS) return refuse(`An item can hold at most ${MAX_PHOTOS} photos.`, 400);
 
+  // The header refuses a large photo before it's read. It can be missing, so the body is measured too.
   if (Number(request.headers.get("content-length")) > MAX_UPLOAD_BYTES) return refuse("This photo is too large.", 413);
   const body = Buffer.from(await request.arrayBuffer());
   if (body.length > MAX_UPLOAD_BYTES) return refuse("This photo is too large.", 413);

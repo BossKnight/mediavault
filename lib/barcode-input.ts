@@ -87,6 +87,7 @@ export function isReadableBarcode(code: string, mediaType: MediaType): boolean {
   if (code.length === 10) return isValidIsbn10(code);
   if (!/^\d+$/.test(code) || !isCompleteBarcodeLength(code, mediaType)) return false;
   if (code.length === 8) return true;
+  // 14 and 17 digits are a UPC-A with its add-on. Anything else past 13 is an EAN-13 with one.
   const addOnLength = [14, 17].includes(code.length) ? code.length - 12 : Math.max(0, code.length - 13);
   return hasValidEanCheckDigit(code.slice(0, code.length - addOnLength));
 }

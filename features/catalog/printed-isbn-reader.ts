@@ -77,6 +77,7 @@ export async function openPrintedIsbnReader(): Promise<PrintedIsbnReader> {
       await client.loadImage(frame);
       const isbn = findPrintedIsbn(await client.getText());
       if (!isbn) {
+        // Only a failed read moves on, so what worked is used again for the read that has to agree.
         tries += 1;
         return null;
       }

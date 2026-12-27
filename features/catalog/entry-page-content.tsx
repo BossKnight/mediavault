@@ -19,6 +19,7 @@ interface EntryPageContentProps {
 export function EntryPageContent({ initialEntry, startsInEdit = false }: EntryPageContentProps) {
   const router = useRouter();
   const [entry, setEntry] = useState(initialEntry);
+  // Read once, so the link back stays the same when an edit moves the entry to the other list.
   const [openedFrom] = useState(readListOrigin);
   const [backTo] = useState(openedFrom ?? initialEntry.ownership);
   const siblings = useSavedSiblings();

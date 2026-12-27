@@ -38,6 +38,7 @@ function orderSeries<Entry extends SeriesSortable>(films: Entry[]): Entry[] {
 
   const titled = sortByTitle(films);
   const ordered = titled.filter((film) => film.seriesPosition === null).sort(byRelease);
+  // Lowest place first, so adding a later one doesn't move those before it.
   const placed = titled
     .filter((film) => film.seriesPosition !== null)
     .sort((a, b) => a.seriesPosition! - b.seriesPosition!);

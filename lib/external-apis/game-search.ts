@@ -101,7 +101,9 @@ function rank(games: NamedGame[], query: string, platform: string | undefined): 
       (a, b) =>
         CLOSENESS_ORDER.indexOf(a.closeness) - CLOSENESS_ORDER.indexOf(b.closeness) ||
         Number(b.isOnPlatform) - Number(a.isOnPlatform) ||
+        // "9" sorts after any year, so games without a date go last.
         (a.closeness === "same" ? (a.result.releaseDate ?? "9").localeCompare(b.result.releaseDate ?? "9") : 0) ||
+        // The longest title accounts for the most of what was searched for.
         (a.closeness === "within" ? b.result.title.length - a.result.title.length : 0),
     )
     .map(({ result }) => result);
