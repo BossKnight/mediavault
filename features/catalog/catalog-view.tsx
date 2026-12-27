@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FilterBar } from "@/features/catalog/filter-bar";
 import { SectionResults } from "@/features/catalog/section-results";
 import { ViewToggle } from "@/features/catalog/view-toggle";
+import { JumpToLetter } from "@/features/catalog/jump-to-letter";
 import { AddItemButton, LazyListNoticeBar } from "@/features/catalog/lazy-modals";
 import { DetailsPane } from "@/features/catalog/details-pane";
 import { EmptyState } from "@/features/catalog/empty-state";
@@ -23,6 +24,9 @@ import type {
   OwnershipStatus,
   SectionFilter,
 } from "@/types/media";
+
+// Fewer fit on about two phone screens.
+const MIN_ENTRIES_TO_JUMP = 30;
 
 interface CatalogViewProps {
   ownership: OwnershipStatus;
@@ -78,7 +82,7 @@ export function CatalogView({
   return (
     <div
       className={cn(
-        "grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start",
+        "grid grid-cols-1 gap-x-6 gap-y-4 sm:gap-y-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start",
         hasAnyItems && !isListWide
           ? "xl:grid-cols-[13rem_minmax(0,1fr)_25rem]"
           : "xl:grid-cols-[13rem_minmax(0,1fr)]",
@@ -99,6 +103,7 @@ export function CatalogView({
             onSortChange={filters.setSort}
             sortOptions={sectionSorts(ownership, mediaType)}
           >
+            {sort === "title" && !descending && entries.length >= MIN_ENTRIES_TO_JUMP && <JumpToLetter pages={pages} />}
             <SectionFilterControl
               key={mediaType}
               mediaType={mediaType}

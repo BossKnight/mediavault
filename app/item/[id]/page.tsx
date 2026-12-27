@@ -35,7 +35,7 @@ export default async function ItemPage({ params, searchParams }: ItemPageProps) 
 
   return (
     <>
-      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-3xl px-4 pb-10 pt-4 sm:pt-10 sm:px-6 lg:px-8">
         <AppHeader section={entry.ownership === "WISHLIST" ? "/wishlist" : "/vault"} />
         <EntryPageContent key={entry.id} initialEntry={entry} startsInEdit={edit === "1"} />
       </main>

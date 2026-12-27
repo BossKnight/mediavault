@@ -50,7 +50,7 @@ function CardChunk({ chunk, highlightedIds, selectedId, onSelect }: CardProps & 
             selected={entry.id === selectedId}
           />
         ) : (
-          <div key={entry.id} className="h-[7.75rem] rounded-lg border border-border bg-surface" />
+          <div key={entry.id} data-entry-id={entry.id} className="h-[7.75rem] rounded-lg border border-border bg-surface" />
         ),
       )}
     </div>
@@ -69,6 +69,7 @@ function EntryCard({ entry, onSelect, priority, highlighted, selected }: EntryCa
   return (
     <button
       type="button"
+      data-entry-id={entry.id}
       onClick={() => onSelect(entry)}
       aria-current={selected || undefined}
       className={cn(

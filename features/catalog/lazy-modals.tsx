@@ -33,6 +33,14 @@ export function preloadFilterDialog() {
 
 export const LazyFilterDialog = dynamic(() => loadFilterDialog().then((mod) => mod.FilterDialog), { ssr: false });
 
+const loadLetterDialog = () => import("@/features/catalog/letter-dialog");
+
+export function preloadLetterDialog() {
+  void loadLetterDialog();
+}
+
+export const LazyLetterDialog = dynamic(() => loadLetterDialog().then((mod) => mod.LetterDialog), { ssr: false });
+
 /** Only shows after something changes. */
 export const LazyListNoticeBar = dynamic(
   () => import("@/features/catalog/list-notice").then((mod) => mod.ListNoticeBar),

@@ -42,21 +42,21 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 
   return (
     <>
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 xl:max-w-[96rem]">
+      <main className="mx-auto max-w-6xl px-4 pb-10 pt-4 sm:pt-10 sm:px-6 lg:px-8 xl:max-w-[96rem]">
         <AppHeader />
 
-        <div className="mb-8 flex items-center justify-between gap-4">
+        <div className="mb-4 flex items-center justify-between gap-4 sm:mb-8">
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold text-foreground">Your vault</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <h1 className="text-xl font-semibold sm:text-2xl text-foreground">Your vault</h1>
+            <p className="mt-1 hidden text-sm text-muted-foreground sm:block">
               Movies, TV shows, games, books, comics, and manga you own.
             </p>
           </div>
-          <div className="flex shrink-0 flex-col items-end gap-x-6 gap-y-2 text-sm font-medium sm:flex-row">
-            <Link href="/scan" prefetch={false} className="focus-ring rounded text-accent hover:text-accent-hover">
+          <div className="flex shrink-0 items-center gap-x-4 text-sm font-medium sm:gap-x-6">
+            <Link href="/scan" prefetch={false} className="focus-ring rounded py-2 text-accent hover:text-accent-hover">
               Scan barcodes
             </Link>
-            <Link href="/import" prefetch={false} className="focus-ring rounded text-accent hover:text-accent-hover">
+            <Link href="/import" prefetch={false} className="focus-ring rounded py-2 text-accent hover:text-accent-hover">
               Import a list
             </Link>
           </div>

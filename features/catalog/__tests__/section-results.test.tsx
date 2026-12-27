@@ -48,6 +48,7 @@ function renderResults(
         loadingMore: false,
         canLoadMore: true,
         loadError: null,
+        listKey: "",
         loadMoreError: null,
         reload: vi.fn(),
         refreshLoaded: vi.fn(),

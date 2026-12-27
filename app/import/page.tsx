@@ -13,7 +13,7 @@ export default async function ImportPage() {
 
   return (
     <>
-      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-3xl px-4 pb-10 pt-4 sm:pt-10 sm:px-6 lg:px-8">
         <AppHeader section="/vault" />
         <Link
           href="/vault"

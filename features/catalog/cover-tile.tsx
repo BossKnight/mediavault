@@ -39,6 +39,7 @@ export function CoverTile({ entry, shape, onSelect, priority, highlighted, selec
   return (
     <button
       type="button"
+      data-entry-id={entry.id}
       onClick={() => onSelect(entry)}
       title={name}
       aria-label={name}
@@ -66,7 +67,7 @@ export function BlankTile({ entry, shape }: Pick<CoverTileProps, "entry" | "shap
   const size = tileSize(entry, shape);
 
   return (
-    <div style={size.style} className={cn("rounded-lg border border-border", size.className)}>
+    <div data-entry-id={entry.id} style={size.style} className={cn("rounded-lg border border-border", size.className)}>
       <div style={shape ? { aspectRatio: shape } : undefined} className={cn("bg-surface-raised", !shape && "h-full")} />
     </div>
   );

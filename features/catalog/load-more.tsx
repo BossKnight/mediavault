@@ -17,7 +17,7 @@ export function LoadMore({ pages }: { pages: ReturnType<typeof useCatalogPages> 
           {loadMoreError}
         </p>
       )}
-      <Button variant="secondary" onClick={loadMore} disabled={!canLoadMore}>
+      <Button variant="secondary" onClick={() => void loadMore()} disabled={!canLoadMore}>
         {loadingMore ? "Loading..." : loadMoreError ? "Try again" : "Load more"}
       </Button>
     </div>
