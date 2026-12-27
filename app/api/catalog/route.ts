@@ -18,6 +18,7 @@ import {
   PROVIDER_NAMES,
   refreshMediaItem,
 } from "@/lib/media-metadata";
+import { isAlreadySaved, requestIdSchema, withRequestIds } from "@/lib/save-request";
 import { MEDIA_TYPES, type UnifiedSearchResult } from "@/types/media";
 
 const createCatalogSchema = z.object({
@@ -25,7 +26,12 @@ const createCatalogSchema = z.object({
   externalId: z.string().min(1),
   mediaType: z.enum(MEDIA_TYPES),
   title: z.string().min(1),
-  releaseDate: z.string().nullable().optional(),
+  // Stored as sent only when the provider can't be asked, so a date nobody can read has to stop here.
+  releaseDate: z
+    .string()
+    .refine((date) => !date || !Number.isNaN(Date.parse(date)), "That release date isn't valid. Search for the title again.")
+    .nullable()
+    .optional(),
   coverUrl: z.string().url().nullable().optional(),
   overview: z.string().nullable().optional(),
   genres: z.array(z.string()).optional(),
@@ -36,6 +42,7 @@ const createCatalogSchema = z.object({
   copies: copiesInputSchema.optional(),
   // The format to look for (wishlist only).
   wantedFormat: formatInputSchema.optional(),
+  requestId: requestIdSchema.optional(),
 });
 
 /**
@@ -151,7 +158,7 @@ async function createEntry(userId: string, data: z.infer<typeof createCatalogSch
         mediaItemId: mediaItem.id,
         ownership,
         wantedFormat: ownership === "WISHLIST" ? data.wantedFormat : null,
-        copies: { create: copies },
+        copies: { create: withRequestIds(copies, data.requestId) },
       },
       include: catalogEntryInclude,
     });
@@ -162,6 +169,10 @@ async function createEntry(userId: string, data: z.infer<typeof createCatalogSch
         where: { userId_mediaItemId: { userId, mediaItemId: mediaItem.id } },
         include: catalogEntryInclude,
       });
+      // The first try saved it but its answer was lost. "Already in your vault" would invite adding a second copy.
+      if (existing && isAlreadySaved(existing.copies, data.requestId)) {
+        return NextResponse.json({ entry: toCatalogEntry(await fillEntryPrintings(existing)) });
+      }
       return NextResponse.json(
         {
           // Name the list the title is actually on, and say what opening it

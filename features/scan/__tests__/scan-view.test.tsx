@@ -119,6 +119,23 @@ describe("ScanView camera", () => {
     expect(screen.getByText(`Already scanned ${ALIEN}`)).toBeInTheDocument();
   });
 
+  it("saves a removed barcode again once it has left the camera's view", async () => {
+    render(<ScanView initialScans={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start camera" }));
+    codeInView = ALIEN;
+    await wait(2000);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Remove/ }));
+    await wait(3000);
+    expect(savedCodes).toEqual([ALIEN]);
+
+    codeInView = null;
+    await wait(2000);
+    codeInView = ALIEN;
+    await wait(2000);
+    expect(savedCodes).toEqual([ALIEN, ALIEN]);
+  });
+
   it("names the copies already in the vault and saves nothing", async () => {
     ownedCopies = ["Alien (DVD)", "Aliens (DVD)"];
     render(<ScanView initialScans={[]} />);

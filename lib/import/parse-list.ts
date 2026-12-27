@@ -89,10 +89,8 @@ function readFormat(value: string, mediaType: MediaType): string {
 
 function readSeasons(value: string): Pick<CopyFields, "seasons" | "completeSeries"> {
   if (WHOLE_SERIES.has(value.trim().toLowerCase())) return { seasons: [], completeSeries: true };
-  const spelledOut = value.replace(/(\d{1,2})\s*[-–]\s*(\d{1,2})/g, (_, first: string, last: string) =>
-    Array.from({ length: Math.max(0, Number(last) - Number(first) + 1) }, (_unused, index) => Number(first) + index).join(","),
-  );
-  return { seasons: parseSeasonList(spelledOut), completeSeries: false };
+  // Lines with seasons that can't be read are reported before this.
+  return { seasons: parseSeasonList(value) ?? [], completeSeries: false };
 }
 
 /** A combo pack ("Blu-Ray + DVD") counts as a copy in each format. */
@@ -121,13 +119,20 @@ function readRow(fields: Partial<Record<Column, string>>, line: number, defaultT
   if (mediaType === "MANGA" && !parseVolumeList(fields.volumes ?? "")) {
     return `“${fields.volumes}” isn't a list of volumes. Write it like 1-12, 14.`;
   }
+  const seasons = (fields.seasons ?? "").trim();
+  if (mediaType === "TV" && !WHOLE_SERIES.has(seasons.toLowerCase()) && !parseSeasonList(seasons)) {
+    return `“${seasons}” isn't a list of seasons. Write it like 1-3, 5, or “all”.`;
+  }
+  // Spreadsheets sometimes add decimals to whole numbers.
+  const [, readYear] = year.match(/^(\d{4})(?:\.0+)?$/) ?? [];
+  if (year && !readYear) return `“${year}” isn't a year. Write it like 1994, or leave it blank.`;
   const details = mediaType === "MANGA" ? splitVolumeTitle(fields) : fields;
 
   return {
     line,
     title: details.title ?? title,
     mediaType,
-    year: /^\d{4}$/.test(year) ? Number(year) : null,
+    year: readYear ? Number(readYear) : null,
     copies: readCopies(details, mediaType),
     isUnsure: YES.has(check.toLowerCase()),
   };
@@ -141,7 +146,7 @@ function readRow(fields: Partial<Record<Column, string>>, line: number, defaultT
 export function parseImportList(source: string, defaultType: MediaType): ParsedList {
   // Excel starts its CSV files with an invisible mark.
   const text = source.replace(/^\uFEFF/, "");
-  const table = parseTable(text);
+  const { lines: table, unclosedQuotes } = parseTable(text);
   const columns = (table[0]?.cells ?? []).map((cell) => COLUMN_NAMES[cell.toLowerCase()]);
   const isTable = columns.includes("title");
   const lines = isTable
@@ -158,6 +163,11 @@ export function parseImportList(source: string, defaultType: MediaType): ParsedL
     const row = readRow(fields, line, defaultType);
     if (typeof row === "string") parsed.problems.push({ line, message: row });
     else parsed.rows.push(row);
+  }
+  if (isTable) {
+    const message = "A quote mark on this line never closes. Close it or take it out.";
+    parsed.problems.push(...unclosedQuotes.map((line) => ({ line, message })));
+    parsed.problems.sort((a, b) => a.line - b.line);
   }
   return parsed;
 }

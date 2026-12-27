@@ -52,6 +52,30 @@ describe("adding copies", () => {
     expect(entry.copies.map(({ edition }) => edition)).toEqual(["Collector's Edition", "Anniversary Edition"]);
   });
 
+  it("stores a repeated request once, even when both arrive together", async () => {
+    const id = await addEntry("MOVIE", [{ format: "Blu-Ray" }]);
+    const request = { copies: [{ format: "4K UHD" }], requestId: crypto.randomUUID() };
+
+    const responses = await Promise.all([add(id, request), add(id, request)]);
+
+    expect(responses.map(({ status }) => status)).toEqual([201, 201]);
+    expect(await storedFormats(id)).toEqual(["4K UHD", "Blu-Ray"]);
+  });
+
+  it("stores a second identical copy when it's a new request", async () => {
+    const id = await addEntry("MOVIE", [{ format: "DVD" }]);
+
+    for (const requestId of [crypto.randomUUID(), crypto.randomUUID()]) await add(id, { copies: [{ format: "DVD" }], requestId });
+
+    expect(await storedFormats(id)).toEqual(["DVD", "DVD", "DVD"]);
+  });
+
+  it("refuses a request id that isn't one", async () => {
+    const id = await addEntry("MOVIE", []);
+
+    expect((await add(id, { copies: [{ format: "DVD" }], requestId: "1" })).status).toBe(400);
+  });
+
   it("saves a scan's barcode on the copy it matches instead of adding a second", async () => {
     const id = await addEntry("MOVIE", [{ format: "Blu-Ray", edition: "Collector's Edition" }]);
 

@@ -9,6 +9,8 @@ export interface SeriesSortable extends TitleSortable {
   series: TitleSeries | null;
   // The place the user gave it among the series' films on the list, from 1.
   seriesPosition: number | null;
+  // Its place in the whole list's order, when only some of its series is being sorted.
+  placeInSeries?: number;
 }
 
 const timeOf = (date: Date | null) => date?.getTime() ?? Number.MAX_SAFE_INTEGER;
@@ -22,6 +24,10 @@ const versionOf = ({ series }: SeriesSortable) => series?.version ?? "";
  * user chose apply.
  */
 function orderSeries<Entry extends SeriesSortable>(films: Entry[]): Entry[] {
+  // Set by withPlacesInSeries. A film that has since left the list has none, so the usual order applies.
+  if (films.every(({ placeInSeries }) => placeInSeries !== undefined)) {
+    return [...films].sort((a, b) => a.placeInSeries! - b.placeInSeries!);
+  }
   const versionStarts = new Map<string, number>();
   for (const film of films) {
     const version = versionOf(film);
@@ -84,4 +90,10 @@ export function placeBySeries<Entry extends SeriesSortable>(entries: Entry[]): T
 /** The same order as `placeBySeries`, as one list. */
 export function sortBySeries<Entry extends SeriesSortable>(entries: Entry[]): Entry[] {
   return placeBySeries(entries).flatMap((place) => place.entries);
+}
+
+/** Part of a list whose series keep the order they have in the whole list. */
+export function withPlacesInSeries<Entry extends SeriesSortable>(part: Entry[], whole: Entry[]): Entry[] {
+  const places = new Map(sortBySeries(whole).map(({ id }, place) => [id, place]));
+  return part.map((entry) => ({ ...entry, placeInSeries: places.get(entry.id) }));
 }

@@ -31,4 +31,23 @@ describe("adding one new title several times at once", () => {
     expect(await prisma.mediaItem.count()).toBe(1);
     expect(await prisma.copy.count()).toBe(1);
   });
+
+  it("answers a repeat of the same request with the entry it stored", async () => {
+    const requestId = crypto.randomUUID();
+
+    const first = await add({ ...movie, requestId });
+    const repeat = await add({ ...movie, requestId });
+    const separate = await add({ ...movie, requestId: crypto.randomUUID() });
+
+    expect([first.status, repeat.status, separate.status]).toEqual([201, 200, 409]);
+    expect((await repeat.json()).entry.id).toBe((await first.json()).entry.id);
+    expect(await prisma.copy.count()).toBe(1);
+  });
+
+  it("refuses a release date nobody can read", async () => {
+    const response = await add({ ...movie, releaseDate: "someday" });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toMatch(/release date/);
+  });
 });

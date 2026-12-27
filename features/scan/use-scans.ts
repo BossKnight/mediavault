@@ -81,6 +81,7 @@ export function useScans(initialScans: Scan[]) {
     notices: lookups.notices,
     stopMessage: lookups.stopMessage,
     save,
+    isPending: (id: string) => items.some((item) => item.scan.id === id && item.status !== "saved"),
     remove,
     choose: (id: string, result: UnifiedSearchResult, volumes?: number[]) =>
       setItems((current) =>

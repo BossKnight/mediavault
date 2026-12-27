@@ -5,6 +5,7 @@ import type { ScreenCorrections } from "@/features/catalog/screen-fields";
 import { apiErrorMessage } from "@/lib/session-expired";
 import type { CopyFields } from "@/lib/copies";
 import type { LoadedPages } from "@/lib/list-return";
+import { CATALOG_PAGE_SIZE } from "@/lib/page-size";
 import type { LetterStart } from "@/lib/title-letters";
 import type { BookKind, BoxChoices, CatalogEntry, CatalogPhoto, OwnershipStatus, SortNeighbors } from "@/types/media";
 
@@ -52,11 +53,39 @@ async function requestEntry<T = { entry: CatalogEntry }>(
   }
 }
 
+interface CatalogPage extends LoadedPages {
+  hasLostPlace?: boolean;
+}
+
 /** Fetches one page of a list. `params` holds its filters, and the cursor to continue from. */
-export async function fetchCatalogPage(params: URLSearchParams, signal?: AbortSignal): Promise<LoadedPages> {
+export async function fetchCatalogPage(params: URLSearchParams, signal?: AbortSignal): Promise<CatalogPage> {
   const response = await fetch(`/api/catalog?${params}`, { signal });
   if (!response.ok) throw new Error(`The catalog answered with status ${response.status}`);
-  return (await response.json()) as LoadedPages;
+  return (await response.json()) as CatalogPage;
+}
+
+interface MorePages extends LoadedPages {
+  // The entries start from the top again, to put in place of the loaded ones rather than after them.
+  isWholeList: boolean;
+}
+
+/** The next page, or at least `count` entries, after what's loaded. `params` holds the list's filters. */
+export async function fetchMore(
+  params: URLSearchParams,
+  loaded: LoadedPages,
+  count?: number,
+  signal?: AbortSignal,
+): Promise<MorePages> {
+  const request = new URLSearchParams(params);
+  if (count) request.set("limit", String(count));
+  request.set("cursor", loaded.nextCursor ?? "");
+  const page = await fetchCatalogPage(request, signal);
+  if (!page.hasLostPlace) return { ...page, isWholeList: false };
+
+  // The last title was deleted on another device, so there's nothing to continue from. This keeps the list's length.
+  request.delete("cursor");
+  request.set("limit", String(loaded.entries.length + (count ?? CATALOG_PAGE_SIZE)));
+  return { ...(await fetchCatalogPage(request, signal)), isWholeList: true };
 }
 
 /** Where each letter begins in a list. `listKey` holds its filters. */

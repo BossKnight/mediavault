@@ -426,9 +426,31 @@ describe("AddItemModal copies", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Add as another copy" }));
     await act(() => vi.advanceTimersByTimeAsync(400));
 
-    expect(posts[1]).toEqual({ url: "/api/catalog/e1/copies", body: { copies: [copyOf("Blu-Ray")] } });
+    expect(posts[1]).toEqual({
+      url: "/api/catalog/e1/copies",
+      body: { copies: [copyOf("Blu-Ray")], requestId: expect.any(String) },
+    });
     expect(onAdded).toHaveBeenCalledWith(entry);
     expect(screen.getByRole("button", { name: "Add another" })).toBeInTheDocument();
+  });
+
+  it("sends a retry under the same id, and a changed one under another", async () => {
+    renderAlien(() => {
+      throw new Error("offline");
+    });
+    const save = async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add to vault" }));
+      await act(() => vi.advanceTimersByTimeAsync(400));
+    };
+
+    await save();
+    await save();
+    fireEvent.click(screen.getByRole("button", { name: "Blu-Ray" }));
+    await save();
+
+    const [first, retry, changed] = posts.map(({ body }) => body.requestId);
+    expect(retry).toBe(first);
+    expect(changed).not.toBe(first);
   });
 
   it("only offers to open a title that's on the wishlist", async () => {

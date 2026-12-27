@@ -14,7 +14,7 @@ export function ScanView({ initialScans }: { initialScans: Scan[] }) {
 
   return (
     <div className="flex flex-col gap-10">
-      <ScanCapture mode={mode} onModeChange={setMode} onSave={scans.save} />
+      <ScanCapture mode={mode} onModeChange={setMode} scans={scans} />
       {mode === "add" && <ScanReview scans={scans} />}
     </div>
   );

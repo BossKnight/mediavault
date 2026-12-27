@@ -14,8 +14,18 @@ describe("parseSeasonList", () => {
     expect(parseSeasonList("6, 1, 2, 1, 6")).toEqual([1, 2, 6]);
   });
 
-  it("ignores non-numeric and non-positive garbage", () => {
-    expect(parseSeasonList("1, season two, -3, 0, 4")).toEqual([1, 4]);
+  it.each([
+    ["1-3, 5", [1, 2, 3, 5]],
+    ["S1-S3", [1, 2, 3]],
+    ["Season 1 & 2", [1, 2]],
+    ["Seasons 1 to 3 and 6", [1, 2, 3, 6]],
+    ["2.0", [2]],
+  ])("reads %s", (input, seasons) => {
+    expect(parseSeasonList(input)).toEqual(seasons);
+  });
+
+  it.each(["3-1", "0", "-3", "1, two", "3-Jan", "1-9999"])("refuses %s rather than drop part of it", (input) => {
+    expect(parseSeasonList(input)).toBeNull();
   });
 
   it("returns an empty array for blank input", () => {

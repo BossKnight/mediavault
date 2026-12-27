@@ -21,16 +21,21 @@ export function seasonChoices(seasonCount: number | null, extra: number, chosen:
   };
 }
 
-/**
- * Parses a list of season numbers (e.g. "1, 2, 6" or "1 2 6") into a sorted,
- * deduplicated array, leaving out anything that isn't a positive whole number.
- */
-export function parseSeasonList(input: string): number[] {
-  const seasons = input
-    .split(/[,\s]+/)
-    .filter(Boolean)
-    .map(Number)
-    .filter((value) => Number.isInteger(value) && value > 0);
+/** A list's seasons, such as "1-3, 5", "S1-S3" or "Season 1 & 2". Null when any part of it can't be read. */
+export function parseSeasonList(input: string): number[] | null {
+  const plain = input
+    // Spreadsheets sometimes add decimals to whole numbers.
+    .replace(/(\d)\.0+(?!\d)/g, "$1")
+    .replace(/\bseasons?\b|\bs(?=\d)/gi, " ")
+    .replace(/&|\+|\band\b/gi, ",")
+    .replace(/\s*(?:[-–]|\bto\b)\s*/gi, "-");
+  const seasons: number[] = [];
+  for (const part of plain.split(/[,;\s]+/).filter(Boolean)) {
+    const [, first, last = first] = part.match(/^(\d{1,3})(?:-(\d{1,3}))?$/) ?? [];
+    // A range written backwards is more likely a misread number than a wish for no seasons.
+    if (!first || Number(first) < 1 || Number(last) < Number(first) || Number(last) > MAX_SEASON) return null;
+    for (let season = Number(first); season <= Number(last); season += 1) seasons.push(season);
+  }
   return [...new Set(seasons)].sort((a, b) => a - b);
 }
 

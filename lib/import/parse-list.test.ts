@@ -61,6 +61,33 @@ describe("parseImportList", () => {
     expect(problems.map(({ line }) => line)).toEqual([2, 3]);
   });
 
+  it("names seasons and years it can't read instead of dropping them", () => {
+    const { rows, problems } = parseImportList(
+      "Title,Type,Seasons,Year\nLost,TV,3-1,2004\nHeroes,TV,1,c2006\nFringe,TV,S1-S2,2008.0\nHeat,Movie,x,1995",
+      "TV",
+    );
+
+    expect(rows.map(({ title, year }) => [title, year])).toEqual([["Fringe", 2008], ["Heat", 1995]]);
+    expect(problems.map(({ line, message }) => [line, message.split("”")[0]])).toEqual([[2, "“3-1"], [3, "“c2006"]]);
+  });
+
+  it.each([
+    ["at the end", '"Lost,2004\nHeroes,2006\nFringe,2008'],
+    ["before another quoted title", '"Lost,2004\n"Heroes",2006\nFringe,2008'],
+  ])("loses only the line whose quote never closes, %s", (_, lines) => {
+    const { rows, problems } = parseImportList(`Title,Year\n${lines}`, "TV");
+
+    expect(rows.map(({ line, title }) => [line, title])).toEqual([[3, "Heroes"], [4, "Fringe"]]);
+    expect(problems.map(({ line }) => line)).toEqual([2]);
+  });
+
+  it("keeps quoted cells that span lines", () => {
+    const { rows, problems } = parseImportList('Title,Year\n"The\nThing",1982\nHeat,1995', "MOVIE");
+
+    expect(rows.map(({ line, year }) => [line, year])).toEqual([[2, 1982], [4, 1995]]);
+    expect(problems).toEqual([]);
+  });
+
   it("finds nothing in an empty list", () => {
     expect(parseImportList(" \n ", "MOVIE")).toEqual({ rows: [], problems: [] });
   });
