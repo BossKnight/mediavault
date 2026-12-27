@@ -127,6 +127,7 @@ export function CatalogList({
                 onSelect={onSelect}
                 showPlatform={showPlatform}
                 showAuthor={showAuthor}
+                isUnderAuthor={groupBy === "author"}
                 showPublisher={showPublisher}
                 showVolumes={showVolumes}
                 showImdbRating={showImdbRating}
@@ -168,6 +169,8 @@ interface CatalogListRowProps {
   onSelect: (entry: CatalogEntry) => void;
   showPlatform: boolean;
   showAuthor: boolean;
+  // The heading above names the author already.
+  isUnderAuthor: boolean;
   showPublisher: boolean;
   showVolumes: boolean;
   showImdbRating: boolean;
@@ -180,6 +183,7 @@ function CatalogListRow({
   onSelect,
   showPlatform,
   showAuthor,
+  isUnderAuthor,
   showPublisher,
   showVolumes,
   showImdbRating,
@@ -189,7 +193,8 @@ function CatalogListRow({
   const { mediaItem } = entry;
   const title = getDisplayTitle(entry);
   const year = mediaItem.releaseDate?.slice(0, 4) ?? null;
-  const genres = mediaItem.genres.slice(0, MAX_VISIBLE_GENRES).join(", ");
+  // Books' saved subjects run to things like "Horror tales", so they show the short genres that filters use.
+  const genres = (entry.shortGenres ?? mediaItem.genres).slice(0, MAX_VISIBLE_GENRES).join(", ");
   const author = mediaItem.author?.name;
   const publisher = mediaItem.comic?.publisher;
   const seasons = mediaItem.mediaType !== "TV" ? "" : entry.completeSeries ? "Complete" : describeSeasons(entry.ownedSeasons);
@@ -197,7 +202,8 @@ function CatalogListRow({
   const platforms = isWanted ? (entry.wantedFormat ? [entry.wantedFormat] : []) : entry.platforms;
   // Phones have no room for every column, so these sit under the title.
   const subline = [
-    showAuthor && author,
+    entry.seriesNumber,
+    showAuthor && !isUnderAuthor && author,
     year,
     showVolumes && entry.volumeRuns && `Vol. ${entry.volumeRuns}`,
     showPublisher && publisher,
@@ -243,7 +249,7 @@ function CatalogListRow({
         >
           {title}
         </button>
-        {entry.seriesNumber && <p className="mt-0.5 text-xs text-surface-foreground">{entry.seriesNumber}</p>}
+        {entry.seriesNumber && <p className="mt-0.5 text-xs text-surface-foreground max-sm:hidden">{entry.seriesNumber}</p>}
         {subline && (
           <p className={cn("mt-0.5 text-xs text-muted-foreground sm:hidden", showPublisher ? "line-clamp-2" : "line-clamp-1")}>
             {subline}

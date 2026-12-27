@@ -95,14 +95,14 @@ const BOOK_COLUMNS: TableColumn[] = [
   { sort: "author", label: "Author", read: ({ mediaItem }) => [mediaItem.author?.name ?? null], canWrap: true },
   { sort: "title", label: "Title", read: (entry) => [getDisplayTitle(entry)], isName: true, canWrap: true },
   { sort: "isbn", label: "ISBN", read: (entry) => printingLines(entry).map(({ isbn }) => isbn) },
-  { sort: "format", label: "Format", read: (entry) => printingLines(entry).map(({ format }) => format) },
+  { sort: "format", label: "Format", read: (entry) => printingLines(entry).map(({ format }) => format), canWrap: true },
   {
     sort: "pages",
     label: "Pages",
     read: (entry) => printingLines(entry).map(({ pageCount }) => (pageCount ? String(pageCount) : null)),
     isNumeric: true,
   },
-  { sort: "publisher", label: "Publisher", read: (entry) => printingLines(entry).map(({ publisher }) => publisher) },
+  { sort: "publisher", label: "Publisher", read: (entry) => printingLines(entry).map(({ publisher }) => publisher), canWrap: true },
   {
     sort: "released",
     label: "Publication date",
