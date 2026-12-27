@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FormField } from "@/components/ui/form-field";
 import { ChoiceSelect } from "@/features/catalog/choice-select";
 import { FormatSelect } from "@/features/catalog/format-select";
+import { IsbnMatchWarning } from "@/features/catalog/isbn-match-warning";
 import { BOOK_COUNTRIES, BOOK_LANGUAGES } from "@/lib/book-origin";
 import { type CopyFields, isSamePrinting, printingOf } from "@/lib/copies";
 import { formatPublicationDate } from "@/lib/publication-date";
@@ -11,6 +12,7 @@ import { BOOK_FORMATS, MAX_PUBLISHER_LENGTH, type BookPrinting, type CatalogCopy
 type BookCopy = CopyFields & Pick<CatalogCopy, "isbn">;
 
 interface BookPrintingFieldsProps {
+  entryId: string;
   copy: BookCopy;
   // Whether saving looks up what's left blank.
   isLookedUp: boolean;
@@ -23,7 +25,7 @@ const BLANK_PRINTING = printingOf({});
 const nameOfLanguage = (code: string) => languageName(code) ?? code;
 
 /** The ISBN, format and printing details of one copy of a book. */
-export function BookPrintingFields({ copy, isLookedUp, onChange }: BookPrintingFieldsProps) {
+export function BookPrintingFields({ entryId, copy, isLookedUp, onChange }: BookPrintingFieldsProps) {
   const [saved] = useState(() => ({ isbn: copy.isbn ?? "", barcode: copy.barcode, printing: printingOf(copy) }));
   // Kept as typed, since a half-typed date can't be read back.
   const [dateText, setDateText] = useState(() =>
@@ -53,14 +55,17 @@ export function BookPrintingFields({ copy, isLookedUp, onChange }: BookPrintingF
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <FormField
-        label="ISBN"
-        value={copy.isbn ?? ""}
-        maxLength={20}
-        autoComplete="off"
-        hint={isLookedUp ? "Saving looks up the details you leave blank." : undefined}
-        onChange={(event) => changeIsbn(event.target.value)}
-      />
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <FormField
+          label="ISBN"
+          value={copy.isbn ?? ""}
+          maxLength={20}
+          autoComplete="off"
+          hint={isLookedUp ? "Saving looks up the details you leave blank." : undefined}
+          onChange={(event) => changeIsbn(event.target.value)}
+        />
+        <IsbnMatchWarning entryId={entryId} isbn={copy.isbn ?? ""} />
+      </div>
       <FormField
         label="Pages"
         inputMode="numeric"

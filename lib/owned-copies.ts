@@ -1,7 +1,7 @@
 import type { MediaType as DbMediaType } from "@prisma/client";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { describeCopy } from "@/lib/describe-copy";
-import { isIsbn, isbnForms } from "@/lib/isbn";
+import { isIsbn, isbnForms, toIsbn13 } from "@/lib/isbn";
 import { prisma } from "@/lib/prisma";
 import { getDisplayTitle, type MediaType, type UnifiedSearchResult } from "@/types/media";
 import type { OwnedTitle } from "@/types/scan";
@@ -14,6 +14,28 @@ export async function copiesWithBarcode(userId: string, barcode: string): Promis
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
   return [...new Set(copies.map((copy) => `${getDisplayTitle(copy.progress)} (${describeCopy(copy)})`))];
+}
+
+/** The user's books, other than the entry `entryId`, that show this ISBN on a copy. */
+export async function otherBooksWithIsbn(userId: string, entryId: string, isbn: string): Promise<string[]> {
+  const forms = isbnForms(isbn);
+  const rows = await prisma.userMediaProgress.findMany({
+    where: {
+      userId,
+      ownership: "OWNED",
+      id: { not: entryId },
+      mediaItem: { mediaType: "BOOK" },
+      OR: [{ copies: { some: { barcode: { in: forms } } } }, { mediaItem: { isbn: { in: forms } } }],
+    },
+    include: catalogEntryInclude,
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+  const isbn13 = toIsbn13(isbn);
+  // A title's own ISBN may not be the one its copies show.
+  return rows
+    .map(toCatalogEntry)
+    .filter(({ copies }) => copies.length === 0 || copies.some((copy) => copy.isbn && toIsbn13(copy.isbn) === isbn13))
+    .map(getDisplayTitle);
 }
 
 /** Which of these titles are in the user's vault, whatever copy of them it is. */

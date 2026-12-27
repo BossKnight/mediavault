@@ -1,12 +1,22 @@
 // @vitest-environment jsdom
 import { useState } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy as makeCopy } from "@/features/catalog/__tests__/entry-fixtures";
 import { BookPrintingFields } from "@/features/catalog/book-printing-fields";
 import type { CatalogCopy } from "@/types/media";
 
 const ISBN = "9780553573404";
+let matches: () => Response;
+const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => matches());
+
+beforeEach(() => {
+  matches = () => new Response(JSON.stringify({ titles: [] }));
+  fetchMock.mockClear();
+  vi.stubGlobal("fetch", fetchMock);
+});
+afterEach(() => vi.unstubAllGlobals());
+
 const PRINTING = { publisher: "Bantam Books", pageCount: 835, publicationDate: "1997-08-04" };
 
 function renderFields(fields: Partial<CatalogCopy>) {
@@ -14,7 +24,7 @@ function renderFields(fields: Partial<CatalogCopy>) {
   function Fields() {
     const [copy, setCopy] = useState(latest);
     latest = { ...latest, ...copy };
-    return <BookPrintingFields copy={copy} isLookedUp onChange={(next) => setCopy((current) => ({ ...current, ...next }))} />;
+    return <BookPrintingFields entryId="entry-1" copy={copy} isLookedUp onChange={(next) => setCopy((current) => ({ ...current, ...next }))} />;
   }
   render(<Fields />);
   return () => latest;
@@ -58,5 +68,36 @@ describe("BookPrintingFields", () => {
 
     expect(current()).toMatchObject({ barcode: "07678300599057260", pageCount: 412, publicationDate: "Mar 5" });
     expect(field("Publication date").value).toBe("Mar 5");
+  });
+});
+
+describe("BookPrintingFields ISBN check", () => {
+  it("warns when another book has the ISBN, and stops once it's changed", async () => {
+    matches = () => new Response(JSON.stringify({ titles: ["Say Cheese and Die!"] }));
+    renderFields({});
+
+    type("ISBN", ISBN);
+
+    expect(await screen.findByText(/already has this ISBN/)).toHaveTextContent("“Say Cheese and Die!”");
+    expect(fetchMock.mock.calls.at(-1)?.[0]).toBe(`/api/catalog/entry-1/isbn-matches?isbn=${ISBN}`);
+    type("ISBN", "978");
+    expect(screen.queryByText(/already has this ISBN/)).not.toBeInTheDocument();
+  });
+
+  it("says when it couldn't check", async () => {
+    matches = () => new Response(JSON.stringify({ error: "nope" }), { status: 500 });
+    renderFields({ isbn: ISBN, barcode: ISBN });
+
+    expect(await screen.findByText(/Couldn’t check/)).toBeInTheDocument();
+  });
+
+  it("stays quiet for a new ISBN, and doesn't check a half-typed one", async () => {
+    renderFields({});
+
+    type("ISBN", "97805");
+    type("ISBN", ISBN);
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 });

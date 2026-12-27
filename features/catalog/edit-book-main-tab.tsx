@@ -41,7 +41,12 @@ export function EditBookMainTab({ entry, form, copyRows }: EditBookTabProps) {
           {fields.ownership === "OWNED" ? (
             <CopyList {...copyRows}>
               {(copy, change) => (
-                <BookPrintingFields copy={copy} isLookedUp={entry.mediaItem.source !== "MANUAL"} onChange={change} />
+                <BookPrintingFields
+                  entryId={entry.id}
+                  copy={copy}
+                  isLookedUp={entry.mediaItem.source !== "MANUAL"}
+                  onChange={change}
+                />
               )}
             </CopyList>
           ) : (
