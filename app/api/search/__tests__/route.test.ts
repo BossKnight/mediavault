@@ -69,4 +69,13 @@ describe("GET /api/search", () => {
     expect(response.status).toBe(502);
     expect(await response.text()).not.toContain("secret detail");
   });
+
+  it("logs which type of search failed, but not what was searched for", async () => {
+    const failure = new Error("no answer");
+    searchMedia.mockRejectedValue(failure);
+
+    await search({ q: "Alien", type: "book" });
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith("BOOK search failed", failure);
+  });
 });

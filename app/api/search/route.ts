@@ -44,7 +44,8 @@ export async function GET(request: Request) {
     if (error instanceof VerseDbLimitError) {
       return NextResponse.json({ error: verseDbLimitMessage(error) }, { status: 429 });
     }
-    console.error("Search failed", error);
+    // Each type has its own provider, so the type says which one failed.
+    console.error(`${mediaType} search failed`, error);
     return NextResponse.json(
       { error: "Search provider is temporarily unavailable" },
       { status: 502 },
