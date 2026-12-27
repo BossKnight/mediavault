@@ -38,7 +38,7 @@ type Result<T> = (T & { error?: undefined }) | { error: string };
 type EntryResult = Result<{ entry: CatalogEntry }>;
 
 /** Sends a request about one entry, turning any failure into a message to show. */
-async function requestEntry<T = { entry: CatalogEntry }>(
+export async function requestEntry<T = { entry: CatalogEntry }>(
   path: string,
   init: RequestInit,
   failure: string,

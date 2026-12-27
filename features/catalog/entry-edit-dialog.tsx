@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { EditDialogFrame } from "@/features/catalog/edit-dialog-frame";
 import type { StepDirection } from "@/features/catalog/step-buttons";
 import { TabbedEditForm } from "@/features/catalog/tabbed-edit-form";
 import type { EditTab } from "@/features/catalog/use-edit-tabs";
@@ -60,32 +60,23 @@ export function EntryEditDialog({ entry, siblings, onSaved, onDeleted, onClose }
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent
-        title={`Edit ${getDisplayTitle(shown)}`}
-        aria-describedby={undefined}
-        className="flex h-dvh max-h-none w-screen max-w-none flex-col overflow-hidden rounded-none border-0 p-4 sm:h-[46rem] sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-4xl sm:rounded-card sm:border sm:p-6"
-      >
-        <p role="status" className="sr-only">
-          {steppedBy && `Editing ${getDisplayTitle(shown)}`}
-        </p>
-        <TabbedEditForm
-          key={shown.id}
-          entry={shown}
-          tab={tab}
-          onTabChange={setTab}
-          steps={
-            index >= 0
-              ? { canStep: { previous: Boolean(neighbors.previous), next: Boolean(neighbors.next) }, onStep: step }
-              : null
-          }
-          steppedBy={steppedBy}
-          onSaved={onSaved}
-          onDeleted={onDeleted}
-          onCancel={close}
-          onUnsavedChange={handleUnsavedChange}
-        />
-      </DialogContent>
-    </Dialog>
+    <EditDialogFrame name={getDisplayTitle(shown)} hasStepped={steppedBy !== null} onClose={close}>
+      <TabbedEditForm
+        key={shown.id}
+        entry={shown}
+        tab={tab}
+        onTabChange={setTab}
+        steps={
+          index >= 0
+            ? { canStep: { previous: Boolean(neighbors.previous), next: Boolean(neighbors.next) }, onStep: step }
+            : null
+        }
+        steppedBy={steppedBy}
+        onSaved={onSaved}
+        onDeleted={onDeleted}
+        onCancel={close}
+        onUnsavedChange={handleUnsavedChange}
+      />
+    </EditDialogFrame>
   );
 }

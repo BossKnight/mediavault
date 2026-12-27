@@ -15,6 +15,7 @@ import type { UnifiedSearchResult } from "@/types/search-result";
 
 export * from "@/types/catalog-copy";
 export * from "@/types/media-details";
+export * from "@/types/season";
 
 export type { UnifiedSearchResult };
 
@@ -272,23 +273,6 @@ export interface Credit {
   role: string | null;
   // Movies and TV only. Null when there's no photo.
   photoUrl?: string | null;
-}
-
-export interface ShowSeason {
-  // 0 holds the specials.
-  number: number;
-  name: string;
-  overview: string | null;
-  airDate: string | null;
-  episodeCount: number;
-}
-
-export interface SeasonEpisode {
-  number: number;
-  name: string;
-  overview: string | null;
-  airDate: string | null;
-  runtimeMinutes: number | null;
 }
 
 export interface TitleCredits {

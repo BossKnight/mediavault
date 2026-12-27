@@ -21,7 +21,7 @@ import {
   SHOW_STATUSES,
 } from "@/types/media";
 
-const correctedText = (name: string, maxLength: number) =>
+export const correctedText = (name: string, maxLength: number) =>
   z
     .string()
     .trim()
@@ -32,9 +32,9 @@ const correctedText = (name: string, maxLength: number) =>
 
 const FIRST_GAME_YEAR = 1950;
 const FIRST_COMIC_YEAR = 1900;
-const FIRST_FILM_YEAR = 1888;
+export const FIRST_FILM_YEAR = 1888;
 
-const releaseDateSchema = (earliestYear: number) =>
+export const releaseDateSchema = (earliestYear: number) =>
   z.iso
     .date("Enter the full release date.")
     .refine((date) => Number(date.slice(0, 4)) >= earliestYear, `Enter a release date from ${earliestYear} on.`)
@@ -87,16 +87,18 @@ export const comicCorrectionFields = {
     .optional(),
 };
 
+export const runtimeSchema = z
+  .number()
+  .int()
+  .min(1, "Enter at least 1 minute.")
+  .max(MAX_RUNTIME_MINUTES, `Enter at most ${MAX_RUNTIME_MINUTES} minutes.`)
+  .nullable()
+  .optional();
+
 /** The same for a movie. */
 export const movieCorrectionFields = {
   releaseDateOverride: releaseDateSchema(FIRST_FILM_YEAR),
-  runtimeOverride: z
-    .number()
-    .int()
-    .min(1, "Enter at least 1 minute.")
-    .max(MAX_RUNTIME_MINUTES, `Enter at most ${MAX_RUNTIME_MINUTES} minutes.`)
-    .nullable()
-    .optional(),
+  runtimeOverride: runtimeSchema,
   ageRatingOverride: correctedText("audience rating", MAX_CERTIFICATION_LENGTH),
   studiosOverride: nameListSchema("studio").optional(),
   countriesOverride: nameListSchema("country").optional(),

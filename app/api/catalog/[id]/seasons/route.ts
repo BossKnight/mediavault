@@ -1,20 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { byNumber, seasonSelect, toShowSeason } from "@/lib/season-edits";
 import { getCurrentUserId } from "@/lib/session";
 import { isShowOnTmdb, updateShowEpisodes } from "@/lib/show-episodes";
 import type { ShowSeason } from "@/types/media";
 
-async function readSeasons(mediaItemId: string): Promise<ShowSeason[]> {
-  const seasons = await prisma.season.findMany({
-    where: { mediaItemId },
-    select: { number: true, name: true, overview: true, airDate: true, _count: { select: { episodes: true } } },
-    orderBy: { number: "asc" },
-  });
-  return seasons.map(({ _count, airDate, ...season }) => ({
-    ...season,
-    airDate: airDate?.toISOString() ?? null,
-    episodeCount: _count.episodes,
-  }));
+async function readSeasons(mediaItemId: string, entryId: string): Promise<ShowSeason[]> {
+  const seasons = await prisma.season.findMany({ where: { mediaItemId }, select: seasonSelect(entryId) });
+  return seasons.map(toShowSeason).sort(byNumber);
 }
 
 /**
@@ -37,7 +30,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   }
 
   const { mediaItem } = entry;
-  let seasons = await readSeasons(mediaItem.id);
+  let seasons = await readSeasons(mediaItem.id, id);
   if (seasons.length === 0 && isShowOnTmdb(mediaItem)) {
     try {
       await updateShowEpisodes(mediaItem);
@@ -45,7 +38,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       // The page shows the plot instead, and the daily update tries again.
       console.warn(`Couldn't look up the episodes of TMDB show ${mediaItem.externalId}`, error);
     }
-    seasons = await readSeasons(mediaItem.id);
+    seasons = await readSeasons(mediaItem.id, id);
   }
   return NextResponse.json({ seasons });
 }
