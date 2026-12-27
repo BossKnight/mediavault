@@ -7,7 +7,7 @@ import { pickSubjects } from "@/lib/book-kind";
 import { bestCoverUrl } from "@/lib/covers";
 import { americanGodzillaName } from "@/lib/godzilla-series";
 import { collectionSeriesName } from "@/lib/movie-series";
-import { normalizePlatforms } from "@/lib/platforms";
+import { canonicalPlatform, normalizePlatforms } from "@/lib/platforms";
 import { languageCode, positiveInteger } from "@/lib/publication";
 import { MAX_TITLE_LENGTH, type UnifiedSearchResult } from "@/types/media";
 import { readScreenDetails } from "./tmdb-screen";
@@ -125,7 +125,7 @@ export function normalizeRawgResult(game: RawgGame): UnifiedSearchResult {
   };
 }
 
-/** A RAWG details response: a search result plus description, makers, ESRB rating and Metacritic score. */
+/** A RAWG details response: a search result plus description, makers, ESRB rating and Metacritic scores. */
 export function normalizeRawgDetails(game: RawgGameDetails): UnifiedSearchResult {
   return {
     ...normalizeRawgResult(game),
@@ -133,7 +133,9 @@ export function normalizeRawgDetails(game: RawgGameDetails): UnifiedSearchResult
     creator: game.developers?.[0]?.name ?? null,
     publisher: game.publishers?.[0]?.name ?? null,
     esrbRating: toEsrbRating(game.esrb_rating?.name),
-    metacriticScore: game.metacritic ?? null,
+    metacriticScores: (game.metacritic_platforms ?? []).flatMap(({ metascore, platform }) =>
+      platform ? [{ platform: canonicalPlatform(platform.name), score: metascore }] : [],
+    ),
   };
 }
 

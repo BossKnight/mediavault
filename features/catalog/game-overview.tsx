@@ -3,7 +3,7 @@ import type { EntryOverviewProps } from "@/features/catalog/entry-overview";
 import { Fact, PlatformBadges } from "@/features/catalog/showcase-facts";
 import { YourCopySection } from "@/features/catalog/your-copy-section";
 import { formatReleaseDate } from "@/lib/publication-facts";
-import { getDisplayTitle, platformName, type CatalogEntry } from "@/types/media";
+import { getDisplayTitle, platformName, type CatalogEntry, type PlatformScore } from "@/types/media";
 
 /** A game's details: its platforms, release and makers, its plot, then the user's own copies. */
 export function GameOverview({ entry, headingLevel: Heading, actions }: EntryOverviewProps) {
@@ -35,10 +35,17 @@ export function GameOverview({ entry, headingLevel: Heading, actions }: EntryOve
   );
 }
 
+/** "97 out of 100", or each platform's own when the user has the game on several. */
+function describeScores(scores: PlatformScore[]): string {
+  const [first] = scores;
+  if (first && scores.length === 1) return `${first.score} out of 100`;
+  return scores.map(({ platform, score }) => `${score} on ${platformName(platform)}`).join(", ");
+}
+
 /** Leaves out whatever isn't known. */
 function GameFacts({ entry: { mediaItem, platforms } }: { entry: CatalogEntry }) {
-  const { releaseDate, genres, publisher, creator: developer, esrbRating, metacriticScore } = mediaItem;
-  const hasScore = typeof metacriticScore === "number";
+  const { releaseDate, genres, publisher, creator: developer, esrbRating, metacriticScores = [] } = mediaItem;
+  const hasScore = metacriticScores.length > 0;
 
   return (
     <>
@@ -54,7 +61,7 @@ function GameFacts({ entry: { mediaItem, platforms } }: { entry: CatalogEntry })
           {publisher && <Fact label="Publisher" value={publisher} />}
           {developer && <Fact label="Developer" value={developer} />}
           {esrbRating && <Fact label="ESRB rating" value={esrbRating} />}
-          {hasScore && <Fact label="Metacritic" value={`${metacriticScore} out of 100`} />}
+          {hasScore && <Fact label="Metacritic" value={describeScores(metacriticScores)} />}
         </dl>
       )}
     </>

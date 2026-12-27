@@ -173,6 +173,7 @@ describe("updateGames", () => {
 
   describe("ESRB ratings and Metacritic scores", () => {
     const RAWG_GAME = { id: 1, name: "Halo 3" };
+    const SCORES = [{ metascore: 94, platform: { name: "Xbox 360" } }];
     const IGDB_RATINGS = {
       age_ratings: [
         { organization: { name: "PEGI" }, rating_category: { rating: "16" } },
@@ -187,10 +188,11 @@ describe("updateGames", () => {
     }
 
     it.each([
-      ["M", 94, { ...RAWG_GAME, esrb_rating: { name: "Mature" }, metacritic: 94 }, IGDB_RATINGS],
+      ["T", [{ platform: "Xbox 360", score: 94 }], { ...RAWG_GAME, esrb_rating: { name: "Adults Only" }, metacritic_platforms: SCORES }, IGDB_RATINGS],
+      ["M", null, { ...RAWG_GAME, esrb_rating: { name: "Mature" } }, {}],
       ["T", null, RAWG_GAME, IGDB_RATINGS],
       ["", null, RAWG_GAME, {}],
-    ])("saves %j and %j once, and leaves the details' age alone", async (esrbRating, metacriticScore, rawgGame, ratings) => {
+    ])("saves %j and %j once, and leaves the details' age alone", async (esrbRating, metacriticScores, rawgGame, ratings) => {
       rawgAnswer = () => Response.json(rawgGame);
       igdbSeries = ratings;
       const id = await addUnratedGame();
@@ -199,7 +201,7 @@ describe("updateGames", () => {
 
       expect(await prisma.mediaItem.findUnique({ where: { id } })).toMatchObject({
         esrbRating,
-        metacriticScore,
+        metacriticScores,
         creator: "Known",
         updatedAt: LONG_AGO,
       });
