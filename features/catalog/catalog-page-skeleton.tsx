@@ -1,4 +1,5 @@
 import { COVER_GRID } from "@/features/catalog/cover-grid";
+import { COLUMNS_WITH_DETAILS, COLUMNS_WITHOUT_DETAILS, VAULT_WIDTH } from "@/features/catalog/vault-layout";
 import { AppHeader } from "@/features/navigation/app-header";
 import { cn } from "@/lib/utils";
 import type { CatalogLayout } from "@/types/media";
@@ -17,7 +18,7 @@ interface CatalogPageSkeletonProps {
  */
 export function CatalogPageSkeleton({ title, layout, detailsHidden }: CatalogPageSkeletonProps) {
   return (
-    <main className="mx-auto max-w-6xl px-4 pb-10 pt-4 sm:pt-10 sm:px-6 lg:px-8 xl:max-w-[96rem]">
+    <main className={cn("mx-auto px-4 pb-10 pt-4 sm:pt-10 sm:px-6 lg:px-8", VAULT_WIDTH)}>
       <AppHeader />
 
       <div className="mb-4 sm:mb-8">
@@ -31,9 +32,9 @@ export function CatalogPageSkeleton({ title, layout, detailsHidden }: CatalogPag
       <div
         aria-hidden
         data-pane={!detailsHidden || undefined}
-        className={cn("group/vault xl:ml-[14.5rem]", !detailsHidden && "xl:mr-[27rem]")}
+        className={cn("group/vault xl:grid xl:gap-x-6", detailsHidden ? COLUMNS_WITHOUT_DETAILS : COLUMNS_WITH_DETAILS)}
       >
-        {layout === "list" ? <RowBlanks /> : <CoverBlanks />}
+        <div className="xl:col-start-2">{layout === "list" ? <RowBlanks /> : <CoverBlanks />}</div>
       </div>
     </main>
   );

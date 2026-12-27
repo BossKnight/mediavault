@@ -6,8 +6,10 @@ import { fetchCatalogPage, type CatalogQueryParams } from "@/lib/catalog-query";
 import { loadCatalogStats } from "@/lib/catalog-stats";
 import { DETAILS_COOKIE, LAYOUT_COOKIE, readDescendingParam, readFilterChoices, readLayout, readSectionParam, readSectionSort } from "@/lib/catalog-params";
 import { CatalogView } from "@/features/catalog/catalog-view";
+import { VAULT_WIDTH } from "@/features/catalog/vault-layout";
 import { AppHeader } from "@/features/navigation/app-header";
 import { CreditsFooter } from "@/features/navigation/credits-footer";
+import { cn } from "@/lib/utils";
 
 interface WishlistPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -42,7 +44,7 @@ export default async function WishlistPage({ searchParams }: WishlistPageProps) 
 
   return (
     <>
-      <main className="mx-auto max-w-6xl px-4 pb-10 pt-4 sm:pt-10 sm:px-6 lg:px-8 xl:max-w-[96rem]">
+      <main className={cn("mx-auto px-4 pb-10 pt-4 sm:pt-10 sm:px-6 lg:px-8", VAULT_WIDTH)}>
         <AppHeader />
 
         <div className="mb-4 flex items-center justify-between gap-4 sm:mb-8">
@@ -66,7 +68,7 @@ export default async function WishlistPage({ searchParams }: WishlistPageProps) 
           />
         </Suspense>
       </main>
-      <CreditsFooter className="xl:max-w-[96rem]" />
+      <CreditsFooter className={VAULT_WIDTH} />
     </>
   );
 }

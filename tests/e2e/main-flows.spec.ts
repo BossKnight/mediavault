@@ -79,3 +79,20 @@ test("asks to sign in again after signing out", async ({ page }) => {
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 });
+
+test("gives the details the width a large window has to spare", async ({ page }) => {
+  await signIn(page);
+  const response = await page.request.post("/api/catalog", {
+    data: { source: "MANUAL", externalId: crypto.randomUUID(), mediaType: "MOVIE", title: uniqueTitle("Test film"), copies: [] },
+  });
+  await readEntryId(response);
+  await page.setViewportSize({ width: 1920, height: 1000 });
+
+  await page.goto("/vault?type=MOVIE");
+
+  const details = page.getByRole("complementary", { name: "Details" });
+  await expect(details.getByRole("button", { name: "Edit" })).toBeVisible();
+  expect((await details.boundingBox())?.width).toBeGreaterThan(680);
+  // Wider than the window would mean the columns no longer fit beside each other.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

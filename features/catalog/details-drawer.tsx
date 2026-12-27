@@ -26,7 +26,7 @@ export function DetailsDrawer({ onClose, children }: DetailsDrawerProps) {
           onCloseAutoFocus={() => {
             if (openerRef.current instanceof HTMLElement) openerRef.current.focus();
           }}
-          className="fixed inset-y-0 right-0 z-50 w-full max-w-md overflow-y-auto border-l border-border bg-surface p-5 pt-14 shadow-2xl focus:outline-none motion-safe:animate-slide-in"
+          className="fixed inset-y-0 right-0 z-50 w-full max-w-md lg:max-w-[44rem] overflow-y-auto border-l border-border bg-surface p-5 pt-14 shadow-2xl focus:outline-none motion-safe:animate-slide-in"
         >
           <RadixDialog.Title className="sr-only">Details</RadixDialog.Title>
           <RadixDialog.Close asChild>

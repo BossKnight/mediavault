@@ -20,6 +20,8 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      // Where six covers per row fit beside a roomy details panel.
+      screens: { "3xl": "1664px" },
       colors: {
         background: themeColor("--background"),
         foreground: themeColor("--foreground"),

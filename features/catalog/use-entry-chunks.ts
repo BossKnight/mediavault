@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNearViewport } from "@/lib/use-near-viewport";
 import { NO_SERIES, UNKNOWN_AUTHOR, type CatalogEntry } from "@/types/media";
 
-// Fills whole rows at every column count the thumbnails use (3 to 6), so
+// Fills whole rows at every column count the thumbnails use (3 to 6, and 10), so
 // chunks stack without gaps.
 const CHUNK_SIZE = 60;
 

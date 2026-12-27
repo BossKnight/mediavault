@@ -1,5 +1,6 @@
 import { CharacterList } from "@/features/catalog/character-list";
 import { CreditsSection } from "@/features/catalog/credits-section";
+import { PAIRED_LISTS } from "@/features/catalog/details-columns";
 import { DetailsShowcase } from "@/features/catalog/details-showcase";
 import type { EntryOverviewProps } from "@/features/catalog/entry-overview";
 import { KeyFacts } from "@/features/catalog/key-facts";
@@ -7,7 +8,6 @@ import { PublicationFacts } from "@/features/catalog/publication-facts";
 import { useReleasedVolumes } from "@/features/catalog/use-released-volumes";
 import { YourCopySection } from "@/features/catalog/your-copy-section";
 import { publicationHeading } from "@/lib/publication-facts";
-import { cn } from "@/lib/utils";
 import { ownedVolumes } from "@/lib/volumes";
 import { getDisplayTitle, type CatalogEntry } from "@/types/media";
 
@@ -16,12 +16,11 @@ export function PublicationOverview({ entry, headingLevel, actions }: EntryOverv
   const { mediaItem, ownership, wantedFormat } = entry;
   const releasedVolumes = useReleasedVolumes(mediaItem);
   const characters = mediaItem.comic?.characters ?? [];
-  const isPage = headingLevel === "h1";
 
   return (
     <DetailsShowcase
       entry={entry}
-      isPage={isPage}
+      isPage={headingLevel === "h1"}
       actions={actions}
       heading={<PublicationTitle entry={entry} headingLevel={headingLevel} volumeCount={releasedVolumes?.length} />}
       facts={<PublicationFacts entry={entry} volumeCount={releasedVolumes?.length} />}
@@ -30,7 +29,7 @@ export function PublicationOverview({ entry, headingLevel, actions }: EntryOverv
         <p className="whitespace-pre-line text-sm leading-relaxed">{mediaItem.overview}</p>
       )}
       <KeyFacts keyReasons={mediaItem.keyReasons} />
-      <div className={cn("grid items-start gap-5", isPage && characters.length > 0 && "lg:grid-cols-2")}>
+      <div className={PAIRED_LISTS}>
         <CreditsSection
           entryId={entry.id}
           mediaType={mediaItem.mediaType}
