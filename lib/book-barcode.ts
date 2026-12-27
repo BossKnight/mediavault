@@ -69,6 +69,16 @@ export function paperbackIsbns(code: string): string[] {
   return (ISBN_PREFIXES[digits.slice(0, 6)] ?? []).map((prefix) => toIsbn13(`${prefix}${addOn}0`));
 }
 
+// Bantam and Berkley. Every book checked with these barcodes was mass market. Other
+// publishers used the same kind of barcode on larger paperbacks, so only add one that was checked.
+const MASS_MARKET_BARCODES = ["076783", "071831"];
+
+/** The format an older paperback's barcode gives away, or undefined when its publisher sold several. */
+export function paperbackBarcodeFormat(code: string): string | undefined {
+  const isMassMarket = MASS_MARKET_BARCODES.includes(withoutEanZero(code).slice(0, 6));
+  return isMassMarket ? "Mass Market Paperback" : undefined;
+}
+
 /** Why a barcode can't name a book, and what to do instead. Null when it can. */
 export function bookBarcodeProblem(code: string): string | null {
   if (isIsbn(code) || paperbackIsbns(code).length > 0) return null;

@@ -26,6 +26,9 @@ export interface UnifiedSearchResult {
   // Book only: carried through so a barcode-scanned title round-trips
   // straight to the catalog with its ISBN attached.
   isbn?: string | null;
+  // Books, comics and manga only: the copy's format, when the source or barcode settles it
+  // (lib/known-format.ts). Preselected when adding. Not stored on the title.
+  knownFormat?: string;
   // Books only, from a scan: the user's own entry for this book, added by title and
   // so without an ISBN. Not stored.
   ownedEntryId?: string;

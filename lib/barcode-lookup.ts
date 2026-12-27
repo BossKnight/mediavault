@@ -1,7 +1,7 @@
 import { withoutEanZero } from "@/lib/barcode-input";
-import { paperbackIsbns } from "@/lib/book-barcode";
+import { paperbackBarcodeFormat, paperbackIsbns } from "@/lib/book-barcode";
 import { searchMedia } from "@/lib/external-apis";
-import { lookupIsbn } from "@/lib/external-apis/openlibrary";
+import { lookupIsbnWithFormat } from "@/lib/external-apis/book-format";
 import { UpcLimitError } from "@/lib/external-apis/upcitemdb";
 import {
   VerseDbLimitError,
@@ -69,7 +69,7 @@ async function searchComicByIsbn(isbn: string): Promise<UnifiedSearchResult[]> {
     return [];
   });
   if (issues.length > 0) return issues;
-  const book = await lookupIsbn(isbn);
+  const book = await lookupIsbnWithFormat(isbn, { mediaType: "COMIC" });
   return book ? [{ ...book, mediaType: "COMIC" }] : [];
 }
 
@@ -102,7 +102,7 @@ function fromPublisher(editions: UnifiedSearchResult[], publisher: string | null
 async function searchMangaByIsbn(isbn: string): Promise<UnifiedSearchResult[]> {
   const volumes = await lookupVerseDbVolume("isbn", isbn);
   if (volumes.length > 0) return volumes;
-  const book = await lookupIsbn(isbn);
+  const book = await lookupIsbnWithFormat(isbn, { mediaType: "MANGA" });
   if (!book) return [];
   for (const { series, volume } of readMangaTitle(book)) {
     const found = await searchMedia(series, "MANGA");
@@ -110,6 +110,8 @@ async function searchMangaByIsbn(isbn: string): Promise<UnifiedSearchResult[]> {
     if (editions.length === 0) continue;
     return fromPublisher(editions, book.publication?.publisher).map((edition) => ({
       ...edition,
+      // The book's own record is about this volume, so it beats what the series says.
+      knownFormat: book.knownFormat ?? edition.knownFormat,
       ...(volume === undefined ? {} : { volumeNumber: volume }),
     }));
   }
@@ -118,7 +120,10 @@ async function searchMangaByIsbn(isbn: string): Promise<UnifiedSearchResult[]> {
 
 /** Finds the books an older paperback's barcode could be. */
 async function searchByPaperbackCode(code: string): Promise<UnifiedSearchResult[]> {
-  const books = await Promise.all(paperbackIsbns(code).map(lookupIsbn));
+  const barcodeFormat = paperbackBarcodeFormat(code);
+  const books = await Promise.all(
+    paperbackIsbns(code).map((isbn) => lookupIsbnWithFormat(isbn, { mediaType: "BOOK", barcodeFormat })),
+  );
   return books.filter((book) => book !== null);
 }
 
@@ -130,6 +135,6 @@ export async function searchByIsbn(isbn: string, mediaType?: MediaType): Promise
   if (mediaType === "COMIC") return searchComicByIsbn(isbn);
   if (mediaType === "MANGA") return searchMangaByIsbn(isbn);
   if (!isIsbn(isbn)) return searchByPaperbackCode(isbn);
-  const book = await lookupIsbn(isbn);
+  const book = await lookupIsbnWithFormat(isbn, { mediaType: "BOOK" });
   return book ? [book] : [];
 }

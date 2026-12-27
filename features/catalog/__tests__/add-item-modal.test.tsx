@@ -490,7 +490,7 @@ describe("AddItemModal comic barcodes", () => {
 
 describe("AddItemModal scanning a book added by title", () => {
   const owned = { ...result("Monster Blood", "BOOK"), externalId: "OL1W", ownedEntryId: "entry-1" };
-  const printing = { ...result("Goosebumps: Monster Blood", "BOOK"), externalId: "OL2M" };
+  const printing = { ...result("Goosebumps: Monster Blood", "BOOK"), externalId: "OL2M", knownFormat: "Hardcover" };
 
   function scanBook(results: UnifiedSearchResult[], primaryOwnership: OwnershipStatus = "OWNED") {
     responses = { book: results };
@@ -522,7 +522,7 @@ describe("AddItemModal scanning a book added by title", () => {
     expect(screen.queryByRole("button", { name: "Add to wishlist" })).not.toBeInTheDocument();
     expect(lastRequest()).toMatchObject({
       url: "/api/catalog/entry-1/copies",
-      body: { copies: [{ barcode: "9780590453677" }], matchScans: true },
+      body: { copies: [{ barcode: "9780590453677", format: null }], matchScans: true },
     });
   });
 
@@ -535,7 +535,7 @@ describe("AddItemModal scanning a book added by title", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add to vault" }));
     expect(lastRequest()).toMatchObject({
       url: "/api/catalog",
-      body: { externalId: "OL2M", ownership: "OWNED", copies: [{ barcode: "9780590453677" }] },
+      body: { externalId: "OL2M", ownership: "OWNED", copies: [{ barcode: "9780590453677", format: "Hardcover" }] },
     });
   });
 
@@ -546,6 +546,38 @@ describe("AddItemModal scanning a book added by title", () => {
 
     expect(screen.getByRole("button", { name: "Save to your copy" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add as a separate book" })).not.toBeInTheDocument();
+  });
+});
+
+describe("AddItemModal formats filled in", () => {
+  const NOTE = /Hardcover was filled in from its listing or barcode/;
+  const saga = { ...result("Saga", "COMIC"), knownFormat: "Hardcover" };
+
+  async function pickComic(comic: UnifiedSearchResult) {
+    responses = { comic: [comic] };
+    render(<AddItemModal open onOpenChange={() => {}} returnFocusTo={{ current: null }} onAdded={() => {}} defaultMediaType="COMIC" />);
+    fireEvent.change(screen.getByLabelText("Search"), { target: { value: "Saga" } });
+    await act(() => vi.advanceTimersByTimeAsync(350));
+    fireEvent.click(await screen.findByRole("button", { name: /Saga/ }));
+  }
+
+  it("chooses the known format, says so, and lets it be changed", async () => {
+    await pickComic(saga);
+
+    expect(screen.getByRole("button", { name: "Hardcover", pressed: true })).toBeInTheDocument();
+    expect(screen.getByText(NOTE)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Trade paperback" }));
+
+    expect(screen.getByRole("button", { name: "Trade paperback", pressed: true })).toBeInTheDocument();
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+  });
+
+  it("chooses none when the format isn't known", async () => {
+    await pickComic({ ...saga, knownFormat: undefined });
+
+    expect(screen.getByRole("button", { name: "Hardcover", pressed: false })).toBeInTheDocument();
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
   });
 });
 
