@@ -31,6 +31,8 @@ interface AddItemConfirmStepProps {
   onCopiesChange: (copies: CopyFields[]) => void;
   save: ReturnType<typeof useItemSave>;
   primaryOwnership: OwnershipStatus;
+  // Offered when a scan matched a book the user already has.
+  onAddSeparately?: () => void;
   onOpenExisting?: (entry: CatalogEntry) => void;
   onBack: () => void;
 }
@@ -44,6 +46,7 @@ export function AddItemConfirmStep({
   onCopiesChange,
   save,
   primaryOwnership,
+  onAddSeparately,
   onOpenExisting,
   onBack,
 }: AddItemConfirmStepProps) {
@@ -120,6 +123,16 @@ export function AddItemConfirmStep({
         >
           Back
         </Button>
+        {onAddSeparately && (
+          <Button
+            variant="secondary"
+            onClick={onAddSeparately}
+            aria-disabled={save.saving || undefined}
+            className="w-full sm:w-auto"
+          >
+            Add as a separate book
+          </Button>
+        )}
         {!selected.ownedEntryId && (
           <Button
             variant="secondary"
