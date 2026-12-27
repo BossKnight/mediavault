@@ -73,7 +73,7 @@ function BackdropBanner({ url, isPage }: { url: string; isPage: boolean }) {
         fill
         priority
         loader={backdropLoader}
-        sizes={isPage ? "(min-width: 1024px) 1024px, 100vw" : "(min-width: 640px) 480px, 100vw"}
+        sizes={isPage ? "(min-width: 1024px) 1024px, 100vw" : "(min-width: 1024px) 704px, (min-width: 640px) 480px, 100vw"}
         onError={() => setFailed(true)}
         className="object-cover object-[center_25%]"
       />

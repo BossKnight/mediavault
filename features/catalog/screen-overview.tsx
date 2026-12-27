@@ -1,4 +1,5 @@
 import { CreditsSection } from "@/features/catalog/credits-section";
+import { FACT_COLUMNS } from "@/features/catalog/details-columns";
 import { DetailsShowcase } from "@/features/catalog/details-showcase";
 import type { EntryOverviewProps } from "@/features/catalog/entry-overview";
 import { ImdbSummary } from "@/features/catalog/imdb-summary";
@@ -85,7 +86,7 @@ function ScreenFacts({ entry }: { entry: CatalogEntry }) {
   return (
     <>
       <PlatformBadges label="Formats you own" platforms={platforms} />
-      <dl className="flex flex-col gap-3">
+      <dl className={FACT_COLUMNS}>
         {facts.map(({ label, value }) => value && <Fact key={label} label={label} value={value} />)}
       </dl>
     </>

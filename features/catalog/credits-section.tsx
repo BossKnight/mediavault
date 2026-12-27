@@ -1,5 +1,6 @@
 import { CreatorsTable } from "@/features/catalog/creators-table";
 import { CrewTable } from "@/features/catalog/crew-table";
+import { PAIRED_LISTS } from "@/features/catalog/details-columns";
 import { PersonPhoto } from "@/features/catalog/person-photo";
 import { useTitleCredits } from "@/features/catalog/use-title-credits";
 import { hasPublisher, type CreatorCorrections, type Credit, type MediaType } from "@/types/media";
@@ -30,11 +31,12 @@ export function CreditsSection({ entryId, mediaType, author, corrections }: Cred
   }
   const { cast, crew } = state.data.credits;
   if (isComic) return <CreatorsTable creators={crew} author={author} corrections={corrections} />;
+  if (cast.length === 0 && crew.length === 0) return null;
   return (
-    <>
+    <div className={PAIRED_LISTS}>
       {cast.length > 0 && <CastList cast={cast} />}
       <CrewTable crew={crew} />
-    </>
+    </div>
   );
 }
 

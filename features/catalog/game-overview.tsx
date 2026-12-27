@@ -1,3 +1,4 @@
+import { FACT_COLUMNS } from "@/features/catalog/details-columns";
 import { DetailsShowcase } from "@/features/catalog/details-showcase";
 import type { EntryOverviewProps } from "@/features/catalog/entry-overview";
 import { Fact, PlatformBadges } from "@/features/catalog/showcase-facts";
@@ -57,7 +58,7 @@ function GameFacts({ entry: { mediaItem, platforms } }: { entry: CatalogEntry })
         </div>
       )}
       {(publisher || developer || esrbRating || hasScore) && (
-        <dl className="flex flex-col gap-3">
+        <dl className={FACT_COLUMNS}>
           {publisher && <Fact label="Publisher" value={publisher} />}
           {developer && <Fact label="Developer" value={developer} />}
           {esrbRating && <Fact label="ESRB rating" value={esrbRating} />}

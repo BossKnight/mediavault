@@ -13,6 +13,7 @@ import { SectionFilterControl } from "@/features/catalog/section-filter-control"
 import { MediaTypeTabs } from "@/features/catalog/media-type-tabs";
 import { useCatalogList } from "@/features/catalog/use-catalog-list";
 import { useEntrySelection } from "@/features/catalog/use-entry-selection";
+import { COLUMNS_WITH_DETAILS, COLUMNS_WITHOUT_DETAILS } from "@/features/catalog/vault-layout";
 import { cn } from "@/lib/utils";
 import { listNoticeMessage } from "@/lib/added-notice";
 import { hasTable, sectionSorts } from "@/lib/catalog-params";
@@ -91,9 +92,7 @@ export function CatalogView({
       data-pane={hasPane || undefined}
       className={cn(
         "group/vault grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 gap-y-4 sm:gap-x-6 sm:gap-y-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start",
-        hasAnyItems && hasPane
-          ? "xl:grid-cols-[13rem_minmax(0,1fr)_25rem]"
-          : "xl:grid-cols-[13rem_minmax(0,1fr)]",
+        hasAnyItems && hasPane ? COLUMNS_WITH_DETAILS : COLUMNS_WITHOUT_DETAILS,
       )}
     >
       {/* `contents` lets one set of controls stack above the list on smaller
