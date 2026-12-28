@@ -36,17 +36,18 @@ export function GameOverview({ entry, headingLevel: Heading, actions }: EntryOve
   );
 }
 
-/** "97 out of 100", or each platform's own when the user has the game on several. */
-function describeScores(scores: PlatformScore[]): string {
+/** "97 out of 100", or each platform's own when the user has the game on several. Null when there are none. */
+function describeScores(scores: PlatformScore[], overallScore: number | null): string | null {
   const [first] = scores;
-  if (first && scores.length === 1) return `${first.score} out of 100`;
+  if (!first) return overallScore === null ? null : `${overallScore} out of 100 overall`;
+  if (scores.length === 1) return `${first.score} out of 100`;
   return scores.map(({ platform, score }) => `${score} on ${platformName(platform)}`).join(", ");
 }
 
 /** Leaves out whatever isn't known. */
 function GameFacts({ entry: { mediaItem, platforms } }: { entry: CatalogEntry }) {
-  const { releaseDate, genres, publisher, creator: developer, esrbRating, metacriticScores = [] } = mediaItem;
-  const hasScore = metacriticScores.length > 0;
+  const { releaseDate, genres, publisher, creator: developer, esrbRating } = mediaItem;
+  const metacritic = describeScores(mediaItem.metacriticScores ?? [], mediaItem.overallMetacriticScore ?? null);
 
   return (
     <>
@@ -57,12 +58,12 @@ function GameFacts({ entry: { mediaItem, platforms } }: { entry: CatalogEntry })
           {genres.length > 0 && <p>{genres.join(", ")}</p>}
         </div>
       )}
-      {(publisher || developer || esrbRating || hasScore) && (
+      {(publisher || developer || esrbRating || metacritic) && (
         <dl className={FACT_COLUMNS}>
           {publisher && <Fact label="Publisher" value={publisher} />}
           {developer && <Fact label="Developer" value={developer} />}
           {esrbRating && <Fact label="ESRB rating" value={esrbRating} />}
-          {hasScore && <Fact label="Metacritic" value={describeScores(metacriticScores)} />}
+          {metacritic && <Fact label="Metacritic" value={metacritic} />}
         </dl>
       )}
     </>

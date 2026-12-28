@@ -14,7 +14,7 @@ import { describeRuns } from "@/lib/number-runs";
 import { toCatalogPhoto } from "@/lib/photo-url";
 import { normalizePlatforms } from "@/lib/platforms";
 import { correctScreenDetails } from "@/lib/screen-details";
-import { scoresOnPlatforms } from "@/lib/metacritic";
+import { shownScores } from "@/lib/metacritic";
 import { ownedVolumes } from "@/lib/volumes";
 import { automaticSeries, effectiveSeries } from "@/lib/movie-series";
 import {
@@ -151,7 +151,7 @@ function toMediaItem(
     title,
     ...(title !== mediaItem.title && { providerTitle: mediaItem.title }),
     ...(mediaType === "GAME" && {
-      metacriticScores: scoresOnPlatforms(mediaItem.metacriticScores, boxPlatforms(row, copies)),
+      ...shownScores(mediaItem, boxPlatforms(row, copies)),
     }),
     ...(mediaType === "BOOK" && { author: readAuthor(correctedItem.creator), bookKind: readBookKind(correctedItem) }),
     isbn: mediaItem.isbn,
