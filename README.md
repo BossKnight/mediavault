@@ -337,8 +337,9 @@ that already have one, because gaps in those places can misplace the series' oth
 non-commercial use only, and updates the movies and TV shows that someone owns or wants:
 
 - **Ratings and votes:** every day.
-- **Main cast and crew:** on Sundays, and on other days while a title added in the last week has
-  none. These files are over 1 GB.
+- **Main cast and crew:** on Sundays, and on other days when a title has none and wasn't covered by
+  the last read. These files are over 1 GB, so each run that reads them saves the titles IMDb had
+  nobody for (`uncredited` in its `JobRun` summary), and those wait for the next read.
 
 IMDb's files are matched by IMDb id, which comes from TMDB when a title is added. The update also
 looks up ids for titles saved without one, and the series of movies saved without it, 500 per run.
