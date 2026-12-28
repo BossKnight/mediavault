@@ -5,9 +5,9 @@ import { FilterBar } from "@/features/catalog/filter-bar";
 import { SectionResults } from "@/features/catalog/section-results";
 import { ViewToggle } from "@/features/catalog/view-toggle";
 import { JumpToLetter } from "@/features/catalog/jump-to-letter";
-import { Button } from "@/components/ui/button";
 import { AddItemButton, LazyEmptyState, LazyListNoticeBar } from "@/features/catalog/lazy-modals";
 import { DetailsPane } from "@/features/catalog/details-pane";
+import { DetailsToggle } from "@/features/catalog/details-toggle";
 import { FilterTags } from "@/features/catalog/filter-tags";
 import { SectionFilterControl } from "@/features/catalog/section-filter-control";
 import { MediaTypeTabs } from "@/features/catalog/media-type-tabs";
@@ -68,7 +68,10 @@ export function CatalogView({
   const layout = savedLayout === "cards" && !offersCards ? "grid" : savedLayout;
   // Its eight columns need the details pane's space, so details slide over it instead.
   const isListWide = layout === "list" && offersCards && mediaType === "BOOK";
-  const hasPane = !isListWide && !detailsHidden;
+  // With nothing found and no title open, the pane would be an empty box. This asks what loaded last, not what's on
+  // screen, because a section that is still loading would otherwise widen the page and then narrow it again.
+  const hasDetailsToShow = pages.entries.length > 0 || list.selectedEntry !== null;
+  const hasPane = !isListWide && !detailsHidden && hasDetailsToShow;
   const selection = useEntrySelection(ownership, list, !hasPane);
   const { paneRef, paneEntry, openEntry, changeSection } = selection;
 
@@ -82,7 +85,10 @@ export function CatalogView({
       ownership={ownership}
       mediaType={mediaType}
       hasAnyEntries={hasAnyItems}
+      search={filters.applied.q}
+      hasChoices={Object.values(choices).some(Boolean)}
       onClearFilters={filters.clearFilters}
+      onSectionChange={changeSection}
     />
   );
 
@@ -125,18 +131,15 @@ export function CatalogView({
 
       <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
         <div className="contents items-center gap-2 sm:col-start-2 sm:flex sm:flex-nowrap sm:has-[[data-add-draft]]:flex-wrap lg:has-[[data-add-draft]]:flex-nowrap xl:justify-end">
-          {hasAnyItems && !isListWide && (
-            <Button
-              variant="ghost"
-              className="hidden xl:inline-flex"
-              onClick={() => {
+          {hasAnyItems && !isListWide && hasDetailsToShow && (
+            <DetailsToggle
+              isHidden={detailsHidden}
+              onToggle={() => {
                 // Otherwise the open title would slide over the list at once.
                 selection.closeDrawer();
                 setDetails(detailsHidden ? "shown" : "hidden");
               }}
-            >
-              {detailsHidden ? "Show details" : "Hide details"}
-            </Button>
+            />
           )}
           {hasAnyItems && <ViewToggle value={layout} onChange={setLayout} offersCards={offersCards} />}
           {/* Stays mounted when a section gets its first item, so its dialog

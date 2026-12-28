@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
-import { fetchCatalogStats, fetchSectionStats, toCatalogStats } from "@/lib/catalog-query";
 import { prisma } from "@/lib/prisma";
+import { fetchCatalogStats, fetchSectionStats, toCatalogStats } from "@/lib/section-stats";
 import { hasPublisher, MEDIA_TYPES, type CatalogStats, type MediaType, type OwnershipStatus } from "@/types/media";
 
 type Fingerprints = Partial<Record<MediaType, string>>;

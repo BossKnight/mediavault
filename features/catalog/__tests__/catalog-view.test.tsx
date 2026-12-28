@@ -110,6 +110,48 @@ describe("CatalogView format filter", () => {
   });
 });
 
+describe("CatalogView search that finds nothing", () => {
+  const detailsBox = () => screen.queryByRole("complementary", { name: "Details" });
+  const findNothing = async () => {
+    fireEvent.change(screen.getByRole("textbox", { name: /^Filter by/ }), { target: { value: "zelda" } });
+    await waitFor(() => expect(screen.getAllByText("Updating...").length).toBeGreaterThan(0));
+    respond(new Response(JSON.stringify({ entries: [], nextCursor: null })));
+    await screen.findByText("No movies match “zelda”");
+  };
+
+  it("opens another section's matches with the search still in place", async () => {
+    renderVault(undefined, 5);
+    await findNothing();
+    respond(new Response(JSON.stringify({ matches: [{ mediaType: "GAME", count: 2 }] })));
+
+    fireEvent.click(await screen.findByRole("button", { name: "2 in Games" }));
+
+    expect(sections().getByRole("button", { pressed: true })).toHaveTextContent("Games");
+    expect(screen.getByRole("textbox", { name: /^Filter by/ })).toHaveValue("zelda");
+  });
+
+  it("leaves out the empty details box", async () => {
+    setScreen("wide window");
+    renderVault();
+    expect(detailsBox()).toBeInTheDocument();
+
+    await findNothing();
+
+    expect(detailsBox()).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Hide details" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the details of a title that was opened", async () => {
+    setScreen("wide window");
+    renderVault([entry("Alien", "MOVIE"), entry("Heat", "MOVIE")]);
+    fireEvent.click(screen.getByRole("button", { name: "Heat" }));
+
+    await findNothing();
+
+    expect(detailsBox()).toBeInTheDocument();
+  });
+});
+
 describe("CatalogView filter button on phones", () => {
   it("opens the list, then closes and shows the choice", async () => {
     renderVault();

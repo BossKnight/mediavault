@@ -1,8 +1,9 @@
 import type { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it } from "vitest";
-import { fetchCatalogPage, fetchCatalogStats } from "@/lib/catalog-query";
+import { fetchCatalogPage } from "@/lib/catalog-query";
 import { CATALOG_PAGE_SIZE } from "@/lib/page-size";
 import { prisma } from "@/lib/prisma";
+import { fetchCatalogStats } from "@/lib/section-stats";
 import type { CatalogSort, MediaType } from "@/types/media";
 
 let userId: string;

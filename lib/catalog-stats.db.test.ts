@@ -13,9 +13,9 @@ vi.mock("next/cache", () => ({
   },
 }));
 
-import { fetchCatalogStats } from "@/lib/catalog-query";
 import { loadCatalogStats } from "@/lib/catalog-stats";
 import { prisma } from "@/lib/prisma";
+import { fetchCatalogStats } from "@/lib/section-stats";
 import type { MediaType } from "@/types/media";
 
 let userId: string;
