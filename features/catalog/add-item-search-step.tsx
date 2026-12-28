@@ -3,8 +3,8 @@
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
-import { Camera, Loader, Search } from "@/components/ui/icons";
-import { Input } from "@/components/ui/input";
+import { Camera, Loader } from "@/components/ui/icons";
+import { SearchInput } from "@/components/ui/search-input";
 import { SearchResultList } from "@/features/catalog/search-result-list";
 import type { useMediaSearch } from "@/features/catalog/use-media-search";
 import { useIsDesktop } from "@/lib/use-media-query";
@@ -72,18 +72,14 @@ export function AddItemSearchStep({
         ))}
       </div>
 
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          ref={searchInputRef}
-          autoFocus
-          value={search.query}
-          onChange={(event) => search.setQuery(event.target.value)}
-          placeholder={`Search for a ${MEDIA_TYPE_NOUNS[mediaType].one}...`}
-          className="pl-9"
-          aria-label="Search"
-        />
-      </div>
+      <SearchInput
+        ref={searchInputRef}
+        autoFocus
+        value={search.query}
+        onChange={search.setQuery}
+        placeholder={`Search for a ${MEDIA_TYPE_NOUNS[mediaType].one}...`}
+        aria-label="Search"
+      />
 
       {canScan && (
         <Button type="button" variant="secondary" onClick={onScan} className="justify-center gap-2">

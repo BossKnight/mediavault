@@ -41,6 +41,17 @@ describe("FilterList", () => {
     expect(rows("Platform")).toEqual(["All games 5", "PlayStation 4 4", "Nintendo 64 1"]);
   });
 
+  it("shows every option again when its search is cleared", () => {
+    renderList();
+    const search = screen.getByRole("textbox", { name: "Search platform" });
+    fireEvent.change(search, { target: { value: "ps4" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear platform search" }));
+
+    expect(rows("Platform")).toEqual(["All games 5", "Nintendo 64 1", "PlayStation 4 4"]);
+    expect(search).toHaveFocus();
+  });
+
   it("searches by either name, and says when nothing matches", () => {
     renderList();
     const search = screen.getByRole("textbox", { name: "Search platform" });

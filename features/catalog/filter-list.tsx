@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
-import { Search, SortAlphabetical, SortByCount } from "@/components/ui/icons";
-import { Input } from "@/components/ui/input";
+import { SortAlphabetical, SortByCount } from "@/components/ui/icons";
+import { SearchInput } from "@/components/ui/search-input";
 import { choiceLabel, filterLabel } from "@/features/catalog/filter-labels";
 import { DecadeRows, FilterRow } from "@/features/catalog/filter-row";
 import { cn } from "@/lib/utils";
@@ -58,14 +58,14 @@ export function FilterList({ mediaType, filter, value, onChange, rowsClassName }
     <div className="flex flex-col gap-2">
       {!isShortList(filter.key, mediaType) && (
         <div className="flex items-center gap-1.5">
-          <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
+          <div className="min-w-0 flex-1">
+            <SearchInput
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={setSearch}
               placeholder="Search..."
               aria-label={`Search ${label.toLowerCase()}`}
-              className="h-10 pl-8 xl:h-8 xl:text-xs"
+              clearLabel={`Clear ${label.toLowerCase()} search`}
+              compact
             />
           </div>
           <div role="group" aria-label={`${label} order`} className="flex shrink-0 rounded-lg border border-border">

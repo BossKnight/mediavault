@@ -55,6 +55,23 @@ async function search(text: string) {
   await act(() => vi.advanceTimersByTimeAsync(350));
 }
 
+describe("AddItemModal clearing the search", () => {
+  it("empties the search and its results, and keeps the media type", async () => {
+    responses = { game: [result("Celeste", "GAME")] };
+    await search("Celeste");
+    fireEvent.click(await screen.findByRole("button", { name: "Games (1)" }));
+    await screen.findByRole("button", { name: /Celeste/ });
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    await act(() => vi.advanceTimersByTimeAsync(350));
+
+    expect(screen.getByLabelText("Search")).toHaveValue("");
+    expect(screen.getByLabelText("Search")).toHaveFocus();
+    expect(screen.queryByRole("button", { name: /Celeste/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Game", pressed: true })).toBeInTheDocument();
+  });
+});
+
 describe("AddItemModal search with no results in the chosen type", () => {
   it("points to the types that do have results, and switches without searching again", async () => {
     responses = { movie: [], tv: [], game: [result("Celeste", "GAME")], book: [] };
