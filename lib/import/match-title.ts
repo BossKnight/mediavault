@@ -1,4 +1,4 @@
-import { comparableTitle } from "@/lib/comparable-title";
+import { comparableTitle, withoutYear } from "@/lib/comparable-title";
 import { withJapanesePlatforms } from "@/lib/platforms";
 import type { UnifiedSearchResult } from "@/types/media";
 import type { ImportRow } from "./parse-list";
@@ -25,7 +25,11 @@ function isOnRowPlatform(result: UnifiedSearchResult, row: ImportRow): boolean {
  */
 export function matchTitle(row: ImportRow, results: UnifiedSearchResult[]): TitleMatch | null {
   const wanted = comparableTitle(row.title);
-  const sameTitle = results.filter(({ title }) => comparableTitle(title) === wanted);
+  // RAWG adds the year to a title that several games share, which a box doesn't print.
+  // The list's own title keeps its year, since that says which game is meant.
+  const sameTitle = results.filter(({ title }) =>
+    [title, withoutYear(title)].some((name) => comparableTitle(name) === wanted),
+  );
   const fitting = sameTitle.filter((result) => {
     const year = releaseYear(result);
     // Regions release a year apart, and catalogs pick different ones.
