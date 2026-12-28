@@ -1,8 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
-import { ChevronDown, Search } from "@/components/ui/icons";
+import { ChevronDown, Search, X } from "@/components/ui/icons";
 import { CATALOG_SORT_LABELS, type CatalogSort } from "@/types/media";
 
 interface FilterBarProps {
@@ -31,16 +31,7 @@ export function FilterBar({
   return (
     // On phones, search shares its row with the view switch and Add item.
     <div className="contents flex-col gap-3 sm:flex">
-      <div className="relative col-start-1 row-start-2 sm:max-w-sm">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={search}
-          onChange={(event) => onSearchChange(event.target.value)}
-          placeholder={searchesAuthors ? "Title or author..." : "Filter by title..."}
-          className="pl-9"
-          aria-label={searchesAuthors ? "Filter by title or author" : "Filter by title"}
-        />
-      </div>
+      <SearchField value={search} onChange={onSearchChange} searchesAuthors={searchesAuthors} />
 
       <div className="col-span-3 row-start-3 flex flex-wrap items-center gap-2 xl:flex-col xl:items-stretch xl:gap-3">
         <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
@@ -67,6 +58,50 @@ export function FilterBar({
         </div>
         {children}
       </div>
+    </div>
+  );
+}
+
+interface SearchFieldProps {
+  value: string;
+  onChange: (value: string) => void;
+  searchesAuthors: boolean;
+}
+
+function SearchField({ value, onChange, searchesAuthors }: SearchFieldProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function clear() {
+    onChange("");
+    // The button disappears once the field is empty, which would leave keyboard users with nothing focused.
+    inputRef.current?.focus();
+  }
+
+  return (
+    <div className="relative col-start-1 row-start-2 sm:max-w-sm">
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      {/* Not type="search", because some browsers would draw a second X of their own. The right padding is always
+          there, so text doesn't shift when the button appears. */}
+      <Input
+        ref={inputRef}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={searchesAuthors ? "Title or author..." : "Filter by title..."}
+        className="pl-9 pr-10"
+        aria-label={searchesAuthors ? "Filter by title or author" : "Filter by title"}
+      />
+      {/* As tall as the field, so it's easy to tap. Its focus ring stays inside so it doesn't cover the field's edge. */}
+      {value !== "" && (
+        <button
+          type="button"
+          aria-label="Clear search"
+          title="Clear search"
+          onClick={clear}
+          className="focus-ring absolute right-0 top-0 flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-surface-foreground focus-visible:ring-inset focus-visible:ring-offset-0"
+        >
+          <X className="h-4 w-4" aria-hidden />
+        </button>
+      )}
     </div>
   );
 }
