@@ -1,9 +1,10 @@
 import { comparableTitle, squashedTitle, withoutYear } from "@/lib/comparable-title";
 import { isBoxCover } from "@/lib/covers";
+import { spelledOutEdition } from "@/lib/platform-editions";
 import { canonicalPlatform, normalizePlatforms, withJapanesePlatforms } from "@/lib/platforms";
 import type { UnifiedSearchResult } from "@/types/media";
 import { isVersionId, separateVersions } from "./game-versions";
-import { findBoxCoversByName, looseTitle } from "./igdb";
+import { findBoxCoversByName, looseTitle, withoutStrayHd } from "./igdb";
 import { isIgdbConfigured } from "./igdb-client";
 import { type NamedGame, searchIgdb } from "./igdb-games";
 import { searchRawg } from "./rawg";
@@ -27,6 +28,10 @@ async function withVersionCovers(games: UnifiedSearchResult[]): Promise<UnifiedS
 
 const releaseYear = ({ releaseDate }: UnifiedSearchResult) => (releaseDate ? Number(releaseDate.slice(0, 4)) : null);
 
+// RAWG dates many games by a later port, but this far apart it's usually another game: "Clue" is a
+// 1992 SNES game in IGDB and a 1998 PC game in RAWG, which lists the SNES under it as well.
+const MAX_YEARS_BETWEEN_PORTS = 5;
+
 function sharesPlatform(a: UnifiedSearchResult, b: UnifiedSearchResult): boolean {
   const platforms = withJapanesePlatforms(a.availablePlatforms ?? []);
   const others = withJapanesePlatforms(b.availablePlatforms ?? []);
@@ -38,12 +43,18 @@ function yearsApart(a: UnifiedSearchResult, b: UnifiedSearchResult): number {
   return year === null || otherYear === null ? Infinity : Math.abs(year - otherYear);
 }
 
+function areYearsTooFarApart(a: UnifiedSearchResult, b: UnifiedSearchResult): boolean {
+  const years = yearsApart(a, b);
+  return Number.isFinite(years) && years > MAX_YEARS_BETWEEN_PORTS;
+}
+
 const plainTitle = ({ title }: UnifiedSearchResult) => squashedTitle(withoutYear(title));
 const isSameTitle = (a: UnifiedSearchResult, b: UnifiedSearchResult) => plainTitle(a) === plainTitle(b);
 
 /**
  * IGDB's entry for a game RAWG found. Game shows have many games under one
- * title, so the year has to agree unless both catalogs have only one.
+ * title, so the year has to agree unless both catalogs have only one, and then
+ * it can't be far off.
  */
 function findCounterpart(game: UnifiedSearchResult, rawgGames: UnifiedSearchResult[], igdbGames: NamedGame[]) {
   const onSharedPlatform = igdbGames.filter(({ result }) => sharesPlatform(result, game));
@@ -55,7 +66,8 @@ function findCounterpart(game: UnifiedSearchResult, rawgGames: UnifiedSearchResu
   if (!closest) return null;
   const isOnlyOne = candidates.length === 1 && rawgGames.filter((other) => isSameTitle(other, game)).length === 1;
   // Regions and platforms can be a year apart.
-  return isOnlyOne || yearsApart(closest.result, game) <= 1 ? closest : null;
+  if (isOnlyOne && !areYearsTooFarApart(closest.result, game)) return closest;
+  return yearsApart(closest.result, game) <= 1 ? closest : null;
 }
 
 /** A game both catalogs have, under RAWG's id. */
@@ -64,7 +76,8 @@ function mergeCounterpart(game: UnifiedSearchResult, { result, names }: NamedGam
   const availablePlatforms = normalizePlatforms([...(game.availablePlatforms ?? []), ...(result.availablePlatforms ?? [])]);
   // RAWG's art is promotional, so IGDB's box cover is the better one.
   const coverUrl = result.coverUrl ?? game.coverUrl;
-  return { result: { ...game, availablePlatforms, coverUrl }, names: [game.title, ...names] };
+  const title = withoutStrayHd(game.title, result.title, yearsApart(result, game));
+  return { result: { ...game, title, availablePlatforms, coverUrl }, names: [game.title, ...names] };
 }
 
 /** RAWG's games with what IGDB adds to them, then the games only IGDB lists. */
@@ -134,7 +147,8 @@ async function searchIgdbIfPossible(query: string): Promise<NamedGame[]> {
  * Western title, and lacks some games altogether.
  */
 export async function searchGames(query: string, platform?: string): Promise<UnifiedSearchResult[]> {
-  const [rawgGames, igdbGames] = await Promise.all([searchRawg(query), searchIgdbIfPossible(query)]);
-  const combined = combine(separateVersions(rawgGames, query), igdbGames);
-  return withVersionCovers(rank(combined, query, platform));
+  const wanted = spelledOutEdition(query);
+  const [rawgGames, igdbGames] = await Promise.all([searchRawg(wanted), searchIgdbIfPossible(wanted)]);
+  const combined = combine(separateVersions(rawgGames, wanted), igdbGames);
+  return withVersionCovers(rank(combined, wanted, platform));
 }

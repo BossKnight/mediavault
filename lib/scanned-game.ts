@@ -1,6 +1,7 @@
 import { comparableTitle, squashedTitle } from "@/lib/comparable-title";
 import { searchMedia } from "@/lib/external-apis";
 import { matchTitle } from "@/lib/import/match-title";
+import { editionTitles } from "@/lib/platform-editions";
 import { readProductName } from "@/lib/product-name";
 import { platformName, type ScannedGame, type UnifiedSearchResult } from "@/types/media";
 
@@ -51,13 +52,6 @@ async function searchWithShorterTitles(title: string, platform: string | undefin
     console.warn("Couldn't search for a scanned game by a shorter title", error);
   }
   return null;
-}
-
-/** What a game's version for one platform can be called: "Minecraft: Wii U Edition", "Super Smash Bros. for Wii U". */
-function editionTitles(title: string, platform: string): Set<string> {
-  const spellings = [platform, platformName(platform), `New ${platformName(platform)}`];
-  const titles = spellings.flatMap((name) => [`${title} ${name}`, `${title} for ${name}`, `${title} ${name} Edition`]);
-  return new Set(titles.map(squashedTitle));
 }
 
 /** The versions of a game named after the platform it was scanned for. Shops often leave that part of the title out. */
