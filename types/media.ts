@@ -360,6 +360,12 @@ export function releasePeriods(releaseDate: string | null): string[] {
   return year ? [`${year.slice(0, 3)}0s`, year] : [NO_DATE];
 }
 
+/** How many titles a search found in one section. */
+export interface SectionMatches {
+  mediaType: MediaType;
+  count: number;
+}
+
 /** How many titles each section of the vault or wishlist holds. */
 export interface CatalogStats {
   byMediaType: Record<MediaType, number>;

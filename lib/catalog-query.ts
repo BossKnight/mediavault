@@ -8,20 +8,20 @@
 
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { authorsMatching, readAuthor, sortByAuthor } from "@/lib/book-author";
-import { correctedAuthors, correctedCreator } from "@/lib/book-details";
+import { readAuthor, sortByAuthor } from "@/lib/book-author";
+import { correctedCreator } from "@/lib/book-details";
 import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { sectionFilterKeys } from "@/lib/catalog-params";
 import { columnValue, reverseGroups, sortByValue } from "@/lib/column-sort";
 import { bookOwnTitle } from "@/lib/book-series";
 import { loadComicSeries } from "@/lib/comic-series";
 import { correctedReleaseDate } from "@/lib/detail-corrections";
+import { findByName } from "@/lib/find-by-name";
 import { joinSeriesByTitle, knownGame } from "@/lib/game-series";
 import { automaticSeries, effectiveSeries, type TitleSeries } from "@/lib/movie-series";
-import { matchesName } from "@/lib/name-search";
 import { CATALOG_PAGE_SIZE } from "@/lib/page-size";
-import { buildSectionFilters, loadSectionFilters, matchesChoices } from "@/lib/section-filters";
-import { loadTaggedEntries, type ListSection } from "@/lib/section-tags";
+import { buildSectionFilters, matchesChoices } from "@/lib/section-filters";
+import { loadTaggedEntries } from "@/lib/section-tags";
 import { sortBySeries, withPlacesInSeries } from "@/lib/series-order";
 import { applySortTitles } from "@/lib/sort-title";
 import { findLetterStarts, type LetterStart } from "@/lib/title-letters";
@@ -29,10 +29,8 @@ import { loadStandUpGroups } from "@/lib/stand-up";
 import {
   getDisplayTitle,
   hasPublisher,
-  MEDIA_TYPES,
   type CatalogEntry,
   type CatalogSort,
-  type CatalogStats,
   type FilterChoices,
   type MediaType,
   type OwnershipStatus,
@@ -67,37 +65,9 @@ async function buildWhere(
 ): Promise<Prisma.UserMediaProgressWhereInput> {
   const where = sectionWhere(userId, params);
   // Apart from `id`, which the section's filters set.
-  if (params.q) where.AND = { id: { in: await findByName(where, params.q) } };
+  if (params.q) where.AND = { id: { in: (await findByName(where, params.q)).map(({ id }) => id) } };
 
   return where;
-}
-
-/**
- * The entries a search finds, by any name of the title's or a book's authors. The provider's
- * title still finds one that was renamed. The database can't ignore accents and punctuation,
- * so names are compared here.
- */
-async function findByName(where: Prisma.UserMediaProgressWhereInput, search: string): Promise<string[]> {
-  const entries = await prisma.userMediaProgress.findMany({
-    where,
-    select: {
-      id: true,
-      titleOverride: true,
-      englishTitle: true,
-      originalTitleOverride: true,
-      authorsOverride: true,
-      mediaItem: { select: { mediaType: true, title: true, originalTitle: true, creator: true, authors: true } },
-    },
-  });
-  return entries.flatMap((entry) => {
-    const { mediaItem, titleOverride, englishTitle, originalTitleOverride } = entry;
-    const titles = [titleOverride, englishTitle, originalTitleOverride, mediaItem.title, mediaItem.originalTitle];
-    const isFound =
-      titles.some((title) => title && matchesName(title, search)) ||
-      (mediaItem.mediaType === "BOOK" &&
-        authorsMatching([correctedCreator(entry) ?? "", ...correctedAuthors(entry)], search).length > 0);
-    return isFound ? [entry.id] : [];
-  });
 }
 
 type NameSort = "title" | "author" | "series";
@@ -389,43 +359,3 @@ export async function fetchCatalogPage(
     ...(filters && { filters }),
   };
 }
-
-export interface SectionStats {
-  count: number;
-  filters: SectionFilter[];
-}
-
-/** How many titles one section holds, in all and under each filter option. */
-export async function fetchSectionStats(userId: string, section: ListSection): Promise<SectionStats> {
-  const { ownership, mediaType } = section;
-  const [count, filters] = await Promise.all([
-    prisma.userMediaProgress.count({ where: { userId, ownership, mediaItem: { mediaType } } }),
-    loadSectionFilters(userId, section),
-  ]);
-  return { count, filters };
-}
-
-/** Gathers every section's counts, from wherever `loadSection` gets them. */
-export async function toCatalogStats(
-  loadSection: (mediaType: MediaType) => Promise<SectionStats>,
-): Promise<CatalogStats> {
-  const sections = await Promise.all(
-    MEDIA_TYPES.map(async (mediaType) => [mediaType, await loadSection(mediaType)] as const),
-  );
-  return {
-    byMediaType: Object.fromEntries(
-      sections.map(([mediaType, { count }]) => [mediaType, count]),
-    ) as CatalogStats["byMediaType"],
-    filters: Object.fromEntries(
-      sections.map(([mediaType, { filters }]) => [mediaType, filters]),
-    ) as CatalogStats["filters"],
-  };
-}
-
-/**
- * How many titles each section and filter option holds, independent of pagination,
- * search, sort and the filters chosen, so the counts are always the true totals and switching sections
- * needs no new request. This counts from scratch; pages use `loadCatalogStats` (lib/catalog-stats.ts).
- */
-export const fetchCatalogStats = (userId: string, ownership: OwnershipStatus): Promise<CatalogStats> =>
-  toCatalogStats((mediaType) => fetchSectionStats(userId, { ownership, mediaType }));
