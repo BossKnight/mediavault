@@ -1,6 +1,8 @@
 # Neon Tools
 
-The seven `neon*` skills in `.claude/skills/` are unmodified copies from `neondatabase/agent-skills`. Load one only when the task involves Neon. Where a skill disagrees with this file or `CLAUDE.md`, this file and `CLAUDE.md` win.
+The `neon` and `neon-postgres` skills in `.claude/skills/` are unmodified copies from `neondatabase/agent-skills`. Load one only when the task involves Neon. Where a skill disagrees with this file or `CLAUDE.md`, this file and `CLAUDE.md` win.
+
+They mention five other Neon skills (AI Gateway, Auth, Functions, Object Storage and Realtime). Those are left out on purpose because this app doesn't use those services. Do not install them unless the user asks.
 
 ## Access
 - Prefer Neon's MCP tools when they are loaded. Use the CLI for what they cannot do.
@@ -17,4 +19,4 @@ The seven `neon*` skills in `.claude/skills/` are unmodified copies from `neonda
 - Object Storage, Functions, AI Gateway and Realtime exist only in some regions. Check the project's region before proposing one.
 
 ## Updating the skills
-Skip the per-session update check that the `neon` skill asks for. When the user asks for an update, run `npx -y neon@9.23.0 --no-analytics skills update -y`, read the diff, and open a pull request.
+Skip the per-session update check that the `neon` skill asks for. When the user asks for an update, run `npx -y neon@9.23.0 --no-analytics skills update -y`, check that it kept to the two skills, read the diff, and open a pull request.
