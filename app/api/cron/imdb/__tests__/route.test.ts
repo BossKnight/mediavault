@@ -28,7 +28,7 @@ describe("GET /api/cron/imdb", () => {
     const response = await run("Bearer secret");
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ linked: 0, rated: 0, credited: null });
+    expect(await response.json()).toEqual({ linked: 0, rated: 0, credited: null, uncredited: null });
   });
 
   it("records the run", async () => {
