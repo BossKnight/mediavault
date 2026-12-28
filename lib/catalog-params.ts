@@ -109,6 +109,17 @@ export function readLayout(value: string | null | undefined): CatalogLayout {
   return value === "list" || value === "cards" ? value : "grid";
 }
 
+/** The layouts a section offers, its default first. */
+export function sectionLayouts(ownership: OwnershipStatus, section: MediaType): CatalogLayout[] {
+  return hasTable(ownership, section) ? ["cards", "list"] : ["grid", "list"];
+}
+
+/** The layout to show in a section. One choice is saved for all of them, so it may be one this section doesn't offer. */
+export function readSectionLayout(saved: CatalogLayout, ownership: OwnershipStatus, section: MediaType): CatalogLayout {
+  const layouts = sectionLayouts(ownership, section);
+  return layouts.find((layout) => layout === saved) ?? layouts[0]!;
+}
+
 export function readSortParam(value: string | null | undefined): CatalogSort {
   const sorts = [...SORTS, ...Object.values(COLUMN_SORTS).flat()];
   return sorts.find((sort) => sort === value) ?? "recent";

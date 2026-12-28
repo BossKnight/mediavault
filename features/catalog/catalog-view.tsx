@@ -16,7 +16,7 @@ import { useEntrySelection } from "@/features/catalog/use-entry-selection";
 import { COLUMNS_WITH_DETAILS, COLUMNS_WITHOUT_DETAILS } from "@/features/catalog/vault-layout";
 import { cn } from "@/lib/utils";
 import { listNoticeMessage } from "@/lib/added-notice";
-import { hasTable, sectionSorts } from "@/lib/catalog-params";
+import { hasTable, readSectionLayout, sectionLayouts, sectionSorts } from "@/lib/catalog-params";
 import { useDetailsPreference, useLayoutPreference } from "@/lib/layout-preference";
 import type {
   CatalogEntry,
@@ -64,10 +64,9 @@ export function CatalogView({
   });
   const { filters, pages, entries, notice } = list;
   const { mediaType, choices, sort, descending } = filters.applied;
-  const offersCards = hasTable(ownership, mediaType);
-  const layout = savedLayout === "cards" && !offersCards ? "grid" : savedLayout;
+  const layout = readSectionLayout(savedLayout, ownership, mediaType);
   // Its eight columns need the details pane's space, so details slide over it instead.
-  const isListWide = layout === "list" && offersCards && mediaType === "BOOK";
+  const isListWide = layout === "list" && hasTable(ownership, mediaType) && mediaType === "BOOK";
   // With nothing found and no title open, the pane would be an empty box. This asks what loaded last, not what's on
   // screen, because a section that is still loading would otherwise widen the page and then narrow it again.
   const hasDetailsToShow = pages.entries.length > 0 || list.selectedEntry !== null;
@@ -141,7 +140,7 @@ export function CatalogView({
               }}
             />
           )}
-          {hasAnyItems && <ViewToggle value={layout} onChange={setLayout} offersCards={offersCards} />}
+          {hasAnyItems && <ViewToggle value={layout} onChange={setLayout} layouts={sectionLayouts(ownership, mediaType)} />}
           {/* Stays mounted when a section gets its first item, so its dialog
               isn't closed on someone adding several in a row. */}
           <AddItemButton

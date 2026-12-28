@@ -13,15 +13,15 @@ const OPTIONS: { value: CatalogLayout; label: string; Icon: typeof Grid }[] = [
 interface ViewToggleProps {
   value: CatalogLayout;
   onChange: (value: CatalogLayout) => void;
-  // Only some sections have them.
-  offersCards: boolean;
+  // The layouts this section has.
+  layouts: CatalogLayout[];
 }
 
 /** Switches the vault between its layouts. */
-export function ViewToggle({ value, onChange, offersCards }: ViewToggleProps) {
+export function ViewToggle({ value, onChange, layouts }: ViewToggleProps) {
   return (
     <div role="group" aria-label="Display" className="col-start-2 row-start-2 flex rounded-lg sm:gap-1 border border-border bg-surface p-[3px] sm:p-1">
-      {OPTIONS.filter((option) => offersCards || option.value !== "cards").map(({ value: option, label, Icon }) => (
+      {OPTIONS.filter((option) => layouts.includes(option.value)).map(({ value: option, label, Icon }) => (
         <button
           key={option}
           type="button"
