@@ -5,11 +5,11 @@ import { Button } from "@/components/ui/button";
 
 interface ErrorPageProps {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }
 
 /** Shown in place of a page whose server render or data fetch failed. */
-export default function ErrorPage({ error, reset }: ErrorPageProps) {
+export default function ErrorPage({ error, retry }: ErrorPageProps) {
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -21,7 +21,8 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
         We couldn&rsquo;t load this page. It&rsquo;s usually temporary, so try again in a moment.
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Button onClick={reset}>Try again</Button>
+        {/* Next also passes `reset`, but that shows the same failed page again without asking the server. */}
+        <Button onClick={retry}>Try again</Button>
         {/* This screen's code loads with every page, and Next's Link would add
             3 KB to each. A plain link also reloads the app, which clears
             whatever failed. */}
