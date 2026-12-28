@@ -1,4 +1,5 @@
-import { comparableTitle, withoutYear } from "@/lib/comparable-title";
+import { comparableTitle, squashedTitle, withoutYear } from "@/lib/comparable-title";
+import { editionTitles, spelledOutEdition } from "@/lib/platform-editions";
 import { withJapanesePlatforms } from "@/lib/platforms";
 import type { UnifiedSearchResult } from "@/types/media";
 import type { ImportRow } from "./parse-list";
@@ -17,18 +18,31 @@ function isOnRowPlatform(result: UnifiedSearchResult, row: ImportRow): boolean {
   return row.copies.every(({ format }) => !format || released.includes(format.toLowerCase()));
 }
 
+/** A version named after the row's platform, when the row only gives the game's own title. */
+function findPlatformEdition(row: ImportRow, results: UnifiedSearchResult[]): UnifiedSearchResult | undefined {
+  if (row.mediaType !== "GAME") return undefined;
+  const wanted = new Set(row.copies.flatMap(({ format }) => (format ? [...editionTitles(row.title, format)] : [])));
+  return results.find((result) => wanted.has(squashedTitle(result.title)) && isOnRowPlatform(result, row));
+}
+
 /**
  * Picks the search result a row means. It's only certain when exactly one
  * result has the same title and fits the row's year and platform: a remake
  * shares its title with the original, and a spine doesn't say which it is.
+ * A game with a version made for the row's platform isn't certain either, since
+ * lists and shops often leave that part of the title out.
  * An adult title is never certain, in case it only shares its name.
  */
 export function matchTitle(row: ImportRow, results: UnifiedSearchResult[]): TitleMatch | null {
-  const wanted = comparableTitle(row.title);
+  const edition = findPlatformEdition(row, results);
+  if (edition) return { result: edition, isCertain: false };
+
+  const spellings = row.mediaType === "GAME" ? [row.title, spelledOutEdition(row.title)] : [row.title];
+  const wanted = spellings.map(comparableTitle);
   // RAWG adds the year to a title that several games share, which a box doesn't print.
   // The list's own title keeps its year, since that says which game is meant.
   const sameTitle = results.filter(({ title }) =>
-    [title, withoutYear(title)].some((name) => comparableTitle(name) === wanted),
+    [title, withoutYear(title)].some((name) => wanted.includes(comparableTitle(name))),
   );
   const fitting = sameTitle.filter((result) => {
     const year = releaseYear(result);

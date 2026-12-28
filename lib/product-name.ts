@@ -144,7 +144,7 @@ function tidyTitle(title: string): string {
 }
 
 /** Null when the name isn't of a version named after its platform. */
-function readPlatformEdition(name: string): Pick<ProductDetails, "title" | "formats"> | null {
+export function readPlatformEdition(name: string): Pick<ProductDetails, "title" | "formats"> | null {
   const [, ownTitle, isNew, platform] = withoutBrackets(name).match(PLATFORM_EDITION) ?? [];
   if (!ownTitle || !platform) return null;
   const format = canonicalPlatform(platform);

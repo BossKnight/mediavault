@@ -72,6 +72,16 @@ const EDITION_ENDING = /(?:: the game| for nintendo switch| hd| remaster(?:ed)?)
 export const looseTitle = (title: string) =>
   comparableTitle(title.replace(EDITION_ENDING, "")).replace(/ for /g, " ").replaceAll(" ", "");
 
+/**
+ * RAWG adds "HD" to some titles that don't have it on the box, such as "You Don't Know Jack HD".
+ * A real HD remaster comes out years after the game it's named after.
+ */
+export function withoutStrayHd(title: string, igdbTitle: string, yearsApart: number): string {
+  const plain = title.replace(/ hd$/i, "");
+  const isStray = plain !== title && yearsApart <= 1 && comparableTitle(plain) === comparableTitle(igdbTitle);
+  return isStray ? plain : title;
+}
+
 /** Without the exact title, a release year that disagrees rules a game out. An unknown one only passes alone. */
 function pickSimilarGame(games: IgdbGame[], title: string, year: number | null): IgdbGame | null {
   if (year === null) return null;
@@ -104,6 +114,7 @@ async function findGame(game: WantedGame): Promise<IgdbGame | null> {
 }
 
 export interface BoxDetails extends GameSeries {
+  title: string;
   coverUrl: string;
   creator: string | null;
   publisher: string | null;
@@ -113,15 +124,17 @@ export interface BoxDetails extends GameSeries {
 /** A game's box cover, series, makers and ESRB rating, or null when IGDB doesn't have the game or it isn't clear which one it is. */
 export async function findBoxDetails(game: WantedGame): Promise<BoxDetails | null> {
   const match = await findGame(game);
-  return (
-    match && {
-      coverUrl: coverUrlOf(match),
-      creator: findCompany(match.involved_companies, "developer"),
-      publisher: findCompany(match.involved_companies, "publisher"),
-      esrbRating: findEsrbRating(match.age_ratings),
-      ...readGameSeries(match, game.title, wantedYear(game)),
-    }
-  );
+  if (!match) return null;
+  const year = wantedYear(game);
+  const yearsApart = Math.abs((releaseYear(match) ?? Infinity) - (year ?? Infinity));
+  return {
+    title: withoutStrayHd(game.title, match.name, yearsApart),
+    coverUrl: coverUrlOf(match),
+    creator: findCompany(match.involved_companies, "developer"),
+    publisher: findCompany(match.involved_companies, "publisher"),
+    esrbRating: findEsrbRating(match.age_ratings),
+    ...readGameSeries(match, game.title, year),
+  };
 }
 
 /** What IGDB can add to a game that RAWG describes only in part. */

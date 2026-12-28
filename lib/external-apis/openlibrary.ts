@@ -27,6 +27,9 @@ const SECOND_TRY_AFTER_MS = 4000;
 // Each author takes a request of its own.
 const MAX_AUTHORS_LOADED = 5;
 
+/** It finds nothing for "Goosebumps - Ghost Camp", though that's how it titles the book itself. */
+const withoutLoneDashes = (query: string) => query.replace(/\s+[-–—]+\s+/g, " ");
+
 class OpenLibraryApiError extends Error {
   constructor(
     message: string,
@@ -57,7 +60,7 @@ async function fetchSearch(url: URL, init: RequestInit): Promise<UnifiedSearchRe
 export async function searchOpenLibrary(query: string): Promise<UnifiedSearchResult[]> {
   const url = new URL(`${OPEN_LIBRARY_BASE_URL}/search.json`);
   // It refuses a general search this short, but not one for titles, such as "It".
-  url.searchParams.set(query.length < MIN_GENERAL_SEARCH_LENGTH ? "title" : "q", query);
+  url.searchParams.set(query.length < MIN_GENERAL_SEARCH_LENGTH ? "title" : "q", withoutLoneDashes(query));
   url.searchParams.set("limit", "20");
 
   // One limit for both tries, so that a second try can't make a search take longer.
