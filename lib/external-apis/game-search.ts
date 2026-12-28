@@ -1,6 +1,6 @@
 import { comparableTitle, squashedTitle, withoutYear } from "@/lib/comparable-title";
 import { isBoxCover } from "@/lib/covers";
-import { canonicalPlatform, withJapanesePlatforms } from "@/lib/platforms";
+import { canonicalPlatform, normalizePlatforms, withJapanesePlatforms } from "@/lib/platforms";
 import type { UnifiedSearchResult } from "@/types/media";
 import { isVersionId, separateVersions } from "./game-versions";
 import { findBoxCoversByName, looseTitle } from "./igdb";
@@ -58,14 +58,23 @@ function findCounterpart(game: UnifiedSearchResult, rawgGames: UnifiedSearchResu
   return isOnlyOne || yearsApart(closest.result, game) <= 1 ? closest : null;
 }
 
-/** RAWG's games with IGDB's box covers, then the games only IGDB lists. RAWG's id is kept for a game both have. */
+/** A game both catalogs have, under RAWG's id. */
+function mergeCounterpart(game: UnifiedSearchResult, { result, names }: NamedGame): NamedGame {
+  // Each catalog misses some of a game's ports, so a platform in either one counts.
+  const availablePlatforms = normalizePlatforms([...(game.availablePlatforms ?? []), ...(result.availablePlatforms ?? [])]);
+  // RAWG's art is promotional, so IGDB's box cover is the better one.
+  const coverUrl = result.coverUrl ?? game.coverUrl;
+  return { result: { ...game, availablePlatforms, coverUrl }, names: [game.title, ...names] };
+}
+
+/** RAWG's games with what IGDB adds to them, then the games only IGDB lists. */
 function combine(rawgGames: UnifiedSearchResult[], igdbGames: NamedGame[]): NamedGame[] {
   const unmatched = new Set(igdbGames);
   const fromRawg = rawgGames.map((game): NamedGame => {
     const counterpart = findCounterpart(game, rawgGames, [...unmatched]);
     if (!counterpart) return { result: game, names: [game.title] };
     unmatched.delete(counterpart);
-    return { result: { ...game, coverUrl: counterpart.result.coverUrl ?? game.coverUrl }, names: [game.title, ...counterpart.names] };
+    return mergeCounterpart(game, counterpart);
   });
   return [...fromRawg, ...unmatched];
 }

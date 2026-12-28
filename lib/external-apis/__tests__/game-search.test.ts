@@ -256,6 +256,64 @@ describe("searching for a game with many versions", () => {
   });
 });
 
+describe("searching for a game's ports", () => {
+  // Platforms and dates as each catalog lists them.
+  it.each([
+    {
+      title: "Command & Conquer",
+      platform: "N64",
+      year: 1995,
+      rawg: [rawgGame(52815, "Command & Conquer", "1995-08-31", ["PC", "PlayStation", "Classic Macintosh", "SEGA Saturn"])],
+      igdb: [igdbGame(647, "Command & Conquer", "1995-08-31", ["Nintendo 64", "PC (Microsoft Windows)", "PlayStation"])],
+      expected: { externalId: "52815", availablePlatforms: ["PC", "PS1", "Classic Macintosh", "Saturn", "N64"] },
+    },
+    {
+      title: "Deal or No Deal",
+      platform: "Wii",
+      year: 2006,
+      rawg: [
+        rawgGame(2, "Deal or No Deal", "2021-02-19", ["PC", "macOS"]),
+        rawgGame(37677, "Deal or No Deal (2006)", "2006-11-01", ["Game Boy Advance", "PC"]),
+      ],
+      igdb: [
+        igdbGame(4800, "Deal or No Deal", "2006-10-30", ["Wii", "PC (Microsoft Windows)"]),
+        igdbGame(248609, "Deal or No Deal", "2007-07-01", ["Game Boy Advance", "Nintendo DS"]),
+      ],
+      expected: { externalId: "37677", availablePlatforms: ["GBA", "PC", "Wii"] },
+    },
+    {
+      title: "Wild Guns Reloaded",
+      platform: "Switch",
+      year: null,
+      rawg: [rawgGame(617, "Wild Guns Reloaded", "2016-12-20", ["PC", "PlayStation 4"])],
+      igdb: [igdbGame(25675, "Wild Guns Reloaded", "2016-12-13", ["PlayStation 4", "PC (Microsoft Windows)", "Nintendo Switch"])],
+      expected: { externalId: "617", availablePlatforms: ["PC", "PS4", "Switch"] },
+    },
+  ])("finds $title for the $platform, which only IGDB lists", async ({ title, platform, year, rawg, igdb, expected }) => {
+    rawgResults = rawg;
+    igdbByName = igdb;
+    const copies = [{ format: platform, edition: null, seasons: [], completeSeries: false }];
+    const row = { line: 1, title, mediaType: "GAME" as const, year, copies, isUnsure: false };
+
+    const results = await search(title);
+
+    expect(results.filter(({ externalId }) => externalId === expected.externalId)).toMatchObject([expected]);
+    expect(matchTitle(row, results)).toMatchObject({ isCertain: true, result: { externalId: expected.externalId } });
+  });
+
+  it("doesn't add the platforms of another game with the same title", async () => {
+    rawgResults = [rawgGame(1, "Wheel of Fortune", "2010-11-02", ["Wii"])];
+    igdbByName = [
+      igdbGame(2, "Wheel of Fortune", "1998-01-01", ["PlayStation", "Wii"]),
+      igdbGame(3, "Wheel of Fortune", "2017-11-07", ["PlayStation 4", "Wii"]),
+    ];
+
+    const results = await search("wheel of fortune");
+
+    expect(results.find(({ externalId }) => externalId === "1")).toMatchObject({ availablePlatforms: ["Wii"] });
+  });
+});
+
 describe("the details of a game from IGDB", () => {
   beforeEach(() => {
     igdbByName = [EARTHBOUND];

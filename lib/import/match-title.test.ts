@@ -70,6 +70,16 @@ describe("matchTitle", () => {
     expect(match).toMatchObject({ isCertain: true, result: { releaseDate: "2005-06-01" } });
   });
 
+  it("ignores the year a catalog adds to a title, but not a year that disagrees", () => {
+    const games = [found("Deal or No Deal", 2021, ["PC"]), found("Deal or No Deal (2006)", 2006, ["PC", "Wii"])];
+
+    const match = matchTitle(row("Deal or No Deal", { year: 2006, ...onPlatform("Wii") }), games);
+    const wrongYear = matchTitle(row("Deal or No Deal", { year: 2012, ...onPlatform("Wii") }), games);
+
+    expect(match).toMatchObject({ isCertain: true, result: { title: "Deal or No Deal (2006)" } });
+    expect(wrongYear).toMatchObject({ isCertain: false });
+  });
+
   it("offers the best guess when nothing fits", () => {
     expect(matchTitle(row("Alein"), [found("Alien", 1979)])).toMatchObject({ isCertain: false });
     expect(matchTitle(row("Alien", { year: 1999 }), [found("Alien", 1979)])).toMatchObject({ isCertain: false });
