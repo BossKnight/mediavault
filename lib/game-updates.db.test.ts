@@ -238,7 +238,7 @@ describe("updateGames", () => {
 
     it.each([
       ["T", [{ platform: "Xbox 360", score: 94 }], { ...RAWG_GAME, esrb_rating: { name: "Adults Only" }, metacritic_platforms: SCORES }, IGDB_RATINGS],
-      ["M", null, { ...RAWG_GAME, esrb_rating: { name: "Mature" } }, {}],
+      ["M", null, { ...RAWG_GAME, esrb_rating: { name: "Mature" }, metacritic: 90 }, {}],
       ["T", null, RAWG_GAME, IGDB_RATINGS],
       ["", null, RAWG_GAME, {}],
     ])("saves %j and %j once, and leaves the details' age alone", async (esrbRating, metacriticScores, rawgGame, ratings) => {
@@ -251,6 +251,7 @@ describe("updateGames", () => {
       expect(await prisma.mediaItem.findUnique({ where: { id } })).toMatchObject({
         esrbRating,
         metacriticScores,
+        metacriticScore: "metacritic" in rawgGame ? rawgGame.metacritic : null,
         creator: "Known",
         updatedAt: LONG_AGO,
       });

@@ -85,7 +85,7 @@ model MediaItem {
   // Games only: RAWG's copy of the Metacritic score for each platform, looked up with the
   // ESRB rating, as [{ platform: "PS4", score: 97 }]. Null when RAWG has none.
   metacriticScores    Json?
-  // Replaced by metacriticScores, and no longer read or written.
+  // Games only: RAWG's one score for the game as a whole, shown when it has none by platform.
   metacriticScore     Int?
   // Books only: every author in the provider's order, and the subtitle where the title
   // doesn't already include it. No authors means nobody has asked yet (lib/missing-details.ts).

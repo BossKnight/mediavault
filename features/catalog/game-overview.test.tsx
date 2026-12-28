@@ -50,6 +50,12 @@ describe("a game's details", () => {
     expect(screen.getByText("97 on PlayStation 4, 95 on Xbox One")).toBeInTheDocument();
   });
 
+  it("say when the only Metacritic score is for the game as a whole", () => {
+    renderGame({ metacriticScores: [], overallMetacriticScore: 97 });
+
+    expect(screen.getByText("97 out of 100 overall").previousSibling).toHaveTextContent("Metacritic");
+  });
+
   it("leave out whatever isn't known", () => {
     renderGame({ publisher: null });
 

@@ -133,6 +133,7 @@ export function normalizeRawgDetails(game: RawgGameDetails): UnifiedSearchResult
     creator: game.developers?.[0]?.name ?? null,
     publisher: game.publishers?.[0]?.name ?? null,
     esrbRating: toEsrbRating(game.esrb_rating?.name),
+    metacriticScore: game.metacritic ?? null,
     metacriticScores: (game.metacritic_platforms ?? []).flatMap(({ metascore, platform }) =>
       platform ? [{ platform: canonicalPlatform(platform.name), score: metascore }] : [],
     ),

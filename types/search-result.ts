@@ -46,6 +46,8 @@ export interface UnifiedSearchResult {
   // Games only, from the details lookup.
   esrbRating?: string | null;
   metacriticScores?: PlatformScore[];
+  // Metacritic's score for the game as a whole.
+  metacriticScore?: number | null;
   // Books only, from the details lookup: every author, and the subtitle if the title doesn't include it.
   authors?: string[];
   subtitle?: string | null;

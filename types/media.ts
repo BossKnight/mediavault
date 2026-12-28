@@ -218,6 +218,8 @@ export interface CatalogEntry {
     esrbRating?: string | null;
     // Games only: for the platforms the user owns, or the one they want.
     metacriticScores?: PlatformScore[];
+    // Games only: the score for the game as a whole, when no platform has its own.
+    overallMetacriticScore?: number | null;
     // Books only: the first author, whom it's filed under. Null when unknown.
     author?: BookAuthor | null;
     // Books only: every author, the first one first.

@@ -69,7 +69,7 @@ const lookupPriority = (game: Game) => Number(needsSeries(game)) * 2 + Number(ne
 
 type Found = Awaited<ReturnType<typeof lookUp>>;
 
-type Details = Pick<Game, "publisher" | "creator" | "esrbRating"> & Pick<UnifiedSearchResult, "metacriticScores">;
+type Details = Pick<Game, "publisher" | "creator" | "esrbRating"> & Pick<UnifiedSearchResult, "metacriticScores" | "metacriticScore">;
 
 /** The details a game lacks. Empty when nobody knows one, so it's only asked about once. */
 const missingDetails = (game: Game, known: Partial<Details> | null) => ({
@@ -77,6 +77,7 @@ const missingDetails = (game: Game, known: Partial<Details> | null) => ({
   ...(needsDeveloper(game) && { creator: known?.creator ?? "" }),
   ...(needsRating(game) && {
     esrbRating: known?.esrbRating ?? "",
+    ...(typeof known?.metacriticScore === "number" && { metacriticScore: known.metacriticScore }),
     ...(known?.metacriticScores?.length && { metacriticScores: known.metacriticScores }),
   }),
 });
@@ -95,6 +96,7 @@ async function findDetails(game: Game, found: Found) {
       creator: details?.creator ?? found?.creator,
       esrbRating: found?.esrbRating ?? details?.esrbRating,
       metacriticScores: details?.metacriticScores,
+      metacriticScore: details?.metacriticScore,
     });
   } catch (error) {
     console.warn(`Couldn't look up the details of RAWG ${game.externalId}`, error);
