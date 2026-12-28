@@ -193,6 +193,17 @@ describe("Cards", () => {
     expect(layouts().getByRole("button", { pressed: true })).toHaveTextContent("Thumbnails");
   });
 
+  it("open for books in place of saved thumbnails, which other sections still show", async () => {
+    await renderVault("grid");
+    expect(layouts().getAllByRole("button").map(({ textContent }) => textContent)).toEqual(["Cards", "List"]);
+    expect(layouts().getByRole("button", { pressed: true })).toHaveTextContent("Cards");
+    expect(screen.getByRole("button", { name: /Dracula.*ISBN 9781435159570/ })).toBeInTheDocument();
+
+    fireEvent.click(within(screen.getByRole("group", { name: "Media type" })).getByRole("button", { name: /Movies/ }));
+
+    await waitFor(() => expect(layouts().getByRole("button", { pressed: true })).toHaveTextContent("Thumbnails"));
+  });
+
   it.each([
     { volumeCount: 15, expected: "Vol. 1–2 (2 of 15)" },
     { volumeCount: null, expected: "Vol. 1–2" },

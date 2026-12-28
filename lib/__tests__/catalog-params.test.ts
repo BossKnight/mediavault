@@ -4,6 +4,8 @@ import {
   readMediaTypeParam,
   readSectionParam,
   hasTable,
+  readSectionLayout,
+  sectionLayouts,
   readDescendingParam,
   readSectionSort,
   readSortParam,
@@ -84,6 +86,30 @@ describe("readLayout", () => {
 
   it.each([null, undefined, "", "grid", "table"])("defaults to thumbnails for %s", (value) => {
     expect(readLayout(value)).toBe("grid");
+  });
+});
+
+describe("sectionLayouts", () => {
+  it.each(["BOOK", "COMIC", "MANGA"] as const)("offers cards in place of thumbnails for %s in the vault only", (section) => {
+    expect(sectionLayouts("OWNED", section)).toEqual(["cards", "list"]);
+    expect(sectionLayouts("WISHLIST", section)).toEqual(["grid", "list"]);
+  });
+
+  it.each(["MOVIE", "TV", "GAME"] as const)("keeps thumbnails for %s", (section) => {
+    expect(sectionLayouts("OWNED", section)).toEqual(["grid", "list"]);
+  });
+});
+
+describe("readSectionLayout", () => {
+  it.each([
+    { saved: "grid", section: "BOOK", shown: "cards" },
+    { saved: "list", section: "BOOK", shown: "list" },
+    { saved: "grid", section: "COMIC", shown: "cards" },
+    { saved: "grid", section: "MANGA", shown: "cards" },
+    { saved: "grid", section: "MOVIE", shown: "grid" },
+    { saved: "cards", section: "MOVIE", shown: "grid" },
+  ] as const)("shows $shown in $section when $saved is saved", ({ saved, section, shown }) => {
+    expect(readSectionLayout(saved, "OWNED", section)).toBe(shown);
   });
 });
 

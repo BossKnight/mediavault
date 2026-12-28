@@ -22,7 +22,7 @@ import {
   type OwnershipStatus,
 } from "@/types/media";
 
-// The vault opens on thumbnails, so the other views load when first shown.
+// Most sections open on thumbnails, so the other views load when first shown.
 const CatalogList = dynamic(() => import("@/features/catalog/catalog-list").then((mod) => mod.CatalogList));
 const CatalogTable = dynamic(() => import("@/features/catalog/catalog-table").then((mod) => mod.CatalogTable));
 const CatalogCards = dynamic(() => import("@/features/catalog/catalog-cards").then((mod) => mod.CatalogCards));
