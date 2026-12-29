@@ -1,5 +1,6 @@
 import { hideTallShapes } from "@/features/catalog/hide-tall-shapes";
 import { findPrintedIsbn } from "@/lib/printed-isbn";
+import { openTesseractClient } from "@/lib/tesseract-client";
 
 // Text recognition skips lines that aren't level, and a page held by hand rarely
 // is, so frames are tilted by each of these degrees in turn until one can be read.
@@ -20,28 +21,6 @@ export interface PrintedIsbnReader {
   close: () => void;
 }
 
-async function download(url: URL): Promise<Response> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Couldn't download ${url.pathname}: ${response.status}`);
-  return response;
-}
-
-async function downloadEngine(): Promise<ArrayBuffer> {
-  // The package doesn't export this file, so it's reached by its path.
-  const engine = new URL("../../node_modules/tesseract-wasm/dist/tesseract-core.wasm", import.meta.url);
-  return (await download(engine)).arrayBuffer();
-}
-
-async function downloadEnglish(): Promise<ArrayBuffer> {
-  const url = new URL("@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz", import.meta.url);
-  const file = await (await download(url)).arrayBuffer();
-  // Some hosts mark a .gz file as compressed, and then the browser has already unpacked it.
-  const [first, second] = new Uint8Array(file);
-  const { body } = new Response(file);
-  if (!body || first !== 0x1f || second !== 0x8b) return file;
-  return new Response(body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-}
-
 function captureVisible(video: HTMLVideoElement, tilt: number): ImageData | null {
   const { videoWidth, videoHeight } = video;
   if (videoWidth === 0) return null;
@@ -58,13 +37,7 @@ function captureVisible(video: HTMLVideoElement, tilt: number): ImageData | null
 
 /** Loads text recognition, about 4 MB the first time, to read the ISBN printed on a book or manga. */
 export async function openPrintedIsbnReader(): Promise<PrintedIsbnReader> {
-  const [{ OCRClient }, wasmBinary, english] = await Promise.all([
-    import("tesseract-wasm"),
-    downloadEngine(),
-    downloadEnglish(),
-  ]);
-  const client = new OCRClient({ wasmBinary });
-  await client.loadModel(english);
+  const client = await openTesseractClient();
 
   let tries = 0;
   const timesRead = new Map<string, number>();
