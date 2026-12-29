@@ -81,12 +81,12 @@ describe("CatalogView sections", () => {
     expect((await screen.findAllByRole("button", { name: "Dune" })).length).toBeGreaterThan(0);
   });
 
-  it("names the media type when a section is empty", () => {
+  it("names the media type when a section is empty", async () => {
     renderVault();
 
     fireEvent.click(sections().getByRole("button", { name: /Games/ }));
 
-    expect(screen.getByText("No games in your vault yet")).toBeInTheDocument();
+    expect(await screen.findByText("No games in your vault yet")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "+ Add item" })).toBeInTheDocument();
   });
 
