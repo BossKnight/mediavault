@@ -129,6 +129,38 @@ describe("extractCoverSearchCandidates", () => {
     });
   });
 
+  describe("title words that also appear on badges", () => {
+    it.each([
+      ["ORIGINAL SIN", "book"],
+      ["A VINTAGE AFFAIR", "book"],
+      ["TEEN TITANS", "game"],
+      ["EVERYONE'S GONE TO THE RAPTURE", "game"],
+      ["1-2-SWITCH", "game"],
+    ] as const)("keeps all of %s", (title, category) => {
+      const result = extractCoverSearchCandidates(title, category);
+
+      expect(result.primaryQuery).toBe(title);
+      expect(result.hints).toEqual({});
+    });
+
+    it.each([
+      ["VINTAGE", "STONER", "book"],
+      ["ORIGINAL", "ALIEN", "movie_tv"],
+      ["ESRB EVERYONE", "OKAMI", "game"],
+      ["SWITCH", "OKAMI", "game"],
+    ] as const)("drops %s on a line of its own", (badge, title, category) => {
+      const result = extractCoverSearchCandidates(`${badge}\n${title}`, category);
+
+      expect(result.primaryQuery).toBe(title);
+    });
+
+    it("still reads the platform from a lone SWITCH badge", () => {
+      const result = extractCoverSearchCandidates("SWITCH\nOKAMI", "game");
+
+      expect(result.hints.platform).toBe("Nintendo Switch");
+    });
+  });
+
   describe("bounding-box height and position scoring", () => {
     it("ranks large upper-cover title text above smaller top/bottom credits", () => {
       const lines: OcrLineInput[] = [

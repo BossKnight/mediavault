@@ -35,7 +35,7 @@ const ISSUE_WORD_REGEX = /\bissue\s*#?\s*0*(\d{1,4})\b/i;
 const PLATFORM_PATTERNS: ReadonlyArray<{ pattern: RegExp; label: string }> = [
   { pattern: /\b(?:playstation\s*5|ps5)\b/gi, label: "PS5" },
   { pattern: /\b(?:playstation\s*4|ps4)\b/gi, label: "PS4" },
-  { pattern: /\b(?:nintendo\s+switch|switch)\b/gi, label: "Nintendo Switch" },
+  { pattern: /\bnintendo\s+switch\b|^\s*switch\s*$/gi, label: "Nintendo Switch" },
   { pattern: /\bxbox\s+series\s*x(?:\s*\|\s*s)?\b/gi, label: "Xbox Series X" },
   { pattern: /\bxbox\s+one\b/gi, label: "Xbox One" },
   { pattern: /\bwii\s*u\b/gi, label: "Wii U" },
@@ -45,14 +45,14 @@ const PLATFORM_PATTERNS: ReadonlyArray<{ pattern: RegExp; label: string }> = [
 
 const UNIVERSAL_NOISE: readonly RegExp[] = [
   /\b(?:limited|collector'?s|special|deluxe|anniversary|standard)\s+edition\b/gi,
-  /\b(?:official|original)\b/gi,
+  /\bofficial\b/gi,
 ];
 
 const CATEGORY_NOISE: Readonly<Record<CoverMediaCategory, readonly RegExp[]>> = {
   book: [
     /#?\s*1?\s*new\s+york\s+times\s+bestseller\b/gi,
     /\b(?:national|international)\s+bestseller\b/gi,
-    /\b(?:pulitzer\s+prize|a\s+novel|a\s+memoir|unabridged|penguin\s+classics|vintage)\b/gi,
+    /\b(?:pulitzer\s+prize|a\s+novel|a\s+memoir|unabridged|penguin\s+classics)\b/gi,
     /\b(?:foreword|introduction)\s+by\s+.+$/gi,
     /\bnow\s+a\s+major\s+motion\s+picture\b/gi,
   ],
@@ -64,7 +64,7 @@ const CATEGORY_NOISE: Readonly<Record<CoverMediaCategory, readonly RegExp[]>> = 
   ],
   game: [
     // \b never matches after a "+" that ends the line, so the end is checked with (?!\w).
-    /\b(?:esrb|everyone\s*10\+?|everyone|teen|mature\s*17\+?|rp)(?!\w)/gi,
+    /\b(?:esrb|everyone\s*10\+?|mature\s*17\+?|rp)(?!\w)/gi,
     /\b(?:online\s+play|internet\s+required|game\s+of\s+the\s+year|goty)\b/gi,
     /\b(?:only\s+on\s+playstation|smart\s+delivery|sony\s+interactive|microsoft)\b/gi,
     /\b(?:ubisoft|electronic\s+arts|bandai\s+namco|capcom|square\s+enix)\b/gi,
@@ -74,6 +74,14 @@ const CATEGORY_NOISE: Readonly<Record<CoverMediaCategory, readonly RegExp[]>> = 
     /\b(?:image\s+comics|marvel\s+comics|dc\s+comics)\b/gi,
     /\b(?:parental\s+advisory|mature\s+readers|rated\s+t\+?|rated\s+m)\b/gi,
   ],
+};
+
+// Titles use these too ("Original Sin", "Teen Titans"), so they only count as noise when alone on a line.
+const WHOLE_LINE_NOISE: Readonly<Record<CoverMediaCategory, RegExp>> = {
+  book: /^(?:original|vintage)$/i,
+  movie_tv: /^original$/i,
+  game: /^(?:original|everyone|teen)$/i,
+  comic: /^original$/i,
 };
 
 function toLineInputs(input: string | OcrLineInput[]): { lines: OcrLineInput[]; rawText: string } {
@@ -145,7 +153,8 @@ function stripNoisePhrases(text: string, category: CoverMediaCategory): string {
     out = out.replace(pattern, " ");
     pattern.lastIndex = 0;
   }
-  return cleanDecorators(out);
+  const cleaned = cleanDecorators(out);
+  return WHOLE_LINE_NOISE[category].test(cleaned) ? "" : cleaned;
 }
 
 function scoreLine(line: OcrLineInput, cleanedText: string, maxHeight: number): number {

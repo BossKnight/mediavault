@@ -6,11 +6,12 @@ function openImageCapture(track: MediaStreamTrack | null): BrowserImageCapture |
   return new globalThis.ImageCapture(track) as BrowserImageCapture;
 }
 
-function bitmapToCapturedFrame(bitmap: ImageBitmap): CapturedFrame {
+function bitmapToCapturedFrame(bitmap: ImageBitmap, videoAspect: number): CapturedFrame {
   return {
     source: bitmap,
     width: bitmap.width,
     height: bitmap.height,
+    videoAspect,
     cleanup: () => bitmap.close(),
   };
 }
@@ -20,19 +21,21 @@ export async function captureCoverFrame(
   videoElement: HTMLVideoElement,
   videoTrack: MediaStreamTrack | null,
 ): Promise<CapturedFrame> {
+  if (videoElement.videoWidth === 0) throw new Error("The camera hasn't shown a picture yet");
+  const videoAspect = videoElement.videoWidth / videoElement.videoHeight;
   const capture = openImageCapture(videoTrack);
 
   if (capture) {
     try {
       // A flash would glare on a glossy cover.
       const photo = await capture.takePhoto({ fillLightMode: "off" });
-      return bitmapToCapturedFrame(await createImageBitmap(photo));
+      return bitmapToCapturedFrame(await createImageBitmap(photo), videoAspect);
     } catch (error) {
       console.warn("The camera couldn't take a full photo", error);
     }
 
     try {
-      return bitmapToCapturedFrame(await capture.grabFrame());
+      return bitmapToCapturedFrame(await capture.grabFrame(), videoAspect);
     } catch (error) {
       console.warn("The camera couldn't give a video frame", error);
     }
@@ -42,6 +45,7 @@ export async function captureCoverFrame(
     source: videoElement,
     width: videoElement.videoWidth,
     height: videoElement.videoHeight,
+    videoAspect,
     cleanup: () => {},
   };
 }

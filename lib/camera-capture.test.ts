@@ -35,14 +35,17 @@ describe("captureCoverFrame", () => {
   it("takes a full photo without the flash and frees it on cleanup", async () => {
     const bitmap = makeBitmap(4000, 3000);
     stubImageCapture();
-    vi.stubGlobal("createImageBitmap", vi.fn().mockResolvedValue(bitmap));
-    takePhoto.mockResolvedValue(new Blob());
+    const photo = new Blob(["photo"], { type: "image/jpeg" });
+    const createImageBitmap = vi.fn().mockResolvedValue(bitmap);
+    vi.stubGlobal("createImageBitmap", createImageBitmap);
+    takePhoto.mockResolvedValue(photo);
 
     const frame = await captureCoverFrame(video, liveTrack);
     frame.cleanup();
 
     expect(takePhoto).toHaveBeenCalledWith({ fillLightMode: "off" });
-    expect(frame).toMatchObject({ source: bitmap, width: 4000, height: 3000 });
+    expect(createImageBitmap).toHaveBeenCalledWith(photo);
+    expect(frame).toMatchObject({ source: bitmap, width: 4000, height: 3000, videoAspect: 16 / 9 });
     expect(bitmap.close).toHaveBeenCalledOnce();
     expect(grabFrame).not.toHaveBeenCalled();
   });
@@ -54,8 +57,10 @@ describe("captureCoverFrame", () => {
     grabFrame.mockResolvedValue(bitmap);
 
     const frame = await captureCoverFrame(video, liveTrack);
+    frame.cleanup();
 
     expect(frame).toMatchObject({ source: bitmap, width: 1920, height: 1080 });
+    expect(bitmap.close).toHaveBeenCalledOnce();
   });
 
   it("uses the video element when both captures fail", async () => {
@@ -74,6 +79,12 @@ describe("captureCoverFrame", () => {
     const frame = await captureCoverFrame(video, liveTrack);
 
     expect(frame.source).toBe(video);
+  });
+
+  it("fails before the camera has shown a picture", async () => {
+    const blankVideo = { videoWidth: 0, videoHeight: 0 } as HTMLVideoElement;
+
+    await expect(captureCoverFrame(blankVideo, liveTrack)).rejects.toThrow("hasn't shown a picture yet");
   });
 
   it.each([
