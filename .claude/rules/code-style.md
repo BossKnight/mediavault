@@ -20,6 +20,10 @@ paths:
 - Use `select` or `include` explicitly to avoid over-fetching sensitive columns (like password hashes).
 - Wrap multi-step writes that must succeed or fail together in `prisma.$transaction()`.
 - Never edit existing applied migration files; always generate a new migration via `npx prisma migrate dev`.
+- Remove a column in two pull requests. A deploy migrates the database while the previous version is still serving, and Prisma reads every column in its schema, even ones the code never uses.
+  1. Stop using the column, including in raw SQL, and mark its field `@ignore`. If it is required and has no default, make it optional in the same pull request, or new rows can't be saved.
+  2. Once the first is live in production, delete the field and commit the migration that drops the column. After that, don't roll back to a version from before step 1.
+- Remove a table the same way, with `@@ignore` on its model. Don't rename a column or table in place: add the new one, copy the data, then remove the old one in these two steps.
 
 ## Tailwind CSS & TypeScript
 - Use Tailwind utility classes for all styling; avoid inline `style={{}}` attributes unless values are dynamically computed at runtime.
