@@ -191,6 +191,9 @@ gets everything from `npm run prisma:migrate` (development) or `npm run prisma:d
 a failed build never touches the database. Migrations wait up to 30 seconds for a
 sleeping database to wake up.
 
+The app and its migrations refuse a database whose certificate can't be verified
+(`lib/database-url.ts` and `vercel.json`). A database on your own machine is exempt.
+
 Set these for the Production environment:
 
 | Variable | Value |
