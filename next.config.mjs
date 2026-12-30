@@ -1,5 +1,16 @@
+const SECURITY_HEADERS = [
+  // No script rule: Next's inline scripts would need a nonce, which makes every page render on request.
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+  // Scanning needs the camera. The app uses none of the others.
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=()" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
+  headers: () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "image.tmdb.org" },
