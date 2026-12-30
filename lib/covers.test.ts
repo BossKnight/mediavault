@@ -42,6 +42,15 @@ describe("providerImageLoader", () => {
     expect(load(url, width)).toBe(expected);
   });
 
+  it.each([
+    "https://image.tmdb.org/t/p/original/alien.jpg",
+    "https://media.rawg.io/media/resize/640/-/games/456/a.jpg",
+    "https://covers.openlibrary.org/b/id/8546720.jpg",
+    "https://images.igdb.com/other/co1.jpg",
+  ])("loads %s straight from the provider, though its sizes aren't known", (url) => {
+    expect(load(url, 384)).toBe(url);
+  });
+
   it("resizes box scans to one size, wherever they show", () => {
     const scan = "https://gamesdb-images.launchbox-app.com/r2_a.png";
     const resized = `/_next/image?url=${encodeURIComponent(scan)}&w=640&q=75`;

@@ -10,25 +10,16 @@ import { OwnedCopiesNote } from "@/features/catalog/owned-copies-note";
 import { CameraControls } from "@/features/catalog/camera-controls";
 import { IsbnXButton } from "@/features/catalog/isbn-x-button";
 import { PrintedIsbnSwitch } from "@/features/catalog/printed-isbn-switch";
+import { RecentBarcodesList } from "@/features/catalog/recent-barcodes-list";
 import { useBarcodeCamera } from "@/features/catalog/use-barcode-camera";
 import { usePrintedIsbn } from "@/features/catalog/use-printed-isbn";
-import { cleanBarcodeInput, isCompleteBarcodeLength, isFinishedBarcode, withRecentCode } from "@/lib/barcode-input";
+import { cleanBarcodeInput, isCompleteBarcodeLength, isFinishedBarcode } from "@/lib/barcode-input";
 import { withSbnZero } from "@/lib/isbn";
+import { loadRecentBarcodes, saveRecentBarcode } from "@/lib/recent-barcodes";
 import { hasPrintedIsbn, hasPublisher, type BarcodeMatches, type MediaType } from "@/types/media";
 
-const RECENT_CODES_KEY = "mediavault-recent-barcodes";
 // How long typing must pause before a finished-looking code is looked up.
 const TYPING_PAUSE_MS = 500;
-
-function loadRecentCodes(): string[] {
-  try {
-    const raw = localStorage.getItem(RECENT_CODES_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
 
 interface BarcodeScannerPanelProps {
   mediaType: MediaType;
@@ -59,7 +50,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
   // "Scan barcode", so it never renders on the server.
   const [cameraSupported] = useState(() => Boolean(window.BarcodeDetector));
   const [manualCode, setManualCode] = useState("");
-  const [recentCodes, setRecentCodes] = useState(loadRecentCodes);
+  const [recentCodes, setRecentCodes] = useState(loadRecentBarcodes);
   const [looking, setLooking] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [ownedCopies, setOwnedCopies] = useState<string[]>([]);
@@ -90,17 +81,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
     setLooking(true);
     setLookupError(null);
     setOwnedCopies([]);
-    setRecentCodes((current) => {
-      const next = withRecentCode(current, code);
-      try {
-        localStorage.setItem(RECENT_CODES_KEY, JSON.stringify(next));
-      } catch {
-        // Recent codes are a convenience, not required for the lookup
-        // itself: a full or unavailable localStorage just means the
-        // list doesn't persist this time.
-      }
-      return next;
-    });
+    setRecentCodes((current) => saveRecentBarcode(current, code));
 
     try {
       const response = await fetch(
@@ -200,22 +181,7 @@ export function BarcodeScannerPanel({ mediaType, onResults, onBack }: BarcodeSca
           </span>
         </div>
 
-        {recentCodes.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-muted-foreground">Recent:</span>
-            {recentCodes.map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => handleWholeCode(code)}
-                disabled={looking}
-                className="focus-ring rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {code}
-              </button>
-            ))}
-          </div>
-        )}
+        <RecentBarcodesList codes={recentCodes} disabled={looking} onPick={handleWholeCode} />
       </form>
 
       {lookupError && <ErrorMessage message={lookupError} />}

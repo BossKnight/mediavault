@@ -116,6 +116,7 @@ describe("PUT /api/catalog/[id]/seasons/[seasonId]", () => {
   it("refuses a rating over 5, a cover that isn't a link, and no edit at all", async () => {
     expect((await saveSeason({ rating: 6 })).status).toBe(400);
     expect((await saveSeason({ coverUrlOverride: "javascript:alert(1)" })).status).toBe(400);
+    expect((await saveSeason({ coverUrlOverride: "http://example.com/one.jpg" })).status).toBe(400);
     expect((await saveSeason(null)).status).toBe(400);
     expect(await prisma.seasonEdit.count()).toBe(0);
   });

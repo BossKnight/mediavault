@@ -18,9 +18,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   const etag = `"${image.id}"`;
   const headers = {
-    // A photo never changes, so the browser keeps it. Varying by cookie makes
-    // it ask again after signing out, when the kept copy must not show.
-    "Cache-Control": "private, max-age=31536000, immutable",
+    // A photo never changes, but a day's copy keeps it from staying long on a shared
+    // device. Varying by cookie makes the browser ask again after signing out, when
+    // the kept copy must not show.
+    "Cache-Control": "private, max-age=86400",
     Vary: "Cookie",
     ETag: etag,
   };

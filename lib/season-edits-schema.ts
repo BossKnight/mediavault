@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { coverLinkSchema } from "@/lib/cover-link";
 import { correctedText, FIRST_FILM_YEAR, releaseDateSchema, runtimeSchema } from "@/lib/detail-corrections-schema";
 import { MAX_OVERVIEW_LENGTH, MAX_PART_NUMBER, MAX_TITLE_LENGTH } from "@/types/media";
 
@@ -19,7 +20,7 @@ const partFields = {
 export const seasonEditSchema = z.object({
   ...partFields,
   nameOverride: correctedText("name", MAX_TITLE_LENGTH),
-  coverUrlOverride: z.url({ protocol: /^https?$/, error: "Enter the cover's whole link, starting with https://." }).nullable().optional(),
+  coverUrlOverride: coverLinkSchema.nullable().optional(),
 });
 
 /** The same for an episode. */

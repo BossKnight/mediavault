@@ -126,6 +126,14 @@ describe("POST /api/catalog", () => {
     expect(update).toEqual({});
   });
 
+  it("refuses a cover that isn't an https link", async () => {
+    const response = await POST(addRequest({ ...validBody, coverUrl: "http://example.com/x.png" }));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toContain("https://");
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
   it("looks titles up by media type too, so a TMDB movie and show with the same id stay apart", async () => {
     await POST(addRequest(validBody));
 

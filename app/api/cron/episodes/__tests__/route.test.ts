@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { findMany, jobRun } = vi.hoisted(() => ({
+const { findMany, jobRun, rateLimit } = vi.hoisted(() => ({
+  rateLimit: { deleteMany: vi.fn() },
   findMany: vi.fn(),
   jobRun: { deleteMany: vi.fn(), create: vi.fn(), update: vi.fn() },
 }));
-vi.mock("@/lib/prisma", () => ({ prisma: { mediaItem: { findMany }, jobRun } }));
+vi.mock("@/lib/prisma", () => ({ prisma: { mediaItem: { findMany }, jobRun, rateLimit } }));
 
 import { GET } from "@/app/api/cron/episodes/route";
 

@@ -53,6 +53,9 @@ const SIZED_PROVIDERS: SizedProvider[] = [
   },
 ];
 
+// These load straight from the provider even when an address has no known sizes.
+const DIRECT_ADDRESS = /^https:\/\/(?:image\.tmdb\.org|media\.rawg\.io|covers\.openlibrary\.org|images\.igdb\.com)\//;
+
 const BACKDROP_WIDTHS = [300, 780, 1280];
 
 /** TMDB has backdrops at other widths than its covers. */
@@ -85,7 +88,7 @@ export function isBoxCover(url: string | null): boolean {
 export function providerImageLoader(url: string): ImageLoader | undefined {
   if (BOX_SCAN_ADDRESS.test(url)) return ({ src }) => boxScanUrl(src);
   const provider = SIZED_PROVIDERS.find(({ address }) => address.test(url));
-  if (!provider) return undefined;
+  if (!provider) return DIRECT_ADDRESS.test(url) ? ({ src }) => src : undefined;
 
   return ({ src, width }) => {
     const size = provider.sizes.find((candidate) => candidate.width >= width) ?? provider.sizes.at(-1);

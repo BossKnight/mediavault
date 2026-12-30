@@ -13,11 +13,8 @@ const nextConfig = {
   headers: () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
   images: {
     remotePatterns: [
-      { protocol: "https", hostname: "image.tmdb.org" },
-      { protocol: "https", hostname: "media.rawg.io" },
-      { protocol: "https", hostname: "images.igdb.com" },
-      // Book covers: Open Library first, Google Books as the fallback.
-      { protocol: "https", hostname: "covers.openlibrary.org" },
+      // Only sites whose pictures need resizing here. Covers from TMDB, RAWG, IGDB
+      // and Open Library load straight from them (lib/covers.ts).
       { protocol: "https", hostname: "books.google.com" },
       { protocol: "https", hostname: "media.versedb.com" },
       // Game box scans, always at one size (lib/covers.ts).
