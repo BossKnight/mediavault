@@ -7,19 +7,15 @@ import { catalogEntryInclude, toCatalogEntry } from "@/lib/catalog";
 import { fillEntryPrintings } from "@/lib/book-printing";
 import { cleanCopies } from "@/lib/copies";
 import { copiesInputSchema, formatInputSchema } from "@/lib/copies-schema";
+import { coverLinkSchema } from "@/lib/cover-link";
 import { readListParams } from "@/app/api/catalog/list-params";
+import { loadProviderItem } from "@/app/api/catalog/provider-item";
 import { fetchCatalogPage } from "@/lib/catalog-query";
 import { readLimitParam } from "@/lib/catalog-params";
-import { lookupMediaDetails } from "@/lib/external-apis";
 import { manualItemDetails, manualItemSchema } from "@/lib/manual-item";
-import {
-  isMetadataStale,
-  storeMediaItem,
-  PROVIDER_NAMES,
-  refreshMediaItem,
-} from "@/lib/media-metadata";
+import { PROVIDER_NAMES, storeMediaItem } from "@/lib/media-metadata";
 import { isAlreadySaved, requestIdSchema, withRequestIds } from "@/lib/save-request";
-import { MEDIA_TYPES, type UnifiedSearchResult } from "@/types/media";
+import { MEDIA_TYPES } from "@/types/media";
 
 const createCatalogSchema = z.object({
   source: z.enum(["TMDB", "RAWG", "IGDB", "OPENLIBRARY", "VERSEDB", "MANUAL"]),
@@ -32,7 +28,7 @@ const createCatalogSchema = z.object({
     .refine((date) => !date || !Number.isNaN(Date.parse(date)), "That release date isn't valid. Search for the title again.")
     .nullable()
     .optional(),
-  coverUrl: z.string().url().nullable().optional(),
+  coverUrl: coverLinkSchema.nullable().optional(),
   overview: z.string().nullable().optional(),
   genres: z.array(z.string()).optional(),
   creator: z.string().nullable().optional(),
@@ -97,49 +93,13 @@ export async function POST(request: Request) {
     return createEntry(userId, data, await storeMediaItem(manualItemDetails(userId, data.mediaType, manual.data)));
   }
 
-  const where = {
-    source_mediaType_externalId: {
-      source: data.source,
-      mediaType: data.mediaType,
-      externalId: data.externalId,
-    },
-  };
-  let mediaItem = await prisma.mediaItem.findUnique({ where });
-
+  const { source } = data;
+  const mediaItem = await loadProviderItem({ ...data, source });
   if (!mediaItem) {
-    // MediaItem is shared by every user, so it's built from the provider's
-    // own data, not the title, cover and so on the client sent.
-    let metadata: UnifiedSearchResult = {
-      source: data.source,
-      externalId: data.externalId,
-      mediaType: data.mediaType,
-      title: data.title,
-      releaseDate: data.releaseDate ?? null,
-      coverUrl: data.coverUrl ?? null,
-      overview: data.overview ?? null,
-      genres: data.genres ?? [],
-      creator: data.creator ?? null,
-      isbn: data.isbn ?? null,
-    };
-    try {
-      const fresh = await lookupMediaDetails(data);
-      if (!fresh) {
-        return NextResponse.json(
-          { error: `${PROVIDER_NAMES[data.source]} doesn't have this title. Search for it again.` },
-          { status: 400 },
-        );
-      }
-      metadata = fresh;
-    } catch (error) {
-      // The provider is down or not configured. The submitted search result
-      // is the best available, and it can only create a title here, never
-      // change one; the title is refreshed from the provider later.
-      console.warn(`Couldn't fetch ${data.source} ${data.externalId}; using the submitted details`, error);
-    }
-    mediaItem = await storeMediaItem(metadata);
-  } else if (isMetadataStale(mediaItem)) {
-    // Best effort: an outdated title is still worth adding as-is.
-    mediaItem = (await refreshMediaItem(mediaItem).catch(() => null)) ?? mediaItem;
+    return NextResponse.json(
+      { error: `${PROVIDER_NAMES[source]} doesn't have this title. Search for it again.` },
+      { status: 400 },
+    );
   }
 
   return createEntry(userId, data, mediaItem);

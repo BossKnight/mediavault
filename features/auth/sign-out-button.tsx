@@ -1,7 +1,9 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { clearAddDraft } from "@/lib/add-draft";
 import { loadAuthClient, preloadAuthClient } from "@/lib/auth-client";
+import { clearRecentBarcodes } from "@/lib/recent-barcodes";
 
 export function SignOutButton({ isMenuItem = false }: { isMenuItem?: boolean }) {
   return (
@@ -13,6 +15,9 @@ export function SignOutButton({ isMenuItem = false }: { isMenuItem?: boolean }) 
       onFocus={preloadAuthClient}
       onClick={async () => {
         const { signOut } = await loadAuthClient();
+        // First, because signing out leaves the page.
+        clearAddDraft();
+        clearRecentBarcodes();
         await signOut({ callbackUrl: "/login" });
       }}
     >

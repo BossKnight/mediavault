@@ -173,6 +173,18 @@ describe("PUT /api/catalog/[id]", () => {
     expect(update.mock.calls[0]![0].data).toEqual({ bookKindOverride });
   });
 
+  it.each(["https://example.com/a.jpg", "/api/images/photo-1", null])("accepts the cover %j", async (coverUrlOverride) => {
+    expect((await put({ coverUrlOverride })).status).toBe(200);
+  });
+
+  it.each(["http://example.com/a.jpg", "javascript:alert(1)", "a.jpg"])("refuses the cover %j", async (coverUrlOverride) => {
+    const response = await put({ coverUrlOverride });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toContain("https://");
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("rejects an unknown book kind", async () => {
     const response = await put({ bookKindOverride: "POETRY" });
 

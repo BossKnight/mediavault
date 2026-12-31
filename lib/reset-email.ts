@@ -1,4 +1,5 @@
 import { RESET_LINK_MINUTES } from "@/lib/password-reset";
+import { resetLink } from "@/lib/reset-link";
 
 const RESEND_URL = "https://api.resend.com/emails";
 // Resend's shared address needs no domain, but only delivers to the email on
@@ -24,9 +25,6 @@ export async function sendResetEmail(to: string, token: string): Promise<void> {
   const baseUrl = siteUrl();
   if (!baseUrl) throw new Error("NEXTAUTH_URL is not set");
 
-  const resetUrl = new URL("/reset-password", baseUrl);
-  resetUrl.searchParams.set("token", token);
-
   const response = await fetch(RESEND_URL, {
     method: "POST",
     headers: {
@@ -39,7 +37,7 @@ export async function sendResetEmail(to: string, token: string): Promise<void> {
       subject: "Reset your MediaVault password",
       text: [
         "Use this link to set a new MediaVault password:",
-        resetUrl.href,
+        resetLink(baseUrl, token),
         `It works once and expires in ${RESET_LINK_MINUTES} minutes.`,
         "If you didn't ask for this, ignore this email. Your password won't change.",
       ].join("\n\n"),
@@ -47,6 +45,7 @@ export async function sendResetEmail(to: string, token: string): Promise<void> {
     signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
   });
   if (!response.ok) {
-    throw new Error(`Resend refused the reset email (${response.status}): ${await response.text()}`);
+    // The error is logged, and Resend's own explanation can name the account's email.
+    throw new Error(`Resend refused the reset email (${response.status})`);
   }
 }

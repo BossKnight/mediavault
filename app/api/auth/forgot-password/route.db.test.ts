@@ -10,6 +10,7 @@ vi.mock("next/server", async (importOriginal) => ({
 import { POST } from "@/app/api/auth/forgot-password/route";
 import { findUserByResetToken } from "@/lib/password-reset";
 import { prisma } from "@/lib/prisma";
+import { readResetToken } from "@/lib/reset-link";
 
 const sendEmail = vi.fn<typeof fetch>();
 
@@ -51,7 +52,7 @@ describe("POST /api/auth/forgot-password", () => {
     expect(email.to).toBe("collector@example.com");
     const link = new URL(email.text.match(/https:\S+/)[0]);
     expect(link.origin + link.pathname).toBe("https://vault.example/reset-password");
-    expect(await findUserByResetToken(link.searchParams.get("token") ?? "")).toMatchObject({ id: "user-1" });
+    expect(await findUserByResetToken(readResetToken(link.hash) ?? "")).toMatchObject({ id: "user-1" });
   });
 
   it("uses Vercel's production address when NEXTAUTH_URL is unset", async () => {
@@ -61,7 +62,7 @@ describe("POST /api/auth/forgot-password", () => {
     await POST(forgotPasswordRequest({ email: "collector@example.com" }));
     await runPendingWork();
 
-    expect(String(sendEmail.mock.calls[0]?.[1]?.body)).toContain("https://live.example/reset-password?token=");
+    expect(String(sendEmail.mock.calls[0]?.[1]?.body)).toContain("https://live.example/reset-password#token=");
   });
 
   it("gives an unknown email the same reply, and sends nothing", async () => {
@@ -76,14 +77,16 @@ describe("POST /api/auth/forgot-password", () => {
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
-  it("logs a refused email instead of failing", async () => {
+  it("logs a refused email without the address instead of failing", async () => {
     const logError = vi.spyOn(console, "error").mockImplementation(() => {});
-    sendEmail.mockResolvedValue(new Response("not allowed", { status: 403 }));
+    sendEmail.mockResolvedValue(new Response("only collector@example.com is allowed", { status: 403 }));
 
     await POST(forgotPasswordRequest({ email: "collector@example.com" }));
     await runPendingWork();
 
-    expect(String(logError.mock.calls[0]?.[1])).toContain("403");
+    const logged = String(logError.mock.calls[0]?.[1]);
+    expect(logged).toContain("403");
+    expect(logged).not.toContain("collector@example.com");
   });
 
   it("rejects an invalid email", async () => {

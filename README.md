@@ -191,6 +191,9 @@ gets everything from `npm run prisma:migrate` (development) or `npm run prisma:d
 a failed build never touches the database. Migrations wait up to 30 seconds for a
 sleeping database to wake up.
 
+The app and its migrations refuse a database whose certificate can't be verified
+(`lib/database-url.ts` and `vercel.json`). A database on your own machine is exempt.
+
 Set these for the Production environment:
 
 | Variable | Value |
@@ -238,7 +241,8 @@ Permissions belong to one database. After restoring an export into a new one, ru
 ## Password reset
 
 **Forgot password?** on the sign-in page emails a link that expires after 30 minutes and works
-once. Changing the password also signs out every device.
+once. Changing the password also signs out every device. The link's token follows `#`, so it never
+reaches the server's logs.
 
 Sign-in attempts are limited by IP address, and by account for browsers that haven't signed in to
 it before. A browser that has signed in or reset the password keeps its own limit, through the
@@ -458,4 +462,5 @@ instance.
 
 Sign-up, sign-in and password reset limits are per client IP, read from the last `X-Forwarded-For` entry. Run
 the app behind a reverse proxy or host (Vercel, nginx, Caddy) that sets that header: without
-one, clients can send any value and sidestep the per-IP limits.
+one, clients can send any value and sidestep the per-IP limits. The daily episode job deletes IP
+addresses more than a day old.

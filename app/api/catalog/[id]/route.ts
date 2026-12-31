@@ -16,6 +16,7 @@ import {
 } from "@/lib/detail-corrections-schema";
 import { chooseBoxesData } from "@/lib/game-boxes/choices";
 import { type CopyFields, cleanCopies, replaceCopiesData } from "@/lib/copies";
+import { COVER_LINK_MESSAGE, coverLinkSchema } from "@/lib/cover-link";
 import { deletePhotoFiles } from "@/lib/photo-storage";
 import { availableCover, isPhotoUrl } from "@/lib/photo-url";
 import { MAX_COPIES, MAX_PHOTOS, MAX_TITLE_LENGTH } from "@/types/media";
@@ -42,7 +43,10 @@ const updateCatalogSchema = z.object({
   // having to special-case an empty string.
   titleOverride: z.string().max(MAX_TITLE_LENGTH).nullable().optional(),
   // A link, or the address of one of this entry's own photos.
-  coverUrlOverride: z.union([z.string().url(), z.string().refine(isPhotoUrl)]).nullable().optional(),
+  coverUrlOverride: z
+    .string()
+    .refine((cover) => isPhotoUrl(cover) || coverLinkSchema.safeParse(cover).success, COVER_LINK_MESSAGE)
+    .nullable().optional(),
   // The user's own photos to delete.
   removedImageIds: z.array(z.string()).max(MAX_PHOTOS).optional(),
   // The boxes to show for a game, at most one for each platform.
@@ -89,6 +93,39 @@ function updateEntry(id: string, data: Prisma.UserMediaProgressUpdateInput, star
   });
 }
 
+type EntryChanges = z.infer<(typeof updateSchemas)[keyof typeof updateSchemas]>;
+
+/** Turns checked changes into what to store, or a message when a barcode or box in them can't be used. */
+async function prepareChanges(existing: StoredEntry, changes: EntryChanges) {
+  const {
+    copies,
+    startingCopyIds,
+    chosenBoxIds = [],
+    removedImageIds = [],
+    coverUrlOverride = existing.coverUrlOverride,
+    ...data
+  } = changes;
+  const invalidBarcode = copies && barcodeError(copies, existing);
+  if (invalidBarcode) return { error: invalidBarcode };
+  const boxesData = await chooseBoxesData(existing.id, chosenBoxIds);
+  if (!boxesData) return { error: "One of those boxes is no longer available. Choose again." };
+
+  const removedImages = existing.images.filter((image) => removedImageIds.includes(image.id));
+  const keptImages = existing.images.filter((image) => !removedImageIds.includes(image.id));
+  // Removing the photo that's the cover brings the original cover back.
+  const cover = availableCover(coverUrlOverride, keptImages);
+  const update: Prisma.UserMediaProgressUpdateInput = {
+    ...data,
+    ...(copies && replaceCopiesData(cleanCopies(copies, existing.mediaItem.mediaType))),
+    ...boxesData,
+    ...(cover !== existing.coverUrlOverride && { coverUrlOverride: cover }),
+    ...(removedImages.length > 0 && {
+      images: { deleteMany: { id: { in: removedImages.map((image) => image.id) } } },
+    }),
+  };
+  return { update, removedImages, startingCopyIds: copies && startingCopyIds };
+}
+
 export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -113,49 +150,19 @@ export async function PUT(
     );
   }
 
-  const {
-    copies,
-    startingCopyIds,
-    chosenBoxIds = [],
-    removedImageIds = [],
-    coverUrlOverride = existing.coverUrlOverride,
-    ...data
-  } = parsed.data;
-  const invalidBarcode = copies && barcodeError(copies, existing);
-  if (invalidBarcode) return NextResponse.json({ error: invalidBarcode }, { status: 400 });
-  const boxesData = await chooseBoxesData(id, chosenBoxIds);
-  if (!boxesData) {
-    return NextResponse.json({ error: "One of those boxes is no longer available. Choose again." }, { status: 400 });
-  }
-  const removedImages = existing.images.filter((image) => removedImageIds.includes(image.id));
-  const keptImages = existing.images.filter((image) => !removedImageIds.includes(image.id));
+  const changes = await prepareChanges(existing, parsed.data);
+  if (changes.error !== undefined) return NextResponse.json({ error: changes.error }, { status: 400 });
 
-  // Removing the photo that's the cover brings the original cover back.
-  const cover = availableCover(coverUrlOverride, keptImages);
-  const copiesData = copies ? replaceCopiesData(cleanCopies(copies, existing.mediaItem.mediaType)) : {};
-
-  const updated = await updateEntry(
-    id,
-    {
-      ...data,
-      ...copiesData,
-      ...boxesData,
-      ...(cover !== existing.coverUrlOverride && { coverUrlOverride: cover }),
-      ...(removedImages.length > 0 && {
-        images: { deleteMany: { id: { in: removedImages.map((image) => image.id) } } },
-      }),
-    },
-    copies && startingCopyIds,
-  );
+  const updated = await updateEntry(id, changes.update, changes.startingCopyIds);
   if (!updated) {
     return NextResponse.json(
       { error: "This item's copies changed on another device or tab. Reload the page, then make your changes again." },
       { status: 409 },
     );
   }
-  await deletePhotoFiles(removedImages);
+  await deletePhotoFiles(changes.removedImages);
 
-  return NextResponse.json({ entry: toCatalogEntry(copies ? await fillEntryPrintings(updated) : updated) });
+  return NextResponse.json({ entry: toCatalogEntry(parsed.data.copies ? await fillEntryPrintings(updated) : updated) });
 }
 
 export async function DELETE(

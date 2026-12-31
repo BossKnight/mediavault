@@ -93,6 +93,24 @@ export async function consumeRateLimit(key: string, rule: RateLimitRule): Promis
   }
 }
 
+// The limits counted by IP address. None lasts longer than an hour.
+const IP_KEY_PREFIXES = ["register:", "login:", "forgot-password:", "reset-password:"];
+const IP_KEEP_MS = 24 * 60 * 60 * 1000;
+
+/** Forgets visitors' IP addresses a day after their limit began, since a quiet site rarely sweeps old rows. */
+export async function deleteOldIpAddresses(): Promise<void> {
+  try {
+    await prisma.rateLimit.deleteMany({
+      where: {
+        windowStart: { lt: new Date(Date.now() - IP_KEEP_MS) },
+        OR: IP_KEY_PREFIXES.map((prefix) => ({ key: { startsWith: prefix } })),
+      },
+    });
+  } catch (error) {
+    console.error("Couldn't delete old IP addresses", error);
+  }
+}
+
 /**
  * The client's IP for per-IP limits. Reads the last X-Forwarded-For entry:
  * a reverse proxy appends the address it actually saw, while earlier

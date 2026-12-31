@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { consumeRateLimit, deleteOldIpAddresses } from "@/lib/rate-limit";
 
 const rule = { limit: 3, windowSeconds: 60 };
 
@@ -46,5 +46,25 @@ describe("consumeRateLimit", () => {
 
     expect(retryAfterSeconds).toBeGreaterThan(20);
     expect(retryAfterSeconds).toBeLessThanOrEqual(31);
+  });
+});
+
+describe("deleteOldIpAddresses", () => {
+  it("deletes only IP addresses, a day after their limit began", async () => {
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000);
+    await prisma.rateLimit.createMany({
+      data: [
+        { key: "login:203.0.113.7", count: 1, windowStart: hoursAgo(25) },
+        { key: "forgot-password:203.0.113.7", count: 1, windowStart: hoursAgo(25) },
+        { key: "login:203.0.113.8", count: 1, windowStart: hoursAgo(23) },
+        { key: "login-device:a", count: 1, windowStart: hoursAgo(25) },
+        { key: "photo-upload", count: 1, windowStart: hoursAgo(25) },
+      ],
+    });
+
+    await deleteOldIpAddresses();
+
+    const kept = await prisma.rateLimit.findMany({ select: { key: true }, orderBy: { key: "asc" } });
+    expect(kept.map(({ key }) => key).sort()).toEqual(["login-device:a", "login:203.0.113.8", "photo-upload"].sort());
   });
 });

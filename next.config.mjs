@@ -1,12 +1,20 @@
+const SECURITY_HEADERS = [
+  // No script rule: Next's inline scripts would need a nonce, which makes every page render on request.
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+  // Scanning needs the camera. The app uses none of the others.
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=()" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
+  headers: () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
   images: {
     remotePatterns: [
-      { protocol: "https", hostname: "image.tmdb.org" },
-      { protocol: "https", hostname: "media.rawg.io" },
-      { protocol: "https", hostname: "images.igdb.com" },
-      // Book covers: Open Library first, Google Books as the fallback.
-      { protocol: "https", hostname: "covers.openlibrary.org" },
+      // Only sites whose pictures need resizing here. Covers from TMDB, RAWG, IGDB
+      // and Open Library load straight from them (lib/covers.ts).
       { protocol: "https", hostname: "books.google.com" },
       { protocol: "https", hostname: "media.versedb.com" },
       // Game box scans, always at one size (lib/covers.ts).
