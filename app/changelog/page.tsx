@@ -19,7 +19,7 @@ export default async function ChangelogPage() {
       <AppHeader />
       <h1 className="text-2xl font-semibold text-foreground">What’s new</h1>
       <p className="mb-8 mt-1 text-sm text-muted-foreground">The latest updates to MediaVault.</p>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div data-below-top-section className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="space-y-6">
           {days.map((day) => (
             <ChangelogCard key={day.date} day={day} />

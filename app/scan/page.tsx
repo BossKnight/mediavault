@@ -31,7 +31,9 @@ export default async function ScanPage() {
         <p className="mb-8 mt-1 text-sm text-muted-foreground">
           Add what you scan to your vault, or check whether you already own it.
         </p>
-        <ScanView initialScans={await listScans(userId)} savedChoice={savedChoice} />
+        <div data-below-top-section>
+          <ScanView initialScans={await listScans(userId)} savedChoice={savedChoice} />
+        </div>
       </main>
       <CreditsFooter />
     </>

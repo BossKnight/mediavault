@@ -1,27 +1,31 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowUp } from "@/components/ui/icons";
 
-// The top still counts as in view until it is half a screen above the window.
-const TOP_MARGIN = "50% 0px 0px 0px";
+function watchPosition(onChange: () => void) {
+  window.addEventListener("scroll", onChange, { passive: true });
+  window.addEventListener("resize", onChange);
+  return () => {
+    window.removeEventListener("scroll", onChange);
+    window.removeEventListener("resize", onChange);
+  };
+}
 
-/** The page, with a button in the lower right corner that returns to its top once it's scrolled. */
+// Looked up each time, because this stays mounted while the page inside it changes.
+function isTopSectionGone() {
+  const content = document.querySelector("[data-below-top-section]");
+  return content !== null && content.getBoundingClientRect().top < 0;
+}
+
+/**
+ * The page, with a button in the lower right corner of the window that returns to its top. It shows once everything
+ * above the element marked `data-below-top-section` has scrolled away, and never on a page without one.
+ */
 export function BackToTop({ children }: { children: ReactNode }) {
   const topRef = useRef<HTMLSpanElement>(null);
-  const [isScrolled, setIsScrolled] = useState(false);
-
-  useEffect(() => {
-    const top = topRef.current;
-    if (!top) return;
-    const observer = new IntersectionObserver(
-      (changes) => setIsScrolled(!changes.at(-1)?.isIntersecting),
-      { rootMargin: TOP_MARGIN },
-    );
-    observer.observe(top);
-    return () => observer.disconnect();
-  }, []);
+  const isTopGone = useSyncExternalStore(watchPosition, isTopSectionGone, () => false);
 
   function returnToTop() {
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -36,7 +40,7 @@ export function BackToTop({ children }: { children: ReactNode }) {
         Top of page
       </span>
       {children}
-      {isScrolled && (
+      {isTopGone && (
         <Button
           variant="secondary"
           aria-label="Back to top"
