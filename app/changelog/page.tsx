@@ -15,11 +15,11 @@ export default async function ChangelogPage() {
   const days = getPublishedDays(CHANGELOG_ENTRIES);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 pb-10 pt-4 sm:pt-10 sm:px-6 lg:px-8">
+    <main className="mx-auto max-w-6xl px-4 pb-20 pt-4 sm:pt-10 sm:px-6 lg:px-8">
       <AppHeader />
       <h1 className="text-2xl font-semibold text-foreground">What’s new</h1>
       <p className="mb-8 mt-1 text-sm text-muted-foreground">The latest updates to MediaVault.</p>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div data-below-top-section className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="space-y-6">
           {days.map((day) => (
             <ChangelogCard key={day.date} day={day} />

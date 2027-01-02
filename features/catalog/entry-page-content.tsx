@@ -64,17 +64,19 @@ export function EntryPageContent({ initialEntry, startsInEdit = false }: EntryPa
       <p role="status" className="text-sm text-success-muted-foreground empty:hidden">
         {message}
       </p>
-      <EntryDetail
-        key={entry.id}
-        entry={entry}
-        headingLevel="h1"
-        onUpdated={handleUpdated}
-        onDeleted={handleDeleted}
-        siblings={siblings}
-        onShowEntry={showEntry}
-        startsInEdit={startsInEdit && entry.id === initialEntry.id}
-        focusEditButton={entry.id !== initialEntry.id}
-      />
+      <div data-below-top-section>
+        <EntryDetail
+          key={entry.id}
+          entry={entry}
+          headingLevel="h1"
+          onUpdated={handleUpdated}
+          onDeleted={handleDeleted}
+          siblings={siblings}
+          onShowEntry={showEntry}
+          startsInEdit={startsInEdit && entry.id === initialEntry.id}
+          focusEditButton={entry.id !== initialEntry.id}
+        />
+      </div>
     </div>
   );
 }
