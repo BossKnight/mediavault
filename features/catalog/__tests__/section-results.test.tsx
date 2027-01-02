@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeEntry } from "@/features/catalog/__tests__/entry-fixtures";
 import { SectionResults } from "@/features/catalog/section-results";
 import type { useCatalogPages } from "@/features/catalog/use-catalog-pages";
+import { CATALOG_PAGE_SIZE } from "@/lib/page-size";
 import type { CatalogLayout, MediaType } from "@/types/media";
 
 // jsdom has no layout, so a test says which elements come near the screen.
@@ -26,8 +27,9 @@ function renderResults(
   layout: CatalogLayout,
   pages: Partial<ReturnType<typeof useCatalogPages>> = {},
   mediaType: MediaType = "MOVIE",
+  count = 70,
 ) {
-  const entries = Array.from({ length: 70 }, (_, index) =>
+  const entries = Array.from({ length: count }, (_, index) =>
     makeEntry(mediaType, { id: `entry-${index}`, titleOverride: `Title ${index}` }),
   );
   render(
@@ -106,6 +108,18 @@ describe("SectionResults", () => {
     act(() => end && watched.get(end)?.());
 
     expect(loadMore).toHaveBeenCalledOnce();
+  });
+
+  it("gets the second page ready once the first screen's covers are there", () => {
+    renderResults("grid", {}, "MOVIE", CATALOG_PAGE_SIZE);
+
+    expect(loadMore).toHaveBeenCalledOnce();
+  });
+
+  it("leaves later pages until the end of the list comes near", () => {
+    renderResults("grid", {}, "MOVIE", CATALOG_PAGE_SIZE + 1);
+
+    expect(loadMore).not.toHaveBeenCalled();
   });
 
   it("waits for a tap after a failed load", () => {

@@ -3,12 +3,14 @@ import dynamic from "next/dynamic";
 import { CatalogGrid } from "@/features/catalog/catalog-grid";
 import { thumbnailShape } from "@/features/catalog/cover-shape";
 import type { TableSort } from "@/features/catalog/catalog-table";
+import { FirstScreen } from "@/features/catalog/first-screen";
 import { LoadMore } from "@/features/catalog/load-more";
 import type { EntryGrouping } from "@/features/catalog/use-entry-chunks";
 import type { useCatalogPages } from "@/features/catalog/use-catalog-pages";
 import { Button } from "@/components/ui/button";
 import { Loader } from "@/components/ui/icons";
 import { hasTable } from "@/lib/catalog-params";
+import { CATALOG_PAGE_SIZE } from "@/lib/page-size";
 import { cn } from "@/lib/utils";
 import {
   formatLabel,
@@ -72,6 +74,11 @@ export function SectionResults({
   const isTable = layout === "list" && hasTable(ownership, mediaType);
   const itemProps = { entries, highlightedIds, selectedId, onSelect };
 
+  // Ready before anyone scrolls that far. Later pages wait until the end of the list comes near.
+  function loadSecondPage() {
+    if (pages.entries.length <= CATALOG_PAGE_SIZE && !loadError) void pages.loadMore();
+  }
+
   return (
     // Positioned, so the pill below covers the old titles rather than moving them.
     <div className="relative flex flex-col gap-6">
@@ -102,42 +109,44 @@ export function SectionResults({
       {entries.length === 0 && !loadingPage && !loadError && emptyState}
 
       {entries.length > 0 && (
-        <div
-          // inert also blocks keyboard focus on items that are about to be
-          // replaced, which pointer-events-none alone doesn't.
-          inert={loadingPage || undefined}
-          aria-busy={loadingPage}
-          className={cn(
-            "transition-opacity",
-            (loadingPage || loadError) && "opacity-50",
-          )}
-        >
-          {isTable && (
-            <div className="hidden sm:block">
-              <CatalogTable {...itemProps} mediaType={mediaType} sort={sort} descending={descending} onSort={onSort} onEdit={onEdit} />
-            </div>
-          )}
-          {layout === "list" && (
-            // Phones are too narrow for the table.
-            <div className={cn(isTable && "sm:hidden")}>
-              <CatalogList
-                {...itemProps}
-                showImdbRating={hasImdbData(mediaType)}
-                showPlatform={listsPlatforms(mediaType)}
-                platformLabel={ownership === "WISHLIST" ? "Wanted" : formatLabel(mediaType)}
-                showAuthor={mediaType === "BOOK"}
-                groupBy={groupBy}
-                showPublisher={hasPublisher(mediaType)}
-                showVolumes={ownership === "OWNED" && mediaType === "MANGA"}
-                variant={ownership === "WISHLIST" ? "wishlist" : "vault"}
-              />
-            </div>
-          )}
-          {layout === "cards" && <CatalogCards {...itemProps} />}
-          {layout === "grid" && (
-            <CatalogGrid {...itemProps} groupBy={groupBy} shape={thumbnailShape(mediaType, platform)} />
-          )}
-        </div>
+        <FirstScreen isLoading={loadingPage} onLoaded={loadSecondPage}>
+          <div
+            // inert also blocks keyboard focus on items that are about to be
+            // replaced, which pointer-events-none alone doesn't.
+            inert={loadingPage || undefined}
+            aria-busy={loadingPage}
+            className={cn(
+              "transition-opacity",
+              (loadingPage || loadError) && "opacity-50",
+            )}
+          >
+            {isTable && (
+              <div className="hidden sm:block">
+                <CatalogTable {...itemProps} mediaType={mediaType} sort={sort} descending={descending} onSort={onSort} onEdit={onEdit} />
+              </div>
+            )}
+            {layout === "list" && (
+              // Phones are too narrow for the table.
+              <div className={cn(isTable && "sm:hidden")}>
+                <CatalogList
+                  {...itemProps}
+                  showImdbRating={hasImdbData(mediaType)}
+                  showPlatform={listsPlatforms(mediaType)}
+                  platformLabel={ownership === "WISHLIST" ? "Wanted" : formatLabel(mediaType)}
+                  showAuthor={mediaType === "BOOK"}
+                  groupBy={groupBy}
+                  showPublisher={hasPublisher(mediaType)}
+                  showVolumes={ownership === "OWNED" && mediaType === "MANGA"}
+                  variant={ownership === "WISHLIST" ? "wishlist" : "vault"}
+                />
+              </div>
+            )}
+            {layout === "cards" && <CatalogCards {...itemProps} />}
+            {layout === "grid" && (
+              <CatalogGrid {...itemProps} groupBy={groupBy} shape={thumbnailShape(mediaType, platform)} />
+            )}
+          </div>
+        </FirstScreen>
       )}
 
       {nextCursor && entries.length > 0 && <LoadMore pages={pages} />}
