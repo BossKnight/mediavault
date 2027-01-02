@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { ErrorMessage } from "@/components/ui/error-message";
 import { CreatorsTable } from "@/features/catalog/creators-table";
 import { CrewTable } from "@/features/catalog/crew-table";
 import { PAIRED_LISTS } from "@/features/catalog/details-columns";
@@ -24,9 +26,11 @@ export function CreditsSection({ entryId, mediaType, author, corrections }: Cred
   }
   if (state.status === "error") {
     return (
-      <p role="alert" className="text-sm text-danger">
-        Couldn&apos;t load the {people}. Reload the page to try again.
-      </p>
+      <ErrorMessage message={`Couldn't load the ${people}.`}>
+        <Button variant="secondary" size="sm" onClick={state.reload}>
+          Try again
+        </Button>
+      </ErrorMessage>
     );
   }
   const { cast, crew } = state.data.credits;

@@ -13,7 +13,7 @@ import { getDisplayTitle, platformName, type CatalogEntry } from "@/types/media"
 // TMDB lists every company that put money in, the main ones first.
 const SHOWN_STUDIOS = 3;
 
-/** A movie or TV show's details: its backdrop, facts, rating, plot, cast and crew, then the user's own copies. */
+/** A movie or TV show's details: its backdrop, facts, rating and the user's own copies, then its plot, cast and crew. */
 export function ScreenOverview({ entry, headingLevel: Heading, actions }: EntryOverviewProps) {
   const { mediaItem, ownership, wantedFormat } = entry;
   const plot = <StorySection title="Plot" text={mediaItem.overview} />;
@@ -33,6 +33,13 @@ export function ScreenOverview({ entry, headingLevel: Heading, actions }: EntryO
       facts={<ScreenFacts entry={entry} />}
     >
       <ImdbSummary mediaItem={mediaItem} />
+      {/* Above the episodes, cast and crew, which load later and would push it down the page. */}
+      {ownership === "WISHLIST" && wantedFormat && (
+        <p className="text-sm">
+          <span className="font-medium">Format you want:</span> {platformName(wantedFormat)}
+        </p>
+      )}
+      {ownership === "OWNED" && <YourCopySection entry={entry} />}
       {mediaItem.mediaType === "TV" ? (
         <>
           <StorySection title="Outline" text={entry.outline} />
@@ -42,12 +49,6 @@ export function ScreenOverview({ entry, headingLevel: Heading, actions }: EntryO
         plot
       )}
       <CreditsSection entryId={entry.id} mediaType={mediaItem.mediaType} />
-      {ownership === "WISHLIST" && wantedFormat && (
-        <p className="text-sm">
-          <span className="font-medium">Format you want:</span> {platformName(wantedFormat)}
-        </p>
-      )}
-      {ownership === "OWNED" && <YourCopySection entry={entry} />}
     </DetailsShowcase>
   );
 }

@@ -62,6 +62,30 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("a TV show's episodes", () => {
+  it("load with Try again after a failure, which shows the plot meanwhile", async () => {
+    const seasons = answers["/api/catalog/entry-1/seasons"];
+    delete answers["/api/catalog/entry-1/seasons"];
+    renderShow();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.getByText("The show's plot.")).toBeInTheDocument();
+
+    answers["/api/catalog/entry-1/seasons"] = seasons;
+    fireEvent.click(retry);
+
+    expect(await findSeason(/^Season 1/)).toBeInTheDocument();
+  });
+
+  it("of one season load with Try again", async () => {
+    renderShow();
+    fireEvent.click(await findSeason(/^Season 2/));
+    const retry = await screen.findByRole("button", { name: "Try again" });
+
+    answers["/api/catalog/entry-1/seasons/12"] = { episodes: [PILOT] };
+    fireEvent.click(retry);
+
+    expect(await screen.findByRole("button", { name: /Pilot/ })).toBeInTheDocument();
+  });
+
   it("take the place of the plot, below the outline", async () => {
     renderShow({ outline: "My outline." });
 

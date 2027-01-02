@@ -71,6 +71,22 @@ describe("a movie or TV show's details", () => {
     expect(valueOf("Studios")).toHaveTextContent("Universal Pictures, Amblin, Third, Fourth");
   });
 
+  it.each(["MOVIE", "TV"] as const)("put the user's own copies above what loads later (%s)", (mediaType) => {
+    renderEntry(mediaType, { overview: "The plot." }, { ownership: "OWNED" });
+
+    const copies = screen.getByRole("region", { name: "In your vault" });
+    for (const later of screen.getAllByText(/^Loading /)) {
+      expect(copies.compareDocumentPosition(later)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+  });
+
+  it("put the format wanted above what loads later", () => {
+    renderEntry("MOVIE", {}, { ownership: "WISHLIST", wantedFormat: "DVD" });
+
+    const wanted = screen.getByText("Format you want:");
+    expect(wanted.compareDocumentPosition(screen.getByText(/^Loading /))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("leave out an original title that is already the one shown", () => {
     renderEntry("MOVIE", { screen: { ...DETAILS, originalTitle: "Example" } });
 

@@ -74,9 +74,11 @@ export function OwnershipResult({ check, onRetry }: OwnershipResultProps) {
       {check.state === "failed" && (
         <div className="flex flex-col items-start gap-3 rounded-lg border border-border p-4">
           <p className="text-sm text-danger">{check.message}</p>
-          <Button size="sm" variant="secondary" onClick={() => onRetry(check.code)}>
-            Try again
-          </Button>
+          {check.canRetry && (
+            <Button size="sm" variant="secondary" onClick={() => onRetry(check.code)}>
+              Try again
+            </Button>
+          )}
         </div>
       )}
     </div>

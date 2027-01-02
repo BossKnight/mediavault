@@ -6,7 +6,11 @@ export type ApiDataState<Data> = { status: "loading" } | { status: "error" } | {
 export function useApiData<Data>(url: string, version?: unknown): ApiDataState<Data> & { reload: () => void } {
   const [state, setState] = useState<ApiDataState<Data>>({ status: "loading" });
   const [reloads, setReloads] = useState(0);
-  const reload = useCallback(() => setReloads((count) => count + 1), []);
+  const reload = useCallback(() => {
+    // A failure has no data to keep showing, so trying again shows that it's loading.
+    setState((current) => (current.status === "error" ? { status: "loading" } : current));
+    setReloads((count) => count + 1);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
