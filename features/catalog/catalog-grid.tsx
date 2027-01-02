@@ -1,5 +1,6 @@
 import { COVER_GRID, COVER_ROWS, WIDE_COVER_GRID } from "@/features/catalog/cover-grid";
 import { BlankTile, CoverTile } from "@/features/catalog/cover-tile";
+import { FIRST_SCREEN_COVERS } from "@/features/catalog/first-screen";
 import { chunkEntries, useChunkReveal, type EntryChunk, type EntryGrouping } from "@/features/catalog/use-entry-chunks";
 import type { CatalogEntry } from "@/types/media";
 
@@ -39,6 +40,7 @@ export function CatalogGrid({ entries, groupBy, ...tileProps }: CatalogGridProps
 
 function GridChunk({ chunk, shape, highlightedIds, selectedId, onSelect }: TileProps & { chunk: EntryChunk }) {
   const { chunkRef, revealed } = useChunkReveal<HTMLDivElement>(chunk);
+  const firstCovers = shape === null ? FIRST_SCREEN_COVERS.mixed : FIRST_SCREEN_COVERS.even;
 
   return (
     <div ref={chunkRef} className={chunkLayout(shape)}>
@@ -55,6 +57,7 @@ function GridChunk({ chunk, shape, highlightedIds, selectedId, onSelect }: TileP
             shape={shape}
             onSelect={onSelect}
             priority={chunk.start + index < PRIORITY_ROW_SIZE}
+            waits={chunk.start + index >= firstCovers}
             highlighted={highlightedIds.has(entry.id)}
             selected={entry.id === selectedId}
           />
