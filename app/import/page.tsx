@@ -23,7 +23,9 @@ export default async function ImportPage() {
         </Link>
         <h1 className="mt-4 text-2xl font-semibold text-foreground">Import a list</h1>
         <p className="mb-8 mt-1 text-sm text-muted-foreground">Add many titles you own at once.</p>
-        <ImportView />
+        <div data-below-top-section>
+          <ImportView />
+        </div>
       </main>
       <CreditsFooter />
     </>

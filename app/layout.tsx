@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { cookies } from "next/headers";
+import { BackToTop } from "@/features/navigation/back-to-top";
 import { THEME_COOKIE, readTheme, themeClass } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import "./globals.css";
@@ -22,7 +23,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="en" className={cn(inter.variable, theme && themeClass(theme))}>
-      <body>{children}</body>
+      <body>
+        <BackToTop>{children}</BackToTop>
+      </body>
     </html>
   );
 }

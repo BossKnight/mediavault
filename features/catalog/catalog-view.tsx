@@ -152,7 +152,7 @@ export function CatalogView({
           />
         </div>
 
-        <div className="col-span-3 flex min-w-0 flex-col gap-6 sm:col-span-2">
+        <div data-below-top-section className="col-span-3 flex min-w-0 flex-col gap-6 sm:col-span-2">
           {/* Always mounted so screen readers announce changes; sr-only keeps
               it out of the layout. */}
           <p role="status" className="sr-only">

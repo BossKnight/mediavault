@@ -22,7 +22,7 @@ export function CreditsFooter({ className }: { className?: string }) {
   return (
     <footer
       className={cn(
-        "mx-auto max-w-6xl px-4 pb-10 text-xs leading-relaxed text-muted-foreground sm:px-6 lg:px-8",
+        "mx-auto max-w-6xl px-4 pb-20 text-xs leading-relaxed text-muted-foreground sm:px-6 lg:px-8",
         className,
       )}
     >
