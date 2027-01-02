@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { ErrorMessage } from "@/components/ui/error-message";
 import { SeasonRow } from "@/features/catalog/season-row";
 import { useApiData } from "@/features/catalog/use-api-data";
 import { describeSeasons } from "@/lib/seasons";
@@ -20,9 +22,11 @@ export function ShowEpisodes({ entry, fallback }: ShowEpisodesProps) {
   if (state.status === "error") {
     return (
       <>
-        <p role="alert" className="text-sm text-danger">
-          Couldn&apos;t load the episodes. Reload the page to try again.
-        </p>
+        <ErrorMessage message="Couldn't load the episodes.">
+          <Button variant="secondary" size="sm" onClick={state.reload}>
+            Try again
+          </Button>
+        </ErrorMessage>
         {fallback}
       </>
     );

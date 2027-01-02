@@ -87,4 +87,18 @@ describe("CreditsSection", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load the cast and crew.");
   });
+
+  it("loads them with Try again, saying so meanwhile", async () => {
+    renderCredits(new Response(null, { status: 500 }));
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ credits: { cast: [{ name: "Sigourney Weaver", role: "Ripley" }], crew: [] } }),
+    );
+
+    fireEvent.click(retry);
+
+    expect(screen.getByText("Loading cast and crew...")).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Cast" })).toHaveTextContent("Sigourney Weaver");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });

@@ -24,6 +24,7 @@ describe("providerImageLoader", () => {
 
   it.each([
     ["https://image.tmdb.org/t/p/w780/alien.jpg", 128, "https://image.tmdb.org/t/p/w154/alien.jpg"],
+    ["https://image.tmdb.org/t/p/w780/alien.jpg", 342, "https://image.tmdb.org/t/p/w342/alien.jpg"],
     ["https://image.tmdb.org/t/p/w780/alien.jpg", 384, "https://image.tmdb.org/t/p/w500/alien.jpg"],
     ["https://media.rawg.io/media/games/456/a.jpg", 128, "https://media.rawg.io/media/resize/420/-/games/456/a.jpg"],
     ["https://media.rawg.io/media/screenshots/1/a.jpg", 384, "https://media.rawg.io/media/resize/1280/-/screenshots/1/a.jpg"],

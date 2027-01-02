@@ -469,4 +469,22 @@ describe("ScanView checking what's owned", () => {
 
     expect(screen.getByText("You own this")).toBeInTheDocument();
   });
+
+  it("asks for an incomplete number to be corrected, without offering to check it again", async () => {
+    answerCheck = () => Response.json({ error: "That isn't a complete barcode. Check the digits." }, { status: 400 });
+    render(<ScanView initialScans={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Do I own it?" }));
+    const field = screen.getByLabelText("Or type the number");
+    fireEvent.change(field, { target: { value: "12345" } });
+    const submit = screen.getByRole("button", { name: "Check" });
+    submit.focus();
+
+    fireEvent.click(submit);
+    await wait(0);
+
+    expect(screen.getByText("That isn't a complete barcode. Check the digits.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue("12345");
+  });
 });

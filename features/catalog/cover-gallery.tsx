@@ -4,9 +4,16 @@ import { CoverFrame } from "@/features/catalog/cover-frame";
 import { coverShape } from "@/features/catalog/cover-shape";
 import { getDisplayBox, getDisplayTitle, platformName, type CatalogEntry } from "@/types/media";
 
-const FRAME_CLASS = "w-32 shrink-0 self-start sm:w-44";
+const FRAME = {
+  className: "w-32 shrink-0 self-start sm:w-44",
+  // The same width on phones as the faded cover behind the details, so one download serves both.
+  sizes: "(min-width: 640px) 176px, 128px",
+};
 // A box wider than it is tall would be tiny at that width.
-const WIDE_FRAME_CLASS = "w-40 shrink-0 self-start sm:w-52";
+const WIDE_FRAME = {
+  className: "w-40 shrink-0 self-start sm:w-52",
+  sizes: "(min-width: 640px) 208px, 160px",
+};
 const ARROW_CLASS =
   "focus-ring rounded-md p-2.5 text-muted-foreground hover:bg-surface-raised hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 
@@ -36,8 +43,8 @@ export function CoverGallery({ entry }: { entry: CatalogEntry }) {
   const stripRef = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(0);
   const slides = gallerySlides(entry);
-  const frameClass = coverShape(entry) > 1.2 ? WIDE_FRAME_CLASS : FRAME_CLASS;
-  const frame = { sizes: "(min-width: 640px) 208px, 160px", className: "rounded-lg" };
+  const { className: frameClass, sizes } = coverShape(entry) > 1.2 ? WIDE_FRAME : FRAME;
+  const frame = { sizes, className: "rounded-lg" };
 
   if (slides.length === 1) {
     return (

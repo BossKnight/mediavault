@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { ErrorMessage } from "@/components/ui/error-message";
 import { EpisodeRow } from "@/features/catalog/episode-row";
 import { useApiData } from "@/features/catalog/use-api-data";
 import type { CatalogEntry, SeasonEpisode } from "@/types/media";
@@ -16,9 +18,11 @@ export function SeasonEpisodes({ entry, seasonId, seasonName }: SeasonEpisodesPr
   if (state.status === "loading") return <p className="px-2 text-muted-foreground">Loading episodes...</p>;
   if (state.status === "error") {
     return (
-      <p role="alert" className="px-2 text-danger">
-        Couldn&apos;t load the episodes. Close and open the season to try again.
-      </p>
+      <ErrorMessage message="Couldn't load the episodes." className="px-2">
+        <Button variant="secondary" size="sm" onClick={state.reload}>
+          Try again
+        </Button>
+      </ErrorMessage>
     );
   }
   const { episodes } = state.data;

@@ -126,6 +126,7 @@ export function ScanCapture({ mode, onModeChange, savedChoice, scans }: ScanCapt
 
       <TypedCodeForm
         key={mode}
+        mediaType={mediaType}
         submitLabel={isChecking ? "Check" : "Save"}
         onSubmit={isChecking ? ownership.checkTyped : capture.saveTyped}
       />

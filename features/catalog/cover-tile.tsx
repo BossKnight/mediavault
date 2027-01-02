@@ -8,9 +8,10 @@ import { getDisplayTitle, type CatalogEntry } from "@/types/media";
 // A tile's height in COVER_ROWS. Its width follows from the cover's shape.
 const ROW_TILE = "h-32 flex-none sm:h-44";
 
-// A tile's width in COVER_GRID, rounded up.
+// A tile's width in COVER_GRID, rounded up. On phones the page's padding and the
+// gaps leave three tiles about 18px less than a third of the screen each.
 const COVER_SIZES =
-  "(min-width: 1536px) 140px, (min-width: 1280px) 175px, (min-width: 1024px) 180px, (min-width: 768px) 19vw, (min-width: 640px) 24vw, 31vw";
+  "(min-width: 1536px) 140px, (min-width: 1280px) 175px, (min-width: 1024px) 180px, (min-width: 768px) 19vw, (min-width: 640px) 24vw, calc(33.4vw - 18px)";
 
 /** How a tile gets its size: from the grid's columns and one shared shape, or from a row's height and its own. */
 function tileSize(entry: CatalogEntry, shape: number | null) {

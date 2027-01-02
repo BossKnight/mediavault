@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { checkOwnership } from "@/features/scan/scan-requests";
+import { checkOwnership, type ScanRequestError } from "@/features/scan/scan-requests";
 import { cleanBarcodeInput } from "@/lib/barcode-input";
 import type { MediaType } from "@/types/media";
 import type { OwnershipAnswer } from "@/types/scan";
@@ -10,7 +10,12 @@ export type OwnershipCheck =
   | { state: "idle" }
   | { state: "checking"; code: string }
   | { state: "answered"; code: string; answer: OwnershipAnswer }
-  | { state: "failed"; code: string; message: string };
+  | { state: "failed"; code: string; message: string; canRetry: boolean };
+
+function failedCheck(code: string, { message, status }: ScanRequestError): OwnershipCheck {
+  // 400 means the number itself is refused, so the same number would fail every time.
+  return { state: "failed", code, message, canRetry: status !== 400 };
+}
 
 /** Asks whether each barcode's title is in the vault, one at a time, and keeps the latest answer on screen. */
 export function useOwnershipCheck(mediaType: MediaType) {
@@ -36,7 +41,7 @@ export function useOwnershipCheck(mediaType: MediaType) {
       navigator.vibrate?.(VIBRATION_MS);
       return true;
     } catch (error) {
-      if (session === sessionRef.current) setCheck({ state: "failed", code, message: (error as Error).message });
+      if (session === sessionRef.current) setCheck(failedCheck(code, error as ScanRequestError));
       return false;
     } finally {
       if (session === sessionRef.current) isCheckingRef.current = false;
